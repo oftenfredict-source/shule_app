@@ -851,16 +851,10 @@ class ResultManagementController extends Controller
 
             // Removed view permissions validation as requested
 
-            // Get class name and classID early (needed for A/O level definition lookup)
-            $className = "";
-            $classID = null;
-            if ($student->subclass && $student->subclass->class) {
-                $className = $student->subclass->class->class_name ?? "";
-                $classID = $student->subclass->class->classID ?? null;
-            } elseif ($student->oldSubclass && $student->oldSubclass->class) {
-                $className = $student->oldSubclass->class->class_name ?? "";
-                $classID = $student->oldSubclass->class->classID ?? null;
-            }
+            // Prefer enrollment class (needed for A/O level + division)
+            $classCtx = $this->resolveStudentResultsClassContext($student);
+            $className = $classCtx["className"];
+            $classID = $classCtx["classID"];
 
             // Get results for this student
             $reportDefinition = null;
@@ -4271,12 +4265,14 @@ class ResultManagementController extends Controller
         );
         $studentFirstName = $student->first_name;
 
-        $className = "";
-        if ($student->subclass && $student->subclass->class) {
-            $className = $student->subclass->class->class_name;
-        } elseif ($student->oldSubclass && $student->oldSubclass->class) {
-            $className = $student->oldSubclass->class->class_name;
-        }
+        $this->enrichStudentsEnrollmentForResults(
+            collect([$student]),
+            (int) $schoolID,
+            "Active",
+        );
+        $classCtx = $this->resolveStudentResultsClassContext($student);
+        $className = $classCtx["className"];
+        $classID = $classCtx["classID"];
 
         $type = $request->input("type", "exam");
         $term = $request->input("term");
@@ -4287,9 +4283,6 @@ class ResultManagementController extends Controller
         $summaryTotal = null;
         $formattedResults = [];
         $results = collect();
-        $classID =
-            $student->subclass->classID ??
-            ($student->oldSubclass->classID ?? null);
         $school = \App\Models\School::find($schoolID);
         $schoolType = $school ? $school->school_type : "Secondary";
 
@@ -4755,10 +4748,11 @@ class ResultManagementController extends Controller
 
             $examinations = $examinationsQuery->orderBy("start_date")->get();
 
-            // Class name for this student (A/O CA definition)
+            // Class name for this student (A/O CA definition) — prefer enrollment
             $studentClassName =
-                $student->subclass->class->class_name ??
-                ($student->oldSubclass->class->class_name ?? null);
+                $this->resolveStudentResultsClassContext($student)[
+                    "className"
+                ] ?: null;
 
             // Check if selected exam has CA definition
             $caDefinition = null;
@@ -5073,12 +5067,9 @@ class ResultManagementController extends Controller
         $totalMarks = 0;
         $subjectCount = 0;
         $subjectsData = [];
-        $className =
-            $student->subclass->class->class_name ??
-            ($student->oldSubclass->class->class_name ?? "");
-        $classID =
-            $student->subclass->class->classID ??
-            ($student->oldSubclass->class->classID ?? null);
+        $classCtx = $this->resolveStudentResultsClassContext($student);
+        $className = $classCtx["className"];
+        $classID = $classCtx["classID"];
 
         $electedClassSubjectIds = $this->getElectedClassSubjectIdsForStudent(
             $student->studentID,
@@ -5365,20 +5356,10 @@ class ResultManagementController extends Controller
             $electedClassSubjectIds =
                 $electorsByStudent[$student->studentID] ?? [];
 
-            // Get class name and classID once
-            $className = "";
-            $classID = null;
-            if ($student->subclass && $student->subclass->class) {
-                $className = $student->subclass->class->class_name ?? "";
-                $classID = $student->subclass->class->classID ?? null;
-            } elseif ($student->oldSubclass && $student->oldSubclass->class) {
-                $className = $student->oldSubclass->class->class_name ?? "";
-                $classID = $student->oldSubclass->class->classID ?? null;
-            }
-
-            $classNameLower = strtolower(
-                preg_replace("/[\s\-]+/", "_", $className),
-            );
+            // Prefer enrollment class so stale subclass links still get O-Level division
+            $classCtx = $this->resolveStudentResultsClassContext($student);
+            $className = $classCtx["className"];
+            $classID = $classCtx["classID"];
 
             $allExamResults = [];
             $totalMarksAllExams = 0;
@@ -5641,6 +5622,116 @@ class ResultManagementController extends Controller
     {
         return app(SelectedAcademicYearService::class)->isALevelClassName(
             $className,
+        );
+    }
+
+    /**
+     * O-Level (incl. Pre Form One). Used for NECTA division (best 7).
+     */
+    private function isOLevelClassName(?string $className): bool
+    {
+        if (!$className || $this->isALevelClassName($className)) {
+            return false;
+        }
+
+        $normalized = strtolower(
+            preg_replace("/[\s\-]+/", "_", trim($className)) ?? "",
+        );
+
+        if (
+            in_array(
+                $normalized,
+                [
+                    "pre_form_one",
+                    "pre_form_1",
+                    "preform_one",
+                    "preform_1",
+                    "form_one",
+                    "form_two",
+                    "form_three",
+                    "form_four",
+                    "form_1",
+                    "form_2",
+                    "form_3",
+                    "form_4",
+                ],
+                true,
+            )
+        ) {
+            return true;
+        }
+
+        // "PRE FORM ONE", "FORM ONE A", etc.
+        return (bool) preg_match(
+            "/(^|_)(pre_)?form_?(one|two|three|four|1|2|3|4)(_|$)/i",
+            $normalized,
+        );
+    }
+
+    /**
+     * Prefer enrollment class (selected academic year) over stale student.subclass.
+     * Stale subclass links caused missing division for a few Pre Form One students.
+     *
+     * @return array{className: string, classID: int|null}
+     */
+    private function resolveStudentResultsClassContext($student): array
+    {
+        $enrollmentClassID = (int) ($student->enrollment_classID ?? 0);
+        if ($enrollmentClassID > 0) {
+            $class = ClassModel::find($enrollmentClassID);
+            if ($class) {
+                return [
+                    "className" => (string) ($class->class_name ?? ""),
+                    "classID" => (int) $class->classID,
+                ];
+            }
+        }
+
+        if ($student->subclass && $student->subclass->class) {
+            return [
+                "className" => (string) ($student->subclass->class->class_name ??
+                    ""),
+                "classID" => isset($student->subclass->class->classID)
+                    ? (int) $student->subclass->class->classID
+                    : null,
+            ];
+        }
+
+        if ($student->oldSubclass && $student->oldSubclass->class) {
+            return [
+                "className" => (string) ($student->oldSubclass->class
+                    ->class_name ?? ""),
+                "classID" => isset($student->oldSubclass->class->classID)
+                    ? (int) $student->oldSubclass->class->classID
+                    : null,
+            ];
+        }
+
+        return ["className" => "", "classID" => null];
+    }
+
+    /**
+     * Attach enrollment class/subclass for result grading + board grouping.
+     */
+    private function enrichStudentsEnrollmentForResults(
+        $students,
+        int $schoolID,
+        string $statusFilter = "Active",
+    ): void {
+        if (!$students || (method_exists($students, "isEmpty") && $students->isEmpty())) {
+            return;
+        }
+
+        $yearCtx = $this->resolveResultsAcademicYearContext($schoolID);
+        $yearIds = $this->expandRelatedAcademicYearIds(
+            $schoolID,
+            $yearCtx["academic_year_ids"] ?? [],
+        );
+        $this->attachEnrollmentMetaToStudents(
+            $students,
+            $schoolID,
+            $yearIds,
+            $this->normalizeResultsEnrollmentStatusFilter($statusFilter),
         );
     }
 
@@ -6565,26 +6656,7 @@ class ResultManagementController extends Controller
             return $empty;
         }
 
-        $classNameLower = strtolower(
-            preg_replace("/[\s\-]+/", "_", $className),
-        );
-
-        if (
-            in_array($classNameLower, [
-                "form_one",
-                "form_two",
-                "form_three",
-                "form_four",
-                "form_1",
-                "form_2",
-                "form_3",
-                "form_4",
-            ]) ||
-            preg_match(
-                "/form\s*(one|two|three|four|1|2|3|4)/i",
-                $className,
-            )
-        ) {
+        if ($this->isOLevelClassName($className)) {
             usort($subjectPoints, function ($a, $b) {
                 if ($a["points"] != $b["points"]) {
                     return $a["points"] <=> $b["points"];
@@ -6974,28 +7046,8 @@ class ResultManagementController extends Controller
         array $bestSevenGrades = [],
         array $allSubjectGrades = [],
     ) {
-        $classNameLower = strtolower(
-            preg_replace("/[\s\-]+/", "_", $className),
-        );
-
-        if (
-            $schoolType === "Secondary" &&
-            (in_array($classNameLower, [
-                "form_one",
-                "form_two",
-                "form_three",
-                "form_four",
-                "form_1",
-                "form_2",
-                "form_3",
-                "form_4",
-            ]) ||
-                preg_match(
-                    "/form\s*(one|two|three|four|1|2|3|4)/i",
-                    $className,
-                ))
-        ) {
-            // NECTA O-Level: sum of points from best 7 subjects (A=1 … F=5)
+        if ($schoolType === "Secondary" && $this->isOLevelClassName($className)) {
+            // NECTA O-Level (incl. Pre Form One): best 7 points (A=1 … F=5)
             if ($totalPoints >= 7 && $totalPoints <= 17) {
                 return ["grade" => null, "division" => "I." . $totalPoints];
             }
@@ -7430,6 +7482,11 @@ class ResultManagementController extends Controller
 
         // Get students based on option (Active enrollments for selected year)
         $students = $this->studentsForResultDownload($request, $schoolID);
+        $this->enrichStudentsEnrollmentForResults(
+            $students,
+            (int) $schoolID,
+            $statusFilter,
+        );
 
         // Get results data
         $resultsData = [];
@@ -7512,10 +7569,11 @@ class ResultManagementController extends Controller
                 continue;
             }
             $subclassID =
-                $student->subclassID ??
-                ($student->old_subclassID ??
-                    ($student->subclass->subclassID ??
-                        ($student->oldSubclass->subclassID ?? null)));
+                $student->enrollment_subclassID ??
+                ($student->subclassID ??
+                    ($student->old_subclassID ??
+                        ($student->subclass->subclassID ??
+                            ($student->oldSubclass->subclassID ?? null))));
             $electedIds = $this->getElectedClassSubjectIdsForStudent($sid);
 
             if ($typeFilter === "exam" && is_array($resultsData[$sid])) {
@@ -10966,6 +11024,11 @@ class ResultManagementController extends Controller
 
             // Get students based on option (Active enrollments for selected year - same as PDF)
             $students = $this->studentsForResultDownload($request, $schoolID);
+            $this->enrichStudentsEnrollmentForResults(
+                $students,
+                (int) $schoolID,
+                $request->get("status", "Active"),
+            );
 
             // Get results data (same gate as PDF: examID can load without Term)
             $resultsData = [];
