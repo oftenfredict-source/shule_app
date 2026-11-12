@@ -7713,17 +7713,12 @@ class ResultManagementController extends Controller
                 $termFilter,
                 $yearFilter,
             );
-            $studentsByClass = [];
-            foreach ($students as $student) {
-                $cid = null;
-                if ($student->subclass && $student->subclass->class) {
-                    $cid = $student->subclass->class->classID;
-                } elseif ($student->oldSubclass && $student->oldSubclass->class) {
-                    $cid = $student->oldSubclass->class->classID;
-                }
-                $cid = $cid ?: 0;
-                $studentsByClass[$cid][] = $student;
-            }
+            $studentsByClass = $this->groupStudentsForResultsBoardExport(
+                $students,
+                (string) $option,
+                $classID ?: $filterClassID,
+                $subclassID ?: $filterSubclassID,
+            );
             foreach ($studentsByClass as $cid => $classStudents) {
                 $mainClassName =
                     $cid > 0
@@ -10972,9 +10967,35 @@ class ResultManagementController extends Controller
             // Get students based on option (Active enrollments for selected year - same as PDF)
             $students = $this->studentsForResultDownload($request, $schoolID);
 
-            // Get results data
+            // Get results data (same gate as PDF: examID can load without Term)
             $resultsData = [];
-            if ($termFilter && ($yearFilter || !empty($academicYearIDs))) {
+            if (
+                $typeFilter === "exam" &&
+                $examFilter &&
+                !$termFilter
+            ) {
+                $examForTerm = Examination::where("schoolID", $schoolID)
+                    ->where("examID", $examFilter)
+                    ->first();
+                if (
+                    $examForTerm &&
+                    !empty($examForTerm->term) &&
+                    $examForTerm->term !== "all_terms"
+                ) {
+                    $termFilter = $examForTerm->term;
+                }
+            }
+
+            $canLoadExamResults =
+                $typeFilter === "exam" &&
+                ($yearFilter || !empty($academicYearIDs)) &&
+                ($examFilter || $termFilter);
+            $canLoadTermReport =
+                $typeFilter !== "exam" &&
+                $termFilter &&
+                ($yearFilter || !empty($academicYearIDs));
+
+            if ($canLoadExamResults || $canLoadTermReport) {
                 if ($typeFilter === "exam") {
                     // Handle CA Definitions for exam filtering
                     $caExamIDs = $examFilter;
@@ -11035,19 +11056,12 @@ class ResultManagementController extends Controller
                 $yearFilter,
             );
 
-            $studentsByClass = [];
-            foreach ($students as $student) {
-                $cid = null;
-                if ($student->subclass && $student->subclass->class) {
-                    $cid = $student->subclass->class->classID;
-                } elseif ($student->oldSubclass && $student->oldSubclass->class) {
-                    $cid = $student->oldSubclass->class->classID;
-                }
-                if (!$cid) {
-                    $cid = 0;
-                }
-                $studentsByClass[$cid][] = $student;
-            }
+            $studentsByClass = $this->groupStudentsForResultsBoardExport(
+                $students,
+                (string) $option,
+                $classID,
+                $subclassID,
+            );
 
             $spreadsheet = new Spreadsheet();
             $sheetIndex = 0;
@@ -13070,6 +13084,94 @@ class ResultManagementController extends Controller
                 $q->where("student_enrollments.classID", (int) $classID);
             }
         });
+    }
+
+    /**
+     * Group students for board PDF / Excel export.
+     * When exporting one class or subclass, keep everyone on a single board —
+     * do not re-split by each student's current subclass→class link (stale
+     * links create a tiny second sheet, e.g. 127 + 2 for Pre Form One).
+     *
+     * @param  \Illuminate\Support\Collection|array  $students
+     * @return array<int, array<int, mixed>>
+     */
+    private function groupStudentsForResultsBoardExport(
+        $students,
+        string $option,
+        $classID = null,
+        $subclassID = null,
+    ): array {
+        $list = collect($students)->values();
+        if ($list->isEmpty()) {
+            return [];
+        }
+
+        $filterClassID = (int) ($classID ?: 0);
+        $filterSubclassID = (int) ($subclassID ?: 0);
+
+        if ($filterSubclassID > 0) {
+            $parentClassID =
+                (int) (Subclass::find($filterSubclassID)?->classID ?? 0);
+            $cid = $parentClassID > 0 ? $parentClassID : $filterClassID;
+            if ($cid <= 0) {
+                $cid = $this->resolveDominantBoardClassId($list);
+            }
+
+            return [$cid => $list->all()];
+        }
+
+        if (
+            $filterClassID > 0 ||
+            in_array($option, ["class", "subclass"], true)
+        ) {
+            $cid =
+                $filterClassID > 0
+                    ? $filterClassID
+                    : $this->resolveDominantBoardClassId($list);
+
+            return [$cid => $list->all()];
+        }
+
+        $studentsByClass = [];
+        foreach ($list as $student) {
+            $cid = $this->resolveStudentBoardClassId($student);
+            $studentsByClass[$cid][] = $student;
+        }
+
+        return $studentsByClass;
+    }
+
+    private function resolveStudentBoardClassId($student): int
+    {
+        if (!empty($student->enrollment_classID)) {
+            return (int) $student->enrollment_classID;
+        }
+        if ($student->subclass && $student->subclass->class) {
+            return (int) $student->subclass->class->classID;
+        }
+        if ($student->oldSubclass && $student->oldSubclass->class) {
+            return (int) $student->oldSubclass->class->classID;
+        }
+
+        return 0;
+    }
+
+    private function resolveDominantBoardClassId($students): int
+    {
+        $counts = [];
+        foreach (collect($students) as $student) {
+            $cid = $this->resolveStudentBoardClassId($student);
+            if ($cid <= 0) {
+                continue;
+            }
+            $counts[$cid] = ($counts[$cid] ?? 0) + 1;
+        }
+        if ($counts === []) {
+            return 0;
+        }
+        arsort($counts);
+
+        return (int) array_key_first($counts);
     }
 
     private function attachEnrollmentMetaToStudents(
