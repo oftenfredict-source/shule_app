@@ -8747,7 +8747,8 @@ class TeachersController extends Controller
             return ["grade" => null, "remark" => null];
         }
 
-        $marksNum = (float) $marks;
+        // Match UI whole-mark display (74.6→75=A, 44.6→45=C)
+        $marksNum = (int) round((float) $marks);
         $isALevel = app(
             \App\Services\SelectedAcademicYearService::class,
         )->isALevelClassName($className);
@@ -12465,7 +12466,7 @@ class TeachersController extends Controller
         }
 
         // Fallback to old logic if classID not provided
-        $marksNum = (float) $marks;
+        $marksNum = (int) round((float) $marks);
         $classNameLower = strtolower(
             preg_replace("/[\s\-]+/", "_", $className),
         );

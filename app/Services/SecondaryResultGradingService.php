@@ -29,7 +29,8 @@ class SecondaryResultGradingService
             return ["grade" => null, "points" => null, "remark" => null];
         }
 
-        $marksNum = round((float) $marks, 2);
+        // Match board/UI whole-mark display so 74.6→75=A and 44.6→45=C
+        $marksNum = (int) round((float) $marks);
 
         if ($this->isALevelClassName($className)) {
             if ($marksNum >= 80) {

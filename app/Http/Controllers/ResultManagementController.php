@@ -1059,8 +1059,9 @@ class ResultManagementController extends Controller
                                 ($result->examination->exam_name ?? "N/A");
                             $subjectData[$subjectID]["exams"][$examID] = [
                                 "marks" => $marks,
+                                // Prefer recalculated grade so stored letter matches displayed whole marks
                                 "grade" =>
-                                    $result->grade ?? $gradePoints["grade"],
+                                    $gradePoints["grade"] ?? $result->grade,
                                 "exam_name" => $examName,
                             ];
                         }
@@ -5973,7 +5974,9 @@ class ResultManagementController extends Controller
             return ["grade" => null, "points" => null, "remark" => null];
         }
 
-        $marksNum = round((float) $marks, 2);
+        // Boards/UI show whole marks (round). Grade bands must use the same
+        // value or 74.6→B while screen shows 75, and 44.6→D while screen shows 45.
+        $marksNum = (int) round((float) $marks);
 
         if ($this->isALevelClassName($className)) {
             if ($marksNum >= 80) {
@@ -6951,7 +6954,7 @@ class ResultManagementController extends Controller
         }
 
         // Fallback to old logic if classID not provided (for backward compatibility)
-        $marksNum = (float) $marks;
+        $marksNum = (int) round((float) $marks);
         $classNameLower = strtolower(
             preg_replace("/[\s\-]+/", "_", $className),
         );

@@ -1726,7 +1726,7 @@ class ManageClassessController extends Controller
             return ['grade' => null, 'division' => null, 'points' => null];
         }
 
-        $marksNum = (float)$marks;
+        $marksNum = (int) round((float) $marks);
         $classNameLower = strtolower($className ?? '');
 
         if ($schoolType === 'Primary') {
