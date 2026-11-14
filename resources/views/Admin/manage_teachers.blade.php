@@ -1497,7 +1497,8 @@
                                                     '2. Classes Management' => 'classes',
                                                     '3. Subject Management' => 'subject',
                                                     '4. Result Management' => 'result',
-                                                    '5. Attendance Management' => 'attendance',
+                                                    '5. Student Attendance' => 'student_attendance',
+                                                    '5b. Teacher Attendance' => 'teacher_attendance',
                                                     '6. Student Management' => 'student',
                                                     '7. Parent Management' => 'parent',
                                                     '8. Timetable Management' => 'timetable',
@@ -2256,7 +2257,8 @@
                                     '2. Classes Management' => 'classes',
                                     '3. Subject Management' => 'subject',
                                     '4. Result Management' => 'result',
-                                    '5. Attendance Management' => 'attendance',
+                                    '5. Student Attendance' => 'student_attendance',
+                                    '5b. Teacher Attendance' => 'teacher_attendance',
                                     '6. Student Management' => 'student',
                                     '7. Parent Management' => 'parent',
                                     '8. Timetable Management' => 'timetable',
@@ -5561,7 +5563,8 @@
                             'Classes Management': 'classes',
                             'Subject Management': 'subject',
                             'Result Management': 'result',
-                            'Attendance Management': 'attendance',
+                            'Student Attendance': 'student_attendance',
+                            'Teacher Attendance': 'teacher_attendance',
                             'Student Management': 'student',
                             'Parent Management': 'parent',
                             'Timetable Management': 'timetable',
@@ -5620,7 +5623,11 @@
 
                             $.each(permissionActions, function(index, action) {
                                 var permissionName = categoryKey + '_' + action;
-                                var isChecked = rolePermissionNames.includes(permissionName) ? 'checked' : '';
+                                // Legacy attendance_* counts for both student + teacher attendance checkboxes
+                                var isChecked = rolePermissionNames.includes(permissionName)
+                                    || ((categoryKey === 'student_attendance' || categoryKey === 'teacher_attendance')
+                                        && rolePermissionNames.includes('attendance_' + action))
+                                    ? 'checked' : '';
                                 var permId = btoa(permissionName).replace(/[^a-zA-Z0-9]/g, '');
                                 html += '<div class="col-md-6 col-lg-3 mb-2">';
                                 html += '<div class="form-check">';

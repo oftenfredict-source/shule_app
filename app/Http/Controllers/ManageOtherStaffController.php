@@ -401,25 +401,28 @@ class ManageOtherStaffController extends Controller
             }
             
             $validCategories = [
-                'examination', 'classes', 'subject', 'result', 'attendance', 'student', 
-                'parent', 'timetable', 'teacher', 'fees', 'accommodation', 'library', 
-                'calendar', 'fingerprint', 'task', 'sms', 'revenue', 'expenses', 
-                'resources', 'staff', 'school', 'sponsor', 'student_id_card', 'hr', 
-                'teacher_duty', 'feedback', 'staff_feedback', 'performance', 
+                'examination', 'classes', 'subject', 'result', 'attendance',
+                'student_attendance', 'teacher_attendance', 'student',
+                'parent', 'timetable', 'teacher', 'fees', 'accommodation', 'library',
+                'calendar', 'fingerprint', 'task', 'sms', 'revenue', 'expenses',
+                'resources', 'staff', 'school', 'sponsor', 'student_id_card', 'hr',
+                'teacher_duty', 'feedback', 'staff_feedback', 'performance',
                 'accountant', 'goal', 'department', 'subject_analysis', 'printing_unit',
                 'watchman', 'school_visitors', 'scheme_of_work', 'lesson_plans', 'academic_years'
             ];
-            if (in_array($category, $validCategories)) {
+            if (in_array($category, $validCategories, true)) {
                 return $category;
             }
         }
 
         // Legacy format matching
+        if (strpos($permissionName, 'student_attendance') !== false) return 'student_attendance';
+        if (strpos($permissionName, 'teacher_attendance') !== false) return 'teacher_attendance';
         if (strpos($permissionName, 'examination') !== false || strpos($permissionName, 'exam') !== false) return 'examination';
         if (strpos($permissionName, 'subject') !== false) return 'subject';
+        if (strpos($permissionName, 'attendance') !== false) return 'attendance';
         if (strpos($permissionName, 'teacher') !== false || strpos($permissionName, 'role') !== false) return 'teacher';
         if (strpos($permissionName, 'class') !== false) return 'classes';
-        if (strpos($permissionName, 'attendance') !== false) return 'attendance';
         if (strpos($permissionName, 'result') !== false) return 'result';
         if (strpos($permissionName, 'timetable') !== false) return 'timetable';
         if (strpos($permissionName, 'student') !== false) return 'student';

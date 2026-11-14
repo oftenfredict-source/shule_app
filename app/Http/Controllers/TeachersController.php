@@ -1123,9 +1123,21 @@ class TeachersController extends Controller
                 ],
                 "attendance" => [
                     "route" => "manageAttendance",
-                    "name" => "Attendance Management",
+                    "name" => "Student Attendance",
                     "icon" => "fa-check-square-o",
                     "color" => "#17a2b8",
+                ],
+                "student_attendance" => [
+                    "route" => "manageAttendance",
+                    "name" => "Student Attendance",
+                    "icon" => "fa-check-square-o",
+                    "color" => "#17a2b8",
+                ],
+                "teacher_attendance" => [
+                    "route" => "manageTeacherStaffAttendance",
+                    "name" => "Teacher Attendance",
+                    "icon" => "fa-users",
+                    "color" => "#6f42c1",
                 ],
                 "student" => [
                     "route" => "manage_student",
@@ -1787,9 +1799,21 @@ class TeachersController extends Controller
                 ],
                 "attendance" => [
                     "id" => "attendance_management",
-                    "name" => "Attendance Management",
+                    "name" => "Student Attendance",
                     "icon" => "fa-check-square-o",
                     "route" => "manageAttendance",
+                ],
+                "student_attendance" => [
+                    "id" => "student_attendance_management",
+                    "name" => "Student Attendance",
+                    "icon" => "fa-check-square-o",
+                    "route" => "manageAttendance",
+                ],
+                "teacher_attendance" => [
+                    "id" => "teacher_attendance_management",
+                    "name" => "Teacher Attendance",
+                    "icon" => "fa-users",
+                    "route" => "manageTeacherStaffAttendance",
                 ],
                 "student" => [
                     "id" => "student_management",

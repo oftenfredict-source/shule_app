@@ -544,6 +544,8 @@
                                 $hasClassesPermission = false;
                                 $hasResultPermission = false;
                                 $hasAttendancePermission = false;
+                                $hasStudentAttendancePermission = false;
+                                $hasTeacherAttendancePermission = false;
                                 $hasStudentPermission = false;
                                 $hasParentPermission = false;
                                 $hasTimetablePermission = false;
@@ -584,6 +586,11 @@
                                     $hasClassesPermission = $staffPermissionsByCategory->has('classes');
                                     $hasResultPermission = $staffPermissionsByCategory->has('result');
                                     $hasAttendancePermission = $staffPermissionsByCategory->has('attendance');
+                                    $hasStudentAttendancePermission = $staffPermissionsByCategory->has('student_attendance')
+                                        || $hasAttendancePermission;
+                                    $hasTeacherAttendancePermission = $staffPermissionsByCategory->has('teacher_attendance')
+                                        || $hasAttendancePermission;
+                                    $hasAttendancePermission = $hasStudentAttendancePermission || $hasTeacherAttendancePermission;
                                     $hasStudentPermission = $staffPermissionsByCategory->has('student');
                                     $hasParentPermission = $staffPermissionsByCategory->has('parent');
                                     $hasTimetablePermission = $staffPermissionsByCategory->has('timetable');
@@ -664,9 +671,11 @@
                                             <li><a href="{{ route('manageResults') }}" class="nav-link"><i
                                                         class="fa fa-trophy"></i> Results</a></li>
                                         @endif
-                                        @if($hasAttendancePermission)
+                                        @if($hasStudentAttendancePermission)
                                             <li><a href="{{ route('manageAttendance') }}" class="nav-link"><i
                                                         class="fa fa-user"></i> Student Attendance</a></li>
+                                        @endif
+                                        @if($hasTeacherAttendancePermission)
                                             <li><a href="{{ route('manageTeacherStaffAttendance') }}" class="nav-link"><i
                                                         class="fa fa-users"></i> Teacher and Staff Attendance</a></li>
                                         @endif

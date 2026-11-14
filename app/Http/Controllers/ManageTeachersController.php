@@ -65,7 +65,13 @@ class ManageTeachersController extends Controller
     {
         $permissionName = strtolower($permissionName);
 
-        // Specific checks for multi-word categories
+        // Specific checks for multi-word categories (must run before generic split)
+        if (strpos($permissionName, 'student_attendance') !== false) {
+            return 'student_attendance';
+        }
+        if (strpos($permissionName, 'teacher_attendance') !== false) {
+            return 'teacher_attendance';
+        }
         if (strpos($permissionName, 'subject_analysis') !== false) {
             return 'subject_analysis';
         }
@@ -94,21 +100,29 @@ class ManageTeachersController extends Controller
             return 'staff_feedback';
         }
 
-        // Check if it's already in new format (category_action)
+        // New format: category_action (supports multi-word categories)
         if (strpos($permissionName, '_') !== false) {
-            $parts = explode('_', $permissionName);
-            $category = $parts[0];
+            $category = '';
+            if (strpos($permissionName, '_read_only') !== false) {
+                $category = str_replace('_read_only', '', $permissionName);
+            } else {
+                $parts = explode('_', $permissionName);
+                if (count($parts) > 1) {
+                    array_pop($parts);
+                    $category = implode('_', $parts);
+                }
+            }
 
-            // Validate category
             $validCategories = [
-                'examination', 'classes', 'subject', 'result', 'attendance', 'student', 'parent',
+                'examination', 'classes', 'subject', 'result', 'attendance',
+                'student_attendance', 'teacher_attendance', 'student', 'parent',
                 'timetable', 'teacher', 'fees', 'accommodation', 'library', 'calendar', 'fingerprint',
                 'task', 'sms', 'subject_analysis', 'printing_unit', 'watchman', 'school_visitors',
                 'scheme_of_work', 'lesson_plans', 'academic_years', 'school', 'sponsor',
                 'student_id_card', 'hr', 'teacher_duty', 'feedback', 'staff_feedback',
                 'performance', 'accountant', 'goal', 'department', 'staff'
             ];
-            if (in_array($category, $validCategories)) {
+            if (in_array($category, $validCategories, true)) {
                 return $category;
             }
         }
@@ -124,6 +138,11 @@ class ManageTeachersController extends Controller
             return 'subject';
         }
 
+        // Attendance before generic teacher/student (legacy attendance_*)
+        if (strpos($permissionName, 'attendance') !== false) {
+            return 'attendance';
+        }
+
         // Teacher permissions
         if (strpos($permissionName, 'teacher') !== false || strpos($permissionName, 'role') !== false) {
             return 'teacher';
@@ -132,11 +151,6 @@ class ManageTeachersController extends Controller
         // Class permissions
         if (strpos($permissionName, 'class') !== false) {
             return 'classes';
-        }
-
-        // Attendance permissions
-        if (strpos($permissionName, 'attendance') !== false) {
-            return 'attendance';
         }
 
         // Results permissions
@@ -1618,7 +1632,12 @@ class ManageTeachersController extends Controller
     {
         try {
             // New permission structure: Each category has 4 actions: create, update, delete, read_only
-            $categories = ['examination', 'classes', 'subject', 'result', 'attendance', 'student', 'parent', 'timetable', 'fees', 'accommodation', 'library', 'calendar', 'fingerprint', 'task', 'sms'];
+            $categories = [
+                'examination', 'classes', 'subject', 'result',
+                'student_attendance', 'teacher_attendance', 'attendance',
+                'student', 'parent', 'timetable', 'fees', 'accommodation',
+                'library', 'calendar', 'fingerprint', 'task', 'sms',
+            ];
             $actions = ['create', 'update', 'delete', 'read_only'];
 
             $availablePermissions = [];

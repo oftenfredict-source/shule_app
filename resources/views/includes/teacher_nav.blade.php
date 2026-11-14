@@ -1203,6 +1203,8 @@ html[data-sx-theme="dark"] #header .admin-header-brand img {
                             $hasClassesPermission = false;
                             $hasResultPermission = false;
                             $hasAttendancePermission = false;
+                            $hasStudentAttendancePermission = false;
+                            $hasTeacherAttendancePermission = false;
                             $hasStudentPermission = false;
                             $hasParentPermission = false;
                             $hasTimetablePermission = false;
@@ -1285,17 +1287,38 @@ html[data-sx-theme="dark"] #header .admin-header-brand img {
                                     });
                                 }
 
-                                // Check attendance category
-                                if ($teacherPermissionsByCategory->has('attendance')) {
-                                    $hasAttendancePermission = $teacherPermissionsByCategory->get('attendance')->count() > 0;
+                                // Student / teacher attendance (legacy `attendance` grants both)
+                                if ($teacherPermissionsByCategory->has('attendance')
+                                    && $teacherPermissionsByCategory->get('attendance')->count() > 0) {
+                                    $hasAttendancePermission = true;
+                                    $hasStudentAttendancePermission = true;
+                                    $hasTeacherAttendancePermission = true;
                                 }
-
-                                // Fallback
-                                if (!$hasAttendancePermission && isset($teacherPermissions)) {
-                                    $hasAttendancePermission = $teacherPermissions->contains(function($p) {
-                                        return strpos(strtolower($p), 'attendance') !== false;
-                                    });
+                                if ($teacherPermissionsByCategory->has('student_attendance')
+                                    && $teacherPermissionsByCategory->get('student_attendance')->count() > 0) {
+                                    $hasStudentAttendancePermission = true;
                                 }
+                                if ($teacherPermissionsByCategory->has('teacher_attendance')
+                                    && $teacherPermissionsByCategory->get('teacher_attendance')->count() > 0) {
+                                    $hasTeacherAttendancePermission = true;
+                                }
+                                if (isset($teacherPermissions)) {
+                                    if (!$hasStudentAttendancePermission) {
+                                        $hasStudentAttendancePermission = $teacherPermissions->contains(function ($p) {
+                                            $p = strtolower((string) $p);
+                                            return strpos($p, 'student_attendance') !== false
+                                                || preg_match('/^attendance_/', $p);
+                                        });
+                                    }
+                                    if (!$hasTeacherAttendancePermission) {
+                                        $hasTeacherAttendancePermission = $teacherPermissions->contains(function ($p) {
+                                            $p = strtolower((string) $p);
+                                            return strpos($p, 'teacher_attendance') !== false
+                                                || preg_match('/^attendance_/', $p);
+                                        });
+                                    }
+                                }
+                                $hasAttendancePermission = $hasStudentAttendancePermission || $hasTeacherAttendancePermission;
 
                                 // Check student category
                                 if ($teacherPermissionsByCategory->has('student')) {
@@ -1506,8 +1529,11 @@ html[data-sx-theme="dark"] #header .admin-header-brand img {
                                     <li><a href="{{ route('manageResults') }}" class="nav-link"><i class="fa fa-trophy"></i> Results</a></li>
                                 @endif
 
-                                @if($hasAttendancePermission)
-                                    <li><a href="{{ route('manageAttendance') }}" class="nav-link"><i class="fa fa-check-square-o"></i> Attendance</a></li>
+                                @if($hasStudentAttendancePermission)
+                                    <li><a href="{{ route('manageAttendance') }}" class="nav-link"><i class="fa fa-check-square-o"></i> Student Attendance</a></li>
+                                @endif
+                                @if($hasTeacherAttendancePermission)
+                                    <li><a href="{{ route('manageTeacherStaffAttendance') }}" class="nav-link"><i class="fa fa-users"></i> Teacher Attendance</a></li>
                                 @endif
 
                                 @if($hasStudentPermission)

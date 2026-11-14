@@ -33,6 +33,61 @@ use App\Services\SmsService;
 
 class ManageAttendanceController extends Controller
 {
+    /**
+     * Privilege check only — Admin always allowed; Teacher/Staff need matching attendance role.
+     * Legacy attendance_* grants both student + teacher attendance.
+     */
+    private function userHasAttendancePrivilege(string $kind): bool
+    {
+        $userType = Session::get('user_type');
+        if ($userType === 'Admin') {
+            return true;
+        }
+
+        $names = collect();
+        try {
+            if ($userType === 'Teacher') {
+                $teacherID = Session::get('teacherID');
+                if ($teacherID) {
+                    $roleIds = DB::table('role_user')
+                        ->where('teacher_id', $teacherID)
+                        ->pluck('role_id');
+                    if ($roleIds->isNotEmpty()) {
+                        $names = DB::table('permissions')
+                            ->whereIn('role_id', $roleIds)
+                            ->pluck('name');
+                    }
+                }
+            } elseif ($userType === 'Staff') {
+                $staffID = Session::get('staffID');
+                if ($staffID) {
+                    $staff = OtherStaff::find($staffID);
+                    if ($staff && $staff->profession_id) {
+                        $names = \App\Models\StaffPermission::where(
+                            'profession_id',
+                            $staff->profession_id,
+                        )->pluck('name');
+                    }
+                }
+            }
+        } catch (\Throwable $e) {
+            $names = collect();
+        }
+
+        $hasLegacy = $names->contains(function ($n) {
+            return (bool) preg_match('/^attendance_/i', (string) $n);
+        });
+        if ($hasLegacy) {
+            return true;
+        }
+
+        $needle = $kind === 'teacher' ? 'teacher_attendance' : 'student_attendance';
+
+        return $names->contains(function ($n) use ($needle) {
+            return stripos((string) $n, $needle) !== false;
+        });
+    }
+
     public function manageAttendance(Request $request)
     {
         $userType = Session::get('user_type');
@@ -191,8 +246,14 @@ class ManageAttendanceController extends Controller
             return redirect()->route('login')->with('error', 'Access denied');
         }
 
-        if (!in_array($userType, ['Admin', 'Staff'], true)) {
-            return redirect()->route('login')->with('error', 'Access denied');
+        // Admin/Staff always; Teachers when given teacher_attendance (or legacy attendance_*) privilege
+        $allowed = in_array($userType, ['Admin', 'Staff'], true)
+            || $this->userHasAttendancePrivilege('teacher');
+        if (!$allowed) {
+            return redirect()->back()->with(
+                'error',
+                'You do not have Teacher Attendance privilege. Ask admin to assign it on Roles & Permissions.',
+            );
         }
 
         $school = School::where('schoolID', $schoolID)->first();
@@ -376,8 +437,14 @@ class ManageAttendanceController extends Controller
             return redirect()->route('login')->with('error', 'Access denied');
         }
 
-        if (! in_array($userType, ['Admin', 'Staff'], true)) {
-            return redirect()->route('login')->with('error', 'Access denied');
+        // Admin/Staff always; Teachers when given student_attendance (or legacy attendance_*) privilege
+        $allowed = in_array($userType, ['Admin', 'Staff'], true)
+            || $this->userHasAttendancePrivilege('student');
+        if (! $allowed) {
+            return redirect()->back()->with(
+                'error',
+                'You do not have Student Attendance privilege. Ask admin to assign it on Roles & Permissions.',
+            );
         }
 
         $school = School::where('schoolID', $schoolID)->first();
