@@ -1106,6 +1106,33 @@ class ResultManagementController extends Controller
                                 "max_marks" => $compMax,
                             ];
                         }
+                        if (!$any) {
+                            $legacy = collect($rows)->first(function ($r) {
+                                $cid = (int) ($r->componentID ?? 0);
+                                return $cid === 0 &&
+                                    $r->marks !== null &&
+                                    $r->marks !== "";
+                            });
+                            if ($legacy) {
+                                $any = true;
+                                $legacyMark = (float) $legacy->marks;
+                                $raw = $legacyMark;
+                                if (!empty($papers)) {
+                                    $papers[0]["marks"] = $legacyMark;
+                                }
+                            } else {
+                                $orphans = collect($rows)->filter(
+                                    fn($r) => $r->marks !== null &&
+                                        $r->marks !== "",
+                                );
+                                if ($orphans->isNotEmpty()) {
+                                    $any = true;
+                                    $raw = (float) $orphans->sum(
+                                        fn($r) => (float) $r->marks,
+                                    );
+                                }
+                            }
+                        }
                         if ($any && $max > 0) {
                             $marks = round(($raw / $max) * 100, 2);
                             $gradePoints = $this->calculateGradePoints(
@@ -4795,50 +4822,12 @@ class ResultManagementController extends Controller
                     $caWeights = is_array($caDefinition->exam_weights ?? null)
                         ? $caDefinition->exam_weights
                         : [];
-                    $involvedCount = count($examID);
-                    $aggregatedResults = $results
-                        ->groupBy("class_subjectID")
-                        ->map(function ($group) use (
-                            $involvedCount,
-                            $useCaPercent,
-                            $caWeights,
-                            $examID,
-                        ) {
-                            if ($useCaPercent && !empty($caWeights)) {
-                                $marksByExam = [];
-                                foreach ($group as $r) {
-                                    $marksByExam[$r->examID] =
-                                        $r->marks !== null && $r->marks !== ""
-                                            ? (float) $r->marks
-                                            : null;
-                                }
-                                // Ensure all involved exam keys exist
-                                foreach ($examID as $invId) {
-                                    if (!array_key_exists($invId, $marksByExam)) {
-                                        $marksByExam[$invId] = null;
-                                    }
-                                }
-                                $avg = $this->computePercentWeightedTotal(
-                                    $marksByExam,
-                                    $caWeights,
-                                );
-                            } else {
-                                $marksSum = $group->sum(function ($r) {
-                                    return $r->marks !== null && $r->marks !== ""
-                                        ? (float) $r->marks
-                                        : 0;
-                                });
-                                $avg =
-                                    $involvedCount > 0
-                                        ? $marksSum / $involvedCount
-                                        : 0;
-                            }
-
-                            $first = $group->first();
-                            $first->marks = $avg;
-                            $first->grade = null;
-                            return $first;
-                        });
+                    $aggregatedResults = $this->aggregateCaResultsPreservingDuo(
+                        $results,
+                        is_array($examID) ? $examID : [$examID],
+                        $useCaPercent,
+                        $caWeights,
+                    );
 
                     // Tie the aggregated result to the specific requested Main Exam record
                     $mainExam = null;
@@ -4889,53 +4878,16 @@ class ResultManagementController extends Controller
                         continue;
                     }
 
-                    $involvedCount = count($allInvolvedExams);
                     $useCaPercent = (bool) ($caDefinition->use_percent_division ?? false);
                     $caWeights = is_array($caDefinition->exam_weights ?? null)
                         ? $caDefinition->exam_weights
                         : [];
-                    $results = $results
-                        ->groupBy("class_subjectID")
-                        ->map(function ($group) use (
-                            $involvedCount,
-                            $useCaPercent,
-                            $caWeights,
-                            $allInvolvedExams,
-                        ) {
-                            if ($useCaPercent && !empty($caWeights)) {
-                                $marksByExam = [];
-                                foreach ($group as $r) {
-                                    $marksByExam[$r->examID] =
-                                        $r->marks !== null && $r->marks !== ""
-                                            ? (float) $r->marks
-                                            : null;
-                                }
-                                foreach ($allInvolvedExams as $invId) {
-                                    if (!array_key_exists($invId, $marksByExam)) {
-                                        $marksByExam[$invId] = null;
-                                    }
-                                }
-                                $avg = $this->computePercentWeightedTotal(
-                                    $marksByExam,
-                                    $caWeights,
-                                );
-                            } else {
-                                $marksSum = $group->sum(function ($r) {
-                                    return $r->marks !== null && $r->marks !== ""
-                                        ? (float) $r->marks
-                                        : 0;
-                                });
-                                $avg =
-                                    $involvedCount > 0
-                                        ? $marksSum / $involvedCount
-                                        : 0;
-                            }
-
-                            $first = $group->first();
-                            $first->marks = $avg;
-                            $first->grade = null;
-                            return $first;
-                        });
+                    $results = $this->aggregateCaResultsPreservingDuo(
+                        $results,
+                        $allInvolvedExams,
+                        $useCaPercent,
+                        $caWeights,
+                    );
                 } else {
                     // Standard fetching
                     $resultsQuery = Result::where(
@@ -5064,8 +5016,13 @@ class ResultManagementController extends Controller
     ) {
         $isWeeklyTest = $exam->exam_name === "Weekly Test";
         if ($isWeeklyTest && ($weekFilter === "all" || !$weekFilter)) {
+            // Keep duo papers separate (class_subject + component) before collapse
             $results = $results
-                ->groupBy("class_subjectID")
+                ->groupBy(
+                    fn($r) => $r->class_subjectID .
+                        ":" .
+                        (int) ($r->componentID ?? 0),
+                )
                 ->map(function ($group) {
                     $marks = $group->filter(
                         fn($r) => $r->marks !== null && $r->marks !== "",
@@ -5076,7 +5033,8 @@ class ResultManagementController extends Controller
                     $first->marks = $avgMarks;
                     $first->grade = null;
                     return $first;
-                });
+                })
+                ->values();
         }
 
         if ($isWeeklyTest && $weekFilter && $weekFilter !== "all") {
@@ -5920,6 +5878,139 @@ class ResultManagementController extends Controller
     }
 
     /**
+     * Duo paper rows → subject percentage (includes legacy componentID 0 / orphan IDs).
+     *
+     * @param  \Illuminate\Support\Collection|iterable  $components
+     * @param  iterable  $rows
+     */
+    private function duoPercentageFromPaperRows($components, $rows): ?float
+    {
+        $rows = collect($rows);
+        $components = collect($components);
+        if ($components->isEmpty()) {
+            return null;
+        }
+
+        $raw = 0.0;
+        $max = 0;
+        $any = false;
+        foreach ($components as $comp) {
+            $max += max(1, (int) $comp->max_marks);
+            $row = $rows->first(
+                fn($r) => (int) ($r->componentID ?? 0) ===
+                    (int) $comp->componentID,
+            );
+            if ($row && $row->marks !== null && $row->marks !== "") {
+                $raw += (float) $row->marks;
+                $any = true;
+            }
+        }
+
+        if (!$any) {
+            $legacy = $rows->first(function ($r) {
+                $cid = (int) ($r->componentID ?? 0);
+                return $cid === 0 &&
+                    $r->marks !== null &&
+                    $r->marks !== "";
+            });
+            if ($legacy) {
+                $any = true;
+                $raw = (float) $legacy->marks;
+            } else {
+                $orphans = $rows->filter(
+                    fn($r) => $r->marks !== null && $r->marks !== "",
+                );
+                if ($orphans->isNotEmpty()) {
+                    $any = true;
+                    $raw = (float) $orphans->sum(fn($r) => (float) $r->marks);
+                }
+            }
+        }
+
+        if (!$any || $max <= 0) {
+            return null;
+        }
+
+        return round(($raw / $max) * 100, 2);
+    }
+
+    /**
+     * CA average across exams: collapse duo papers → % per exam first, then average.
+     * Marks the row so a later collapse does not re-apply duo math.
+     *
+     * @param  \Illuminate\Support\Collection<int, \App\Models\Result>  $results
+     * @param  list<int|string>  $involvedExamIds
+     * @return \Illuminate\Support\Collection<int, \App\Models\Result>
+     */
+    private function aggregateCaResultsPreservingDuo(
+        $results,
+        array $involvedExamIds,
+        bool $useCaPercent,
+        array $caWeights,
+    ) {
+        $grouped = $results->groupBy(function ($r) {
+            $sid = optional(optional($r->classSubject)->subject)->subjectID;
+            return $sid
+                ? "s" . (int) $sid
+                : "c" . (int) $r->class_subjectID;
+        });
+
+        return $grouped
+            ->map(function ($subjectRows) use (
+                $involvedExamIds,
+                $useCaPercent,
+                $caWeights,
+            ) {
+                $marksByExam = [];
+                foreach ($involvedExamIds as $examId) {
+                    $examRows = $subjectRows
+                        ->filter(
+                            fn($r) => (int) $r->examID === (int) $examId,
+                        )
+                        ->values();
+                    if ($examRows->isEmpty()) {
+                        $marksByExam[$examId] = null;
+                        continue;
+                    }
+                    $collapsed = $this->collapseResultsToSubjectMarks(
+                        $examRows,
+                    );
+                    $marksByExam[$examId] = $collapsed[0]["marks"] ?? null;
+                }
+
+                if ($useCaPercent && !empty($caWeights)) {
+                    foreach ($involvedExamIds as $invId) {
+                        if (!array_key_exists($invId, $marksByExam)) {
+                            $marksByExam[$invId] = null;
+                        }
+                    }
+                    $avg = $this->computePercentWeightedTotal(
+                        $marksByExam,
+                        $caWeights,
+                    );
+                } else {
+                    $involvedCount = count($involvedExamIds);
+                    $sum = 0.0;
+                    foreach ($involvedExamIds as $invId) {
+                        $m = $marksByExam[$invId] ?? null;
+                        $sum +=
+                            $m !== null && $m !== "" ? (float) $m : 0.0;
+                    }
+                    $avg = $involvedCount > 0 ? $sum / $involvedCount : 0;
+                }
+
+                $first = $subjectRows->first();
+                $first->marks = $avg;
+                $first->grade = null;
+                $first->componentID = 0;
+                $first->setAttribute("_subject_percent_final", true);
+
+                return $first;
+            })
+            ->values();
+    }
+
+    /**
      * Collapse raw result rows to one marks value per subject.
      * Duo subjects: (sum paper marks ÷ sum paper max) × 100.
      *
@@ -5961,6 +6052,34 @@ class ResultManagementController extends Controller
             $isDuo =
                 (bool) ($subject->is_duo ?? false) && $components->count() > 0;
 
+            // Already collapsed to subject % (e.g. CA average of duo papers)
+            $finalRow = $group["rows"]->first(function ($r) {
+                if (!empty($r->_subject_percent_final)) {
+                    return true;
+                }
+                return method_exists($r, "getAttribute") &&
+                    (bool) $r->getAttribute("_subject_percent_final");
+            });
+            if (
+                $finalRow &&
+                $finalRow->marks !== null &&
+                $finalRow->marks !== ""
+            ) {
+                $out[] = [
+                    "subjectID" => $sid,
+                    "subject_name" => $subject->subject_name ?? "N/A",
+                    "class_subjectID" => $group["class_subjectID"],
+                    "student_status" => $group["student_status"] ?? null,
+                    "is_optional" => $this->isOptionalStudentStatus(
+                        $group["student_status"] ?? null,
+                    ),
+                    "marks" => (float) $finalRow->marks,
+                    "is_duo" => $isDuo,
+                    "papers" => [],
+                ];
+                continue;
+            }
+
             if ($isDuo) {
                 $raw = 0.0;
                 $max = 0;
@@ -5988,6 +6107,36 @@ class ResultManagementController extends Controller
                         "max_marks" => $compMax,
                     ];
                 }
+
+                // Legacy / remapped papers: componentID 0/null or orphan IDs
+                // (View already shows these; board must not treat as unfilled)
+                if (!$any) {
+                    $legacy = $group["rows"]->first(function ($r) {
+                        $cid = (int) ($r->componentID ?? 0);
+                        return $cid === 0 &&
+                            $r->marks !== null &&
+                            $r->marks !== "";
+                    });
+                    if ($legacy) {
+                        $any = true;
+                        $legacyMark = (float) $legacy->marks;
+                        $raw = $legacyMark;
+                        if (!empty($papers)) {
+                            $papers[0]["marks"] = $legacyMark;
+                        }
+                    } else {
+                        $orphans = $group["rows"]->filter(
+                            fn($r) => $r->marks !== null && $r->marks !== "",
+                        );
+                        if ($orphans->isNotEmpty()) {
+                            $any = true;
+                            $raw = (float) $orphans->sum(
+                                fn($r) => (float) $r->marks,
+                            );
+                        }
+                    }
+                }
+
                 $marks =
                     $any && $max > 0
                         ? round(($raw / $max) * 100, 2)
@@ -6445,28 +6594,12 @@ class ResultManagementController extends Controller
                 continue;
             }
             foreach ($data["paper_rows"] as $examID => $rows) {
-                $raw = 0.0;
-                $max = 0;
-                $any = false;
-                foreach ($subject->components as $comp) {
-                    $max += max(1, (int) $comp->max_marks);
-                    $row = collect($rows)->first(
-                        fn($r) => (int) ($r->componentID ?? 0) ===
-                            (int) $comp->componentID,
-                    );
-                    if (
-                        $row &&
-                        $row->marks !== null &&
-                        $row->marks !== ""
-                    ) {
-                        $raw += (float) $row->marks;
-                        $any = true;
-                    }
-                }
-                if ($any && $max > 0) {
-                    $data["exams"][$examID] = [
-                        "marks" => round(($raw / $max) * 100, 2),
-                    ];
+                $pct = $this->duoPercentageFromPaperRows(
+                    $subject->components,
+                    $rows,
+                );
+                if ($pct !== null) {
+                    $data["exams"][$examID] = ["marks" => $pct];
                 }
             }
         }
@@ -6586,24 +6719,12 @@ class ResultManagementController extends Controller
                 continue;
             }
             foreach ($data["paper_rows"] as $examID => $rows) {
-                $raw = 0.0;
-                $max = 0;
-                $any = false;
-                foreach ($subject->components as $comp) {
-                    $max += max(1, (int) $comp->max_marks);
-                    $row = collect($rows)->first(
-                        fn($r) => (int) ($r->componentID ?? 0) ===
-                            (int) $comp->componentID,
-                    );
-                    if ($row && $row->marks !== null && $row->marks !== "") {
-                        $raw += (float) $row->marks;
-                        $any = true;
-                    }
-                }
-                if ($any && $max > 0) {
-                    $data["exams"][$examID] = [
-                        "marks" => round(($raw / $max) * 100, 2),
-                    ];
+                $pct = $this->duoPercentageFromPaperRows(
+                    $subject->components,
+                    $rows,
+                );
+                if ($pct !== null) {
+                    $data["exams"][$examID] = ["marks" => $pct];
                 }
             }
         }

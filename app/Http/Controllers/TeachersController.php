@@ -6876,8 +6876,48 @@ class TeachersController extends Controller
                 $query->where("examID", $examID);
             }
 
+            $grades = GradeDefinition::where(
+                "classID",
+                $classSubject->classID,
+            )->get();
+            $className =
+                ClassModel::find($classSubject->classID)->class_name ?? "";
+            $isALevelClass = app(
+                \App\Services\SelectedAcademicYearService::class,
+            )->isALevelClassName($className);
+
+            $isDuoSubject =
+                (bool) ($classSubject->subject->is_duo ?? false) &&
+                $classSubject->subject->components &&
+                $classSubject->subject->components->count() > 0;
+
+            $duoPapers = [];
+            $paperMaxTotal = 0;
+            $firstDuoComponentID = null;
+            if ($isDuoSubject) {
+                $duoPapers = $classSubject->subject->components
+                    ->sortBy("sort_order")
+                    ->values()
+                    ->map(function ($comp) {
+                        return [
+                            "componentID" => (int) $comp->componentID,
+                            "component_name" => $comp->component_name,
+                            "max_marks" => (int) $comp->max_marks,
+                        ];
+                    })
+                    ->all();
+                $paperMaxTotal = (int) collect($duoPapers)->sum("max_marks");
+                $firstDuoComponentID = (int) ($duoPapers[0]["componentID"] ?? 0) ?: null;
+            }
+
             if ($request->filled("test_week")) {
-                $query->where("test_week", $request->test_week);
+                // Exact week first; null/empty week kept so Add still finds pre-week saves
+                $week = $request->test_week;
+                $query->where(function ($q) use ($week) {
+                    $q->where("test_week", $week)
+                        ->orWhereNull("test_week")
+                        ->orWhere("test_week", "");
+                });
             }
 
             // Single-paper load (result entry for one duo paper)
@@ -6886,10 +6926,42 @@ class TeachersController extends Controller
                 $filterComponentID = null;
             } else {
                 $filterComponentID = (int) $filterComponentID;
-                $query->where("componentID", $filterComponentID);
+                $query->where(function ($q) use ($filterComponentID, $firstDuoComponentID) {
+                    $q->where("componentID", $filterComponentID);
+                    // Legacy rows saved before duo papers (componentID 0/null)
+                    // appear on View via first-paper fallback — expose them on Add too
+                    if (
+                        $firstDuoComponentID &&
+                        $filterComponentID === $firstDuoComponentID
+                    ) {
+                        $q->orWhere(function ($q2) {
+                            $q2->where(function ($q3) {
+                                $q3->whereNull("componentID")->orWhere(
+                                    "componentID",
+                                    0,
+                                );
+                            })->whereNotNull("marks");
+                        });
+                    }
+                });
             }
 
             $results = $query->get();
+
+            // Prefer exact test_week row when null/empty week rows were also included
+            if ($request->filled("test_week") && $filterComponentID) {
+                $week = (string) $request->test_week;
+                $results = $results
+                    ->groupBy("studentID")
+                    ->map(function ($group) use ($week) {
+                        $exact = $group->first(
+                            fn($r) => (string) ($r->test_week ?? "") === $week,
+                        );
+                        return $exact ?: $group->first();
+                    })
+                    ->values();
+            }
+
             $hasCA = false;
 
             // Distinct weeks for this exam/subject (ignore current week filter)
@@ -6919,38 +6991,6 @@ class TeachersController extends Controller
                 ->pluck("test_week")
                 ->values()
                 ->all();
-
-            $grades = GradeDefinition::where(
-                "classID",
-                $classSubject->classID,
-            )->get();
-            $className =
-                ClassModel::find($classSubject->classID)->class_name ?? "";
-            $isALevelClass = app(
-                \App\Services\SelectedAcademicYearService::class,
-            )->isALevelClassName($className);
-
-            $isDuoSubject =
-                (bool) ($classSubject->subject->is_duo ?? false) &&
-                $classSubject->subject->components &&
-                $classSubject->subject->components->count() > 0;
-
-            $duoPapers = [];
-            $paperMaxTotal = 0;
-            if ($isDuoSubject) {
-                $duoPapers = $classSubject->subject->components
-                    ->sortBy("sort_order")
-                    ->values()
-                    ->map(function ($comp) {
-                        return [
-                            "componentID" => (int) $comp->componentID,
-                            "component_name" => $comp->component_name,
-                            "max_marks" => (int) $comp->max_marks,
-                        ];
-                    })
-                    ->all();
-                $paperMaxTotal = (int) collect($duoPapers)->sum("max_marks");
-            }
 
             // Duo view (exam selected, not filtering one paper): one row per student with paper cols
             if ($isDuoSubject && $examID && !$filterComponentID) {

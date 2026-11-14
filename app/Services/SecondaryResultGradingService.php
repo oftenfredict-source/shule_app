@@ -135,6 +135,35 @@ class SecondaryResultGradingService
                         "max_marks" => $compMax,
                     ];
                 }
+
+                // Legacy componentID 0/null or orphan paper IDs (same as View)
+                if (!$any) {
+                    $legacy = $group["rows"]->first(function ($r) {
+                        $cid = (int) ($r->componentID ?? 0);
+                        return $cid === 0 &&
+                            $r->marks !== null &&
+                            $r->marks !== "";
+                    });
+                    if ($legacy) {
+                        $any = true;
+                        $legacyMark = (float) $legacy->marks;
+                        $raw = $legacyMark;
+                        if (!empty($papers)) {
+                            $papers[0]["marks"] = $legacyMark;
+                        }
+                    } else {
+                        $orphans = $group["rows"]->filter(
+                            fn($r) => $r->marks !== null && $r->marks !== "",
+                        );
+                        if ($orphans->isNotEmpty()) {
+                            $any = true;
+                            $raw = (float) $orphans->sum(
+                                fn($r) => (float) $r->marks,
+                            );
+                        }
+                    }
+                }
+
                 $marks =
                     $any && $max > 0
                         ? round(($raw / $max) * 100, 2)

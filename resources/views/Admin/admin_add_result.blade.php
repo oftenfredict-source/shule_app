@@ -644,7 +644,7 @@ function saveMarkToCache(studentID, fieldKey, marks) {
     localStorage.setItem(key, JSON.stringify(cache));
 }
 
-function restoreMarksFromCache() {
+function restoreMarksFromCache(dbLoadedStudents = {}) {
     const key = getResultsCacheKey();
     if (!key) return;
 
@@ -653,9 +653,11 @@ function restoreMarksFromCache() {
 
     let restoredCount = 0;
     const studentsWithCachedMain = {};
+    const dbLoaded = dbLoadedStudents || {};
 
     Object.keys(cache).forEach(studentID => {
         const studentMarks = cache[studentID] || {};
+        const hasDbMain = !!dbLoaded[studentID];
 
         // 1) Restore question-level marks into memory first
         Object.keys(studentMarks).forEach(qID => {
@@ -679,17 +681,22 @@ function restoreMarksFromCache() {
             }
         });
 
-        // 2) Prefer explicit main total from cache (do NOT let question recalc overwrite it)
+        // 2) Prefer DB main marks when already loaded; cache only fills empty cells
         if (studentMarks['main'] !== undefined && studentMarks['main'] !== null && studentMarks['main'] !== '') {
             const mainVal = normalizeCacheMark(studentMarks['main']);
             const $mainInput = jQuery(`#marks_${studentID}`);
             if ($mainInput.length && mainVal !== '') {
-                $mainInput.val(mainVal);
-                autoCalculateGrade(studentID);
-                studentsWithCachedMain[studentID] = true;
-                restoredCount++;
+                const currentVal = ($mainInput.val() || '').toString().trim();
+                if (hasDbMain && currentVal !== '') {
+                    studentsWithCachedMain[studentID] = true;
+                } else {
+                    $mainInput.val(mainVal);
+                    autoCalculateGrade(studentID);
+                    studentsWithCachedMain[studentID] = true;
+                    restoredCount++;
+                }
             }
-        } else {
+        } else if (!hasDbMain) {
             // No main cached, derive from question marks only
             updateStudentTotal(studentID);
         }
@@ -2924,12 +2931,15 @@ function editResults(classSubjectID) {
     });
 }
 
-function loadExistingResults(classSubjectID, examID, testWeek = null) {
+function loadExistingResults(classSubjectID, examID, testWeek = null, _retriedWithoutWeek = false) {
     if (!examID) {
         // Clear all inputs
         jQuery('.marks-input, .grade-input, .remark-input').val('');
         return;
     }
+
+    window._loadExistingResultsSeq = (window._loadExistingResultsSeq || 0) + 1;
+    const seq = window._loadExistingResultsSeq;
 
     const data = {};
     if (testWeek) data.test_week = testWeek;
@@ -2941,26 +2951,40 @@ function loadExistingResults(classSubjectID, examID, testWeek = null) {
         method: 'GET',
         data: data,
         success: function(response) {
-            if (response.success && response.results) {
-                // Clear all inputs first, scoped to the results table
-                jQuery('#resultsTableBody .marks-input, #resultsTableBody .grade-input, #resultsTableBody .remark-input').val('');
+            // Ignore stale responses from overlapping exam/paper loads
+            if (seq !== window._loadExistingResultsSeq) return;
 
-                // Populate with existing results
-                // Only show marks that are genuinely non-zero (> 0), zero/null means 'not entered'
-                response.results.forEach(function(result) {
-                    if (result.studentID) {
-                        const rawMarks = parseFloat(result.marks);
-                        const hasRealMarks = !isNaN(rawMarks) && rawMarks > 0;
-                        if (hasRealMarks) {
-                            jQuery(`#marks_${result.studentID}`).val(rawMarks);
-                            autoCalculateGrade(result.studentID);
-                        }
-                        // If marks are 0 or null, leave the input empty (placeholder shows)
-                    }
-                });
+            const results = (response && response.success && Array.isArray(response.results))
+                ? response.results
+                : [];
+
+            // Paper week filter often misses rows saved with null/empty test_week.
+            // Retry once without week so Add shows the same marks as View.
+            if (results.length === 0 && testWeek && !_retriedWithoutWeek) {
+                loadExistingResults(classSubjectID, examID, null, true);
+                return;
             }
-            // Always restore cache, even if no DB results exist yet (first-time entry)
-            setTimeout(restoreMarksFromCache, 600);
+
+            // Clear all inputs first, scoped to the results table
+            jQuery('#resultsTableBody .marks-input, #resultsTableBody .grade-input, #resultsTableBody .remark-input').val('');
+
+            const dbLoadedStudents = {};
+            results.forEach(function(result) {
+                if (!result.studentID) return;
+                // Any numeric mark (including 0) is a saved value — show it on Add
+                if (result.marks === null || result.marks === undefined || result.marks === '') return;
+                const rawMarks = parseFloat(result.marks);
+                if (isNaN(rawMarks)) return;
+                jQuery(`#marks_${result.studentID}`).val(rawMarks);
+                autoCalculateGrade(result.studentID);
+                dbLoadedStudents[result.studentID] = true;
+            });
+
+            // Cache fills empty cells only — never overwrite DB-loaded paper marks
+            setTimeout(function() {
+                if (seq !== window._loadExistingResultsSeq) return;
+                restoreMarksFromCache(dbLoadedStudents);
+            }, 600);
         },
         error: function(xhr) {
             console.error('Error loading existing results:', xhr);
