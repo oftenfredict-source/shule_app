@@ -4982,12 +4982,72 @@ class ResultManagementController extends Controller
                 }
             }
 
+            // Include Active enrollments with no marks yet so Admin board/PDF
+            // matches manage_student / add-results class headcount.
+            if (empty($studentResults) && $examinations->isNotEmpty()) {
+                $placeholderExam = null;
+                if ($examID) {
+                    $checkID = is_array($examID) ? $examID[0] : $examID;
+                    $placeholderExam = $examinations->firstWhere(
+                        "examID",
+                        (int) $checkID,
+                    );
+                }
+                if (!$placeholderExam) {
+                    $placeholderExam = $examinations->first();
+                }
+                if ($placeholderExam) {
+                    $studentResults[] = $this->buildIncompleteExamResultPlaceholder(
+                        $placeholderExam,
+                    );
+                }
+            }
+
             if (!empty($studentResults)) {
                 $resultsData[$student->studentID] = $studentResults;
             }
         }
 
         return $resultsData;
+    }
+
+    /**
+     * Empty exam row for enrolled students who have no marks yet.
+     */
+    private function buildIncompleteExamResultPlaceholder($exam): array
+    {
+        return [
+            "exam" => $exam,
+            "total_marks" => 0,
+            "average_marks" => 0,
+            "subject_count" => 0,
+            "subjects" => [],
+            "grade" => null,
+            "division" => null,
+            "total_points" => 9999,
+            "best_seven_total_marks" => 0,
+            "is_all_incomplete" => true,
+        ];
+    }
+
+    /**
+     * Empty term-report row for enrolled students who have no marks yet.
+     */
+    private function buildIncompleteTermReportPlaceholder(): array
+    {
+        return [
+            "exams" => [],
+            "total_marks" => 0,
+            "average_marks" => 0,
+            "subject_count" => 0,
+            "exam_count" => 0,
+            "grade" => null,
+            "division" => null,
+            "position" => null,
+            "total_points" => 9999,
+            "subjects" => [],
+            "is_all_incomplete" => true,
+        ];
     }
 
     /**
@@ -5351,6 +5411,9 @@ class ResultManagementController extends Controller
                 $resultsByStudentAndExam[$student->studentID] ?? collect();
 
             if ($studentResultsByExam->isEmpty()) {
+                // Keep enrolled students on the board even with no marks yet
+                $resultsData[$student->studentID] =
+                    $this->buildIncompleteTermReportPlaceholder();
                 continue;
             }
 

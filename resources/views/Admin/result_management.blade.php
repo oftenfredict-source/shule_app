@@ -1181,112 +1181,104 @@
                                     $divisionStats = [];
                                     
                                     foreach ($students as $student) {
-                                        // Filter by class if class is selected (not "All Classes")
+                                        // Prefer enrollment class/subclass (same cohort as manage_student / add-results)
+                                        $studentClassID = $student->enrollment_classID
+                                            ?? ($student->subclass->class->classID ?? ($student->oldSubclass->class->classID ?? null));
+                                        $studentSubclassID = $student->enrollment_subclassID
+                                            ?? ($student->subclassID ?? ($student->old_subclassID ?? ($student->subclass->subclassID ?? ($student->oldSubclass->subclassID ?? null))));
+
                                         if (!$allClassesSelected && $selectedClass) {
-                                            // Get student's class
-                                            $studentClassID = null;
-                                            if ($student->subclass && $student->subclass->class) {
-                                                $studentClassID = $student->subclass->class->classID;
-                                            } elseif ($student->oldSubclass && $student->oldSubclass->class) {
-                                                $studentClassID = $student->oldSubclass->class->classID;
-                                            }
-                                            
-                                            if ($studentClassID != $selectedClass->classID) {
-                                                continue; // Skip students not in selected class
+                                            if ((int) $studentClassID !== (int) $selectedClass->classID) {
+                                                continue;
                                             }
                                         }
-                                        
-                                        // Filter by subclass if subclass is selected
+
                                         if ($subclassSelected && $selectedSubclass) {
-                                            $studentSubclassID = $student->subclassID ?? $student->old_subclassID ?? null;
                                             if ((int) $studentSubclassID !== (int) $selectedSubclass->subclassID) {
-                                                continue; // Skip students not in selected subclass
+                                                continue;
                                             }
                                         }
-                                        
-                                        
+
+                                        $studentClassName = $selectedClass->class_name
+                                            ?? ($student->subclass->class->class_name
+                                                ?? ($student->oldSubclass->class->class_name ?? 'N/A'));
+
+                                        $examResult = null;
                                         if (isset($resultsData[$student->studentID])) {
-                                            $studentResults = $resultsData[$student->studentID];
-                                            // Find the result for this specific exam
-                                            $studentAdded = false;
-                                            foreach ($studentResults as $examResult) {
-                                                if ($examResult['exam']->examID == $filters['examID']) {
-                                                    // Get grade/division
-                                                    $grade = $examResult['grade'] ?? null;
-                                                    $division = $examResult['division'] ?? null;
-                                                    
-                                                    // Add student
-                                                    {
-                                                        $totalStudents++;
-                                                        $studentAdded = true;
-                                                        
-                                                        // Count gender
-                                                        if ($student->gender == 'Male') {
-                                                            $maleCount++;
-                                                        } elseif ($student->gender == 'Female') {
-                                                            $femaleCount++;
-                                                        }
-                                                        
-                                                        // Count grades (for Primary)
-                                                        if ($schoolType === 'Primary' && $grade) {
-                                                            if (!isset($gradeStats[$grade])) {
-                                                                $gradeStats[$grade] = 0;
-                                                            }
-                                                            $gradeStats[$grade]++;
-                                                        }
-                                                        
-                                                        // Count divisions (for Secondary)
-                                                        if ($schoolType === 'Secondary' && $division !== null && $division !== '') {
-                                                            // Extract division number (e.g., "I.7" -> "I", "0.34" -> "0")
-                                                            $divMatch = preg_match('/^([0IVX]+)\./', $division, $matches);
-                                                            if ($divMatch) {
-                                                                $divNum = $matches[1];
-                                                                if (!isset($divisionStats[$divNum])) {
-                                                                    $divisionStats[$divNum] = 0;
-                                                                }
-                                                                $divisionStats[$divNum]++;
-                                                            }
-                                                        }
-                                                        
-                                                        // Extract total points from division for sorting (e.g., "I.7" -> 7, "0.34" -> 34)
-                                                        $totalPoints = $examResult['total_points'] ?? null;
-                                                        if ($totalPoints === null && $division !== null && $division !== '') {
-                                                            $pointsMatch = preg_match('/\.(\d+)$/', $division, $pointsMatches);
-                                                            if ($pointsMatch) {
-                                                                $totalPoints = (int)$pointsMatches[1];
-                                                            }
-                                                        }
-                                                        $totalPoints = $totalPoints ?? 9999; // Default to 9999 so they don't incorrectly rank first
-                                                        
-                                                        // Get best 7 total marks for sorting (for Secondary school)
-                                                        $bestSevenTotalMarks = $examResult['best_seven_total_marks'] ?? 0;
-                                                        
-                                                        // Get student's class name
-                                                        $studentClassName = 'N/A';
-                                                        if ($student->subclass && $student->subclass->class) {
-                                                            $studentClassName = $student->subclass->class->class_name;
-                                                        } elseif ($student->oldSubclass && $student->oldSubclass->class) {
-                                                            $studentClassName = $student->oldSubclass->class->class_name;
-                                                        }
-                                                        
-                                                        $examStudents[] = [
-                                                            'student' => $student,
-                                                            'result' => $examResult,
-                                                            'total_marks' => $examResult['total_marks'],
-                                                            'average_marks' => (float) ($examResult['average_marks'] ?? 0),
-                                                            'total_points' => $totalPoints,
-                                                            'best_seven_total_marks' => $bestSevenTotalMarks,
-                                                            'grade' => $grade,
-                                                            'division' => $division,
-                                                            'class_name' => $studentClassName,
-                                                            'is_all_incomplete' => !empty($examResult['is_all_incomplete']),
-                                                            'subjects' => $examResult['subjects'] ?? [],
-                                                        ];
-                                                        break; // Found matching exam, no need to continue
-                                                    }
+                                            foreach ($resultsData[$student->studentID] as $row) {
+                                                if (($row['exam']->examID ?? null) == $filters['examID']) {
+                                                    $examResult = $row;
+                                                    break;
                                                 }
                                             }
                                         }
+                                        if (!$examResult) {
+                                            $examResult = [
+                                                'exam' => $selectedExam,
+                                                'total_marks' => 0,
+                                                'average_marks' => 0,
+                                                'subject_count' => 0,
+                                                'subjects' => [],
+                                                'grade' => null,
+                                                'division' => null,
+                                                'total_points' => 9999,
+                                                'best_seven_total_marks' => 0,
+                                                'is_all_incomplete' => true,
+                                            ];
+                                        }
+
+                                        $grade = $examResult['grade'] ?? null;
+                                        $division = $examResult['division'] ?? null;
+
+                                        $totalStudents++;
+
+                                        if ($student->gender == 'Male') {
+                                            $maleCount++;
+                                        } elseif ($student->gender == 'Female') {
+                                            $femaleCount++;
+                                        }
+
+                                        if ($schoolType === 'Primary' && $grade) {
+                                            if (!isset($gradeStats[$grade])) {
+                                                $gradeStats[$grade] = 0;
+                                            }
+                                            $gradeStats[$grade]++;
+                                        }
+
+                                        if ($schoolType === 'Secondary' && $division !== null && $division !== '') {
+                                            $divMatch = preg_match('/^([0IVX]+)\./', $division, $matches);
+                                            if ($divMatch) {
+                                                $divNum = $matches[1];
+                                                if (!isset($divisionStats[$divNum])) {
+                                                    $divisionStats[$divNum] = 0;
+                                                }
+                                                $divisionStats[$divNum]++;
+                                            }
+                                        }
+
+                                        $totalPoints = $examResult['total_points'] ?? null;
+                                        if ($totalPoints === null && $division !== null && $division !== '') {
+                                            $pointsMatch = preg_match('/\.(\d+)$/', $division, $pointsMatches);
+                                            if ($pointsMatch) {
+                                                $totalPoints = (int)$pointsMatches[1];
+                                            }
+                                        }
+                                        $totalPoints = $totalPoints ?? 9999;
+                                        $bestSevenTotalMarks = $examResult['best_seven_total_marks'] ?? 0;
+
+                                        $examStudents[] = [
+                                            'student' => $student,
+                                            'result' => $examResult,
+                                            'total_marks' => $examResult['total_marks'] ?? 0,
+                                            'average_marks' => (float) ($examResult['average_marks'] ?? 0),
+                                            'total_points' => $totalPoints,
+                                            'best_seven_total_marks' => $bestSevenTotalMarks,
+                                            'grade' => $grade,
+                                            'division' => $division,
+                                            'class_name' => $studentClassName,
+                                            'is_all_incomplete' => !empty($examResult['is_all_incomplete']),
+                                            'subjects' => $examResult['subjects'] ?? [],
+                                        ];
                                     }
                                     
                                     // Group students by class name for position calculation
@@ -2768,27 +2760,23 @@
                                     // and calculated AFTER students are filtered and sorted (see below)
                                     
                                     foreach ($students as $student) {
-                                        // Filter by class if class is selected (not "All Classes")
+                                        $studentClassID = $student->enrollment_classID
+                                            ?? ($student->subclass->class->classID ?? ($student->oldSubclass->class->classID ?? null));
+                                        $studentSubclassID = $student->enrollment_subclassID
+                                            ?? ($student->subclassID ?? ($student->old_subclassID ?? ($student->subclass->subclassID ?? ($student->oldSubclass->subclassID ?? null))));
+
                                         if (!$allClassesSelected && $selectedClass) {
-                                            $studentClassID = null;
-                                            if ($student->subclass && $student->subclass->class) {
-                                                $studentClassID = $student->subclass->class->classID;
-                                            } elseif ($student->oldSubclass && $student->oldSubclass->class) {
-                                                $studentClassID = $student->oldSubclass->class->classID;
-                                            }
-                                            if ($studentClassID != $selectedClass->classID) {
+                                            if ((int) $studentClassID !== (int) $selectedClass->classID) {
                                                 continue;
                                             }
                                         }
-                                        
-                                        // Filter by subclass if subclass is selected
+
                                         if ($subclassSelected && $selectedSubclass) {
-                                            $studentSubclassID = $student->subclassID ?? $student->old_subclassID ?? null;
                                             if ((int) $studentSubclassID !== (int) $selectedSubclass->subclassID) {
                                                 continue;
                                             }
                                         }
-                                        
+
                                         // Filter by gender if gender filter is selected
                                         if (!empty($filters['gender']) && $filters['gender'] != '') {
                                             $studentGender = ucfirst(strtolower($student->gender ?? ''));
@@ -2797,65 +2785,66 @@
                                                 continue;
                                             }
                                         }
-                                        
-                                        if (isset($resultsData[$student->studentID])) {
-                                            $studentReport = $resultsData[$student->studentID];
-                                            
-                                            // Filter by grade if grade filter is selected
-                                            $shouldInclude = true;
-                                            if (!empty($filters['grade']) && $filters['grade'] != '') {
-                                                $filterGrade = strtoupper($filters['grade']);
-                                                $studentGrade = $studentReport['grade'] ?? null;
-                                                
-                                                if ($schoolType === 'Primary') {
-                                                    if ($studentGrade !== $filterGrade) {
+
+                                        $studentReport = $resultsData[$student->studentID] ?? [
+                                            'exams' => [],
+                                            'total_marks' => 0,
+                                            'average_marks' => 0,
+                                            'subject_count' => 0,
+                                            'exam_count' => 0,
+                                            'grade' => null,
+                                            'division' => null,
+                                            'position' => null,
+                                            'total_points' => 9999,
+                                            'subjects' => [],
+                                            'is_all_incomplete' => true,
+                                        ];
+
+                                        // Filter by grade if grade filter is selected
+                                        $shouldInclude = true;
+                                        if (!empty($filters['grade']) && $filters['grade'] != '') {
+                                            $filterGrade = strtoupper($filters['grade']);
+                                            $studentGrade = $studentReport['grade'] ?? null;
+
+                                            if ($schoolType === 'Primary') {
+                                                if ($studentGrade !== $filterGrade) {
+                                                    $shouldInclude = false;
+                                                }
+                                            } else {
+                                                $division = $studentReport['division'] ?? null;
+                                                $divMatch = preg_match('/^([0IVX]+)\./', $division ?? '', $matches);
+                                                if ($divMatch) {
+                                                    $divNum = $matches[1];
+                                                    $gradeToDivisionMap = [
+                                                        'A' => 'I', 'B' => 'II', 'C' => 'III', 'D' => 'IV', 'E' => '0', 'F' => '0'
+                                                    ];
+                                                    $expectedDivision = $gradeToDivisionMap[$filterGrade] ?? null;
+                                                    if ($expectedDivision && $divNum !== $expectedDivision) {
                                                         $shouldInclude = false;
                                                     }
                                                 } else {
-                                                    // For Secondary: filter by division
-                                                    $division = $studentReport['division'] ?? null;
-                                                    $divMatch = preg_match('/^([0IVX]+)\./', $division ?? '', $matches);
-                                                    if ($divMatch) {
-                                                        $divNum = $matches[1];
-                                                        $gradeToDivisionMap = [
-                                                            'A' => 'I', 'B' => 'II', 'C' => 'III', 'D' => 'IV', 'E' => '0', 'F' => '0'
-                                                        ];
-                                                        $expectedDivision = $gradeToDivisionMap[$filterGrade] ?? null;
-                                                        if ($expectedDivision && $divNum !== $expectedDivision) {
-                                                            $shouldInclude = false;
-                                                        }
-                                                    } else {
-                                                        $shouldInclude = false;
-                                                    }
+                                                    $shouldInclude = false;
                                                 }
                                             }
-                                            
-                                            if ($shouldInclude) {
+                                        }
+
+                                        if ($shouldInclude) {
                                                 $totalStudents++;
-                                                $totalMarksSum += $studentReport['average_marks'];
-                                                
-                                                // Count gender
+                                                $totalMarksSum += (float) ($studentReport['average_marks'] ?? 0);
+
                                                 if ($student->gender == 'Male') {
                                                     $maleCount++;
                                                 } elseif ($student->gender == 'Female') {
                                                     $femaleCount++;
                                                 }
-                                                
-                                                // Get student's class name
-                                                $studentClassName = 'N/A';
-                                                if ($student->subclass && $student->subclass->class) {
-                                                    $studentClassName = $student->subclass->class->class_name;
-                                                } elseif ($student->oldSubclass && $student->oldSubclass->class) {
-                                                    $studentClassName = $student->oldSubclass->class->class_name;
-                                                }
-                                                
-                                                // Get grade and division from report
+
+                                                $studentClassName = $selectedClass->class_name
+                                                    ?? ($student->subclass->class->class_name
+                                                        ?? ($student->oldSubclass->class->class_name ?? 'N/A'));
+
                                                 $grade = $studentReport['grade'] ?? null;
                                                 $division = $studentReport['division'] ?? null;
-                                                
-                                                // Note: gradeStats, divisionStats, and male/female stats will be calculated
-                                                // AFTER students are filtered and sorted (see below)
-                                                
+
                                                 $reportStudents[] = [
                                                     'student' => $student,
                                                     'report' => $studentReport,
@@ -2868,7 +2857,6 @@
                                                     'subjects' => $studentReport['subjects'] ?? [],
                                                     'is_all_incomplete' => !empty($studentReport['is_all_incomplete']),
                                                 ];
-                                            }
                                         }
                                     }
                                     
