@@ -4742,6 +4742,66 @@ class TeachersController extends Controller
     }
 
     /**
+     * Admin assigned this teacher to enter results for class (+ optional stream) + subject.
+     */
+    private function teacherAssignedToClassSubjectResults(
+        $classSubject,
+        $teacherID,
+    ): bool {
+        if (!$classSubject || !$teacherID) {
+            return false;
+        }
+
+        $schoolID = (int) Session::get("schoolID");
+        $subjectID = (int) ($classSubject->subjectID ?? 0);
+        $classID = (int) ($classSubject->classID ?? 0);
+        if (!$schoolID || !$subjectID || !$classID) {
+            return false;
+        }
+
+        $assignments = TeacherResultAssignment::where("schoolID", $schoolID)
+            ->where("teacherID", $teacherID)
+            ->where("classID", $classID)
+            ->where("status", true)
+            ->where(function ($q) use ($classSubject) {
+                $q->whereNull("subclassID");
+                if (!empty($classSubject->subclassID)) {
+                    $q->orWhere("subclassID", $classSubject->subclassID);
+                }
+            })
+            ->get(["subject_ids", "subclassID"]);
+
+        foreach ($assignments as $assignment) {
+            $ids = collect($assignment->subject_ids ?? [])
+                ->map(fn($id) => (int) $id)
+                ->filter()
+                ->values();
+            if ($ids->contains($subjectID)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Owner/duo-paper teacher OR result-entry assignment for this class subject.
+     */
+    private function teacherCanEnterResultsForClassSubject(
+        $classSubject,
+        $teacherID,
+    ): bool {
+        return $this->teacherOwnsOrTeachesClassSubject(
+            $classSubject,
+            $teacherID,
+        ) ||
+            $this->teacherAssignedToClassSubjectResults(
+                $classSubject,
+                $teacherID,
+            );
+    }
+
+    /**
      * Teacher teaches this subject in the class (any stream / duo paper).
      */
     private function teacherOwnsOrTeachesSubjectInClass(
@@ -6196,13 +6256,12 @@ class TeachersController extends Controller
             }
 
             if ($userType !== "Admin" && $userType !== "Staff") {
-                // Check if direct owner
+                // Owner / duo paper teacher, or Admin result-entry assignment
                 $isOwner = $this->teacherOwnsOrTeachesClassSubject(
                     $classSubject,
                     $teacherID,
                 );
 
-                // Bulk / all-subclasses: allow if teacher teaches this subject anywhere in the class
                 if (
                     !$isOwner &&
                     request()->get("all_subclasses") &&
@@ -6216,74 +6275,15 @@ class TeachersController extends Controller
                     );
                 }
 
-                // Check if assigned via TeacherResultAssignment
                 $isAssigned = false;
                 if (!$isOwner) {
-                    // Debug: Get all assignments for this teacher
-                    $allAssignments = TeacherResultAssignment::where(
-                        "schoolID",
-                        Session::get("schoolID"),
-                    )
-                        ->where("teacherID", $teacherID)
-                        ->where("status", true)
-                        ->get();
-
-                    \Log::info("Teacher assignments found", [
-                        "teacherID" => $teacherID,
-                        "schoolID" => Session::get("schoolID"),
-                        "classID_needed" => $classSubject->classID,
-                        "subclassID_needed" => $classSubject->subclassID,
-                        "subjectID_needed" => $classSubject->subjectID,
-                        "total_assignments" => $allAssignments->count(),
-                        "assignments" => $allAssignments->map(function ($a) {
-                            return [
-                                "id" => $a->id,
-                                "classID" => $a->classID,
-                                "subclassID" => $a->subclassID,
-                                "subject_ids" => $a->subject_ids,
-                                "examID" => $a->examID,
-                                "status" => $a->status,
-                            ];
-                        }),
-                    ]);
-
-                    $assignmentQuery = TeacherResultAssignment::where(
-                        "schoolID",
-                        Session::get("schoolID"),
-                    )
-                        ->where("teacherID", $teacherID)
-                        ->where("classID", $classSubject->classID)
-                        ->where(function ($q) use ($classSubject) {
-                            $q->where(
-                                "subclassID",
-                                $classSubject->subclassID,
-                            )->orWhereNull("subclassID");
-                        })
-                        ->where("status", true)
-                        ->whereJsonContains(
-                            "subject_ids",
-                            (string) $classSubject->subjectID,
-                        );
-
-                    $isAssigned = $assignmentQuery->exists();
-
-                    \Log::info("Assignment check result", [
-                        "isAssigned" => $isAssigned,
-                        "query_sql" => $assignmentQuery->toSql(),
-                    ]);
+                    $isAssigned = $this->teacherAssignedToClassSubjectResults(
+                        $classSubject,
+                        $teacherID,
+                    );
                 }
 
                 if (!$isOwner && !$isAssigned) {
-                    \Log::error("Teacher authorization failed", [
-                        "teacherID" => $teacherID,
-                        "schoolID" => Session::get("schoolID"),
-                        "classSubjectID" => $classSubjectID,
-                        "classID" => $classSubject->classID,
-                        "subclassID" => $classSubject->subclassID,
-                        "subjectID" => $classSubject->subjectID,
-                        "isOwner" => $isOwner,
-                        "isAssigned" => $isAssigned,
-                    ]);
                     return response()->json(
                         [
                             "error" =>
@@ -6335,7 +6335,7 @@ class TeachersController extends Controller
             );
             $allSubclasses = (bool) request()->get("all_subclasses");
 
-            // Subclasses that actually have this subject (and teacher teaches, for teachers)
+            // Subclasses that actually have this subject (owner OR result-assignment for teachers)
             $subjectSubclassIds = [];
             if ($allSubclasses && $classID) {
                 $siblingCs = ClassSubject::where("classID", $classID)
@@ -6348,11 +6348,29 @@ class TeachersController extends Controller
                     $siblingCs = $siblingCs->filter(function ($cs) use (
                         $teacherID,
                     ) {
-                        return $this->teacherOwnsOrTeachesClassSubject(
+                        // Include streams covered by TeacherResultAssignment
+                        // (assigned teachers are often not class_subjects.teacherID)
+                        return $this->teacherCanEnterResultsForClassSubject(
                             $cs,
                             $teacherID,
                         );
                     });
+
+                    // Whole-class assignment but filter matched nothing (edge JSON/cast):
+                    // still use every stream that offers the subject.
+                    if (
+                        $siblingCs->isEmpty() &&
+                        $this->teacherAssignedToClassSubjectResults(
+                            $classSubject,
+                            $teacherID,
+                        )
+                    ) {
+                        $siblingCs = ClassSubject::where("classID", $classID)
+                            ->where("subjectID", $classSubject->subjectID)
+                            ->where("status", "Active")
+                            ->whereNotNull("subclassID")
+                            ->get();
+                    }
                 }
 
                 $subjectSubclassIds = $siblingCs
