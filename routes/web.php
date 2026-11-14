@@ -1540,6 +1540,10 @@ Route::get("get_subject_students/{classSubjectID}", [
     TeachersController::class,
     "getSubjectStudents",
 ])->name("get_subject_students");
+Route::get("get_exam_subject_attendance/{classSubjectID}/{examID}", [
+    TeachersController::class,
+    "getExamSubjectAttendance",
+])->name("get_exam_subject_attendance");
 Route::get("get_class_subject_papers/{classSubjectID}", [
     TeachersController::class,
     "getClassSubjectPapers",

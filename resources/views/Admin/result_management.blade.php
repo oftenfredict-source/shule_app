@@ -1526,10 +1526,10 @@
                                             if (!isset($subjectStats[$subjectName])) {
                                                 $subjectStats[$subjectName] = [];
                                                 $gradesToInit = ($schoolType === 'Primary')
-                                                    ? ['A', 'B', 'C', 'D', 'E', 'F', 'Incomplete']
+                                                    ? ['A', 'B', 'C', 'D', 'E', 'F', 'Incomplete', 'Absent']
                                                     : (($isALevelView ?? false)
-                                                        ? ['A', 'B', 'C', 'D', 'E', 'S', 'F', 'Incomplete']
-                                                        : ['A', 'B', 'C', 'D', 'F', 'Incomplete']);
+                                                        ? ['A', 'B', 'C', 'D', 'E', 'S', 'F', 'Incomplete', 'Absent']
+                                                        : ['A', 'B', 'C', 'D', 'F', 'Incomplete', 'Absent']);
                                                 foreach ($gradesToInit as $g) {
                                                     $subjectStats[$subjectName][$g] = ['male' => 0, 'female' => 0, 'total' => 0];
                                                 }
@@ -1541,12 +1541,18 @@
                                                 : ($resultsBySubjectName[$subjectName] ?? null);
                                             $marksVal = $res['marks'] ?? null;
                                             $subjectGrade = $res['grade'] ?? 'Incomplete';
-                                            
-                                            if ($marksVal === null || $marksVal === '') {
+                                            $isAbsentSubj = !empty($res['is_absent'])
+                                                || strcasecmp((string)($res['display_marks'] ?? ''), 'Absent') === 0
+                                                || strcasecmp((string)$marksVal, 'Absent') === 0
+                                                || strcasecmp((string)$subjectGrade, 'Absent') === 0;
+
+                                            if ($isAbsentSubj) {
+                                                $subjectGrade = 'Absent';
+                                            } elseif ($marksVal === null || $marksVal === '') {
                                                 $subjectGrade = 'Incomplete';
                                             }
 
-                                            if ($subjectGrade !== 'Incomplete' && !in_array($subjectGrade, ['A', 'B', 'C', 'D', 'E', 'S', 'F'])) {
+                                            if ($subjectGrade !== 'Incomplete' && $subjectGrade !== 'Absent' && !in_array($subjectGrade, ['A', 'B', 'C', 'D', 'E', 'S', 'F'])) {
                                                 $subjectGrade = 'Incomplete';
                                             }
 
@@ -2305,8 +2311,12 @@
                                                                 foreach($std['result']['subjects'] as $sub) {
                                                                     if ($sub['subject_name'] === $subjectName) {
                                                                         $stdCopy = $std; 
-                                                                        $stdCopy['subject_mark'] = $sub['marks'] ?? 'Incomplete';
-                                                                        $stdCopy['subject_grade'] = $sub['grade'] ?? '-';
+                                                                        $stdCopy['subject_mark'] = !empty($sub['is_absent'])
+                                                                            ? ($sub['display_marks'] ?? 'Absent')
+                                                                            : ($sub['marks'] ?? 'Incomplete');
+                                                                        $stdCopy['subject_grade'] = !empty($sub['is_absent'])
+                                                                            ? ($sub['display_grade'] ?? 'Absent')
+                                                                            : ($sub['grade'] ?? '-');
                                                                         $stdCopy['subject_details'] = $sub;
                                                                         $subjectStudents[] = $stdCopy;
                                                                         break;
@@ -2951,10 +2961,10 @@
                                             if (!isset($subjectStats[$subjectName])) {
                                                 $subjectStats[$subjectName] = [];
                                                 $gradesToInit = ($schoolType === 'Primary')
-                                                    ? ['A', 'B', 'C', 'D', 'E', 'F', 'Incomplete']
+                                                    ? ['A', 'B', 'C', 'D', 'E', 'F', 'Incomplete', 'Absent']
                                                     : (($isALevelView ?? false)
-                                                        ? ['A', 'B', 'C', 'D', 'E', 'S', 'F', 'Incomplete']
-                                                        : ['A', 'B', 'C', 'D', 'F', 'Incomplete']);
+                                                        ? ['A', 'B', 'C', 'D', 'E', 'S', 'F', 'Incomplete', 'Absent']
+                                                        : ['A', 'B', 'C', 'D', 'F', 'Incomplete', 'Absent']);
                                                 foreach ($gradesToInit as $g) {
                                                     $subjectStats[$subjectName][$g] = ['male' => 0, 'female' => 0, 'total' => 0];
                                                 }
@@ -2966,11 +2976,17 @@
                                             // Term summaries store average in "marks"; some payloads use "average"
                                             $marksNum = $res['marks'] ?? ($res['average'] ?? null);
                                             $subjectGrade = $res['grade'] ?? 'Incomplete';
-                                            
-                                            if ($marksNum === null || $marksNum === '' || strtoupper((string)$subjectGrade) === 'INCOMPLETE') {
+                                            $isAbsentSubj = !empty($res['is_absent'])
+                                                || strcasecmp((string)($res['display_marks'] ?? ''), 'Absent') === 0
+                                                || strcasecmp((string)$marksNum, 'Absent') === 0
+                                                || strcasecmp((string)$subjectGrade, 'Absent') === 0;
+
+                                            if ($isAbsentSubj) {
+                                                $subjectGrade = 'Absent';
+                                            } elseif ($marksNum === null || $marksNum === '' || strtoupper((string)$subjectGrade) === 'INCOMPLETE') {
                                                 $subjectGrade = 'Incomplete';
                                             }
-                                            if ($subjectGrade !== 'Incomplete' && !in_array($subjectGrade, ['A', 'B', 'C', 'D', 'E', 'S', 'F'])) {
+                                            if ($subjectGrade !== 'Incomplete' && $subjectGrade !== 'Absent' && !in_array($subjectGrade, ['A', 'B', 'C', 'D', 'E', 'S', 'F'])) {
                                                 $subjectGrade = 'Incomplete';
                                             }
 

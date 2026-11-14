@@ -6532,6 +6532,65 @@ class TeachersController extends Controller
     }
 
     /**
+     * Exam attendance map for result entry (Present / Absent / Excused).
+     * Used to lock Absent students on add-results / teacherSubjects.
+     */
+    public function getExamSubjectAttendance($classSubjectID, $examID)
+    {
+        try {
+            $teacherID = Session::get("teacherID");
+            $userType = Session::get("user_type");
+            $schoolID = (int) Session::get("schoolID");
+
+            if (!$teacherID && $userType !== "Admin" && $userType !== "Staff") {
+                return response()->json(
+                    ["error" => "Teacher ID not found in session."],
+                    400,
+                );
+            }
+
+            $classSubject = ClassSubject::where(
+                "class_subjectID",
+                $classSubjectID,
+            )
+                ->where("status", "Active")
+                ->first();
+
+            if (!$classSubject || !$classSubject->subjectID) {
+                return response()->json(
+                    ["error" => "Class subject not found."],
+                    404,
+                );
+            }
+
+            $map = app(
+                \App\Services\ExamAttendanceStatusService::class,
+            )->mapForExamSubject(
+                (int) $examID,
+                (int) $classSubject->subjectID,
+                [],
+                $schoolID ?: null,
+            );
+
+            return response()->json(
+                [
+                    "success" => true,
+                    "has_records" => !empty($map["has_records"]),
+                    "subjectID" => (int) $classSubject->subjectID,
+                    "examID" => (int) $examID,
+                    "attendance" => $map["by_student"] ?? [],
+                ],
+                200,
+            );
+        } catch (\Exception $e) {
+            return response()->json(
+                ["error" => "An error occurred: " . $e->getMessage()],
+                500,
+            );
+        }
+    }
+
+    /**
      * Get ALL students from all subclasses of a class for a given subject.
      * Used when teacher is assigned to "All Subclasses".
      * Returns each student with the class_subjectID of THEIR subclass.
@@ -7094,6 +7153,17 @@ class TeachersController extends Controller
                     (int) Session::get("schoolID"),
                 );
 
+                $attendancePayload = app(
+                    \App\Services\ExamAttendanceStatusService::class,
+                )->mapForExamSubject(
+                    (int) $examID,
+                    (int) $classSubject->subjectID,
+                    [],
+                    Session::get("schoolID")
+                        ? (int) Session::get("schoolID")
+                        : null,
+                );
+
                 return response()->json(
                     [
                         "success" => true,
@@ -7106,6 +7176,10 @@ class TeachersController extends Controller
                         "class_name" => $className,
                         "class_subject" => $classSubject,
                         "available_test_weeks" => $availableTestWeeks,
+                        "attendance" => $attendancePayload["by_student"] ?? [],
+                        "attendance_has_records" => !empty(
+                            $attendancePayload["has_records"]
+                        ),
                     ],
                     200,
                 );
@@ -7283,6 +7357,23 @@ class TeachersController extends Controller
                 (int) Session::get("schoolID"),
             );
 
+            $attendancePayload = [
+                "has_records" => false,
+                "by_student" => [],
+            ];
+            if ($examID && $classSubject->subjectID) {
+                $attendancePayload = app(
+                    \App\Services\ExamAttendanceStatusService::class,
+                )->mapForExamSubject(
+                    (int) $examID,
+                    (int) $classSubject->subjectID,
+                    [],
+                    Session::get("schoolID")
+                        ? (int) Session::get("schoolID")
+                        : null,
+                );
+            }
+
             return response()->json(
                 [
                     "success" => true,
@@ -7295,6 +7386,10 @@ class TeachersController extends Controller
                     "class_name" => $className,
                     "class_subject" => $classSubject,
                     "available_test_weeks" => $availableTestWeeks,
+                    "attendance" => $attendancePayload["by_student"] ?? [],
+                    "attendance_has_records" => !empty(
+                        $attendancePayload["has_records"]
+                    ),
                 ],
                 200,
             );
@@ -8452,6 +8547,24 @@ class TeachersController extends Controller
                 $componentID = (int) $componentID;
             }
 
+            $attendanceService = app(
+                \App\Services\ExamAttendanceStatusService::class,
+            );
+            $attendanceMap = $attendanceService->mapForExamSubject(
+                (int) $request->examID,
+                (int) $classSubject->subjectID,
+                [],
+                $schoolID ? (int) $schoolID : null,
+            );
+            $absentStudentIds = [];
+            if (!empty($attendanceMap["has_records"])) {
+                foreach ($attendanceMap["by_student"] as $sid => $status) {
+                    if ($attendanceService->isAbsent($status)) {
+                        $absentStudentIds[(int) $sid] = true;
+                    }
+                }
+            }
+
             $isDuoSubject = (bool) ($classSubject->subject->is_duo ?? false)
                 && $classSubject->subject->components
                 && $classSubject->subject->components->count() > 0;
@@ -8609,6 +8722,7 @@ class TeachersController extends Controller
             $now = \Illuminate\Support\Carbon::now();
             $skippedInactive = 0;
 
+            $skippedAbsent = 0;
             foreach ($request->results as $resultData) {
                 $studentID = $resultData["studentID"] ?? null;
                 if (!$studentID) {
@@ -8619,6 +8733,12 @@ class TeachersController extends Controller
                 if (!$activeEnr) {
                     // Only Active enrollments for selected year may receive marks
                     $skippedInactive++;
+                    continue;
+                }
+
+                if (!empty($absentStudentIds[(int) $studentID])) {
+                    // Exam attendance Absent — do not accept marks
+                    $skippedAbsent++;
                     continue;
                 }
 
@@ -8701,14 +8821,24 @@ class TeachersController extends Controller
             }
 
             if (empty($resultsToUpsert)) {
+                $error =
+                    "No valid results to save.";
+                $errorCode = "no_valid_results";
+                if ($skippedAbsent > 0 && $skippedInactive === 0) {
+                    $error =
+                        "No results saved. Students marked Absent on exam attendance cannot receive marks.";
+                    $errorCode = "exam_attendance_absent";
+                } elseif ($skippedInactive > 0) {
+                    $error =
+                        "No results saved. Marks can only be entered for students with Active enrollments in the selected academic year.";
+                    $errorCode = "no_active_enrollments";
+                }
                 return response()->json(
                     [
-                        "error" =>
-                            $skippedInactive > 0
-                                ? "No results saved. Marks can only be entered for students with Active enrollments in the selected academic year."
-                                : "No valid results to save.",
-                        "error_code" => "no_active_enrollments",
+                        "error" => $error,
+                        "error_code" => $errorCode,
                         "skipped_inactive" => $skippedInactive,
+                        "skipped_absent" => $skippedAbsent,
                     ],
                     422,
                 );

@@ -5141,8 +5141,19 @@ class ResultManagementController extends Controller
                 "is_duo" => $entry["is_duo"],
                 "papers" => $entry["papers"] ?? [],
                 "question_marks" => [],
+                "is_absent" => false,
+                "attendance_status" => null,
             ];
         }
+
+        $subjectsData = $this->attachExamAttendanceToSubjects(
+            $subjectsData,
+            (int) ($exam->examID ?? 0),
+            (int) $student->studentID,
+            $schoolType,
+            $className,
+            $classID,
+        );
 
         $subjectsData = $this->filterSubjectPayloadForStudentElection(
             $subjectsData,
@@ -5167,7 +5178,11 @@ class ResultManagementController extends Controller
             if ($this->subjectEntryIsSat($s)) {
                 $totalMarks += (float) $s["marks"];
                 $subjectCount++;
-            } elseif (($s["marks"] ?? null) === "incomplete") {
+            } elseif (
+                ($s["marks"] ?? null) === "incomplete" ||
+                ($s["marks"] ?? null) === "Absent" ||
+                !empty($s["is_absent"])
+            ) {
                 $subjectCount++;
             }
         }
@@ -8525,7 +8540,130 @@ class ResultManagementController extends Controller
     }
 
     /**
-     * True when subject has a numeric mark (including 0). Incomplete / missing = false.
+     * Merge exam attendance into subject rows: Absent label when not attended.
+     * Does not invent numeric marks — averages stay on the usual sat/zero path.
+     */
+    private function attachExamAttendanceToSubjects(
+        array $subjectsData,
+        int $examID,
+        int $studentID,
+        string $schoolType,
+        string $className,
+        $classID = null,
+    ): array {
+        if ($examID <= 0 || $studentID <= 0) {
+            return $subjectsData;
+        }
+
+        $schoolID = Session::get("schoolID")
+            ? (int) Session::get("schoolID")
+            : null;
+        $service = app(\App\Services\ExamAttendanceStatusService::class);
+
+        $existingIds = [];
+        foreach ($subjectsData as $s) {
+            if (!empty($s["subjectID"])) {
+                $existingIds[] = (int) $s["subjectID"];
+            }
+        }
+
+        // Also pull attendance for this student on this exam (any subject)
+        $recordSubjectIds = \App\Models\ExamAttendanceRecord::query()
+            ->where("examID", $examID)
+            ->where("studentID", $studentID)
+            ->when($schoolID, fn($q) => $q->where("schoolID", $schoolID))
+            ->pluck("subjectID")
+            ->map(fn($id) => (int) $id)
+            ->all();
+        if (empty($recordSubjectIds)) {
+            $recordSubjectIds = DB::table("exam_attendance")
+                ->where("examID", $examID)
+                ->where("studentID", $studentID)
+                ->pluck("subjectID")
+                ->map(fn($id) => (int) $id)
+                ->all();
+        }
+
+        $subjectIds = array_values(
+            array_unique(array_merge($existingIds, $recordSubjectIds)),
+        );
+        if (empty($subjectIds)) {
+            return $subjectsData;
+        }
+
+        $map = $service->mapForExamSubjects(
+            $examID,
+            $subjectIds,
+            [$studentID],
+            $schoolID,
+        );
+
+        $bySid = [];
+        foreach ($subjectsData as $i => $s) {
+            $bySid[(int) ($s["subjectID"] ?? 0)] = $i;
+        }
+
+        foreach ($subjectIds as $sid) {
+            $status = $map[$sid][$studentID] ?? null;
+            if ($status === null) {
+                continue;
+            }
+            $isAbsent = $service->isAbsent($status);
+
+            if (isset($bySid[$sid])) {
+                $i = $bySid[$sid];
+                $subjectsData[$i]["attendance_status"] = $status;
+                $marks = $subjectsData[$i]["marks"] ?? null;
+                $hasNumeric =
+                    $marks !== null &&
+                    $marks !== "" &&
+                    is_numeric($marks);
+                if ($isAbsent && !$hasNumeric) {
+                    $subjectsData[$i]["is_absent"] = true;
+                    $subjectsData[$i]["marks"] = "Absent";
+                    $subjectsData[$i]["grade"] = "Absent";
+                    $subjectsData[$i]["remark"] = "Not attended";
+                    $subjectsData[$i]["points"] = null;
+                    $subjectsData[$i]["display_marks"] = "Absent";
+                    $subjectsData[$i]["display_grade"] = "Absent";
+                }
+                continue;
+            }
+
+            if (!$isAbsent) {
+                continue;
+            }
+
+            $subject = \App\Models\SchoolSubject::find($sid);
+            if (!$subject) {
+                continue;
+            }
+
+            $subjectsData[] = [
+                "subject_name" => $subject->subject_name ?? "N/A",
+                "subjectID" => $sid,
+                "class_subjectID" => 0,
+                "student_status" => null,
+                "is_optional" => false,
+                "marks" => "Absent",
+                "grade" => "Absent",
+                "points" => null,
+                "remark" => "Not attended",
+                "is_duo" => false,
+                "papers" => [],
+                "question_marks" => [],
+                "is_absent" => true,
+                "attendance_status" => $status,
+                "display_marks" => "Absent",
+                "display_grade" => "Absent",
+            ];
+        }
+
+        return $subjectsData;
+    }
+
+    /**
+     * True when subject has a numeric mark (including 0). Incomplete / Absent / missing = false.
      */
     private function subjectEntryIsSat(array $subject): bool
     {
@@ -8533,7 +8671,8 @@ class ResultManagementController extends Controller
         if ($marks === null || $marks === "") {
             return false;
         }
-        if (strtolower(trim((string) $marks)) === "incomplete") {
+        $lower = strtolower(trim((string) $marks));
+        if ($lower === "incomplete" || $lower === "absent") {
             return false;
         }
 
@@ -8592,6 +8731,9 @@ class ResultManagementController extends Controller
             if ($this->subjectEntryIsSat($subject)) {
                 continue;
             }
+            $wasAbsent =
+                !empty($subject["is_absent"]) ||
+                strcasecmp((string) ($subject["marks"] ?? ""), "Absent") === 0;
             $gradePoints = $this->calculateGradePoints(
                 0,
                 $schoolType,
@@ -8605,6 +8747,12 @@ class ResultManagementController extends Controller
                 $subject["remark"] = $gradePoints["remark"] ?? ($subject["remark"] ?? null);
             }
             $subject["is_incomplete"] = false;
+            if ($wasAbsent) {
+                $subject["is_absent"] = true;
+                $subject["display_marks"] = "Absent";
+                $subject["display_grade"] = "Absent";
+                $subject["remark"] = "Not attended";
+            }
         }
         unset($subject);
 
@@ -9367,7 +9515,19 @@ class ResultManagementController extends Controller
                     continue;
                 }
                 $marks = $subj["marks"] ?? null;
-                if (
+                $isAbsent =
+                    !empty($subj["is_absent"]) ||
+                    strcasecmp((string) ($subj["display_marks"] ?? ""), "Absent") ===
+                        0 ||
+                    strcasecmp((string) $marks, "Absent") === 0;
+                if ($isAbsent) {
+                    $subjectCells[] = [
+                        "marks" => "Abs",
+                        "grade" => "Abs",
+                        "empty" => false,
+                        "absent" => true,
+                    ];
+                } elseif (
                     $marks === null ||
                     $marks === "" ||
                     $marks === "incomplete"
@@ -9378,9 +9538,17 @@ class ResultManagementController extends Controller
                         "empty" => false,
                     ];
                 } else {
-                    $grade = trim((string) ($subj["grade"] ?? ""));
+                    $grade = trim(
+                        (string) ($subj["display_grade"] ??
+                            ($subj["grade"] ?? "")),
+                    );
+                    if (strcasecmp($grade, "Absent") === 0) {
+                        $grade = "Abs";
+                    }
                     $subjectCells[] = [
-                        "marks" => (string) round((float) $marks),
+                        "marks" => is_numeric($marks)
+                            ? (string) round((float) $marks)
+                            : (string) $marks,
                         "grade" => $grade !== "" ? $grade : "-",
                         "empty" => false,
                     ];

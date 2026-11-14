@@ -38,6 +38,11 @@
         opacity: 0.75;
         color: #607d8b;
     }
+    tr.result-student-row.exam-absent-row,
+    tr.question-details-row.exam-absent-row,
+    tr.exam-absent-row {
+        background-color: #ffebee !important;
+    }
 
     /* View Results + Add Results: visible branded scrollbar (like election modal) */
     #viewResultsModal .modal-body,
@@ -1723,6 +1728,73 @@ function canEnterResultForStudent(student) {
     return (student.enrollment_status || 'Active') === 'Active';
 }
 
+window.examAttendanceByStudent = {};
+function isExamAttendanceAbsent(studentID) {
+    const status = window.examAttendanceByStudent[String(studentID)]
+        || window.examAttendanceByStudent[studentID];
+    return status && String(status).toLowerCase() === 'absent';
+}
+
+function applyExamAttendanceLocks() {
+    jQuery('#resultsForm .result-student-row').each(function() {
+        const $row = jQuery(this);
+        const studentID = $row.data('student-id') || $row.find('.marks-input').data('student');
+        if (!studentID) return;
+        const $marks = jQuery(`#marks_${studentID}`);
+        const absent = isExamAttendanceAbsent(studentID);
+        $row.find('.exam-absent-badge').remove();
+        $row.toggleClass('exam-absent-row', !!absent);
+        if (absent) {
+            $row.attr('data-exam-absent', '1');
+            $row.children('td').eq(1).append('<span class="badge badge-danger exam-absent-badge ml-1">Not attended</span>');
+            $marks.val('').prop('disabled', true).prop('readonly', true)
+                .attr('placeholder', 'Absent')
+                .css({ 'background-color': '#ffcdd2', 'cursor': 'not-allowed', 'color': '#b71c1c' });
+            jQuery(`.grade-input[data-student="${studentID}"]`).val('').prop('disabled', true).prop('readonly', true)
+                .css({ 'background-color': '#ffcdd2', 'cursor': 'not-allowed' });
+            jQuery(`.remark-input[data-student="${studentID}"]`).val('Not attended').prop('disabled', true).prop('readonly', true)
+                .css({ 'background-color': '#ffcdd2', 'cursor': 'not-allowed' });
+            jQuery(`.duo-marks-status[data-student="${studentID}"] .duo-marks-label`).text('Absent');
+            jQuery(`.toggle-question-btn[data-student="${studentID}"]`).prop('disabled', true);
+            jQuery(`#question_details_${studentID} .question-detail-container`).html(
+                '<div class="text-danger small"><i class="bi bi-person-x"></i> Not attended — marks locked.</div>'
+            );
+        } else {
+            $row.attr('data-exam-absent', '0');
+        }
+    });
+    jQuery('#resultsForm .marks-input[data-can-enter="0"]').each(function() {
+        jQuery(this).prop('disabled', true).prop('readonly', true)
+            .css({ 'background-color': '#cfd8dc', 'cursor': 'not-allowed' });
+        const sid = jQuery(this).data('student');
+        jQuery(`.grade-input[data-student="${sid}"], .remark-input[data-student="${sid}"]`)
+            .prop('disabled', true).prop('readonly', true);
+        jQuery(`.toggle-question-btn[data-student="${sid}"]`).prop('disabled', true);
+    });
+}
+
+function loadExamAttendanceForResults(classSubjectID, examID) {
+    window.examAttendanceByStudent = {};
+    if (!classSubjectID || !examID) {
+        applyExamAttendanceLocks();
+        return;
+    }
+    jQuery.ajax({
+        url: `/get_exam_subject_attendance/${classSubjectID}/${examID}`,
+        method: 'GET',
+        success: function(response) {
+            window.examAttendanceByStudent = (response && response.success && response.attendance)
+                ? (response.attendance || {})
+                : {};
+            applyExamAttendanceLocks();
+        },
+        error: function() {
+            window.examAttendanceByStudent = {};
+            applyExamAttendanceLocks();
+        }
+    });
+}
+
 function buildResultStudentRowsHtml(students, isSecondarySchool, questionColspan) {
     let html = '';
     const marksMax = getResultMarksMax();
@@ -2263,29 +2335,38 @@ function loadResultsForExam(classSubjectID, examID, testWeek = null) {
 
                     let grade = result.grade || '';
                     let remark = result.remark || '';
+                    const attMap = response.attendance || {};
+                    const attStatus = attMap[result.studentID] || attMap[String(result.studentID)] || '';
+                    const isAbsent = String(attStatus).toLowerCase() === 'absent';
 
                     if (marks === null) {
-                        grade = 'Incomplete';
-                        remark = 'Incomplete';
+                        if (isAbsent) {
+                            grade = 'Absent';
+                            remark = 'Not attended';
+                        } else {
+                            grade = 'Incomplete';
+                            remark = 'Incomplete';
+                        }
                     }
 
                     const gradeClass = getGradeCellClass(grade);
+                    const absentMarksHtml = '<span class="badge badge-danger">Absent</span>';
 
                     let marksColumnHtml = '';
                     if (response.has_ca) {
                         const avgValue = result.avg_marks !== undefined ? result.avg_marks : (totalValue / 2);
                         marksColumnHtml = `
-                            <td><strong>${marks !== null ? marks : '<span class="text-muted">-</span>'}</strong></td>
+                            <td><strong>${marks !== null ? marks : (isAbsent ? absentMarksHtml : '<span class="text-muted">-</span>')}</strong></td>
                             <td><span class="text-info font-weight-bold">${caValue !== null ? caValue : '-'}</span></td>
                             <td><span class="text-success font-weight-bold">${totalValue !== null ? totalValue : '-'}</span></td>
                             <td><span class="text-warning font-weight-bold" style="font-size: 1.1em">${avgValue !== null ? avgValue : '-'}</span></td>
                         `;
                     } else {
-                        marksColumnHtml = `<td><strong>${marks !== null ? marks : '<span class="text-muted">-</span>'}</strong></td>`;
+                        marksColumnHtml = `<td><strong>${marks !== null ? marks : (isAbsent ? absentMarksHtml : '<span class="text-muted">-</span>')}</strong></td>`;
                     }
 
                     html += `
-                        <tr>
+                        <tr class="${isAbsent && marks === null ? 'exam-absent-row' : ''}">
                             <td>${index + 1}</td>
                             <td>
                                 <img src="${photoUrl}"
@@ -2567,21 +2648,28 @@ function loadExistingResults(classSubjectID, examID, testWeek = null) {
                 jQuery('#resultsTableBody .marks-input, #resultsTableBody .grade-input, #resultsTableBody .remark-input').val('');
 
                 // Populate with existing results
-                // Only show marks that are genuinely non-zero (> 0); zero/null means 'not entered'
                 response.results.forEach(function(result) {
-                    if (result.studentID) {
-                        const rawMarks = parseFloat(result.marks);
-                        const hasRealMarks = !isNaN(rawMarks) && rawMarks > 0;
-                        if (hasRealMarks) {
-                            jQuery(`#marks_${result.studentID}`).val(rawMarks);
-                            autoCalculateGrade(result.studentID);
-                        }
-                        // If marks are 0 or null, leave the input empty (placeholder shows)
+                    if (!result.studentID) return;
+                    if (typeof isExamAttendanceAbsent === 'function' && isExamAttendanceAbsent(result.studentID)) {
+                        return;
                     }
+                    if (result.marks === null || result.marks === undefined || result.marks === '') return;
+                    const rawMarks = parseFloat(result.marks);
+                    if (isNaN(rawMarks)) return;
+                    jQuery(`#marks_${result.studentID}`).val(rawMarks);
+                    autoCalculateGrade(result.studentID);
                 });
             }
+            if (typeof applyExamAttendanceLocks === 'function') {
+                applyExamAttendanceLocks();
+            }
             // Always restore cache even if no DB results exist yet (first-time entry)
-            setTimeout(restoreMarksFromCache, 600);
+            setTimeout(function() {
+                restoreMarksFromCache();
+                if (typeof applyExamAttendanceLocks === 'function') {
+                    applyExamAttendanceLocks();
+                }
+            }, 600);
         },
         error: function(xhr) {
             console.error('Error loading existing results:', xhr);
@@ -3672,6 +3760,7 @@ function handleExamSelection(classSubjectID, examID) {
         }
         syncResultsExcelAvailability();
 
+        loadExamAttendanceForResults(classSubjectID, examID);
         // Load existing results after enabling form
         loadExistingResults(classSubjectID, examID);
         loadExamQuestionData(classSubjectID, examID);
@@ -3692,6 +3781,7 @@ function handleExamSelection(classSubjectID, examID) {
         enableResultsForm();
         jQuery('.results-status-error').remove();
         syncResultsExcelAvailability();
+        loadExamAttendanceForResults(classSubjectID, examID);
         loadExistingResults(classSubjectID, examID);
         loadExamQuestionData(classSubjectID, examID);
     }

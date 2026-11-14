@@ -166,6 +166,9 @@
         if (!function_exists('getSubjectRemarkInfo')) {
             function getSubjectRemarkInfo($grade, $isSecondary, $isALevel = false) {
                 $normalizedGrade = strtoupper(trim((string) ($grade ?? '')));
+                if ($normalizedGrade === 'ABSENT' || $normalizedGrade === 'ABS') {
+                    return ['text' => 'Hajafika', 'class' => 'remark-inc'];
+                }
                 if ($grade === null || $grade === '' || $normalizedGrade === 'N/A' || $normalizedGrade === 'INCOMPLETE' || $normalizedGrade === '-') {
                     return ['text' => 'Haijakamilika', 'class' => 'remark-inc'];
                 }
@@ -226,6 +229,12 @@
             /** Short grade for narrow Daraja cells (avoid "Incomplete" overflow). */
             function pdfDisplayGrade($grade) {
                 $g = trim((string) ($grade ?? ''));
+                if (
+                    strcasecmp($g, 'Absent') === 0 ||
+                    strcasecmp($g, 'Abs') === 0
+                ) {
+                    return 'Abs';
+                }
                 if (
                     $g === '' ||
                     strcasecmp($g, 'Incomplete') === 0 ||
@@ -1685,8 +1694,16 @@
                     <tbody>
                         @foreach($detailedSingleData['subjects'] as $i => $subj)
                             @php
-                                $isIncompleteSubj = !empty($subj['is_incomplete']) || strtoupper(trim((string)($subj['grade'] ?? ''))) === 'INCOMPLETE';
-                                $subjGradeRaw = $isIncompleteSubj ? 'Incomplete' : ($subj['grade'] ?? 'N/A');
+                                $isAbsentSubj = !empty($subj['is_absent'])
+                                    || strcasecmp((string)($subj['display_marks'] ?? ''), 'Absent') === 0
+                                    || strcasecmp((string)($subj['marks'] ?? ''), 'Absent') === 0
+                                    || strcasecmp((string)($subj['grade'] ?? ''), 'Absent') === 0;
+                                $isIncompleteSubj = !$isAbsentSubj && (
+                                    !empty($subj['is_incomplete']) || strtoupper(trim((string)($subj['grade'] ?? ''))) === 'INCOMPLETE'
+                                );
+                                $subjGradeRaw = $isAbsentSubj
+                                    ? 'Absent'
+                                    : ($isIncompleteSubj ? 'Incomplete' : ($subj['grade'] ?? 'N/A'));
                                 $subjGrade = pdfDisplayGrade($subjGradeRaw);
                                 $remarkInfo = getSubjectRemarkInfo($subjGradeRaw, $isSecondaryPdf, $isALevelPdf);
                                 $subjExams = $subj['exams'] ?? [];
@@ -1948,8 +1965,16 @@
                     <tbody>
                         @foreach($detailedSingleData['subjects'] as $i => $subj)
                             @php
-                                $isIncompleteSubj = !empty($subj['is_incomplete']) || strtoupper(trim((string)($subj['grade'] ?? ''))) === 'INCOMPLETE';
-                                $subjGradeRaw = $isIncompleteSubj ? 'Incomplete' : ($subj['grade'] ?? 'N/A');
+                                $isAbsentSubj = !empty($subj['is_absent'])
+                                    || strcasecmp((string)($subj['display_marks'] ?? ''), 'Absent') === 0
+                                    || strcasecmp((string)($subj['marks'] ?? ''), 'Absent') === 0
+                                    || strcasecmp((string)($subj['grade'] ?? ''), 'Absent') === 0;
+                                $isIncompleteSubj = !$isAbsentSubj && (
+                                    !empty($subj['is_incomplete']) || strtoupper(trim((string)($subj['grade'] ?? ''))) === 'INCOMPLETE'
+                                );
+                                $subjGradeRaw = $isAbsentSubj
+                                    ? 'Absent'
+                                    : ($isIncompleteSubj ? 'Incomplete' : ($subj['grade'] ?? 'N/A'));
                                 $subjGrade = pdfDisplayGrade($subjGradeRaw);
                                 $remarkInfo = getSubjectRemarkInfo($subjGradeRaw, $isSecondaryPdf, $isALevelPdf);
                             @endphp
@@ -2107,14 +2132,26 @@
                     <tbody>
                         @foreach($examResult['subjects'] as $i => $subject)
                             @php
-                                $examSubjGradeRaw = $subject['grade'] ?? 'N/A';
+                                $examIsAbsent = !empty($subject['is_absent'])
+                                    || strcasecmp((string)($subject['display_marks'] ?? ''), 'Absent') === 0
+                                    || strcasecmp((string)($subject['marks'] ?? ''), 'Absent') === 0;
+                                $examSubjGradeRaw = $examIsAbsent
+                                    ? 'Absent'
+                                    : ($subject['display_grade'] ?? $subject['grade'] ?? 'N/A');
                                 $examSubjGrade = pdfDisplayGrade($examSubjGradeRaw);
                                 $examRemarkInfo = getSubjectRemarkInfo($examSubjGradeRaw, $isSecondaryExamPdf, $isALevelExamPdf);
+                                $examMarksDisplay = $examIsAbsent
+                                    ? 'Absent'
+                                    : (isset($subject['marks']) && is_numeric($subject['marks'])
+                                        ? number_format((float)$subject['marks'], 0)
+                                        : (isset($subject['marks']) && $subject['marks'] !== '' && $subject['marks'] !== null
+                                            ? (string)$subject['marks']
+                                            : 'N/A'));
                             @endphp
                             <tr class="{{ $i % 2 == 0 ? '' : 'even' }}">
                                 <td>
                                     {{ $subject['subject_name'] }}
-                                    @if(!empty($subject['is_duo']) && !empty($subject['papers']))
+                                    @if(!empty($subject['is_duo']) && !empty($subject['papers']) && !$examIsAbsent)
                                         <div style="font-size:11px; color:#555; margin-top:2px;">
                                             @foreach($subject['papers'] as $paper)
                                                 @php
@@ -2124,12 +2161,12 @@
                                                 @endphp
                                                 <div>{{ $paper['component_name'] ?? 'Paper' }}: {{ $pm }}</div>
                                             @endforeach
-                                            <div><strong>Jumla: {{ isset($subject['marks']) ? number_format((float)$subject['marks'], 0) : 'N/A' }}%</strong></div>
+                                            <div><strong>Jumla: {{ isset($subject['marks']) && is_numeric($subject['marks']) ? number_format((float)$subject['marks'], 0) : 'N/A' }}%</strong></div>
                                         </div>
                                     @endif
                                 </td>
-                                <td class="tc bold">{{ isset($subject['marks']) ? number_format((float)$subject['marks'], 0) : 'N/A' }}</td>
-                                <td class="daraja-cell">{{ $examSubjGrade }}</td>
+                                <td class="tc bold">{{ $examMarksDisplay }}</td>
+                                <td class="daraja-cell">{{ $examIsAbsent ? 'Abs' : $examSubjGrade }}</td>
                                 <td class="tc remark-cell {{ $examRemarkInfo['class'] }}">{{ $examRemarkInfo['text'] }}</td>
                             </tr>
                         @endforeach
