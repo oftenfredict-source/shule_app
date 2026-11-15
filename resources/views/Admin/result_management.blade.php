@@ -1181,25 +1181,10 @@
                                     $divisionStats = [];
                                     
                                     foreach ($students as $student) {
-                                        // Prefer enrollment class/subclass (same cohort as manage_student / add-results)
-                                        $studentClassID = $student->enrollment_classID
-                                            ?? ($student->subclass->class->classID ?? ($student->oldSubclass->class->classID ?? null));
-                                        $studentSubclassID = $student->enrollment_subclassID
-                                            ?? ($student->subclassID ?? ($student->old_subclassID ?? ($student->subclass->subclassID ?? ($student->oldSubclass->subclassID ?? null))));
-
-                                        if (!$allClassesSelected && $selectedClass) {
-                                            if ((int) $studentClassID !== (int) $selectedClass->classID) {
-                                                continue;
-                                            }
-                                        }
-
-                                        if ($subclassSelected && $selectedSubclass) {
-                                            if ((int) $studentSubclassID !== (int) $selectedSubclass->subclassID) {
-                                                continue;
-                                            }
-                                        }
-
-                                        $studentClassName = $selectedClass->class_name
+                                        // Students are already scoped by controller enrollment filters.
+                                        // Do not re-skip by enrollment_classID here — a newer AY enrollment
+                                        // on another class was wiping filled boards after filter.
+                                        $studentClassName = $selectedClass?->class_name
                                             ?? ($student->subclass->class->class_name
                                                 ?? ($student->oldSubclass->class->class_name ?? 'N/A'));
 
@@ -2770,22 +2755,7 @@
                                     // and calculated AFTER students are filtered and sorted (see below)
                                     
                                     foreach ($students as $student) {
-                                        $studentClassID = $student->enrollment_classID
-                                            ?? ($student->subclass->class->classID ?? ($student->oldSubclass->class->classID ?? null));
-                                        $studentSubclassID = $student->enrollment_subclassID
-                                            ?? ($student->subclassID ?? ($student->old_subclassID ?? ($student->subclass->subclassID ?? ($student->oldSubclass->subclassID ?? null))));
-
-                                        if (!$allClassesSelected && $selectedClass) {
-                                            if ((int) $studentClassID !== (int) $selectedClass->classID) {
-                                                continue;
-                                            }
-                                        }
-
-                                        if ($subclassSelected && $selectedSubclass) {
-                                            if ((int) $studentSubclassID !== (int) $selectedSubclass->subclassID) {
-                                                continue;
-                                            }
-                                        }
+                                        // Already scoped by controller — do not re-filter by enrollment_classID.
 
                                         // Filter by gender if gender filter is selected
                                         if (!empty($filters['gender']) && $filters['gender'] != '') {
@@ -2848,7 +2818,7 @@
                                                     $femaleCount++;
                                                 }
 
-                                                $studentClassName = $selectedClass->class_name
+                                                $studentClassName = $selectedClass?->class_name
                                                     ?? ($student->subclass->class->class_name
                                                         ?? ($student->oldSubclass->class->class_name ?? 'N/A'));
 

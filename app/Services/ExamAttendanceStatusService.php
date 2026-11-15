@@ -27,22 +27,57 @@ class ExamAttendanceStatusService
 
         $byStudent = [];
 
-        $recordsQuery = ExamAttendanceRecord::query()
-            ->where("examID", $examID)
-            ->where("subjectID", $subjectID);
-        if ($schoolID) {
-            $recordsQuery->where("schoolID", $schoolID);
-        }
-        if (!empty($studentIDs)) {
-            $recordsQuery->whereIn("studentID", $studentIDs);
+        try {
+            $recordsQuery = ExamAttendanceRecord::query()
+                ->where("examID", $examID)
+                ->where("subjectID", $subjectID);
+            if ($schoolID) {
+                $recordsQuery->where("schoolID", $schoolID);
+            }
+            if (!empty($studentIDs)) {
+                $recordsQuery->whereIn("studentID", $studentIDs);
+            }
+
+            $records = $recordsQuery
+                ->get(["studentID", "status"])
+                ->keyBy(fn($r) => (int) $r->studentID);
+
+            if ($records->isNotEmpty()) {
+                foreach ($records as $sid => $row) {
+                    $byStudent[(int) $sid] = $this->normalizeStatus(
+                        $row->status ?? null,
+                    );
+                }
+
+                return [
+                    "has_records" => true,
+                    "by_student" => $byStudent,
+                ];
+            }
+        } catch (\Throwable $e) {
+            // Missing table / schema drift must not break result boards
         }
 
-        $records = $recordsQuery
-            ->get(["studentID", "status"])
-            ->keyBy(fn($r) => (int) $r->studentID);
+        try {
+            $legacyQuery = DB::table("exam_attendance")
+                ->where("examID", $examID)
+                ->where("subjectID", $subjectID);
+            if (!empty($studentIDs)) {
+                $legacyQuery->whereIn("studentID", $studentIDs);
+            }
 
-        if ($records->isNotEmpty()) {
-            foreach ($records as $sid => $row) {
+            $legacy = $legacyQuery
+                ->get(["studentID", "status"])
+                ->keyBy(fn($r) => (int) $r->studentID);
+
+            if ($legacy->isEmpty()) {
+                return [
+                    "has_records" => false,
+                    "by_student" => [],
+                ];
+            }
+
+            foreach ($legacy as $sid => $row) {
                 $byStudent[(int) $sid] = $this->normalizeStatus(
                     $row->status ?? null,
                 );
@@ -52,36 +87,12 @@ class ExamAttendanceStatusService
                 "has_records" => true,
                 "by_student" => $byStudent,
             ];
-        }
-
-        $legacyQuery = DB::table("exam_attendance")
-            ->where("examID", $examID)
-            ->where("subjectID", $subjectID);
-        if (!empty($studentIDs)) {
-            $legacyQuery->whereIn("studentID", $studentIDs);
-        }
-
-        $legacy = $legacyQuery
-            ->get(["studentID", "status"])
-            ->keyBy(fn($r) => (int) $r->studentID);
-
-        if ($legacy->isEmpty()) {
+        } catch (\Throwable $e) {
             return [
                 "has_records" => false,
                 "by_student" => [],
             ];
         }
-
-        foreach ($legacy as $sid => $row) {
-            $byStudent[(int) $sid] = $this->normalizeStatus(
-                $row->status ?? null,
-            );
-        }
-
-        return [
-            "has_records" => true,
-            "by_student" => $byStudent,
-        ];
     }
 
     /**
@@ -110,35 +121,43 @@ class ExamAttendanceStatusService
             return $out;
         }
 
-        $recordsQuery = ExamAttendanceRecord::query()
-            ->where("examID", $examID)
-            ->whereIn("subjectID", $subjectIDs);
-        if ($schoolID) {
-            $recordsQuery->where("schoolID", $schoolID);
-        }
-        if (!empty($studentIDs)) {
-            $recordsQuery->whereIn("studentID", $studentIDs);
-        }
-        $records = $recordsQuery->get(["subjectID", "studentID", "status"]);
+        try {
+            $recordsQuery = ExamAttendanceRecord::query()
+                ->where("examID", $examID)
+                ->whereIn("subjectID", $subjectIDs);
+            if ($schoolID) {
+                $recordsQuery->where("schoolID", $schoolID);
+            }
+            if (!empty($studentIDs)) {
+                $recordsQuery->whereIn("studentID", $studentIDs);
+            }
+            $records = $recordsQuery->get(["subjectID", "studentID", "status"]);
 
-        if ($records->isNotEmpty()) {
-            foreach ($records as $row) {
+            if ($records->isNotEmpty()) {
+                foreach ($records as $row) {
+                    $out[(int) $row->subjectID][(int) $row->studentID] =
+                        $this->normalizeStatus($row->status ?? null);
+                }
+                return $out;
+            }
+        } catch (\Throwable $e) {
+            // Fall through to legacy / empty
+        }
+
+        try {
+            $legacyQuery = DB::table("exam_attendance")
+                ->where("examID", $examID)
+                ->whereIn("subjectID", $subjectIDs);
+            if (!empty($studentIDs)) {
+                $legacyQuery->whereIn("studentID", $studentIDs);
+            }
+            $legacy = $legacyQuery->get(["subjectID", "studentID", "status"]);
+            foreach ($legacy as $row) {
                 $out[(int) $row->subjectID][(int) $row->studentID] =
                     $this->normalizeStatus($row->status ?? null);
             }
-            return $out;
-        }
-
-        $legacyQuery = DB::table("exam_attendance")
-            ->where("examID", $examID)
-            ->whereIn("subjectID", $subjectIDs);
-        if (!empty($studentIDs)) {
-            $legacyQuery->whereIn("studentID", $studentIDs);
-        }
-        $legacy = $legacyQuery->get(["subjectID", "studentID", "status"]);
-        foreach ($legacy as $row) {
-            $out[(int) $row->subjectID][(int) $row->studentID] =
-                $this->normalizeStatus($row->status ?? null);
+        } catch (\Throwable $e) {
+            // Leave empty map
         }
 
         return $out;

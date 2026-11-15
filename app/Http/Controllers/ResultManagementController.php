@@ -852,6 +852,14 @@ class ResultManagementController extends Controller
             // Removed view permissions validation as requested
 
             // Prefer enrollment class (needed for A/O level + division)
+            $this->attachEnrollmentMetaToStudents(
+                collect([$student]),
+                (int) $schoolID,
+                $academicYearIDs,
+                $statusFilter,
+                $classFilter ?: null,
+                $subclassFilter ?: null,
+            );
             $classCtx = $this->resolveStudentResultsClassContext($student);
             $className = $classCtx["className"];
             $classID = $classCtx["classID"];
@@ -2009,10 +2017,11 @@ class ResultManagementController extends Controller
             }
 
             $studentSubclassIDForElection =
-                $student->subclassID ??
-                ($student->old_subclassID ??
-                    ($student->subclass->subclassID ??
-                        ($student->oldSubclass->subclassID ?? null)));
+                $student->enrollment_subclassID ??
+                ($student->subclassID ??
+                    ($student->old_subclassID ??
+                        ($student->subclass->subclassID ??
+                            ($student->oldSubclass->subclassID ?? null))));
 
             $subjects = $this->filterSubjectPayloadForStudentElection(
                 $subjects,
@@ -2438,6 +2447,8 @@ class ResultManagementController extends Controller
             (int) $schoolID,
             $academicYearIDs,
             $statusFilter,
+            $classFilter ?: null,
+            $subclassFilter ?: null,
         );
 
         // Get results data
@@ -3003,6 +3014,11 @@ class ResultManagementController extends Controller
             $allowedClassSubjectIds = array_values(
                 array_unique($allowedClassSubjectIds),
             );
+            // Empty Active map → do not wipe marks (stale/empty subclass subject list)
+            if ($allowedSubjectIds === []) {
+                $allowedSubjectIds = null;
+                $allowedClassSubjectIds = null;
+            }
         }
 
         // Fallback maps when subclass not known (optional-by-subjectID only)
@@ -3117,6 +3133,32 @@ class ResultManagementController extends Controller
             }
 
             $filtered[] = $subj;
+        }
+
+        // Never hide already-entered marks because of stale subclass / stream maps
+        $keptSubjectIds = [];
+        foreach ($filtered as $s) {
+            $keptSubjectIds[(int) ($s["subjectID"] ?? 0)] = true;
+        }
+        foreach ($subjects as $subj) {
+            if (!is_array($subj)) {
+                continue;
+            }
+            $sid = (int) ($subj["subjectID"] ?? 0);
+            if ($sid > 0 && isset($keptSubjectIds[$sid])) {
+                continue;
+            }
+            $hasMarks =
+                $this->subjectEntryIsSat($subj) ||
+                !empty($subj["is_absent"]) ||
+                strcasecmp((string) ($subj["marks"] ?? ""), "Absent") === 0;
+            if (!$hasMarks) {
+                continue;
+            }
+            $filtered[] = $subj;
+            if ($sid > 0) {
+                $keptSubjectIds[$sid] = true;
+            }
         }
 
         return array_values($filtered);
@@ -5155,11 +5197,14 @@ class ResultManagementController extends Controller
             $classID,
         );
 
+        $electionSubclassID =
+            (int) ($student->enrollment_subclassID ?? 0) ?:
+            (int) ($student->subclassID ?? ($student->old_subclassID ?? 0)) ?:
+            null;
         $subjectsData = $this->filterSubjectPayloadForStudentElection(
             $subjectsData,
             (int) $student->studentID,
-            (int) ($student->subclassID ?? ($student->old_subclassID ?? 0)) ?:
-            null,
+            $electionSubclassID,
             $electedClassSubjectIds,
         );
 
@@ -8555,108 +8600,124 @@ class ResultManagementController extends Controller
             return $subjectsData;
         }
 
-        $schoolID = Session::get("schoolID")
-            ? (int) Session::get("schoolID")
-            : null;
-        $service = app(\App\Services\ExamAttendanceStatusService::class);
+        try {
+            $schoolID = Session::get("schoolID")
+                ? (int) Session::get("schoolID")
+                : null;
+            $service = app(\App\Services\ExamAttendanceStatusService::class);
 
-        $existingIds = [];
-        foreach ($subjectsData as $s) {
-            if (!empty($s["subjectID"])) {
-                $existingIds[] = (int) $s["subjectID"];
-            }
-        }
-
-        // Also pull attendance for this student on this exam (any subject)
-        $recordSubjectIds = \App\Models\ExamAttendanceRecord::query()
-            ->where("examID", $examID)
-            ->where("studentID", $studentID)
-            ->when($schoolID, fn($q) => $q->where("schoolID", $schoolID))
-            ->pluck("subjectID")
-            ->map(fn($id) => (int) $id)
-            ->all();
-        if (empty($recordSubjectIds)) {
-            $recordSubjectIds = DB::table("exam_attendance")
-                ->where("examID", $examID)
-                ->where("studentID", $studentID)
-                ->pluck("subjectID")
-                ->map(fn($id) => (int) $id)
-                ->all();
-        }
-
-        $subjectIds = array_values(
-            array_unique(array_merge($existingIds, $recordSubjectIds)),
-        );
-        if (empty($subjectIds)) {
-            return $subjectsData;
-        }
-
-        $map = $service->mapForExamSubjects(
-            $examID,
-            $subjectIds,
-            [$studentID],
-            $schoolID,
-        );
-
-        $bySid = [];
-        foreach ($subjectsData as $i => $s) {
-            $bySid[(int) ($s["subjectID"] ?? 0)] = $i;
-        }
-
-        foreach ($subjectIds as $sid) {
-            $status = $map[$sid][$studentID] ?? null;
-            if ($status === null) {
-                continue;
-            }
-            $isAbsent = $service->isAbsent($status);
-
-            if (isset($bySid[$sid])) {
-                $i = $bySid[$sid];
-                $subjectsData[$i]["attendance_status"] = $status;
-                $marks = $subjectsData[$i]["marks"] ?? null;
-                $hasNumeric =
-                    $marks !== null &&
-                    $marks !== "" &&
-                    is_numeric($marks);
-                if ($isAbsent && !$hasNumeric) {
-                    $subjectsData[$i]["is_absent"] = true;
-                    $subjectsData[$i]["marks"] = "Absent";
-                    $subjectsData[$i]["grade"] = "Absent";
-                    $subjectsData[$i]["remark"] = "Not attended";
-                    $subjectsData[$i]["points"] = null;
-                    $subjectsData[$i]["display_marks"] = "Absent";
-                    $subjectsData[$i]["display_grade"] = "Absent";
+            $existingIds = [];
+            foreach ($subjectsData as $s) {
+                if (!empty($s["subjectID"])) {
+                    $existingIds[] = (int) $s["subjectID"];
                 }
-                continue;
             }
 
-            if (!$isAbsent) {
-                continue;
+            // Also pull attendance for this student on this exam (any subject)
+            $recordSubjectIds = [];
+            try {
+                $recordSubjectIds = \App\Models\ExamAttendanceRecord::query()
+                    ->where("examID", $examID)
+                    ->where("studentID", $studentID)
+                    ->when($schoolID, fn($q) => $q->where("schoolID", $schoolID))
+                    ->pluck("subjectID")
+                    ->map(fn($id) => (int) $id)
+                    ->all();
+            } catch (\Throwable $e) {
+                $recordSubjectIds = [];
+            }
+            if (empty($recordSubjectIds)) {
+                try {
+                    $recordSubjectIds = DB::table("exam_attendance")
+                        ->where("examID", $examID)
+                        ->where("studentID", $studentID)
+                        ->pluck("subjectID")
+                        ->map(fn($id) => (int) $id)
+                        ->all();
+                } catch (\Throwable $e) {
+                    $recordSubjectIds = [];
+                }
             }
 
-            $subject = \App\Models\SchoolSubject::find($sid);
-            if (!$subject) {
-                continue;
+            $subjectIds = array_values(
+                array_unique(array_merge($existingIds, $recordSubjectIds)),
+            );
+            if (empty($subjectIds)) {
+                return $subjectsData;
             }
 
-            $subjectsData[] = [
-                "subject_name" => $subject->subject_name ?? "N/A",
-                "subjectID" => $sid,
-                "class_subjectID" => 0,
-                "student_status" => null,
-                "is_optional" => false,
-                "marks" => "Absent",
-                "grade" => "Absent",
-                "points" => null,
-                "remark" => "Not attended",
-                "is_duo" => false,
-                "papers" => [],
-                "question_marks" => [],
-                "is_absent" => true,
-                "attendance_status" => $status,
-                "display_marks" => "Absent",
-                "display_grade" => "Absent",
-            ];
+            $map = $service->mapForExamSubjects(
+                $examID,
+                $subjectIds,
+                [$studentID],
+                $schoolID,
+            );
+
+            $bySid = [];
+            foreach ($subjectsData as $i => $s) {
+                $bySid[(int) ($s["subjectID"] ?? 0)] = $i;
+            }
+
+            foreach ($subjectIds as $sid) {
+                $status = $map[$sid][$studentID] ?? null;
+                if ($status === null) {
+                    continue;
+                }
+                $isAbsent = $service->isAbsent($status);
+
+                if (isset($bySid[$sid])) {
+                    $i = $bySid[$sid];
+                    $subjectsData[$i]["attendance_status"] = $status;
+                    $marks = $subjectsData[$i]["marks"] ?? null;
+                    $hasNumeric =
+                        $marks !== null &&
+                        $marks !== "" &&
+                        is_numeric($marks);
+                    if ($isAbsent && !$hasNumeric) {
+                        $subjectsData[$i]["is_absent"] = true;
+                        $subjectsData[$i]["marks"] = "Absent";
+                        $subjectsData[$i]["grade"] = "Absent";
+                        $subjectsData[$i]["remark"] = "Not attended";
+                        $subjectsData[$i]["points"] = null;
+                        $subjectsData[$i]["display_marks"] = "Absent";
+                        $subjectsData[$i]["display_grade"] = "Absent";
+                    }
+                    continue;
+                }
+
+                if (!$isAbsent) {
+                    continue;
+                }
+
+                $subject = \App\Models\SchoolSubject::find($sid);
+                if (!$subject) {
+                    continue;
+                }
+
+                $subjectsData[] = [
+                    "subject_name" => $subject->subject_name ?? "N/A",
+                    "subjectID" => $sid,
+                    "class_subjectID" => 0,
+                    "student_status" => null,
+                    "is_optional" => false,
+                    "marks" => "Absent",
+                    "grade" => "Absent",
+                    "points" => null,
+                    "remark" => "Not attended",
+                    "is_duo" => false,
+                    "papers" => [],
+                    "question_marks" => [],
+                    "is_absent" => true,
+                    "attendance_status" => $status,
+                    "display_marks" => "Absent",
+                    "display_grade" => "Absent",
+                ];
+            }
+        } catch (\Throwable $e) {
+            // Attendance overlay must never blank the results board
+            \Log::warning(
+                "attachExamAttendanceToSubjects failed: " . $e->getMessage(),
+            );
         }
 
         return $subjectsData;
@@ -13597,6 +13658,8 @@ class ResultManagementController extends Controller
         int $schoolID,
         array $yearIds,
         string $enrollmentStatus,
+        $preferClassID = null,
+        $preferSubclassID = null,
     ): void {
         if (!$students || $students->isEmpty()) {
             return;
@@ -13619,14 +13682,32 @@ class ResultManagementController extends Controller
             $q->where("status", $enrollmentStatus);
         }
 
-        $map = $q
+        $preferClassID = $preferClassID ? (int) $preferClassID : 0;
+        $preferSubclassID = $preferSubclassID ? (int) $preferSubclassID : 0;
+
+        $byStudent = $q
             ->orderByDesc("enrollmentID")
             ->get()
-            ->unique("studentID")
-            ->keyBy("studentID");
+            ->groupBy("studentID");
 
         foreach ($students as $student) {
-            $enr = $map->get($student->studentID);
+            $candidates = $byStudent->get($student->studentID) ?? collect();
+            $enr = null;
+            if ($preferSubclassID > 0) {
+                $enr = $candidates->first(
+                    fn($row) => (int) ($row->subclassID ?? 0) ===
+                        $preferSubclassID,
+                );
+            }
+            if (!$enr && $preferClassID > 0) {
+                $enr = $candidates->first(
+                    fn($row) => (int) ($row->classID ?? 0) === $preferClassID,
+                );
+            }
+            if (!$enr) {
+                $enr = $candidates->first();
+            }
+
             $student->result_enrollmentID = $enr->enrollmentID ?? null;
             $student->enrollment_status = $enr->status ?? null;
             $student->enrollment_promotion_status =
