@@ -7,6 +7,7 @@ use App\Models\SchoolVisitor;
 use App\Models\User;
 use App\Models\Watchman;
 use App\Services\SmsService;
+use App\Services\WatchmanStaffService;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -26,9 +27,14 @@ class WatchmanController extends Controller
         }
 
         $schoolID = Session::get('schoolID');
-        $watchmen = Watchman::where('schoolID', $schoolID)->orderBy('id', 'desc')->get();
+        // Watchman is registered as Other Staff (full staff profile), not a separate menu.
+        app(WatchmanStaffService::class)->ensureWatchmanProfession($schoolID);
 
-        return view('Admin.manage_watchman', compact('watchmen'));
+        return redirect()->route('manageTeachers', [
+            'tab' => 'staff',
+            'section' => 'add-staff',
+            'position' => 'watchman',
+        ]);
     }
 
     public function get($id)
@@ -137,62 +143,13 @@ class WatchmanController extends Controller
 
     public function store(Request $request)
     {
-        $schoolID = Session::get('schoolID');
-
-        $validator = Validator::make($request->all(), [
-            'first_name'   => 'required|string|max:255',
-            'last_name'    => 'required|string|max:255',
-            'phone_number' => 'required|string|max:20|unique:watchmen,phone_number|unique:users,name',
-            'email'        => 'nullable|email|max:255|unique:users,email',
+        // Incomplete watchman-only registration is disabled.
+        // Watchmen must be registered as Other Staff with the full staff profile.
+        return redirect()->route('manageTeachers', [
+            'tab' => 'staff',
+            'section' => 'add-staff',
+            'position' => 'watchman',
         ]);
-
-        if ($validator->fails()) {
-            return redirect()->back()->withErrors($validator)->withInput();
-        }
-
-        $email = $request->email ?: ($request->phone_number . '@watchman.local');
-
-        Watchman::create([
-            'schoolID'     => $schoolID,
-            'first_name'   => $request->first_name,
-            'last_name'    => $request->last_name,
-            'phone_number' => $request->phone_number,
-            'email'        => $email,
-            'status'       => 'Active',
-        ]);
-
-        User::create([
-            'name'      => $request->phone_number,
-            'email'     => $email,
-            'password'  => Hash::make($request->first_name),
-            'user_type' => 'Watchman',
-        ]);
-
-        try {
-            $school = School::find($schoolID);
-            $smsService = new SmsService();
-            $phoneNumber = $request->phone_number;
-            $schoolName = $school->school_name ?? 'School';
-            $username = $request->phone_number;
-            $password = $request->first_name;
-
-            $message = "";
-            if (!($school && $school->senderID)) {
-                $message .= "{$schoolName}. ";
-            }
-            $message .= "Usajili umekamilika. Username: {$username}. Password: {$password}. Login: https://shulexpert.com/login";
-            $smsResult = $smsService->sendSms($phoneNumber, $message);
-
-            if ($smsResult['success']) {
-                Log::info("SMS sent successfully to watchman: {$phoneNumber}");
-            } else {
-                Log::error("SMS sending failed: " . ($smsResult['message'] ?? 'Unknown error'));
-            }
-        } catch (\Exception $e) {
-            Log::error('SMS sending error: ' . $e->getMessage());
-        }
-
-        return redirect()->back()->with('success', 'Watchman registered successfully.');
     }
 
     public function dashboard()
@@ -212,7 +169,12 @@ class WatchmanController extends Controller
             return redirect()->route('login')->with('error', 'Unauthorized access');
         }
 
-        return view('Admin.manage_school_visitors', ['watchmanOnly' => true]);
+        $school = School::find(Session::get('schoolID'));
+
+        return view('Watchman.visitors', [
+            'school' => $school,
+            'watchmanName' => Session::get('watchman_name', 'Watchman'),
+        ]);
     }
 
     public function todayVisitors()

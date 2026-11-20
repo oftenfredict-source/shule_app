@@ -1,113 +1,640 @@
-@php
-    $user_type = $user_type ?? Session::get('user_type');
-@endphp
-@if($user_type == 'Admin')
-    @include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-    @include('includes.staff_nav')
-@else
-    @include('includes.Admin_nav')
-@endif
+@extends(Session::get('user_type') === 'Admin' ? 'layouts.admin_corp' : 'layouts.teacher_corp')
+@section('title', 'Pending Students - ShuleXpert')
+@section('page_title', 'Pending Students')
+@section('page_breadcrumb', 'Pending Students')
+@section('content')
 
 <meta name="csrf-token" content="{{ csrf_token() }}">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 
 <style>
-    body, .content, .card, .btn, .table, .form-control { font-family: "Century Gothic", Arial, sans-serif; }
-    .sx-pending-wrap { padding: 1rem 1.25rem 2rem; }
-    .sx-pending-hero {
-        background: linear-gradient(135deg, #940000 0%, #6b0000 100%);
-        color: #fff; padding: 1.25rem 1.5rem; margin-bottom: 1rem;
+    .sx-ps-page,
+    .sx-ps-page .card,
+    .sx-ps-page .btn,
+    .sx-ps-page .form-control,
+    .sx-ps-page .form-select,
+    .sx-ps-page .table {
+        font-family: "Century Gothic", Arial, sans-serif;
     }
-    .sx-pending-hero h1 { font-size: 1.35rem; font-weight: 800; margin: 0 0 0.35rem; }
-    .sx-pending-hero p { margin: 0; opacity: 0.9; font-size: 0.92rem; }
-    .btn-primary-custom { background: #940000; border-color: #940000; color: #fff; border-radius: 0 !important; }
-    .btn-primary-custom:hover { background: #b30000; border-color: #b30000; color: #fff; }
-    .bg-primary-custom { background: #940000 !important; }
-    .card, .btn, .form-control, .modal-content { border-radius: 0 !important; }
-    .stat-row { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 1rem; }
-    .stat-box { background: #fff; border: 1px solid #eee; padding: 12px 16px; min-width: 140px; }
-    .stat-box .label { font-size: 0.75rem; color: #777; text-transform: uppercase; font-weight: 700; }
-    .stat-box .value { font-size: 1.4rem; font-weight: 800; color: #940000; }
-    .info-banner {
-        background: #fff8f0; border: 1px solid #ffe0a3; padding: 12px 14px; margin-bottom: 1rem; font-size: 0.9rem;
+    .sx-ps-page,
+    .sx-ps-page .section-title,
+    .sx-ps-page .form-label,
+    .sx-ps-page .form-control,
+    .sx-ps-page .form-select,
+    .sx-ps-page .card-body,
+    .sx-ps-page .table,
+    .sx-ps-page .table th,
+    .sx-ps-page .table td,
+    .sx-ps-page small,
+    .sx-ps-page .text-muted,
+    .sx-ps-page p,
+    .sx-ps-page label,
+    .sx-ps-page strong,
+    .sx-ps-page li {
+        color: #000 !important;
+    }
+    .sx-ps-page .text-danger { color: #dc3545 !important; }
+    .sx-ps-page .btn,
+    .sx-ps-page .form-control,
+    .sx-ps-page .form-select,
+    .sx-ps-page .modal-content { border-radius: 0 !important; }
+    .sx-ps-page .section-title {
+        font-weight: 700;
+        font-size: 1.05rem;
+        margin-bottom: 0;
+    }
+    .sx-ps-page .form-label {
+        font-size: 0.84rem;
+        font-weight: 700;
+        margin-bottom: 0.35rem;
+    }
+    .sx-ps-page .form-control,
+    .sx-ps-page .form-select {
+        min-height: 40px;
+        border-color: #ddd;
+        color: #000 !important;
+        background: #fff;
+    }
+    .sx-ps-page .form-control:focus,
+    .sx-ps-page .form-select:focus {
+        border-color: #940000;
+        box-shadow: 0 0 0 0.2rem rgba(148, 0, 0, 0.2);
+    }
+    .sx-ps-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .sx-ps-panel .card-body { padding: 1rem 1.15rem 1.25rem; }
+    .student-stat-card {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        padding: 0.95rem 1rem;
+        height: 100%;
+    }
+    .student-stat-card .stat-label {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #000 !important;
+        margin-bottom: 0.25rem;
+    }
+    .student-stat-card .stat-value {
+        font-size: 1.45rem;
+        font-weight: 800;
+        color: #940000 !important;
+        margin: 0;
+        line-height: 1.2;
+    }
+    .sx-ps-info {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-left: 4px solid #940000;
+        padding: 0.85rem 1rem;
+        font-size: 0.9rem;
+        color: #000;
+    }
+    .sx-ps-list-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.95rem;
+        padding-bottom: 0.85rem;
+        border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-ps-list-meta {
+        font-size: 0.84rem;
+        color: #000 !important;
+    }
+    .sx-ps-page #pendingTable {
+        width: 100% !important;
+        table-layout: auto;
+        border-color: #f0e4e4;
+        margin-bottom: 0;
+    }
+    .sx-ps-page #pendingTable thead th {
+        background: #fff5f5 !important;
+        color: #000 !important;
+        border-color: #f0dada !important;
+        border-bottom: 2px solid #f0dada !important;
+        font-weight: 800;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+        padding: 0.75rem 0.85rem;
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+    .sx-ps-page #pendingTable tbody td {
+        vertical-align: middle;
+        color: #000 !important;
+        border-color: #f0e4e4 !important;
+        padding: 0.9rem 0.85rem;
+        background: #fff;
+    }
+    .sx-ps-page #pendingTable tbody tr:nth-child(even) td {
+        background: #fcfcfc;
+    }
+    .sx-ps-page #pendingTable tbody tr:hover td {
+        background: #fff8f8;
+    }
+    .sx-ps-page #pendingTable th.sx-ps-col-name,
+    .sx-ps-page #pendingTable td.sx-ps-col-name {
+        width: 22%;
+        min-width: 220px;
+        white-space: normal;
+    }
+    .sx-ps-name-main {
+        font-weight: 800;
+        color: #000 !important;
+        line-height: 1.35;
+        white-space: normal;
+        word-break: break-word;
+    }
+    .sx-ps-name-sub {
+        font-size: 0.78rem;
+        color: #000 !important;
+        margin-top: 0.2rem;
+        opacity: 0.75;
+        white-space: normal;
+    }
+    .sx-ps-pay {
+        font-weight: 800;
+        color: #000 !important;
+        white-space: nowrap;
+    }
+    .sx-ps-pay-meta {
+        font-size: 0.75rem;
+        color: #000 !important;
+        opacity: 0.75;
+    }
+    .btn-primary-custom {
+        background: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
+    }
+    .btn-primary-custom:hover {
+        background: #b30000 !important;
+        border-color: #b30000 !important;
+        color: #fff !important;
+    }
+    .sx-ps-page .btn-outline-secondary {
+        background: #fff !important;
+        border: 1px solid #940000 !important;
+        color: #940000 !important;
+    }
+    .sx-ps-action-dropdown {
+        position: relative;
+        display: inline-block;
+    }
+    .sx-ps-action-toggle {
+        width: 36px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff;
+        border: 1px solid #dee2e6;
+        color: #940000 !important;
+        font-size: 1.15rem;
+        cursor: pointer;
+        border-radius: 0;
+        padding: 0;
+    }
+    .sx-ps-action-toggle:hover,
+    .sx-ps-action-dropdown.show .sx-ps-action-toggle {
+        background: #f5f5f5;
+        border-color: #940000;
+        color: #940000 !important;
+    }
+    .sx-ps-action-menu {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: calc(100% + 4px);
+        min-width: 190px;
+        background: #fff;
+        border: 1px solid #dee2e6;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        z-index: 20;
+        padding: 4px 0;
+    }
+    .sx-ps-action-dropdown.show .sx-ps-action-menu {
+        display: block;
+    }
+    .sx-ps-action-menu .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 10px 14px;
+        border: 0;
+        background: transparent;
+        color: #000 !important;
+        text-align: left;
+        font-weight: 600;
+        font-size: 0.88rem;
+        cursor: pointer;
+        border-radius: 0;
+    }
+    .sx-ps-action-menu .dropdown-item:hover {
+        background: #f5f5f5;
+        color: #940000 !important;
+    }
+    .sx-ps-action-menu .dropdown-item i {
+        color: #940000 !important;
+        width: 16px;
+        text-align: center;
+    }
+    .sx-ps-action-menu .dropdown-item.text-danger,
+    .sx-ps-action-menu .dropdown-item.text-danger i {
+        color: #dc3545 !important;
+    }
+    /* Status: solid bg so GXON white badge text stays visible */
+    .sx-ps-page .sx-ps-badge,
+    .sx-sa-content-wrap .sx-ps-page .sx-ps-badge.badge {
+        display: inline-block !important;
+        border-radius: 0 !important;
+        font-weight: 800 !important;
+        font-size: 0.74rem !important;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        padding: 0.4rem 0.65rem !important;
+        border: 0 !important;
+        line-height: 1.2 !important;
+        white-space: nowrap;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    .sx-ps-page .sx-ps-badge-pending,
+    .sx-sa-content-wrap .sx-ps-page .sx-ps-badge-pending {
+        background: #940000 !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    .sx-ps-page .sx-ps-badge-paid,
+    .sx-sa-content-wrap .sx-ps-page .sx-ps-badge-paid {
+        background: #0d6efd !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    .sx-ps-page .sx-ps-badge-enrolled,
+    .sx-sa-content-wrap .sx-ps-page .sx-ps-badge-enrolled {
+        background: #198754 !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    .sx-ps-page .sx-ps-badge-other,
+    .sx-sa-content-wrap .sx-ps-page .sx-ps-badge-other {
+        background: #6c757d !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    .sx-ps-empty {
+        text-align: center;
+        padding: 2.5rem 1rem;
+        color: #000 !important;
+    }
+    .sx-ps-empty i {
+        font-size: 2rem;
+        color: #940000 !important;
+        display: block;
+        margin-bottom: 0.65rem;
+    }
+
+    /* Standard premium modals */
+    #pendingModal .modal-dialog,
+    #importModal .modal-dialog,
+    #paymentModal .modal-dialog,
+    #confirmModal .modal-dialog {
+        max-height: calc(100vh - 2rem);
+        margin: 1rem auto;
+        display: flex;
+    }
+    #pendingModal .modal-content,
+    #importModal .modal-content,
+    #paymentModal .modal-content,
+    #confirmModal .modal-content {
+        border: 0 !important;
+        border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        font-family: "Century Gothic", Arial, sans-serif;
+        color: #000 !important;
+        max-height: calc(100vh - 2rem);
+        display: flex !important;
+        flex-direction: column;
+        width: 100%;
+        overflow: hidden;
+    }
+    /* Form wraps body+footer — keep footer always visible */
+    #pendingModal form#pendingForm,
+    #importModal form#importForm,
+    #paymentModal form#paymentForm,
+    #confirmModal form#confirmForm {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+    }
+    #pendingModal .modal-body,
+    #importModal .modal-body,
+    #paymentModal .modal-body,
+    #confirmModal .modal-body {
+        flex: 1 1 auto;
+        overflow-y: auto !important;
+        min-height: 0;
+        max-height: none !important;
+    }
+    #pendingModal .modal-footer,
+    #importModal .modal-footer,
+    #paymentModal .modal-footer,
+    #confirmModal .modal-footer {
+        flex: 0 0 auto !important;
+        position: relative;
+        z-index: 6;
+        background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+    #pendingModal .modal-header,
+    #importModal .modal-header,
+    #paymentModal .modal-header,
+    #confirmModal .modal-header {
+        background: #fff !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start;
+        padding: 1rem 1.25rem;
+        flex: 0 0 auto;
+    }
+    #pendingModal .sx-reg-kicker,
+    #importModal .sx-reg-kicker,
+    #paymentModal .sx-reg-kicker,
+    #confirmModal .sx-reg-kicker {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #940000 !important;
+        margin-bottom: 0.2rem;
+    }
+    #pendingModal .modal-title,
+    #importModal .modal-title,
+    #paymentModal .modal-title,
+    #confirmModal .modal-title {
+        color: #000 !important;
+        font-weight: 700;
+        font-size: 1.15rem;
+        margin: 0;
+    }
+    #pendingModal .modal-title i,
+    #importModal .modal-title i,
+    #paymentModal .modal-title i,
+    #confirmModal .modal-title i { color: #940000 !important; }
+    #pendingModal .modal-body,
+    #importModal .modal-body,
+    #paymentModal .modal-body,
+    #confirmModal .modal-body {
+        background: #fcfcfc !important;
+        color: #000 !important;
+        padding: 1.15rem 1.25rem;
+    }
+    #pendingModal .modal-body,
+    #pendingModal .modal-body label,
+    #pendingModal .modal-body p,
+    #pendingModal .modal-body .small,
+    #pendingModal .modal-body .text-muted,
+    #pendingModal .modal-body strong,
+    #importModal .modal-body,
+    #importModal .modal-body p,
+    #importModal .modal-body .small,
+    #importModal .modal-body .text-muted,
+    #paymentModal .modal-body,
+    #paymentModal .modal-body label,
+    #paymentModal .modal-body p,
+    #paymentModal .modal-body .small,
+    #confirmModal .modal-body,
+    #confirmModal .modal-body label,
+    #confirmModal .modal-body p,
+    #confirmModal .modal-body .small,
+    #confirmModal .modal-body .text-muted {
+        color: #000 !important;
+    }
+    #pendingModal,
+    #importModal,
+    #paymentModal,
+    #confirmModal {
+        z-index: 1080 !important;
+        pointer-events: auto !important;
+    }
+    #pendingModal .modal-dialog,
+    #importModal .modal-dialog,
+    #paymentModal .modal-dialog,
+    #confirmModal .modal-dialog,
+    #pendingModal .modal-content,
+    #importModal .modal-content,
+    #paymentModal .modal-content,
+    #confirmModal .modal-content {
+        pointer-events: auto !important;
+    }
+    #pendingModal .alert,
+    #importModal .alert,
+    #paymentModal .alert,
+    #confirmModal .alert {
+        border-radius: 0 !important;
+        background: #fff !important;
+        border: 1px solid #f0e4e4 !important;
+        border-left: 4px solid #940000 !important;
+        color: #000 !important;
+    }
+    #pendingModal .btn-secondary,
+    #importModal .btn-secondary,
+    #paymentModal .btn-secondary,
+    #confirmModal .btn-secondary {
+        background: #fff !important;
+        border: 1px solid #940000 !important;
+        color: #940000 !important;
+        border-radius: 0 !important;
+    }
+    #pendingModal .btn-close,
+    #importModal .btn-close,
+    #paymentModal .btn-close,
+    #confirmModal .btn-close {
+        background-image: none !important;
+        opacity: 1;
+    }
+    #pendingModal .btn-close::before,
+    #importModal .btn-close::before,
+    #paymentModal .btn-close::before,
+    #confirmModal .btn-close::before {
+        content: "×";
+        font-size: 1.75rem;
+        line-height: 1;
+        color: #940000;
+        font-weight: 700;
+    }
+    #pendingModal .sx-ps-step-badge {
+        border-radius: 0 !important;
+        padding: 0.45rem 0.75rem;
+        font-weight: 700;
+        font-size: 0.82rem;
+        background: #fff !important;
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+        border: 1px solid #eee !important;
+    }
+    #pendingModal .sx-ps-step-badge.active {
+        background: #fff5f5 !important;
+        color: #940000 !important;
+        -webkit-text-fill-color: #940000 !important;
+        border-color: #f0dada !important;
+    }
+    #pendingModal .sx-ps-section-title {
+        color: #940000 !important;
+        font-size: 0.82rem;
+        font-weight: 800 !important;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        border-bottom: 1px solid #f0dada;
+        padding-bottom: 0.55rem;
+        margin-bottom: 1rem;
+    }
+    #pendingModal .form-label {
+        font-size: 0.84rem;
+        font-weight: 700;
+        color: #000 !important;
+    }
+    #pendingModal .input-group-text {
+        border-radius: 0 !important;
+        background: #fff !important;
+        border: 1px solid #ddd !important;
+        font-weight: 700;
+        color: #000 !important;
+    }
+    #pendingModal .form-control,
+    #pendingModal .form-select {
+        border-radius: 0 !important;
+        border-color: #ddd !important;
+        min-height: 40px;
+        color: #000 !important;
+        background: #fff !important;
+    }
+    #pendingModal textarea.form-control {
+        min-height: 80px;
+    }
+    #pendingModal .form-control:focus,
+    #pendingModal .form-select:focus {
+        border-color: #940000 !important;
+        box-shadow: 0 0 0 0.2rem rgba(148, 0, 0, 0.2) !important;
+    }
+    #pendingModal .form-hint {
+        font-size: 0.78rem;
+        color: #000 !important;
+        opacity: 0.75;
+        margin-top: 0.25rem;
     }
 </style>
 
-<div class="sx-pending-wrap">
-    <div class="sx-pending-hero">
-        <h1><i class="fa fa-user-plus"></i> Pending Student Registrations</h1>
-        <p>Pre-register students, record payment when paid, then Enroll as the final step.</p>
+<div class="sx-ps-page">
+    <div class="sx-ps-panel mb-3">
+        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div>
+                <div class="section-title mb-1"><i class="bi bi-person-plus-fill me-1"></i> Pending Student Registrations</div>
+                <div class="small">Pre-register students, record payment when paid, then Enroll as the final step.</div>
+            </div>
+            <div class="d-flex flex-wrap gap-2">
+                <a href="{{ route('admin.pending_students.template') }}" class="btn btn-outline-secondary btn-sm">
+                    <i class="bi bi-download"></i> Excel Template
+                </a>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="openImportBtn">
+                    <i class="bi bi-upload"></i> Import Excel
+                </button>
+                <button type="button" class="btn btn-primary-custom btn-sm" id="openAddBtn">
+                    <i class="bi bi-plus-lg"></i> Add Manually
+                </button>
+                <button type="button" class="btn btn-primary-custom btn-sm" id="openBatchConfirmBtn">
+                    <i class="bi bi-check2-all"></i> Enroll Selected
+                </button>
+            </div>
+        </div>
     </div>
 
-    <div class="info-banner">
-        <strong><i class="fa fa-info-circle"></i> Workflow:</strong>
+    <div class="sx-ps-info mb-3">
+        <strong><i class="bi bi-info-circle"></i> Workflow:</strong>
         <strong>1. Pending</strong> → register student &nbsp;|&nbsp;
         <strong>2. Paid</strong> → record payment (still not in class) &nbsp;|&nbsp;
         <strong>3. Enroll</strong> → final step into the class/stream.
         Pending/Paid records are <strong>not enrolled students</strong>.
     </div>
 
-    <div class="stat-row">
-        <div class="stat-box">
-            <div class="label">Pending</div>
-            <div class="value">{{ $pendingCount }}</div>
+    <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3">
+            <div class="student-stat-card">
+                <span class="stat-label">Pending</span>
+                <h4 class="stat-value">{{ $pendingCount }}</h4>
+            </div>
         </div>
-        <div class="stat-box">
-            <div class="label">Paid</div>
-            <div class="value">{{ $paidCount ?? 0 }}</div>
+        <div class="col-6 col-md-3">
+            <div class="student-stat-card">
+                <span class="stat-label">Paid</span>
+                <h4 class="stat-value">{{ $paidCount ?? 0 }}</h4>
+            </div>
         </div>
-        <div class="stat-box">
-            <div class="label">Enrolled</div>
-            <div class="value">{{ $confirmedCount }}</div>
+        <div class="col-6 col-md-3">
+            <div class="student-stat-card">
+                <span class="stat-label">Enrolled</span>
+                <h4 class="stat-value">{{ $confirmedCount }}</h4>
+            </div>
         </div>
-        <div class="stat-box">
-            <div class="label">Total listed</div>
-            <div class="value">{{ $pending->count() }}</div>
-        </div>
-    </div>
-
-    <div class="card border-0 shadow-sm mb-3">
-        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <h5 class="mb-0" style="color:#940000;font-weight:800;">
-                <i class="fa fa-list"></i> Prospective Students
-            </h5>
-            <div class="d-flex flex-wrap gap-2">
-                <a href="{{ route('admin.pending_students.template') }}" class="btn btn-outline-secondary btn-sm">
-                    <i class="fa fa-download"></i> Excel Template
-                </a>
-                <button type="button" class="btn btn-outline-secondary btn-sm" id="openImportBtn">
-                    <i class="fa fa-upload"></i> Import Excel
-                </button>
-                <button type="button" class="btn btn-primary-custom btn-sm" id="openAddBtn">
-                    <i class="fa fa-plus"></i> Add Manually
-                </button>
-                <button type="button" class="btn btn-success btn-sm" id="openBatchConfirmBtn">
-                    <i class="fa fa-check-double"></i> Enroll Selected
-                </button>
+        <div class="col-6 col-md-3">
+            <div class="student-stat-card">
+                <span class="stat-label">Total Listed</span>
+                <h4 class="stat-value">{{ $pending->count() }}</h4>
             </div>
         </div>
     </div>
 
-    <div class="card border-0 shadow-sm">
+    <div class="sx-ps-panel">
         <div class="card-body">
-            <div class="table-responsive">
-                <table class="table table-bordered table-hover mb-0" id="pendingTable">
-                    <thead class="bg-primary-custom text-white">
+            <div class="sx-ps-list-toolbar">
+                <div>
+                    <div class="section-title"><i class="bi bi-list-ul me-1"></i> Prospective Students</div>
+                    <div class="sx-ps-list-meta mt-1">{{ $pending->count() }} record{{ $pending->count() === 1 ? '' : 's' }} listed</div>
+                </div>
+            </div>
+            <div class="table-responsive" style="max-height: 70vh; width: 100%;">
+                <table class="table table-bordered mb-0 w-100" id="pendingTable">
+                    <thead>
                         <tr>
-                            <th style="width:36px;"><input type="checkbox" id="selectAllPending"></th>
-                            <th>#</th>
-                            <th>Name</th>
+                            <th style="width:40px;"><input type="checkbox" id="selectAllPending" title="Select all"></th>
+                            <th style="width:48px;">#</th>
+                            <th class="sx-ps-col-name">Name</th>
                             <th>Gender</th>
                             <th>Previous Level</th>
                             <th>Intended Class</th>
                             <th>Parent / Phone</th>
                             <th>Pay Amount</th>
-                            <th>Status</th>
-                            <th>Actions</th>
+                            <th style="width:120px;">Status</th>
+                            <th style="width:56px;">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
                         @forelse($pending as $i => $row)
+                            @php
+                                $parentName = trim(($row->parent_first_name ?? '') . ' ' . ($row->parent_last_name ?? ''));
+                            @endphp
                             <tr>
                                 <td>
                                     @if(in_array($row->status, ['Pending', 'Paid'], true))
@@ -115,112 +642,119 @@
                                     @endif
                                 </td>
                                 <td>{{ $i + 1 }}</td>
-                                <td>
-                                    <strong>{{ $row->full_name }}</strong>
+                                <td class="sx-ps-col-name">
+                                    <div class="sx-ps-name-main">{{ $row->full_name }}</div>
                                     @if($row->previous_school)
-                                        <div class="small text-muted">{{ $row->previous_school }}</div>
+                                        <div class="sx-ps-name-sub">{{ $row->previous_school }}</div>
                                     @endif
                                 </td>
                                 <td>{{ $row->gender ?: '-' }}</td>
                                 <td>{{ $row->previous_level ?: '-' }}</td>
-                                <td class="small">
+                                <td>
                                     @if($row->intendedClass)
-                                        {{ $row->intendedClass->class_name }}
+                                        <strong>{{ $row->intendedClass->class_name }}</strong>
                                         @if($row->intendedSubclass)
-                                            {{ $row->intendedSubclass->subclass_name }}
+                                            <div class="sx-ps-name-sub">{{ $row->intendedSubclass->subclass_name }}</div>
                                         @endif
                                     @else
                                         -
                                     @endif
                                 </td>
-                                <td class="small">
-                                    {{ trim(($row->parent_first_name ?? '') . ' ' . ($row->parent_last_name ?? '')) ?: '-' }}
+                                <td>
+                                    <strong>{{ $parentName !== '' ? $parentName : '-' }}</strong>
                                     @if($row->parent_phone)
-                                        <br>{{ $row->parent_phone }}
+                                        <div class="sx-ps-name-sub">{{ $row->parent_phone }}</div>
                                     @endif
                                 </td>
-                                <td class="small">
+                                <td>
                                     @if($row->pay_amount !== null)
-                                        <strong>{{ number_format((float) $row->pay_amount, 0) }}</strong>
+                                        <div class="sx-ps-pay">{{ number_format((float) $row->pay_amount, 0) }}</div>
                                         @if($row->payment_method)
-                                            <div class="text-muted">{{ $row->payment_method }}</div>
+                                            <div class="sx-ps-pay-meta">{{ $row->payment_method }}</div>
                                         @endif
                                         @if($row->payment_reference)
-                                            <div class="text-muted">Ref: {{ $row->payment_reference }}</div>
+                                            <div class="sx-ps-pay-meta">Ref: {{ $row->payment_reference }}</div>
                                         @endif
                                     @else
-                                        <span class="text-muted">-</span>
+                                        -
                                     @endif
                                 </td>
                                 <td>
                                     @if($row->status === 'Pending')
-                                        <span class="badge bg-warning text-dark">Pending</span>
+                                        <span class="badge sx-ps-badge sx-ps-badge-pending">Pending</span>
                                     @elseif($row->status === 'Paid')
-                                        <span class="badge" style="background:#0d6efd;color:#fff;">Paid</span>
+                                        <span class="badge sx-ps-badge sx-ps-badge-paid">Paid</span>
                                     @elseif($row->status === 'Confirmed')
-                                        <span class="badge bg-success">Enrolled</span>
+                                        <span class="badge sx-ps-badge sx-ps-badge-enrolled">Enrolled</span>
                                     @else
-                                        <span class="badge bg-secondary">{{ $row->status }}</span>
+                                        <span class="badge sx-ps-badge sx-ps-badge-other">{{ $row->status }}</span>
                                     @endif
                                 </td>
-                                <td class="text-nowrap">
+                                <td>
                                     @if(in_array($row->status, ['Pending', 'Paid'], true))
-                                        <button type="button" class="btn btn-sm btn-info text-white record-pay-btn"
-                                            title="Record payment"
-                                            data-id="{{ $row->pendingID }}"
-                                            data-name="{{ $row->full_name }}"
-                                            data-pay="{{ $row->pay_amount !== null ? $row->pay_amount : '' }}"
-                                            data-pref="{{ $row->payment_reference }}"
-                                            data-pmethod="{{ $row->payment_method }}">
-                                            <i class="fa fa-money"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-success confirm-one-btn"
-                                            title="Enroll into class"
-                                            data-id="{{ $row->pendingID }}"
-                                            data-name="{{ $row->full_name }}"
-                                            data-subclass="{{ $row->intended_subclassID }}"
-                                            data-status="{{ $row->status }}">
-                                            <i class="fa fa-user-plus"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-warning edit-btn"
-                                            title="Edit details"
-                                            data-id="{{ $row->pendingID }}"
-                                            data-first="{{ $row->first_name }}"
-                                            data-middle="{{ $row->middle_name }}"
-                                            data-last="{{ $row->last_name }}"
-                                            data-gender="{{ $row->gender }}"
-                                            data-dob="{{ $row->date_of_birth ? $row->date_of_birth->format('Y-m-d') : '' }}"
-                                            data-level="{{ $row->previous_level }}"
-                                            data-school="{{ $row->previous_school }}"
-                                            data-class="{{ $row->intended_classID }}"
-                                            data-subclass="{{ $row->intended_subclassID }}"
-                                            data-year="{{ $row->intended_academic_yearID }}"
-                                            data-pfirst="{{ $row->parent_first_name }}"
-                                            data-pmiddle="{{ $row->parent_middle_name }}"
-                                            data-plast="{{ $row->parent_last_name }}"
-                                            data-pgender="{{ $row->parent_gender }}"
-                                            data-pphone="{{ $row->parent_phone }}"
-                                            data-pemail="{{ $row->parent_email }}"
-                                            data-prel="{{ $row->parent_relationship }}"
-                                            data-phone="{{ $row->phone }}"
-                                            data-notes="{{ $row->notes }}">
-                                            <i class="fa fa-pencil"></i>
-                                        </button>
-                                        <button type="button" class="btn btn-sm btn-danger delete-btn"
-                                            title="Remove"
-                                            data-id="{{ $row->pendingID }}"
-                                            data-name="{{ $row->full_name }}">
-                                            <i class="fa fa-trash"></i>
-                                        </button>
+                                        <div class="sx-ps-action-dropdown">
+                                            <button type="button" class="sx-ps-action-toggle" title="Actions" aria-haspopup="true" aria-expanded="false">
+                                                <i class="bi bi-three-dots-vertical"></i>
+                                            </button>
+                                            <div class="sx-ps-action-menu" role="menu">
+                                                <button type="button" class="dropdown-item record-pay-btn" role="menuitem"
+                                                    data-id="{{ $row->pendingID }}"
+                                                    data-name="{{ $row->full_name }}"
+                                                    data-pay="{{ $row->pay_amount !== null ? $row->pay_amount : '' }}"
+                                                    data-pref="{{ $row->payment_reference }}"
+                                                    data-pmethod="{{ $row->payment_method }}">
+                                                    <i class="bi bi-cash-coin"></i> Record Payment
+                                                </button>
+                                                <button type="button" class="dropdown-item confirm-one-btn" role="menuitem"
+                                                    data-id="{{ $row->pendingID }}"
+                                                    data-name="{{ $row->full_name }}"
+                                                    data-subclass="{{ $row->intended_subclassID }}"
+                                                    data-status="{{ $row->status }}">
+                                                    <i class="bi bi-person-plus"></i> Enroll
+                                                </button>
+                                                <button type="button" class="dropdown-item edit-btn" role="menuitem"
+                                                    data-id="{{ $row->pendingID }}"
+                                                    data-first="{{ $row->first_name }}"
+                                                    data-middle="{{ $row->middle_name }}"
+                                                    data-last="{{ $row->last_name }}"
+                                                    data-gender="{{ $row->gender }}"
+                                                    data-dob="{{ $row->date_of_birth ? $row->date_of_birth->format('Y-m-d') : '' }}"
+                                                    data-level="{{ $row->previous_level }}"
+                                                    data-school="{{ $row->previous_school }}"
+                                                    data-class="{{ $row->intended_classID }}"
+                                                    data-subclass="{{ $row->intended_subclassID }}"
+                                                    data-year="{{ $row->intended_academic_yearID }}"
+                                                    data-pfirst="{{ $row->parent_first_name }}"
+                                                    data-pmiddle="{{ $row->parent_middle_name }}"
+                                                    data-plast="{{ $row->parent_last_name }}"
+                                                    data-pgender="{{ $row->parent_gender }}"
+                                                    data-pphone="{{ $row->parent_phone }}"
+                                                    data-pemail="{{ $row->parent_email }}"
+                                                    data-prel="{{ $row->parent_relationship }}"
+                                                    data-phone="{{ $row->phone }}"
+                                                    data-notes="{{ $row->notes }}">
+                                                    <i class="bi bi-pencil"></i> Edit
+                                                </button>
+                                                <button type="button" class="dropdown-item text-danger delete-btn" role="menuitem"
+                                                    data-id="{{ $row->pendingID }}"
+                                                    data-name="{{ $row->full_name }}">
+                                                    <i class="bi bi-trash"></i> Delete
+                                                </button>
+                                            </div>
+                                        </div>
                                     @else
-                                        <span class="small text-muted">Enrolled</span>
+                                        <span class="badge sx-ps-badge sx-ps-badge-enrolled">Enrolled</span>
                                     @endif
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="10" class="text-center text-muted py-4">
-                                    No pending registrations yet. Download the Excel template or add manually.
+                                <td colspan="10">
+                                    <div class="sx-ps-empty">
+                                        <i class="bi bi-people"></i>
+                                        <strong>No pending registrations yet</strong>
+                                        <div class="mt-1">Download the Excel template or add manually.</div>
+                                    </div>
                                 </td>
                             </tr>
                         @endforelse
@@ -231,110 +765,144 @@
     </div>
 </div>
 
-{{-- Add / Edit Modal --}}
-<div class="modal fade" id="pendingModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+{{-- Add / Edit Modal (2-step like Quick Registration) --}}
+<div class="modal fade" id="pendingModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="pendingModalTitle">Add Pending Student</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Pending Students</div>
+                    <h5 class="modal-title" id="pendingModalTitle"><i class="bi bi-person-plus"></i> Add Pending Student</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="pendingForm">
                 @csrf
                 <input type="hidden" name="pendingID" id="pendingID">
+                <input type="hidden" name="parent_phone" id="parent_phone_full" value="">
                 <div class="modal-body">
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <label>First Name <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" name="first_name" id="first_name" required>
+                    <div class="d-flex mb-3" style="gap:8px;">
+                        <span class="badge sx-ps-step-badge active" data-pstep="1">1. Student</span>
+                        <span class="badge sx-ps-step-badge" data-pstep="2">2. Parent</span>
+                    </div>
+
+                    <div class="ps-reg-step" id="psRegStep1">
+                        <h6 class="sx-ps-section-title"><i class="bi bi-person-lines-fill"></i> Student Particulars</h6>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label class="form-label">First Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="first_name" id="first_name" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Middle Name</label>
+                                <input type="text" class="form-control" name="middle_name" id="middle_name">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Last Name <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" name="last_name" id="last_name" required>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Gender</label>
+                                <select class="form-select" name="gender" id="gender">
+                                    <option value="">Select Gender</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Date of Birth</label>
+                                <input type="date" class="form-control" name="date_of_birth" id="date_of_birth">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Previous Level</label>
+                                <select class="form-select" name="previous_level" id="previous_level">
+                                    <option value="">Select Level</option>
+                                    <option value="Std 7">Std 7</option>
+                                    <option value="Form 4">Form 4</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Previous School</label>
+                                <input type="text" class="form-control" name="previous_school" id="previous_school" placeholder="e.g. Mtaa Primary">
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Intended Class</label>
+                                <select class="form-select" name="intended_classID" id="intended_classID">
+                                    <option value="">Select Class</option>
+                                    @foreach($classes as $c)
+                                        <option value="{{ $c->classID }}">{{ $c->class_name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label">Intended Stream</label>
+                                <select class="form-select" name="intended_subclassID" id="intended_subclassID">
+                                    <option value="">Select Stream</option>
+                                </select>
+                            </div>
+                            <div class="col-12">
+                                <p class="form-hint mb-0">Student is saved as Pending. Record payment and Enroll later.</p>
+                            </div>
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label>Middle Name</label>
-                            <input type="text" class="form-control" name="middle_name" id="middle_name">
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label>Last Name <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" name="last_name" id="last_name" required>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label>Gender</label>
-                            <select class="form-control" name="gender" id="gender">
-                                <option value="">-</option>
-                                <option value="Male">Male</option>
-                                <option value="Female">Female</option>
-                                <option value="Other">Other</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label>Date of Birth</label>
-                            <input type="date" class="form-control" name="date_of_birth" id="date_of_birth">
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label>Previous Level</label>
-                            <select class="form-control" name="previous_level" id="previous_level">
-                                <option value="">-</option>
-                                <option value="Std 7">Std 7</option>
-                                <option value="Form 4">Form 4</option>
-                                <option value="Other">Other</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label>Previous School</label>
-                            <input type="text" class="form-control" name="previous_school" id="previous_school">
-                        </div>
-                        <div class="col-md-3 mb-3">
-                            <label>Intended Class</label>
-                            <select class="form-control" name="intended_classID" id="intended_classID">
-                                <option value="">-</option>
-                                @foreach($classes as $c)
-                                    <option value="{{ $c->classID }}">{{ $c->class_name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                        <div class="col-md-3 mb-3">
-                            <label>Intended Stream</label>
-                            <select class="form-control" name="intended_subclassID" id="intended_subclassID">
-                                <option value="">-</option>
-                            </select>
-                        </div>
-                        <div class="col-12"><hr><strong>Parent / Guardian</strong></div>
-                        <div class="col-md-4 mb-3">
-                            <label>Parent First Name</label>
-                            <input type="text" class="form-control" name="parent_first_name" id="parent_first_name">
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label>Parent Last Name</label>
-                            <input type="text" class="form-control" name="parent_last_name" id="parent_last_name">
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label>Parent Gender</label>
-                            <select class="form-control" name="parent_gender" id="parent_gender">
-                                <option value="">-</option>
-                                <option value="Male">Male</option>
-                                <option value="Female">Female</option>
-                            </select>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label>Parent Phone</label>
-                            <input type="text" class="form-control" name="parent_phone" id="parent_phone">
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label>Parent Email</label>
-                            <input type="email" class="form-control" name="parent_email" id="parent_email">
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label>Relationship</label>
-                            <input type="text" class="form-control" name="parent_relationship" id="parent_relationship" placeholder="Mother / Father / Guardian">
-                        </div>
-                        <div class="col-12 mb-2">
-                            <label>Notes</label>
-                            <textarea class="form-control" name="notes" id="notes" rows="2"></textarea>
+                    </div>
+
+                    <div class="ps-reg-step d-none" id="psRegStep2">
+                        <h6 class="sx-ps-section-title"><i class="bi bi-people-fill"></i> Parent / Guardian</h6>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label">Parent Phone</label>
+                                <div class="input-group">
+                                    <span class="input-group-text">255</span>
+                                    <input type="text" class="form-control" id="parent_phone" inputmode="numeric" maxlength="9" placeholder="7XXXXXXXX" autocomplete="off">
+                                </div>
+                                <div class="form-hint">Enter 9 digits only (e.g. 712345678).</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Parent Email</label>
+                                <input type="email" class="form-control" name="parent_email" id="parent_email" placeholder="parent@email.com">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">First Name</label>
+                                <input type="text" class="form-control" name="parent_first_name" id="parent_first_name">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Last Name</label>
+                                <input type="text" class="form-control" name="parent_last_name" id="parent_last_name">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label">Gender</label>
+                                <select class="form-select" name="parent_gender" id="parent_gender">
+                                    <option value="">Select Gender</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Relationship</label>
+                                <select class="form-select" name="parent_relationship" id="parent_relationship">
+                                    <option value="">Select Relationship</option>
+                                    <option value="Mother">Mother</option>
+                                    <option value="Father">Father</option>
+                                    <option value="Guardian">Guardian</option>
+                                    <option value="Other">Other</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label">Notes</label>
+                                <textarea class="form-control" name="notes" id="notes" rows="2" placeholder="Optional notes"></textarea>
+                            </div>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary-custom" id="pendingSubmitBtn">Save Pending</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-secondary d-none" id="psRegBackBtn">Back</button>
+                    <button type="button" class="btn btn-primary-custom" id="psRegNextBtn">Next</button>
+                    <button type="submit" class="btn btn-primary-custom d-none" id="pendingSubmitBtn">
+                        <i class="bi bi-check-circle"></i> Save Pending
+                    </button>
                 </div>
             </form>
         </div>
@@ -342,21 +910,24 @@
 </div>
 
 {{-- Import Modal --}}
-<div class="modal fade" id="importModal" tabindex="-1">
-    <div class="modal-dialog">
+<div class="modal fade" id="importModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title">Import Excel</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Pending Students</div>
+                    <h5 class="modal-title"><i class="bi bi-file-earmark-excel"></i> Import Excel</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="importForm" enctype="multipart/form-data">
                 @csrf
                 <div class="modal-body">
-                    <p class="small text-muted">Use the official template. Imported rows stay <strong>Pending</strong> and do not enroll students.</p>
+                    <p class="small mb-3">Use the official template. Imported rows stay <strong>Pending</strong> and do not enroll students.</p>
                     <input type="file" class="form-control" name="excel_file" accept=".xlsx,.xls,.csv" required>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom">Import</button>
                 </div>
             </form>
@@ -364,29 +935,32 @@
     </div>
 </div>
 
-{{-- Record Payment Modal (does NOT enroll) --}}
-<div class="modal fade" id="paymentModal" tabindex="-1">
-    <div class="modal-dialog">
+{{-- Record Payment Modal --}}
+<div class="modal fade" id="paymentModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title">Record Payment</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Pending Students</div>
+                    <h5 class="modal-title"><i class="bi bi-cash-coin"></i> Record Payment</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="paymentForm">
                 @csrf
                 <input type="hidden" id="paymentPendingID">
                 <div class="modal-body">
                     <p id="paymentText" class="mb-3"></p>
-                    <div class="alert mb-3" style="border-radius:0;background:#e7f1ff;border:1px solid #b6d4fe;color:#084298;">
+                    <div class="alert mb-3">
                         Recording payment marks status as <strong>Paid</strong>. Student stays off class until you use <strong>Enroll</strong>.
                     </div>
                     <div class="mb-3">
-                        <label>Pay Amount <span class="text-danger">*</span></label>
+                        <label class="form-label">Pay Amount <span class="text-danger">*</span></label>
                         <input type="number" min="0.01" step="0.01" class="form-control" id="pay_amount" required placeholder="0">
                     </div>
                     <div class="mb-3">
-                        <label>Payment Method</label>
-                        <select class="form-control" id="payment_method">
+                        <label class="form-label">Payment Method</label>
+                        <select class="form-select" id="payment_method">
                             <option value="">-</option>
                             <option value="Cash">Cash</option>
                             <option value="Bank">Bank</option>
@@ -395,26 +969,29 @@
                         </select>
                     </div>
                     <div class="mb-0">
-                        <label>Payment Reference</label>
+                        <label class="form-label">Payment Reference</label>
                         <input type="text" class="form-control" id="payment_reference" placeholder="Receipt / control no.">
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-info text-white">Save Payment</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-custom">Save Payment</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-{{-- Enroll Modal (final step only) --}}
-<div class="modal fade" id="confirmModal" tabindex="-1">
-    <div class="modal-dialog">
+{{-- Enroll Modal --}}
+<div class="modal fade" id="confirmModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title">Enroll Student</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Pending Students</div>
+                    <h5 class="modal-title"><i class="bi bi-person-check"></i> Enroll Student</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="confirmForm">
                 @csrf
@@ -422,8 +999,8 @@
                 <input type="hidden" id="confirmMode" value="one">
                 <div class="modal-body">
                     <p id="confirmText" class="mb-3"></p>
-                    <label>Enroll into stream <span class="text-danger">*</span></label>
-                    <select class="form-control" id="confirmSubclassID" required>
+                    <label class="form-label">Enroll into stream <span class="text-danger">*</span></label>
+                    <select class="form-select" id="confirmSubclassID" required>
                         <option value="">- Select class / stream -</option>
                         @foreach($classes as $c)
                             @foreach($c->subclasses as $s)
@@ -433,18 +1010,19 @@
                             @endforeach
                         @endforeach
                     </select>
-                    <p class="small text-muted mt-2 mb-0">Final step: creates a real student record and Active enrollment.</p>
+                    <p class="small mt-2 mb-0">Final step: creates a real student record and Active enrollment.</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-success">Enroll</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-custom">Enroll</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
+@endsection
 
-@include('includes.footer')
+@push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
 (function () {
@@ -456,12 +1034,52 @@
         ])->values()];
     }));
 
+    function hardUnlock() {
+        document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+        document.body.classList.remove('modal-open');
+        document.body.style.removeProperty('padding-right');
+        document.body.style.removeProperty('overflow');
+    }
+
     function openModal(el) {
-        if (window.jQuery && jQuery.fn.modal) jQuery(el).modal('show');
+        if (!el) return;
+        hardUnlock();
+        if (el.parentElement !== document.body) document.body.appendChild(el);
+        if (window.bootstrap && bootstrap.Modal) {
+            try {
+                var prev = bootstrap.Modal.getInstance(el);
+                if (prev) prev.dispose();
+            } catch (e) {}
+            bootstrap.Modal.getOrCreateInstance(el, { backdrop: 'static', keyboard: false }).show();
+            el.style.pointerEvents = 'auto';
+            el.style.zIndex = '1080';
+            return;
+        }
+        if (window.jQuery && jQuery.fn.modal) {
+            jQuery(el).modal({ backdrop: 'static', keyboard: false, show: true });
+            return;
+        }
+        el.classList.add('show');
+        el.style.display = 'block';
+        document.body.classList.add('modal-open');
     }
+
     function closeModal(el) {
-        if (window.jQuery && jQuery.fn.modal) jQuery(el).modal('hide');
+        if (!el) return;
+        if (window.bootstrap && bootstrap.Modal) {
+            try {
+                var inst = bootstrap.Modal.getInstance(el);
+                if (inst) { inst.hide(); try { inst.dispose(); } catch (e2) {} }
+            } catch (e) {}
+        } else if (window.jQuery && jQuery.fn.modal) {
+            jQuery(el).modal('hide');
+        }
+        el.classList.remove('show');
+        el.style.display = 'none';
+        el.setAttribute('aria-hidden', 'true');
+        hardUnlock();
     }
+
     function headers() {
         return { 'X-Requested-With': 'XMLHttpRequest', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf };
     }
@@ -472,9 +1090,14 @@
         return fb;
     }
 
+    ['pendingModal', 'importModal', 'paymentModal', 'confirmModal'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.parentElement !== document.body) document.body.appendChild(el);
+    });
+
     function fillSubclasses(classId, selected) {
         const sel = document.getElementById('intended_subclassID');
-        sel.innerHTML = '<option value="">-</option>';
+        sel.innerHTML = '<option value="">Select Stream</option>';
         const list = subclassesByClass[classId] || [];
         list.forEach(function (s) {
             const opt = document.createElement('option');
@@ -489,16 +1112,109 @@
         fillSubclasses(this.value, null);
     });
 
+    let psRegStep = 1;
+    function digitsOnly(val) {
+        return String(val || '').replace(/\D+/g, '');
+    }
+    function normalizeLocalPhone(raw) {
+        let d = digitsOnly(raw);
+        if (d.indexOf('255') === 0) d = d.slice(3);
+        if (d.indexOf('0') === 0) d = d.slice(1);
+        return d.slice(0, 9);
+    }
+    function syncParentPhoneHidden() {
+        const local = normalizeLocalPhone(document.getElementById('parent_phone').value);
+        document.getElementById('parent_phone').value = local;
+        const full = local.length === 9 ? ('255' + local) : (local ? ('255' + local) : '');
+        document.getElementById('parent_phone_full').value = full;
+        return full;
+    }
+    function setPsStep(step) {
+        psRegStep = step;
+        document.querySelectorAll('#pendingModal .sx-ps-step-badge').forEach(function (el) {
+            const n = parseInt(el.getAttribute('data-pstep'), 10);
+            el.classList.toggle('active', n === step);
+        });
+        document.getElementById('psRegStep1').classList.toggle('d-none', step !== 1);
+        document.getElementById('psRegStep2').classList.toggle('d-none', step !== 2);
+        document.getElementById('psRegBackBtn').classList.toggle('d-none', step === 1);
+        document.getElementById('psRegNextBtn').classList.toggle('d-none', step !== 1);
+        document.getElementById('pendingSubmitBtn').classList.toggle('d-none', step !== 2);
+    }
+
+    document.getElementById('parent_phone').addEventListener('input', function () {
+        this.value = normalizeLocalPhone(this.value);
+        syncParentPhoneHidden();
+    });
+
+    document.getElementById('psRegNextBtn').addEventListener('click', function () {
+        const fn = (document.getElementById('first_name').value || '').trim();
+        const ln = (document.getElementById('last_name').value || '').trim();
+        if (!fn || !ln) {
+            Swal.fire({ icon: 'warning', title: 'Required', text: 'First name and last name are required.', confirmButtonColor: '#940000' });
+            return;
+        }
+        setPsStep(2);
+        setTimeout(function () { document.getElementById('parent_phone').focus(); }, 120);
+    });
+    document.getElementById('psRegBackBtn').addEventListener('click', function () {
+        setPsStep(1);
+    });
+
     document.getElementById('selectAllPending').addEventListener('change', function () {
-        document.querySelectorAll('.pending-check').forEach(function (cb) { cb.checked = document.getElementById('selectAllPending').checked; });
+        document.querySelectorAll('.pending-check').forEach(function (cb) {
+            cb.checked = document.getElementById('selectAllPending').checked;
+        });
+    });
+
+    // ⋮ actions menu
+    document.addEventListener('click', function (e) {
+        var toggle = e.target.closest('.sx-ps-action-toggle');
+        if (toggle) {
+            e.preventDefault();
+            e.stopPropagation();
+            var dropdown = toggle.closest('.sx-ps-action-dropdown');
+            var wasOpen = dropdown.classList.contains('show');
+            document.querySelectorAll('.sx-ps-action-dropdown.show').forEach(function (el) {
+                el.classList.remove('show');
+                var t = el.querySelector('.sx-ps-action-toggle');
+                if (t) t.setAttribute('aria-expanded', 'false');
+            });
+            if (!wasOpen) {
+                dropdown.classList.add('show');
+                toggle.setAttribute('aria-expanded', 'true');
+            }
+            return;
+        }
+        if (e.target.closest('.sx-ps-action-menu')) {
+            e.stopPropagation();
+            var item = e.target.closest('.dropdown-item');
+            if (item) {
+                var open = item.closest('.sx-ps-action-dropdown');
+                if (open) {
+                    open.classList.remove('show');
+                    var t2 = open.querySelector('.sx-ps-action-toggle');
+                    if (t2) t2.setAttribute('aria-expanded', 'false');
+                }
+            }
+            return;
+        }
+        document.querySelectorAll('.sx-ps-action-dropdown.show').forEach(function (el) {
+            el.classList.remove('show');
+            var t3 = el.querySelector('.sx-ps-action-toggle');
+            if (t3) t3.setAttribute('aria-expanded', 'false');
+        });
     });
 
     function resetForm() {
         document.getElementById('pendingForm').reset();
         document.getElementById('pendingID').value = '';
+        document.getElementById('parent_phone').value = '';
+        document.getElementById('parent_phone_full').value = '';
         fillSubclasses('', null);
-        document.getElementById('pendingModalTitle').textContent = 'Add Pending Student';
-        document.getElementById('pendingSubmitBtn').textContent = 'Save Pending';
+        document.getElementById('pendingModalTitle').innerHTML = '<i class="bi bi-person-plus"></i> Add Pending Student';
+        document.getElementById('pendingSubmitBtn').innerHTML = '<i class="bi bi-check-circle"></i> Save Pending';
+        setPsStep(1);
     }
 
     document.getElementById('openAddBtn').addEventListener('click', function () {
@@ -526,18 +1242,29 @@
             document.getElementById('parent_first_name').value = btn.dataset.pfirst || '';
             document.getElementById('parent_last_name').value = btn.dataset.plast || '';
             document.getElementById('parent_gender').value = btn.dataset.pgender || '';
-            document.getElementById('parent_phone').value = btn.dataset.pphone || '';
+            document.getElementById('parent_phone').value = normalizeLocalPhone(btn.dataset.pphone || '');
+            syncParentPhoneHidden();
             document.getElementById('parent_email').value = btn.dataset.pemail || '';
-            document.getElementById('parent_relationship').value = btn.dataset.prel || '';
+            var rel = btn.dataset.prel || '';
+            var relSel = document.getElementById('parent_relationship');
+            if (rel && !Array.from(relSel.options).some(function (o) { return o.value === rel; })) {
+                var opt = document.createElement('option');
+                opt.value = rel;
+                opt.textContent = rel;
+                relSel.appendChild(opt);
+            }
+            relSel.value = rel;
             document.getElementById('notes').value = btn.dataset.notes || '';
-            document.getElementById('pendingModalTitle').textContent = 'Edit Pending Student';
-            document.getElementById('pendingSubmitBtn').textContent = 'Update';
+            document.getElementById('pendingModalTitle').innerHTML = '<i class="bi bi-pencil"></i> Edit Pending Student';
+            document.getElementById('pendingSubmitBtn').innerHTML = '<i class="bi bi-check-circle"></i> Update';
+            setPsStep(1);
             openModal(document.getElementById('pendingModal'));
         });
     });
 
     document.getElementById('pendingForm').addEventListener('submit', function (e) {
         e.preventDefault();
+        syncParentPhoneHidden();
         const id = document.getElementById('pendingID').value;
         const url = id
             ? @json(route('admin.pending_students.update'))
@@ -706,5 +1433,12 @@
             });
         });
     });
+
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        if (document.querySelector('.modal.show')) return;
+        hardUnlock();
+    });
 })();
 </script>
+@endpush

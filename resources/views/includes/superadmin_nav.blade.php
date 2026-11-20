@@ -316,20 +316,28 @@
 
       /* Theme toggle on primary header — use Flaticon (visible) */
       .app-header .sx-theme-toggle {
-        width: 42px;
-        height: 42px;
-        border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.45) !important;
-        background: rgba(255, 255, 255, 0.18) !important;
+        width: auto !important;
+        height: auto !important;
+        min-width: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
         color: #fff !important;
         display: inline-flex !important;
         align-items: center;
         justify-content: center;
-        padding: 0;
+        padding: 0.4rem 0.45rem !important;
         flex-shrink: 0;
       }
-      .app-header .sx-theme-toggle:hover {
-        background: rgba(255, 255, 255, 0.28) !important;
+      .app-header .sx-theme-toggle:hover,
+      .app-header .sx-theme-toggle:focus,
+      .app-header .sx-theme-toggle:active {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: #fff !important;
+        opacity: 0.85;
       }
       .app-header .sx-theme-toggle i {
         color: #fff !important;
@@ -340,8 +348,8 @@
       .app-header .sx-theme-toggle.is-dark .sx-theme-icon-moon { display: none !important; }
       .app-header .sx-theme-toggle.is-dark .sx-theme-icon-sun { display: inline-flex !important; }
       .app-header .sx-theme-toggle.is-dark {
-        background: rgba(0, 0, 0, 0.28) !important;
-        border-color: rgba(255, 255, 255, 0.5) !important;
+        background: transparent !important;
+        border: none !important;
         color: #fff !important;
       }
 
@@ -1165,6 +1173,7 @@
 
     @stack('styles')
     @include('includes.shulexpert_theme_css')
+    @include('includes.header_notification_bell_styles')
   </head>
 
   <body>
@@ -1379,10 +1388,31 @@
                 @endif
               </a>
             </li>
+            @php
+                $saOpenSupportTickets = 0;
+                if (\Illuminate\Support\Facades\Schema::hasTable('school_support_tickets')) {
+                    $saOpenSupportTickets = \App\Models\SchoolSupportTicket::whereIn('status', ['open', 'in_progress', 'waiting'])->count();
+                }
+            @endphp
             <li class="menu-item">
-              <a class="menu-link {{ request()->routeIs('superadmin.ai_training.*') ? 'active' : '' }}" href="{{ route('superadmin.ai_training.index') }}">
-                <i class="fi fi-rr-robot"></i>
-                <span class="menu-label">{{ __('superadmin.nav.ai_training') }}</span>
+              <a class="menu-link {{ request()->routeIs('superadmin.support_tickets*') ? 'active' : '' }}" href="{{ route('superadmin.support_tickets') }}">
+                <i class="fi fi-rr-life-ring"></i>
+                <span class="menu-label">{{ __('superadmin.nav.support_tickets') }}</span>
+                @if($saOpenSupportTickets > 0)
+                  <span class="badge bg-danger ms-auto">{{ $saOpenSupportTickets > 99 ? '99+' : $saOpenSupportTickets }}</span>
+                @endif
+              </a>
+            </li>
+            <li class="menu-item">
+              <a class="menu-link {{ request()->routeIs('superadmin.student_billing*') ? 'active' : '' }}" href="{{ route('superadmin.student_billing') }}">
+                <i class="fi fi-rr-calculator"></i>
+                <span class="menu-label">{{ __('superadmin.nav.student_billing') }}</span>
+              </a>
+            </li>
+            <li class="menu-item">
+              <a class="menu-link {{ request()->routeIs('superadmin.subscription_invoices*') ? 'active' : '' }}" href="{{ route('superadmin.subscription_invoices') }}">
+                <i class="fi fi-rr-file-invoice-dollar"></i>
+                <span class="menu-label">{{ __('superadmin.nav.subscription_invoices') }}</span>
               </a>
             </li>
             <li class="menu-item">

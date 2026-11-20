@@ -11,61 +11,45 @@
 @extends('layouts.site')
 
 @section('content')
-<section class="sx-auth-stage sx-login-stage" style="--sx-auth-art-bg: url('{{ asset('img/shulexpert-login-bg.jpg') }}')">
-    <div class="sx-login-stage__bg" aria-hidden="true"></div>
-    <div class="sx-login-stage__glow sx-login-stage__glow--a" aria-hidden="true"></div>
-    <div class="sx-login-stage__glow sx-login-stage__glow--b" aria-hidden="true"></div>
+<section class="sx-login-unique" style="--sx-login-bg: url('{{ asset('images/login-school-night.jpg') }}')">
+    <div class="sx-login-unique__shell">
+        <div class="sx-login-unique__card">
+            <div class="sx-login-unique__head">
+                <i class="fa fa-key" aria-hidden="true"></i>
+                <h1>Forgot Password</h1>
+            </div>
 
-    <div class="container sx-login-container">
-        <div class="sx-auth-panel sx-login-panel">
-            <aside class="sx-auth-art sx-login-art">
-                <div class="sx-login-art__top">
-                    <div class="sx-login-brand">
-                        <img class="sx-auth-logo" src="{{ asset('images/shuleXpert.jpg') }}" alt="ShuleXpert">
-                        <div class="sx-login-brand__text">
-                            <span class="sx-login-brand__name">ShuleXpert</span>
-                            <span class="sx-login-brand__sub">School Management Platform</span>
-                        </div>
-                    </div>
-                    <h2 class="sx-login-art__title">Reset access</h2>
-                    <p class="sx-login-art__lead">Weka username yako. Password mpya itatumwa kwenye namba ya simu uliyosajiliwa nayo kwenye mfumo.</p>
-                </div>
-                <div class="sx-auth-powered">Powered by EmCa Techonology</div>
-            </aside>
+            <p class="sx-login-hint">Enter your username. A new password will be sent to your registered phone number.</p>
 
-            <div class="sx-auth-form-wrap sx-login-form">
-                <div class="sx-login-form__head">
-                    <p class="sx-login-kicker">Account recovery</p>
-                    <h3>Forgot Password</h3>
-                    <p class="sx-auth-sub">We will SMS a new password to your registered phone number.</p>
-                </div>
+            <div id="fpAlert"></div>
 
-                <form id="forgotPasswordForm" method="POST" action="{{ route('auth.forgot_password') }}">
-                    @csrf
-                    <label class="required" for="fp_username">Username</label>
-                    <div class="sx-input-wrap">
-                        <i class="fa fa-user sx-field-icon"></i>
-                        <input type="text" id="fp_username" name="username" class="form-control" placeholder="Weka username yako" required autocomplete="username">
-                    </div>
+            <form id="forgotPasswordForm" method="POST" action="{{ route('auth.forgot_password') }}">
+                @csrf
+                <label class="sx-login-label" for="fp_username">Username</label>
+                <input type="text" id="fp_username" name="username" class="form-control sx-login-input" placeholder="Enter your username" required autocomplete="username">
 
-                    <div id="fpAlert" class="mb-3"></div>
+                <button type="submit" class="btn btn-sx-auth" id="fpSubmitBtn" style="margin-top:8px;">
+                    <i class="fa fa-paper-plane" aria-hidden="true"></i>
+                    <span>Get Password</span>
+                </button>
+            </form>
 
-                    <button type="submit" class="btn btn-sx-auth" id="fpSubmitBtn">
-                        <i class="fa fa-paper-plane" style="margin-right:8px;"></i>Get Password
-                    </button>
-                </form>
-
-                <div class="sx-auth-links mt-4 mb-0">
-                    <a href="{{ route('login') }}"><i class="fa fa-arrow-left" style="margin-right:6px;"></i>Back to Login</a>
-                    <a href="{{ route('site.contact') }}">Contact support</a>
-                </div>
+            <div class="sx-login-unique__foot">
+                <a href="{{ route('login') }}" data-book-nav>Back to Login</a>
+                <span class="sx-login-dot">·</span>
+                <a href="{{ route('site.contact') }}">Contact support</a>
             </div>
         </div>
     </div>
 </section>
 @endsection
 
+@push('styles')
+@include('partials.auth_simple_styles')
+@endpush
+
 @push('scripts')
+@include('partials.auth_book_nav')
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const fpForm = document.getElementById('forgotPasswordForm');
@@ -77,7 +61,8 @@ document.addEventListener('DOMContentLoaded', function () {
         const alertBox = document.getElementById('fpAlert');
 
         btn.disabled = true;
-        btn.innerHTML = '<i class="fa fa-spinner fa-spin" style="margin-right:8px;"></i>Inatuma...';
+        btn.innerHTML = (typeof sxLogoBounceHtml === 'function' ? sxLogoBounceHtml() : '') + '<span>Sending...</span>';
+        if (typeof sxShowAuthLoader === 'function') sxShowAuthLoader('Sending...');
         alertBox.innerHTML = '';
 
         try {
@@ -92,16 +77,17 @@ document.addEventListener('DOMContentLoaded', function () {
             });
             const data = await res.json();
             if (data && data.success) {
-                alertBox.innerHTML = `<div class="alert alert-success small mb-0">${data.message}</div>`;
+                alertBox.innerHTML = `<div class="sx-login-alert is-success">${data.message}</div>`;
                 this.reset();
             } else {
-                alertBox.innerHTML = `<div class="alert alert-danger small mb-0">${data.message || 'Tatizo limetokea. Tafadhali jaribu tena.'}</div>`;
+                alertBox.innerHTML = `<div class="sx-login-alert">${data.message || 'Something went wrong. Please try again.'}</div>`;
             }
         } catch (err) {
-            alertBox.innerHTML = `<div class="alert alert-danger small mb-0">Tatizo la mtandao. Tafadhali jaribu tena.</div>`;
+            alertBox.innerHTML = `<div class="sx-login-alert">Network error. Please try again.</div>`;
         } finally {
+            if (typeof sxHideAuthLoader === 'function') sxHideAuthLoader();
             btn.disabled = false;
-            btn.innerHTML = '<i class="fa fa-paper-plane" style="margin-right:8px;"></i>Get Password';
+            btn.innerHTML = '<i class="fa fa-paper-plane" aria-hidden="true"></i><span>Get Password</span>';
         }
     });
 });

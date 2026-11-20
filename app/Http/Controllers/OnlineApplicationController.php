@@ -190,32 +190,42 @@ class OnlineApplicationController extends Controller
 
     /**
      * Public school landing (encrypted token) - school info, classes, fees, apply CTAs.
+     * Preferred URL includes school name slug: /online-application/s/{school-slug}/{token}
      */
-    public function showSchoolLanding(string $token)
+    public function showSchoolLanding(string $token, ?string $schoolSlug = null)
     {
+        // Route order: branded has {schoolSlug}/{token}; legacy has {token} only.
+        // When legacy matches a path that looks like slug/token, Laravel still hits branded first.
         try {
             $schoolID = $this->applyTokens->decodeSchool($token);
         } catch (\InvalidArgumentException $e) {
-            return redirect()->route('online_application')
-                ->with('error', $e->getMessage());
+            abort(404, $e->getMessage());
         }
 
-        // Legacy Crypt tokens change every encode - 301 to the stable public URL for SEO.
-        if (!$this->applyTokens->isStableSchoolToken($token)) {
-            return redirect()->to($this->applyTokens->schoolUrl($schoolID), 301);
-        }
-
-        $school = $this->schoolService->liveSchoolsQuery()->where('schoolID', $schoolID)->first();
+        // School-share links work for Active schools (including Demo); public directory stays Live-only.
+        $school = $this->schoolService->findSchoolForShareLink($schoolID);
 
         if (!$school) {
-            return redirect()->route('online_application')
-                ->with('error', 'Selected school is not available for online application.');
+            abort(404, 'This school application link is not available.');
+        }
+
+        $expectedSlug = $this->applyTokens->schoolSlug($school->school_name);
+        $needsCanonicalRedirect = !$this->applyTokens->isStableSchoolToken($token)
+            || $schoolSlug === null
+            || strcasecmp((string) $schoolSlug, $expectedSlug) !== 0;
+
+        if ($needsCanonicalRedirect) {
+            return redirect()->to(
+                $this->applyTokens->schoolUrl($schoolID, $school->school_name),
+                301
+            );
         }
 
         $card = $this->schoolService->buildSchoolCard($school);
         $feesByClass = $this->schoolService->feesByClassForSchool($schoolID);
-        $schoolUrl = $this->applyTokens->schoolUrl($schoolID);
+        $schoolUrl = $this->applyTokens->schoolUrl($schoolID, $school->school_name);
         $isLoggedIn = auth('online_application')->check();
+        $schoolOnlyLanding = true;
 
         return view('online_application.school', compact(
             'school',
@@ -223,7 +233,8 @@ class OnlineApplicationController extends Controller
             'feesByClass',
             'schoolUrl',
             'token',
-            'isLoggedIn'
+            'isLoggedIn',
+            'schoolOnlyLanding'
         ));
     }
 
@@ -243,7 +254,7 @@ class OnlineApplicationController extends Controller
             return response()->json(['error' => $e->getMessage()], 422);
         }
 
-        $school = $this->schoolService->liveSchoolsQuery()->where('schoolID', $schoolID)->first();
+        $school = $this->schoolService->findSchoolForShareLink($schoolID);
         if (!$school) {
             return response()->json(['error' => 'School not available.'], 404);
         }
@@ -378,11 +389,14 @@ class OnlineApplicationController extends Controller
 
         $schoolID = $ids['schoolID'];
         $classID = $ids['classID'];
-
-        $school = $this->schoolService->liveSchoolsQuery()->where('schoolID', $schoolID)->first();
+        $school = $this->schoolService->findSchoolForShareLink($schoolID);
+        $schoolLandingUrl = $this->applyTokens->schoolUrl(
+            $schoolID,
+            $school?->school_name
+        );
 
         if (!$school) {
-            return redirect()->route('online_application')
+            return redirect()->to($schoolLandingUrl)
                 ->with('error', 'Selected school is not available for online application.');
         }
 
@@ -392,7 +406,7 @@ class OnlineApplicationController extends Controller
             ->first();
 
         if (!$class) {
-            return redirect()->route('online_application')
+            return redirect()->to($schoolLandingUrl)
                 ->with('error', 'Selected class not found or is inactive.');
         }
 
@@ -453,15 +467,15 @@ class OnlineApplicationController extends Controller
 
         $schoolID = $ids['schoolID'];
         $classID = $ids['classID'];
-
-        $school = $this->schoolService->liveSchoolsQuery()->where('schoolID', $schoolID)->first();
+        $school = $this->schoolService->findSchoolForShareLink($schoolID);
+        $schoolLandingUrl = $this->applyTokens->schoolUrl($schoolID, $school?->school_name);
         if (!$school) {
             $message = 'Selected school is not available for online application.';
             if ($wantsJson) {
                 return response()->json(['success' => false, 'message' => $message], 422);
             }
 
-            return redirect()->route('online_application')->with('error', $message);
+            return redirect()->to($schoolLandingUrl)->with('error', $message);
         }
 
         $class = ClassModel::where('classID', $classID)

@@ -55,7 +55,7 @@ return [
     'faq1_q' => 'Is installation paid every year?',
     'faq1_a' => 'No. The TZS 1,000,000 installation fee is paid once when your school goes live.',
     'faq2_q' => 'How is the monthly fee calculated?',
-    'faq2_a' => 'Active enrolled students × TZS 500. Inactive or graduated students are not billed.',
+    'faq2_a' => 'Default contracts are monthly: charge TZS 500 for each completed 30-day registration period. For multi-month contracts, students with fewer completed periods than the frequency are prorated (TZS 500 per period, capped at the contract frequency). Students under 30 days, inactive, or graduated are not billed.',
     'faq3_q' => 'Can we get a custom quotation?',
     'faq3_a' => 'Yes. Contact EmCa Techonologies for school size, biometric devices, or multi-campus setups.',
     'fee_title' => 'Installation Fee',

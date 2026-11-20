@@ -3,16 +3,12 @@
     $storePriv = $storeAccess['privileges'] ?? [];
     $canManageActors = !empty($storeAccess['can_manage_actors']);
 @endphp
-@if($storeRole === 'admin')
-    @include('includes.Admin_nav')
-@elseif(($storeAccess['actor_type'] ?? '') === 'teacher')
-    @include('includes.teacher_nav')
-@else
-    @include('includes.staff_nav')
-@endif
+@extends((($storeAccess['actor_type'] ?? '') === 'teacher') ? 'layouts.teacher_corp' : 'layouts.admin_corp')
+@section('title', 'Manage Store - ShuleXpert')
+@section('page_title', 'Manage Store')
+@section('page_breadcrumb', 'Inventory')
 
-<meta name="csrf-token" content="{{ csrf_token() }}">
-
+@push('styles')
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css" />
@@ -537,9 +533,7 @@
         width: 100%;
     }
     .store-modal .modal-body {
-        overflow: visible !important;
-        max-height: none !important;
-        -webkit-overflow-scrolling: auto;
+        /* overridden by standard premium modal scroll rules */
         overflow-anchor: none;
     }
     /* Focused inputs must NOT pull scroll back while user is scrolling */
@@ -1216,22 +1210,40 @@
         color: #940000;
     }
     .pkg-level-block {
+        background: #fcfcfc;
+        border: 1px solid #eee;
         border-left: 3px solid #f0d0d0;
-        padding-left: 12px;
+        padding: 10px 12px;
         margin-top: 10px;
     }
     .pkg-level-block.pkg-level-root {
-        border-left-color: #940000;
-        padding-left: 0;
-        border-left: none;
+        background: #fff;
+        border: 1px solid #f0d0d0;
+        border-left: 3px solid #940000;
+        padding: 12px;
         margin-top: 0;
     }
     .pkg-level-title {
-        font-size: 0.78rem;
-        font-weight: 600;
+        font-size: 0.82rem;
+        font-weight: 700;
+        color: #940000;
+        text-transform: none;
+        letter-spacing: 0;
+        margin-bottom: 8px;
+    }
+    .pkg-level-hint {
+        display: block;
+        font-size: 0.75rem;
+        font-weight: 500;
+        color: #777;
+        margin-top: 2px;
+        text-transform: none;
+    }
+    .pkg-field-help {
+        display: block;
+        font-size: 0.74rem;
         color: #888;
-        text-transform: uppercase;
-        margin-bottom: 6px;
+        margin-top: 3px;
     }
     .stock-hierarchy-title {
         font-weight: 600;
@@ -1412,15 +1424,565 @@
         color: #940000;
         border-radius: 0 !important;
     }
+
+    /* ===== Premium admin_corp shell overlays ===== */
+    .sx-store-page,
+    .sx-store-page .btn,
+    .sx-store-page .form-control,
+    .sx-store-page .form-select,
+    .sx-store-page .table,
+    .store-modal .btn,
+    .store-modal .form-control,
+    .store-modal .form-select {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-store-page,
+    .sx-store-page label,
+    .sx-store-page p,
+    .sx-store-page small,
+    .sx-store-page .text-muted,
+    .sx-store-page strong,
+    .sx-store-page h2,
+    .sx-store-page td,
+    .sx-store-page th,
+    .sx-store-page .section-title { color: #000 !important; }
+    .sx-store-page .section-title { color: #940000 !important; }
+    .sx-store-toolbar,
+    .sx-store-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
+    }
+    .sx-store-toolbar { padding: 1rem 1.15rem; }
+    .sx-store-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-store-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-store-toolbar .section-hint { font-size: 0.82rem; margin: 0; color: #000 !important; }
+    .sx-store-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .sx-store-panel-body { padding: 1rem 1.15rem 1.25rem; }
+    .sx-store-page .btn-primary-custom {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
+        border-radius: 0; font-weight: 700;
+    }
+    .sx-store-page .btn-primary-custom:hover {
+        background: #7a0000 !important; border-color: #7a0000 !important; color: #fff !important;
+    }
+    .sx-store-page .form-control,
+    .sx-store-page .form-select {
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+        border-radius: 0 !important;
+    }
+
+    /* ===== Standard premium store modals ===== */
+    .store-modal { z-index: 1080 !important; overflow: visible !important; }
+    .store-modal.show { overflow: visible !important; }
+    .store-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem);
+        margin: 0.75rem auto;
+        display: flex;
+        align-items: flex-start;
+    }
+    .store-modal .modal-content {
+        border: 0 !important;
+        border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem);
+        width: 100%;
+        display: flex !important;
+        flex-direction: column;
+        overflow: hidden;
+        background: #fff !important;
+        color: #000 !important;
+    }
+    .store-modal .modal-content > form {
+        display: flex !important;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: 100%;
+        overflow: hidden;
+        margin: 0;
+    }
+    /* Add / Edit / Issue — focused width; body scrolls; footer always visible */
+    #addItemModal .modal-dialog,
+    #editItemModal .modal-dialog,
+    #issueItemModal .modal-dialog {
+        max-width: min(680px, 96vw) !important;
+        width: min(680px, 96vw) !important;
+        margin: 0.75rem auto;
+        max-height: calc(100vh - 1.5rem);
+    }
+    #addItemModal .modal-content,
+    #editItemModal .modal-content,
+    #issueItemModal .modal-content {
+        max-height: calc(100vh - 1.5rem) !important;
+        height: auto !important;
+        width: 100%;
+        overflow: hidden;
+    }
+    #addItemModal .modal-content > form,
+    #editItemModal .modal-content > form,
+    #issueItemModal .modal-content > form {
+        display: flex !important;
+        flex-direction: column;
+        max-height: calc(100vh - 1.5rem);
+        min-height: 0;
+        overflow: hidden;
+        margin: 0;
+    }
+    #addItemModal .modal-body,
+    #editItemModal .modal-body,
+    #issueItemModal .modal-body {
+        flex: 1 1 auto !important;
+        overflow-y: auto !important;
+        min-height: 0 !important;
+        max-height: calc(100vh - 11rem) !important;
+        -webkit-overflow-scrolling: touch;
+    }
+    #addItemModal .modal-footer,
+    #editItemModal .modal-footer,
+    #issueItemModal .modal-footer {
+        flex: 0 0 auto !important;
+    }
+    .store-modal .modal-header.bg-primary-custom,
+    .store-modal .modal-header {
+        background: #fff !important;
+        color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start;
+        padding: 1rem 1.25rem;
+        flex: 0 0 auto;
+    }
+    .store-modal .sx-reg-kicker {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #940000 !important;
+        margin-bottom: 0.2rem;
+    }
+    .store-modal .modal-header .modal-title,
+    .store-modal .modal-header h5.modal-title {
+        background: transparent !important;
+        background-color: transparent !important;
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+        font-weight: 700 !important;
+        font-size: 1.05rem !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        display: block !important;
+        width: auto !important;
+        max-width: 100%;
+        line-height: 1.35 !important;
+        box-shadow: none !important;
+        border: 0 !important;
+        outline: 0 !important;
+    }
+    .store-modal .modal-header .modal-title i {
+        background: transparent !important;
+        color: #940000 !important;
+        -webkit-text-fill-color: #940000 !important;
+    }
+    .store-modal .modal-header .close {
+        color: #000 !important;
+        opacity: 1;
+        text-shadow: none;
+        background: transparent;
+        border: 0;
+        font-size: 1.35rem;
+        line-height: 1;
+        padding: 0.25rem;
+        margin-left: auto;
+    }
+    .store-modal .modal-header .btn-close {
+        opacity: 1;
+        margin-left: auto;
+        box-shadow: none;
+        filter: none;
+    }
+    .store-modal .modal-body {
+        flex: 1 1 auto !important;
+        overflow-y: auto !important;
+        min-height: 0 !important;
+        max-height: none !important;
+        background: #fcfcfc !important;
+        color: #000 !important;
+        padding: 1.15rem 1.25rem;
+        -webkit-overflow-scrolling: touch;
+    }
+    .store-modal .modal-footer {
+        flex: 0 0 auto !important;
+        background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important;
+        gap: 0.5rem;
+        display: flex !important;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+    .store-modal .btn-secondary {
+        background: #fff !important;
+        border: 1px solid #ddd !important;
+        color: #000 !important;
+        border-radius: 0 !important;
+        font-weight: 700;
+    }
+    .store-modal .btn-secondary:hover {
+        border-color: #940000 !important;
+        color: #940000 !important;
+        background: #fff5f5 !important;
+    }
+    .store-modal .btn-primary-custom {
+        background: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
+        border-radius: 0 !important;
+        font-weight: 700;
+    }
+    .store-modal .form-control,
+    .store-modal .form-select,
+    .store-modal textarea {
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+        border-radius: 0 !important;
+    }
+    .swal2-container { z-index: 30000 !important; }
+
+    /* Inline Add Stock panel — same header language */
+    #addItemStockModal .modal-header.bg-primary-custom,
+    #addItemStockModal .modal-header {
+        background: #fff !important;
+        color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        border-top: 4px solid #940000 !important;
+        align-items: flex-start;
+        padding: 1rem 1.25rem;
+    }
+    #addItemStockModal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    #addItemStockModal .modal-title { color: #000 !important; font-weight: 700; margin: 0; }
+    #addItemStockModal .modal-title i { color: #940000 !important; }
+    #addItemStockModal .modal-header .close,
+    #addItemStockModal .modal-header .btn-close {
+        color: #000 !important; opacity: 1; text-shadow: none;
+    }
+    #addItemStockModal .modal-content {
+        border-radius: 0 !important;
+        border-top: 0 !important;
+    }
+
+    /* ===== Clear usable store forms ===== */
+    .store-modal .modal-body {
+        background: #f7f7f7 !important;
+        padding: 1rem 1.1rem 1.25rem !important;
+    }
+    .store-modal .store-form-intro {
+        background: #fff5f5;
+        border: 1px solid #f0d0d0;
+        border-left: 4px solid #940000;
+        padding: 0.7rem 0.9rem;
+        margin-bottom: 0.9rem;
+        font-size: 0.86rem;
+        color: #333 !important;
+        line-height: 1.4;
+    }
+    .store-modal .store-form-step {
+        background: #fff;
+        border: 1px solid #ececec;
+        border-top: 3px solid #940000;
+        padding: 0.95rem 1rem 1rem;
+        margin-bottom: 0.85rem;
+    }
+    .store-modal .store-form-step:last-child {
+        margin-bottom: 0;
+    }
+    .store-modal .store-form-step-head {
+        display: flex;
+        align-items: flex-start;
+        gap: 0.65rem;
+        margin-bottom: 0.75rem;
+        padding-bottom: 0.55rem;
+        border-bottom: 1px solid #f0e4e4;
+    }
+    .store-modal .store-step-num {
+        flex: 0 0 auto;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        background: #940000;
+        color: #fff !important;
+        font-size: 0.85rem;
+        font-weight: 800;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        line-height: 1;
+    }
+    .store-modal .store-step-title {
+        margin: 0;
+        font-size: 0.95rem;
+        font-weight: 800;
+        color: #111 !important;
+        line-height: 1.25;
+    }
+    .store-modal .store-step-hint {
+        margin: 0.15rem 0 0;
+        font-size: 0.78rem;
+        color: #666 !important;
+        line-height: 1.35;
+    }
+    .store-modal .form-group {
+        margin-bottom: 0.85rem;
+    }
+    .store-modal .form-group:last-child {
+        margin-bottom: 0;
+    }
+    .store-modal label,
+    .store-modal .font-weight-bold,
+    .store-modal .custom-control-label {
+        color: #111 !important;
+        font-size: 0.86rem;
+        font-weight: 700 !important;
+        margin-bottom: 0.3rem;
+    }
+    .store-modal .form-control,
+    .store-modal .form-select,
+    .store-modal textarea,
+    .store-modal .select2-container--bootstrap-5 .select2-selection {
+        min-height: 42px !important;
+        border: 1px solid #d8d8d8 !important;
+        background: #fff !important;
+        font-size: 0.9rem !important;
+    }
+    .store-modal .form-control:focus,
+    .store-modal .form-select:focus,
+    .store-modal textarea:focus {
+        border-color: #940000 !important;
+        box-shadow: 0 0 0 0.15rem rgba(148, 0, 0, 0.12) !important;
+    }
+    .store-modal small,
+    .store-modal .text-muted,
+    .store-modal .form-text {
+        color: #666 !important;
+        font-size: 0.78rem !important;
+    }
+    .store-modal .store-form-check-panel {
+        background: #fafafa;
+        border: 1px solid #ececec;
+        padding: 0.75rem 0.85rem;
+        max-height: 220px;
+        overflow-y: auto;
+    }
+    .store-modal .modal-dialog {
+        max-width: min(760px, 96vw);
+    }
+    #addItemModal .modal-dialog,
+    #editItemModal .modal-dialog,
+    #issueItemModal .modal-dialog,
+    #incidentModal .modal-dialog,
+    #inventoryActorsModal .modal-dialog {
+        max-width: min(720px, 96vw) !important;
+        width: min(720px, 96vw) !important;
+    }
+    #addItemModal .modal-dialog {
+        max-width: min(680px, 96vw) !important;
+        width: min(680px, 96vw) !important;
+    }
+    #addItemModal .modal-body {
+        background: #f5f5f5 !important;
+    }
+    #addItemModal .add-item-progress {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.4rem;
+        margin-bottom: 0.9rem;
+    }
+    #addItemModal .add-item-progress-item {
+        background: #fff;
+        border: 1px solid #e8e8e8;
+        padding: 0.45rem 0.5rem;
+        font-size: 0.78rem;
+        font-weight: 700;
+        color: #666 !important;
+        display: flex;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    #addItemModal .add-item-progress-item span {
+        width: 22px;
+        height: 22px;
+        border-radius: 50%;
+        background: #ddd;
+        color: #333 !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.75rem;
+        flex: 0 0 auto;
+    }
+    #addItemModal .add-item-progress-item.is-active {
+        border-color: #f0d0d0;
+        background: #fff8f8;
+        color: #940000 !important;
+    }
+    #addItemModal .add-item-progress-item.is-active span {
+        background: #940000;
+        color: #fff !important;
+    }
+    #addItemModal .add-item-progress-item.is-done span {
+        background: #2e7d32;
+        color: #fff !important;
+    }
+    #addItemModal .add-item-wait-box,
+    #addItemModal .add-item-skip-box {
+        background: #fffaf0;
+        border: 1px dashed #e0c48a;
+        padding: 0.75rem 0.85rem;
+        font-size: 0.84rem;
+        color: #555 !important;
+    }
+    #addItemModal .add-item-skip-box {
+        background: #fafafa;
+        border-style: solid;
+        border-color: #e5e5e5;
+    }
+    #addItemModal .add-item-unit-checks {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+        gap: 0.45rem;
+        max-height: 220px;
+        overflow-y: auto;
+        padding: 0.55rem;
+        background: #fafafa;
+        border: 1px solid #e8e8e8;
+    }
+    #addItemModal .add-item-unit-option {
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+        margin: 0;
+        padding: 0.5rem 0.6rem;
+        background: #fff;
+        border: 1px solid #e5e5e5;
+        cursor: pointer;
+        font-size: 0.88rem;
+        font-weight: 600;
+        color: #222 !important;
+        user-select: none;
+    }
+    #addItemModal .add-item-unit-option:hover {
+        border-color: #f0d0d0;
+        background: #fff8f8;
+    }
+    #addItemModal .add-item-unit-option:has(.add-item-unit-check:checked) {
+        border-color: #940000;
+        background: #fff5f5;
+        color: #940000 !important;
+    }
+    #addItemModal .add-item-unit-check {
+        width: 16px;
+        height: 16px;
+        flex: 0 0 auto;
+        accent-color: #940000;
+        cursor: pointer;
+    }
+    #addItemModal .add-item-pkg-explain {
+        background: #fff;
+        border: 1px solid #e8e8e8;
+        border-left: 4px solid #940000;
+        padding: 0.85rem 0.95rem;
+        font-size: 0.88rem;
+        color: #333 !important;
+    }
+    #addItemModal .add-item-pkg-explain ul {
+        color: #444 !important;
+    }
+    #addItemModal .add-item-pkg-howto {
+        background: #f7fbff;
+        border: 1px solid #d6e8f5;
+        padding: 0.75rem 0.9rem;
+        font-size: 0.86rem;
+        color: #333 !important;
+    }
+    #addItemModal .store-form-step {
+        box-shadow: 0 1px 2px rgba(0,0,0,0.03);
+    }
+    #addItemModal .pkg-chain-card {
+        background: #fffaf8;
+        border-color: #f0d0d0;
+    }
+    #addItemModal .select2-container--bootstrap-5 .select2-selection,
+    #addItemModal .form-control {
+        min-height: 44px !important;
+        font-size: 0.95rem !important;
+    }
+    .sx-store-page .store-menu > .list-group-item {
+        border: 1px solid #f0e4e4 !important;
+        border-bottom: 3px solid transparent !important;
+        background: #fff !important;
+        color: #333 !important;
+        font-weight: 600;
+    }
+    .sx-store-page .store-menu > .list-group-item.active {
+        border-color: #f0d0d0 !important;
+        border-bottom-color: #940000 !important;
+        background: #fff8f8 !important;
+        color: #940000 !important;
+        box-shadow: none !important;
+    }
+    .sx-store-page .store-menu > .list-group-item i {
+        display: block;
+        margin: 0 auto 0.2rem;
+        font-size: 1rem;
+        color: inherit;
+    }
+    .sx-store-page .store-section-toolbar {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-left: 4px solid #940000;
+        padding: 0.75rem 0.9rem;
+        margin-bottom: 1rem;
+    }
+    .sx-store-page .store-section-toolbar .section-title {
+        font-size: 1rem !important;
+        font-weight: 800 !important;
+    }
+    .sx-store-page .store-dashboard-quick {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-bottom: 1rem;
+    }
+    .sx-store-page .store-dashboard-quick .btn {
+        border-radius: 0 !important;
+        border-color: #e0d0d0 !important;
+        font-weight: 700;
+    }
+    .sx-store-page .store-dashboard-quick .btn:hover {
+        border-color: #940000 !important;
+        color: #940000 !important;
+        background: #fff5f5 !important;
+    }
+
 </style>
 
-<div class="breadcrumbs">
-    <div class="col-sm-4">
-        <div class="page-header float-left">
-            <div class="page-title"><h1>Manage Store</h1></div>
-        </div>
-    </div>
-</div>
+@endpush
+
+@section('content')
+
 
 {{-- Store AJAX loading UI --}}
 <div id="storeAjaxBar" class="store-ajax-bar" aria-hidden="true">
@@ -1436,25 +1998,31 @@
     </div>
 </div>
 
-<div class="content mt-3">
-    <div class="card">
-        <div class="card-header bg-primary-custom text-white d-flex justify-content-between align-items-center flex-wrap" style="gap:8px;">
-            <strong><i class="fa fa-archive me-1"></i> {{ $storeRole === 'admin' ? 'Store Management' : 'Inventory' }}</strong>
-            <div class="d-flex flex-wrap" style="gap:8px;">
+<div class="sx-store-page">
+    <div class="sx-store-toolbar">
+        <div class="sx-store-toolbar-row">
+            <div>
+                <h2 class="section-title">{{ $storeRole === 'admin' ? 'Store Management' : 'Inventory' }}</h2>
+                <p class="section-hint">Use the tabs below. Each action opens a clear step-by-step form.</p>
+            </div>
+            <div class="sx-store-btns">
                 @if(!empty($storePriv['register_items']))
-                <button type="button" class="btn btn-light btn-sm" data-toggle="modal" data-target="#addItemModal">
+                <button type="button" class="btn btn-primary-custom btn-sm" data-toggle="modal" data-bs-toggle="modal" data-target="#addItemModal" data-bs-target="#addItemModal">
                     <i class="fa fa-plus"></i> Add Item
                 </button>
                 @endif
                 @if($canManageActors)
-                <button type="button" class="btn btn-light btn-sm" data-toggle="modal" data-target="#inventoryActorsModal">
+                <button type="button" class="btn btn-primary-custom btn-sm" data-toggle="modal" data-bs-toggle="modal" data-target="#inventoryActorsModal" data-bs-target="#inventoryActorsModal">
                     <i class="fa fa-users"></i> Actors
                 </button>
                 @endif
             </div>
         </div>
-        <div class="card-body">
-            <div id="storeAlert" class="alert d-none"></div>
+    </div>
+
+    <div class="sx-store-panel">
+        <div class="sx-store-panel-body">
+<div id="storeAlert" class="alert d-none"></div>
 
             <div class="store-menu-wrap">
                     <div class="list-group list-group-horizontal store-menu">
@@ -1662,7 +2230,7 @@
                                 <td class="item-type">{{ $item->measurementType->type_name ?? '-' }}</td>
                                 <td class="store-actions-cell">
                                     <div class="dropdown store-action-dropdown">
-                                        <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
+                                        <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown" data-bs-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
                                         <div class="dropdown-menu dropdown-menu-right shadow-sm">
                                             <button type="button" class="dropdown-item store-view-more-trigger"><i class="fa fa-eye text-muted"></i> View More</button>
                                             <button type="button" class="dropdown-item btn-edit-item"
@@ -1696,7 +2264,7 @@
                     <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center" style="gap:8px;">
                         {!! $storePdfBtn('stock') !!}
                         {!! $storeViewToggle('stockTable') !!}
-                        <button type="button" class="btn btn-sm btn-primary-custom" data-toggle="collapse" data-target="#addItemStockModal" aria-expanded="false" aria-controls="addItemStockModal">
+                        <button type="button" class="btn btn-sm btn-primary-custom" data-toggle="collapse" data-bs-toggle="collapse" data-target="#addItemStockModal" data-bs-target="#addItemStockModal" aria-expanded="false" aria-controls="addItemStockModal">
                             <i class="fa fa-plus"></i> Add Item in Stock
                         </button>
                     </div>
@@ -1704,9 +2272,12 @@
                 {{-- Inline (expand/collapse) Add Item in Stock form --}}
                 <div class="collapse mt-3" id="addItemStockModal">
                     <div class="modal-content">
-                        <div class="modal-header bg-primary-custom text-white">
-                            <h5 class="modal-title"><i class="fa fa-warehouse"></i> Add Item in Stock</h5>
-                            <button type="button" class="close text-white" data-toggle="collapse" data-target="#addItemStockModal" aria-label="Close"><span>&times;</span></button>
+                        <div class="modal-header">
+                            <div>
+                                <div class="sx-reg-kicker">Store</div>
+                                <h5 class="modal-title"><i class="fa fa-warehouse"></i> Add Item in Stock</h5>
+                            </div>
+                            <button type="button" class="btn-close" data-toggle="collapse" data-bs-toggle="collapse" data-target="#addItemStockModal" data-bs-target="#addItemStockModal" aria-label="Close"></button>
                         </div>
                         <form id="addItemStockForm" novalidate>
                             <div class="modal-body">
@@ -1795,7 +2366,7 @@
                                 </div>
                             </div>
                             <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-toggle="collapse" data-target="#addItemStockModal">Cancel</button>
+                                <button type="button" class="btn btn-secondary" data-toggle="collapse" data-bs-toggle="collapse" data-target="#addItemStockModal" data-bs-target="#addItemStockModal">Cancel</button>
                                 <button type="submit" class="btn btn-primary-custom" id="btnSaveStock" disabled>
                                     <i class="fa fa-save"></i> Save Stock
                                 </button>
@@ -1901,7 +2472,7 @@
                                 </td>
                                 <td class="store-actions-cell">
                                     <div class="dropdown store-action-dropdown">
-                                        <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
+                                        <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown" data-bs-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
                                         <div class="dropdown-menu dropdown-menu-right shadow-sm">
                                             <button type="button" class="dropdown-item store-view-more-trigger"><i class="fa fa-eye text-muted"></i> View More</button>
                                             <button type="button" class="dropdown-item text-danger btn-delete-stock" data-id="{{ $entry->stock_entryID }}"><i class="fa fa-trash"></i> Delete</button>
@@ -1932,7 +2503,7 @@
                     <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center" style="gap:8px;">
                         {!! $storePdfBtn('requisitions') !!}
                         {!! $storeViewToggle('requisitionsTable') !!}
-                        <button type="button" class="btn btn-sm btn-primary-custom" data-toggle="modal" data-target="#issueItemModal" @if(empty($storePriv['issue_items'])) style="display:none;" @endif>
+                        <button type="button" class="btn btn-sm btn-primary-custom" data-toggle="modal" data-bs-toggle="modal" data-target="#issueItemModal" data-bs-target="#issueItemModal" @if(empty($storePriv['issue_items'])) style="display:none;" @endif>
                             <i class="fa fa-hand-o-right"></i> Issue Item
                         </button>
                     </div>
@@ -2093,7 +2664,7 @@
                                 <td>{!! $expectedReturnHtml !!}</td>
                                 <td class="store-actions-cell">
                                     <div class="dropdown store-action-dropdown">
-                                        <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
+                                        <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown" data-bs-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
                                         <div class="dropdown-menu dropdown-menu-right shadow-sm">
                                             <button type="button" class="dropdown-item store-view-more-trigger"><i class="fa fa-eye text-muted"></i> View More</button>
                                             @if($req->status === 'issued' && $req->requisition_status === 'can_return')
@@ -2198,7 +2769,7 @@
                     <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center" style="gap:8px;">
                         {!! $storePdfBtn('categories') !!}
                         {!! $storeViewToggle('categoriesTable') !!}
-                        <button type="button" class="btn btn-sm btn-primary-custom" data-toggle="modal" data-target="#addCategoryModal">
+                        <button type="button" class="btn btn-sm btn-primary-custom" data-toggle="modal" data-bs-toggle="modal" data-target="#addCategoryModal" data-bs-target="#addCategoryModal">
                             <i class="fa fa-plus"></i> Add Category
                         </button>
                     </div>
@@ -2230,7 +2801,7 @@
                                 <td class="cat-name font-weight-bold">{{ $cat->category_name }}</td>
                                 <td class="store-actions-cell">
                                     <div class="dropdown store-action-dropdown">
-                                        <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
+                                        <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown" data-bs-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
                                         <div class="dropdown-menu dropdown-menu-right shadow-sm">
                                             <button type="button" class="dropdown-item store-view-more-trigger"><i class="fa fa-eye text-muted"></i> View More</button>
                                             <button type="button" class="dropdown-item btn-edit-category" data-id="{{ $cat->categoryID }}" data-name="{{ $cat->category_name }}"><i class="fa fa-edit text-primary"></i> Edit</button>
@@ -2255,7 +2826,7 @@
                     <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center" style="gap:8px;">
                         {!! $storePdfBtn('units') !!}
                         {!! $storeViewToggle('measurementTypesTable') !!}
-                        <button type="button" class="btn btn-sm btn-primary-custom" data-toggle="modal" data-target="#addMeasurementTypeModal">
+                        <button type="button" class="btn btn-sm btn-primary-custom" data-toggle="modal" data-bs-toggle="modal" data-target="#addMeasurementTypeModal" data-bs-target="#addMeasurementTypeModal">
                             <i class="fa fa-plus"></i> Add Measurement Type
                         </button>
                     </div>
@@ -2315,7 +2886,7 @@
                                 <td><span class="text-muted">{{ $type->units->count() }} unit(s)</span></td>
                                 <td class="store-actions-cell">
                                     <div class="dropdown store-action-dropdown">
-                                        <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
+                                        <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown" data-bs-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
                                         <div class="dropdown-menu dropdown-menu-right shadow-sm">
                                             <button type="button" class="dropdown-item store-view-more-trigger"><i class="fa fa-eye text-muted"></i> View More</button>
                                             <button type="button" class="dropdown-item btn-add-unit" data-type-id="{{ $type->measurement_typeID }}" data-type-name="{{ $type->type_name }}"><i class="fa fa-plus text-success"></i> Add Unit</button>
@@ -2344,7 +2915,7 @@
                     <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center" style="gap:8px;">
                         {!! $storePdfBtn('packages') !!}
                         {!! $storeViewToggle('packagesTable') !!}
-                        <button type="button" class="btn btn-sm btn-primary-custom" data-toggle="modal" data-target="#addPackagesModal">
+                        <button type="button" class="btn btn-sm btn-primary-custom" data-toggle="modal" data-bs-toggle="modal" data-target="#addPackagesModal" data-bs-target="#addPackagesModal">
                             <i class="fa fa-plus"></i> Add Packages
                         </button>
                     </div>
@@ -2376,7 +2947,7 @@
                                 <td class="pkg-name font-weight-bold">{{ $pkg->package_name }}</td>
                                 <td class="store-actions-cell">
                                     <div class="dropdown store-action-dropdown">
-                                        <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
+                                        <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown" data-bs-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
                                         <div class="dropdown-menu dropdown-menu-right shadow-sm">
                                             <button type="button" class="dropdown-item store-view-more-trigger"><i class="fa fa-eye text-muted"></i> View More</button>
                                             <button type="button" class="dropdown-item btn-edit-package" data-id="{{ $pkg->packageID }}" data-name="{{ $pkg->package_name }}"><i class="fa fa-edit text-primary"></i> Edit</button>
@@ -2643,14 +3214,17 @@
 {{-- View More Modal --}}
 <div class="modal fade store-modal" id="storeViewMoreModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="storeViewMoreTitle">Details</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title" id="storeViewMoreTitle">Details</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="storeViewMoreBody"></div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -2659,14 +3233,17 @@
 {{-- Item Request Review Modal --}}
 <div class="modal fade store-modal" id="itemRequestReviewModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="itemRequestReviewTitle">Item Request</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title" id="itemRequestReviewTitle">Item Request</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="itemRequestReviewBody"></div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                 <button type="button" class="btn btn-outline-danger" id="itemRequestModalReject" style="display:none;"><i class="fa fa-times"></i> Reject</button>
                 <button type="button" class="btn btn-primary-custom" id="itemRequestModalApprove" style="display:none;"><i class="fa fa-check"></i> Approve</button>
             </div>
@@ -2676,77 +3253,141 @@
 
 {{-- Add Item Modal --}}
 <div class="modal fade store-modal" id="addItemModal" tabindex="-1">
-    <div class="modal-dialog modal-xl">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title"><i class="fa fa-plus"></i> Add Store Item</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title" id="addItemModalLabel"><i class="fa fa-plus" aria-hidden="true"></i> Add Store Item</h5>
+                    <p class="mb-0 mt-1 small text-muted" style="color:#666 !important;">Fill step 1 and 2, then Save. Step 3 is optional.</p>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="addItemForm">
                 <div class="modal-body">
-                    <div class="form-group">
-                        <label class="font-weight-bold">Item Name <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" name="item_name" required placeholder="e.g. A4 Paper, Chalk">
+                    <div class="add-item-progress" aria-hidden="true">
+                        <div class="add-item-progress-item is-active"><span>1</span> Basics</div>
+                        <div class="add-item-progress-item"><span>2</span> Units</div>
+                        <div class="add-item-progress-item"><span>3</span> Packages (skip OK)</div>
                     </div>
-                    <div class="form-group">
-                        <label class="font-weight-bold">Category <span class="text-danger">*</span></label>
-                        <div class="item-select-field">
-                        <select class="form-control item-form-select" name="categoryID" id="itemCategorySelect" required>
-                            <option value="">Select Category</option>
-                            @foreach($categories as $cat)
-                                <option value="{{ $cat->categoryID }}">{{ $cat->category_name }}</option>
-                            @endforeach
-                            <option value="__add_category__" class="select-add-option">+ Add New Category</option>
-                        </select>
+
+                    <div class="store-form-step" id="addItemStepBasics">
+                        <div class="store-form-step-head">
+                            <span class="store-step-num">1</span>
+                            <div>
+                                <p class="store-step-title">Item name &amp; category</p>
+                                <p class="store-step-hint">Required. This is how the item appears in stock and reports.</p>
+                            </div>
                         </div>
-                    </div>
-                    <div class="form-group">
-                        <label class="font-weight-bold">Measurement Type <span class="text-danger">*</span></label>
-                        <div class="item-select-field">
-                        <select class="form-control item-form-select" name="measurement_typeID" id="itemMeasurementTypeSelect" required>
-                            <option value="">Select Measurement Type</option>
-                            @foreach($measurementTypes as $type)
-                                <option value="{{ $type->measurement_typeID }}">{{ $type->type_name }}</option>
-                            @endforeach
-                            <option value="__add_type__" class="select-add-option">+ Add New Measurement Type</option>
-                        </select>
+                        <div class="form-group">
+                            <label class="font-weight-bold">Item Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="item_name" id="addItemName" required placeholder="Example: A4 Paper, Chalk, Desk">
                         </div>
-                    </div>
-                    <div class="form-group" id="unitSelectGroup" style="display:none;">
-                        <label class="font-weight-bold">Units of Measure <span class="text-danger">*</span></label>
-                        <small class="text-muted d-block mb-2">Select all units used for this item (e.g. Carton, Box, Dozen for Chalk).</small>
-                        <div class="item-select-field">
-                        <select class="form-control item-unit-select" name="unitIDs[]" id="itemUnitSelect" multiple>
-                        </select>
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold">Category <span class="text-danger">*</span></label>
+                            <div class="item-select-field">
+                                <select class="form-control item-form-select" name="categoryID" id="itemCategorySelect" required>
+                                    <option value="">Choose category...</option>
+                                    @foreach($categories as $cat)
+                                        <option value="{{ $cat->categoryID }}">{{ $cat->category_name }}</option>
+                                    @endforeach
+                                    <option value="__add_category__" class="select-add-option">+ Add New Category</option>
+                                </select>
+                            </div>
+                            <small class="text-muted d-block mt-1">Cannot find it? Choose “+ Add New Category”.</small>
                         </div>
                     </div>
 
-                    <div class="form-group border-top pt-3 mt-2">
-                        <div class="custom-control custom-checkbox">
-                            <input type="checkbox" class="custom-control-input" id="hasPackagesCheck" name="has_packages" value="1">
-                            <label class="custom-control-label font-weight-bold" for="hasPackagesCheck">There is a package inside?</label>
+                    <div class="store-form-step" id="addItemStepUnits">
+                        <div class="store-form-step-head">
+                            <span class="store-step-num">2</span>
+                            <div>
+                                <p class="store-step-title">Measurement &amp; units</p>
+                                <p class="store-step-hint">First choose type, then tick every unit this item uses.</p>
+                            </div>
                         </div>
-                        <small class="text-muted d-block mt-1">Enable to define how this item is packaged (e.g. Sack = 50kg, Container = 100 Tonnes).</small>
+                        <div class="form-group">
+                            <label class="font-weight-bold">Measurement Type <span class="text-danger">*</span></label>
+                            <div class="item-select-field">
+                                <select class="form-control item-form-select" name="measurement_typeID" id="itemMeasurementTypeSelect" required>
+                                    <option value="">Choose measurement type...</option>
+                                    @foreach($measurementTypes as $type)
+                                        <option value="{{ $type->measurement_typeID }}">{{ $type->type_name }}</option>
+                                    @endforeach
+                                    <option value="__add_type__" class="select-add-option">+ Add New Measurement Type</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="form-group mb-0" id="unitSelectGroup">
+                            <label class="font-weight-bold">Units of Measure <span class="text-danger">*</span></label>
+                            <div id="unitSelectWaiting" class="add-item-wait-box">
+                                First choose <strong>Measurement Type</strong> above. Units will appear here as checkboxes.
+                            </div>
+                            <div id="unitSelectReady" style="display:none;">
+                                <p class="mb-2 small" style="color:#444 !important;">
+                                    <strong>Tick every unit this item can use.</strong><br>
+                                    Example: if chalk can be counted as Piece and also as Box, tick both.
+                                </p>
+                                <div id="itemUnitChecks" class="add-item-unit-checks"></div>
+                                <select class="d-none" name="unitIDs[]" id="itemUnitSelect" multiple></select>
+                                <div class="mt-2 d-flex flex-wrap align-items-center" style="gap:8px;">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btnAddUnitFromItem">
+                                        <i class="fa fa-plus"></i> Add new unit
+                                    </button>
+                                    <small class="text-muted mb-0" id="itemUnitSelectedCount">0 selected</small>
+                                </div>
+                            </div>
+                        </div>
                     </div>
 
-                    <div id="packageSpecsSection" style="display:none;">
-                        <div class="d-flex justify-content-between align-items-center mb-2">
-                            <label class="font-weight-bold mb-0">Package Chains</label>
-                            <button type="button" class="btn btn-sm btn-outline-primary" id="btnManagePackagesFromItem">
-                                <i class="fa fa-cog"></i> Manage Packages
+                    <div class="store-form-step" id="addItemStepPackages">
+                        <div class="store-form-step-head">
+                            <span class="store-step-num">3</span>
+                            <div>
+                                <p class="store-step-title">Packages <span class="badge badge-light border" style="font-weight:700;color:#666;">Optional — skip for most items</span></p>
+                                <p class="store-step-hint">Leave OFF and click Save Item unless packages sit inside other packages.</p>
+                            </div>
+                        </div>
+
+                        <div class="add-item-pkg-explain">
+                            <p class="mb-2"><strong>Most items: skip this step.</strong> Leave the box OFF and click <em>Save Item</em>.</p>
+                            <p class="mb-2 text-muted" style="font-size:0.86rem;">Turn ON only when stock comes nested, for example:</p>
+                            <p class="mb-2" style="font-size:0.86rem;"><em>1 Carton → has 10 Boxes → each Box has 12 Pieces</em></p>
+                            <div class="custom-control custom-checkbox mb-0">
+                                <input type="checkbox" class="custom-control-input" id="hasPackagesCheck" name="has_packages" value="1">
+                                <label class="custom-control-label font-weight-bold" for="hasPackagesCheck">Yes — this item has nested packages</label>
+                            </div>
+                        </div>
+
+                        <div id="packageSpecsSection" class="mt-3" style="display:none;">
+                            <div class="add-item-pkg-howto mb-3">
+                                <strong>Example:</strong> Carton → Box → Piece
+                                <ol class="mb-0 pl-3 mt-1">
+                                    <li>Pick outer package: <strong>Carton</strong> → Yes, has package inside.</li>
+                                    <li>Next level: <strong>Box</strong>, quantity <strong>10</strong> (10 boxes in 1 carton) → Yes again, or No if Box is last.</li>
+                                    <li>Last level: choose <strong>No</strong>, pick unit <strong>Piece</strong>, say how many pieces are in that last package.</li>
+                                </ol>
+                            </div>
+                            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap" style="gap:8px;">
+                                <div>
+                                    <strong style="color:#111;display:block;">Build structure</strong>
+                                    <small class="text-muted">One structure is enough for almost all items.</small>
+                                </div>
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnManagePackagesFromItem">
+                                    <i class="fa fa-cog"></i> Add/edit package names
+                                </button>
+                            </div>
+                            <div id="packageLiveDashboard" class="pkg-live-dashboard mb-3" style="display:none;"></div>
+                            <div id="packageSpecsBody"></div>
+                            <button type="button" class="btn btn-sm btn-link px-0" id="btnAddPackageSpecRow">
+                                <i class="fa fa-plus"></i> Add a second structure (only if this item has two different packagings)
                             </button>
                         </div>
-                        <p class="text-muted small mb-2">Add one or more package chains (e.g. <strong>Set</strong> → Carton → Box, and another chain <strong>Roboter</strong> → …). Each chain is separate. You can stock any level later (Set, Carton, Roboter, etc.).</p>
-                        <div id="packageLiveDashboard" class="pkg-live-dashboard mb-3" style="display:none;"></div>
-                        <div id="packageSpecsBody"></div>
-                        <button type="button" class="btn btn-sm btn-primary-custom" id="btnAddPackageSpecRow">
-                            <i class="fa fa-plus"></i> Add Another Package Chain
-                        </button>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary-custom"><i class="fa fa-save"></i> Save Item</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-custom" id="btnSaveAddItem"><i class="fa fa-save"></i> Save Item</button>
                 </div>
             </form>
         </div>
@@ -2756,66 +3397,101 @@
 {{-- Edit Item Modal --}}
 <div class="modal fade store-modal" id="editItemModal" tabindex="-1">
     <div class="modal-dialog modal-xl">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title"><i class="fa fa-edit"></i> Edit Store Item</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title"><i class="fa fa-edit"></i> Edit Store Item</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editItemForm">
                 <input type="hidden" name="itemID" id="editItemId">
                 <div class="modal-body">
-                    <div class="form-group">
-                        <label class="font-weight-bold">Item Name <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" name="item_name" id="editItemName" required>
+                    <div class="store-form-intro">
+                        Update item details using the same 3 steps: basics → units → optional packages.
                     </div>
-                    <div class="form-group">
-                        <label class="font-weight-bold">Category <span class="text-danger">*</span></label>
-                        <div class="item-select-field">
-                        <select class="form-control item-form-select" name="categoryID" id="editItemCategory" required>
-                            @foreach($categories as $cat)
-                                <option value="{{ $cat->categoryID }}">{{ $cat->category_name }}</option>
-                            @endforeach
-                        </select>
+
+                    <div class="store-form-step">
+                        <div class="store-form-step-head">
+                            <span class="store-step-num">1</span>
+                            <div>
+                                <p class="store-step-title">Item basics</p>
+                                <p class="store-step-hint">Name and category for this store item.</p>
+                            </div>
                         </div>
-                    </div>
-                    <div class="form-group">
-                        <label class="font-weight-bold">Measurement Type <span class="text-danger">*</span></label>
-                        <div class="item-select-field">
-                        <select class="form-control item-form-select" name="measurement_typeID" id="editItemType" required>
-                            @foreach($measurementTypes as $type)
-                                <option value="{{ $type->measurement_typeID }}">{{ $type->type_name }}</option>
-                            @endforeach
-                        </select>
+                        <div class="form-group">
+                            <label class="font-weight-bold">Item Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="item_name" id="editItemName" required>
                         </div>
-                    </div>
-                    <div class="form-group">
-                        <label class="font-weight-bold">Units of Measure <span class="text-danger">*</span></label>
-                        <small class="text-muted d-block mb-2">Select all units used for this item.</small>
-                        <div class="item-select-field">
-                        <select class="form-control item-unit-select" name="unitIDs[]" id="editItemUnit" multiple>
-                        </select>
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold">Category <span class="text-danger">*</span></label>
+                            <div class="item-select-field">
+                            <select class="form-control item-form-select" name="categoryID" id="editItemCategory" required>
+                                @foreach($categories as $cat)
+                                    <option value="{{ $cat->categoryID }}">{{ $cat->category_name }}</option>
+                                @endforeach
+                            </select>
+                            </div>
                         </div>
                     </div>
 
-                    <div class="form-group border-top pt-3 mt-2">
-                        <div class="custom-control custom-checkbox">
-                            <input type="checkbox" class="custom-control-input" id="editHasPackagesCheck" name="has_packages" value="1">
-                            <label class="custom-control-label font-weight-bold" for="editHasPackagesCheck">There is a package inside?</label>
+                    <div class="store-form-step">
+                        <div class="store-form-step-head">
+                            <span class="store-step-num">2</span>
+                            <div>
+                                <p class="store-step-title">How is it measured?</p>
+                                <p class="store-step-hint">Measurement type and units used by this item.</p>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="font-weight-bold">Measurement Type <span class="text-danger">*</span></label>
+                            <div class="item-select-field">
+                            <select class="form-control item-form-select" name="measurement_typeID" id="editItemType" required>
+                                @foreach($measurementTypes as $type)
+                                    <option value="{{ $type->measurement_typeID }}">{{ $type->type_name }}</option>
+                                @endforeach
+                            </select>
+                            </div>
+                        </div>
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold">Units of Measure <span class="text-danger">*</span></label>
+                            <small class="text-muted d-block mb-2">Select all units used for this item.</small>
+                            <div class="item-select-field">
+                            <select class="form-control item-unit-select" name="unitIDs[]" id="editItemUnit" multiple>
+                            </select>
+                            </div>
                         </div>
                     </div>
 
-                    <div id="editPackageSpecsSection" style="display:none;">
-                        <label class="font-weight-bold d-block mb-2">Package Chains</label>
-                        <p class="text-muted small mb-2">Add one or more package chains (e.g. <strong>Set</strong> → Carton → Box, and another chain <strong>Roboter</strong> → …). Each chain is separate. You can stock any level later (Set, Carton, Roboter, etc.).</p>
-                        <div id="editPackageLiveDashboard" class="pkg-live-dashboard mb-3" style="display:none;"></div>
-                        <div id="editPackageSpecsBody"></div>
-                        <button type="button" class="btn btn-sm btn-primary-custom" id="btnEditAddPackageSpecRow">
-                            <i class="fa fa-plus"></i> Add Another Package Chain
-                        </button>
+                    <div class="store-form-step">
+                        <div class="store-form-step-head">
+                            <span class="store-step-num">3</span>
+                            <div>
+                                <p class="store-step-title">Packages (optional)</p>
+                                <p class="store-step-hint">Enable only if packaging chains apply.</p>
+                            </div>
+                        </div>
+                        <div class="form-group mb-0">
+                            <div class="custom-control custom-checkbox">
+                                <input type="checkbox" class="custom-control-input" id="editHasPackagesCheck" name="has_packages" value="1">
+                                <label class="custom-control-label font-weight-bold" for="editHasPackagesCheck">This item has packages inside</label>
+                            </div>
+                        </div>
+
+                        <div id="editPackageSpecsSection" class="mt-3" style="display:none;">
+                            <label class="font-weight-bold d-block mb-2">Build structure</label>
+                            <p class="text-muted small mb-2">Outer package → inner package → unit. One structure is enough for most items.</p>
+                            <div id="editPackageLiveDashboard" class="pkg-live-dashboard mb-3" style="display:none;"></div>
+                            <div id="editPackageSpecsBody"></div>
+                            <button type="button" class="btn btn-sm btn-link px-0" id="btnEditAddPackageSpecRow">
+                                <i class="fa fa-plus"></i> Add a second structure (rare)
+                            </button>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom"><i class="fa fa-save"></i> Update Item</button>
                 </div>
             </form>
@@ -2826,10 +3502,13 @@
 {{-- Add Category Modal --}}
 <div class="modal fade store-modal" id="addCategoryModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title">Add Item Category</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title">Add Item Category</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="addCategoryForm">
                 <div class="modal-body">
@@ -2839,7 +3518,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom">Save Category</button>
                 </div>
             </form>
@@ -2850,10 +3529,13 @@
 {{-- Edit Category Modal --}}
 <div class="modal fade store-modal" id="editCategoryModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title">Edit Category</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title">Edit Category</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editCategoryForm">
                 <input type="hidden" id="editCategoryId">
@@ -2864,7 +3546,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom">Update</button>
                 </div>
             </form>
@@ -2875,10 +3557,13 @@
 {{-- Add Measurement Type Modal --}}
 <div class="modal fade store-modal" id="addMeasurementTypeModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title">Add Measurement Type</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title">Add Measurement Type</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="addMeasurementTypeForm">
                 <div class="modal-body">
@@ -2889,7 +3574,7 @@
                     <p class="small text-muted mb-0">After saving, add units of measure for this type.</p>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom">Save Type</button>
                 </div>
             </form>
@@ -2900,10 +3585,13 @@
 {{-- Edit Measurement Type Modal --}}
 <div class="modal fade store-modal" id="editMeasurementTypeModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title">Edit Measurement Type</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title">Edit Measurement Type</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editMeasurementTypeForm">
                 <input type="hidden" id="editTypeId">
@@ -2914,7 +3602,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom">Update</button>
                 </div>
             </form>
@@ -2925,10 +3613,13 @@
 {{-- Add Unit Modal --}}
 <div class="modal fade store-modal" id="addUnitModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title">Add Unit of Measure</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title">Add Unit of Measure</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="addUnitForm">
                 <input type="hidden" name="measurement_typeID" id="addUnitTypeId">
@@ -2944,7 +3635,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom">Save Unit</button>
                 </div>
             </form>
@@ -2955,10 +3646,13 @@
 {{-- Edit Unit Modal --}}
 <div class="modal fade store-modal" id="editUnitModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title">Edit Unit of Measure</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title">Edit Unit of Measure</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editUnitForm">
                 <input type="hidden" id="editUnitId">
@@ -2973,7 +3667,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom">Update</button>
                 </div>
             </form>
@@ -2984,10 +3678,13 @@
 {{-- Add Packages Modal (multiple) --}}
 <div class="modal fade store-modal" id="addPackagesModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title">Add Packages</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title">Add Packages</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="addPackagesForm">
                 <div class="modal-body">
@@ -3007,7 +3704,7 @@
                     </button>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom"><i class="fa fa-save"></i> Save Packages</button>
                 </div>
             </form>
@@ -3018,10 +3715,13 @@
 {{-- Edit Package Modal --}}
 <div class="modal fade store-modal" id="editPackageModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title">Edit Package</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title">Edit Package</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editPackageForm">
                 <input type="hidden" id="editPackageId">
@@ -3032,7 +3732,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom">Update</button>
                 </div>
             </form>
@@ -3045,72 +3745,106 @@
 {{-- Issue Item (Requisition) Modal --}}
 <div class="modal fade store-modal" id="issueItemModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title"><i class="fa fa-hand-o-right"></i> Issue Item to Requester</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title"><i class="fa fa-hand-o-right"></i> Issue Item to Requester</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="issueItemForm">
                 <div class="modal-body">
-                    <div class="row">
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label class="font-weight-bold">Recipient Type <span class="text-danger">*</span></label>
-                                <select class="form-control" id="issueRecipientType" required>
-                                    <option value="">Select type...</option>
-                                    <option value="teacher">Teacher</option>
-                                    <option value="staff">Staff</option>
-                                    <option value="student">Student</option>
-                                </select>
+                    <div class="store-form-intro">
+                        Follow the steps below: who receives → which item → how much / which package → confirm.
+                    </div>
+
+                    <div class="store-form-step">
+                        <div class="store-form-step-head">
+                            <span class="store-step-num">1</span>
+                            <div>
+                                <p class="store-step-title">Who is receiving?</p>
+                                <p class="store-step-hint">Choose person type, then search and select the person.</p>
                             </div>
                         </div>
-                        <div class="col-md-6">
-                            <div class="form-group">
-                                <label class="font-weight-bold">Select Person <span class="text-danger">*</span></label>
-                                <select class="form-control issue-form-select" id="issueRecipientSelect" required disabled>
-                                    <option value="">Select recipient type first...</option>
-                                </select>
+                        <div class="row">
+                            <div class="col-md-6">
+                                <div class="form-group">
+                                    <label class="font-weight-bold">Recipient Type <span class="text-danger">*</span></label>
+                                    <select class="form-control" id="issueRecipientType" required>
+                                        <option value="">Select type...</option>
+                                        <option value="teacher">Teacher</option>
+                                        <option value="staff">Staff</option>
+                                        <option value="student">Student</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="col-md-6">
+                                <div class="form-group mb-0">
+                                    <label class="font-weight-bold">Select Person <span class="text-danger">*</span></label>
+                                    <select class="form-control issue-form-select" id="issueRecipientSelect" required disabled>
+                                        <option value="">Select recipient type first...</option>
+                                    </select>
+                                </div>
                             </div>
                         </div>
                     </div>
 
-                    <div class="form-group">
-                        <label class="font-weight-bold">Item Category</label>
-                        <select class="form-control" id="issueCategoryFilter">
-                            <option value="" selected>All Categories</option>
-                            @foreach($categories as $cat)
-                                <option value="{{ $cat->categoryID }}">{{ $cat->category_name }}</option>
-                            @endforeach
-                        </select>
-                        <small class="text-muted">Chagua category kwanza kufupisha orodha ya items, au All Categories kwa zote.</small>
+                    <div class="store-form-step">
+                        <div class="store-form-step-head">
+                            <span class="store-step-num">2</span>
+                            <div>
+                                <p class="store-step-title">Which item?</p>
+                                <p class="store-step-hint">Filter by category (optional), then pick an item that has stock.</p>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="font-weight-bold">Item Category</label>
+                            <select class="form-control" id="issueCategoryFilter">
+                                <option value="" selected>All Categories</option>
+                                @foreach($categories as $cat)
+                                    <option value="{{ $cat->categoryID }}">{{ $cat->category_name }}</option>
+                                @endforeach
+                            </select>
+                            <small class="text-muted">Optional filter to shorten the item list.</small>
+                        </div>
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold">Select Item <span class="text-danger">*</span></label>
+                            <select class="form-control issue-form-select" id="issueItemSelect" required>
+                                <option value="">Search or select item in stock...</option>
+                            </select>
+                            <small class="text-muted">Only items with available stock are listed.</small>
+                        </div>
+                        <div id="issueStockInfo" class="alert alert-light border small py-2 mt-3 mb-0" style="display:none;">
+                            <strong>Package / Unit:</strong> <span id="issuePackageUnit">-</span>
+                            &nbsp;|&nbsp;
+                            <strong>Available:</strong> <span id="issueAvailableCount">0</span> unit(s)
+                        </div>
                     </div>
 
-                    <div class="form-group">
-                        <label class="font-weight-bold">Select Item <span class="text-danger">*</span></label>
-                        <select class="form-control issue-form-select" id="issueItemSelect" required>
-                            <option value="">Search or select item in stock...</option>
-                        </select>
-                        <small class="text-muted">Only items with available stock are listed.</small>
-                    </div>
-
-                    <div id="issueStockInfo" class="alert alert-light border small py-2" style="display:none;">
-                        <strong>Package / Unit:</strong> <span id="issuePackageUnit">-</span>
-                        &nbsp;|&nbsp;
-                        <strong>Available:</strong> <span id="issueAvailableCount">0</span> unit(s)
-                    </div>
-
-                    <div id="issueLabelsSection" style="display:none;">
-                        <label class="font-weight-bold">Select Label <span class="text-danger">*</span></label>
-                        <p class="text-muted small mb-2">Chagua label moja au zaidi. Kuchagua label = kuchukua kitengo hicho. Labels nyingi → main package moja kwa kila label (quantity auto = 1). Sub-package inapatikana label moja tu.</p>
+                    <div class="store-form-step" id="issueLabelsSection" style="display:none;">
+                        <div class="store-form-step-head">
+                            <span class="store-step-num">3</span>
+                            <div>
+                                <p class="store-step-title">Select stock label(s)</p>
+                                <p class="store-step-hint">Pick one or more labels from available stock units.</p>
+                            </div>
+                        </div>
                         <div class="store-checkbox-toolbar">
-                            <button type="button" class="btn btn-sm btn-outline-secondary store-check-all-btn" data-target="#issueLabelsList">Select All</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary store-check-none-btn" data-target="#issueLabelsList">Deselect All</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary store-check-all-btn" data-target="#issueLabelsList" data-bs-target="#issueLabelsList">Select All</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary store-check-none-btn" data-target="#issueLabelsList" data-bs-target="#issueLabelsList">Deselect All</button>
                         </div>
-                        <div id="issueLabelsList" class="border p-3" style="max-height:220px;overflow-y:auto;background:#fafafa;"></div>
+                        <div id="issueLabelsList" class="store-form-check-panel"></div>
                     </div>
 
-                    <div id="issueTakeSection" style="display:none;">
-                        <label class="font-weight-bold">What are they taking? <span class="text-danger">*</span></label>
+                    <div class="store-form-step" id="issueTakeSection" style="display:none;">
+                        <div class="store-form-step-head">
+                            <span class="store-step-num">4</span>
+                            <div>
+                                <p class="store-step-title">What are they taking?</p>
+                                <p class="store-step-hint">Choose method, package/unit, and quantity.</p>
+                            </div>
+                        </div>
                         <div id="issueTakeChainInfo" class="alert alert-light border small py-2 mb-2" style="display:none;"></div>
                         <div class="form-group mb-2" id="issueTakeMethodWrap">
                             <label class="font-weight-bold">Request Method <span class="text-danger">*</span></label>
@@ -3124,10 +3858,10 @@
                                 <option value="">Choose...</option>
                             </select>
                             <div class="store-checkbox-toolbar" id="issueTakeTargetToolbar" style="display:none;">
-                                <button type="button" class="btn btn-sm btn-outline-secondary store-check-all-btn" data-target="#issueTakeTargetList">Select All</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary store-check-none-btn" data-target="#issueTakeTargetList">Deselect All</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary store-check-all-btn" data-target="#issueTakeTargetList" data-bs-target="#issueTakeTargetList">Select All</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary store-check-none-btn" data-target="#issueTakeTargetList" data-bs-target="#issueTakeTargetList">Deselect All</button>
                             </div>
-                            <div id="issueTakeTargetList" class="issue-take-target-list border p-3" style="display:none;"></div>
+                            <div id="issueTakeTargetList" class="issue-take-target-list store-form-check-panel" style="display:none;"></div>
                             <small class="text-muted d-block mt-1" id="issueTakeTargetDetail"></small>
                         </div>
                         <div class="form-group mb-0" id="issueTakeQtyWrap">
@@ -3139,18 +3873,26 @@
                         <div id="issueTakeLivePreview" class="alert alert-info border small py-2 mt-3 mb-0" style="display:none;"></div>
                     </div>
 
-                    <div id="issueExpectedReturnSection" class="form-group" style="display:none;">
-                        <label class="font-weight-bold">Expected Return Date <span class="text-danger">*</span></label>
-                        <input type="date" class="form-control" id="issueExpectedReturnDate" min="{{ date('Y-m-d') }}">
-                    </div>
-
-                    <div class="form-group mb-0">
-                        <label class="font-weight-bold">Notes</label>
-                        <textarea class="form-control" id="issueNotes" rows="2" placeholder="Optional notes about this requisition..."></textarea>
+                    <div class="store-form-step">
+                        <div class="store-form-step-head">
+                            <span class="store-step-num">5</span>
+                            <div>
+                                <p class="store-step-title">Finish</p>
+                                <p class="store-step-hint">Return date (if needed) and optional notes.</p>
+                            </div>
+                        </div>
+                        <div id="issueExpectedReturnSection" class="form-group" style="display:none;">
+                            <label class="font-weight-bold">Expected Return Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="issueExpectedReturnDate" min="{{ date('Y-m-d') }}">
+                        </div>
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold">Notes</label>
+                            <textarea class="form-control" id="issueNotes" rows="2" placeholder="Optional notes about this requisition..."></textarea>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom" id="btnIssueItem" disabled>
                         <i class="fa fa-hand-o-right"></i> Issue Item(s)
                     </button>
@@ -3163,52 +3905,72 @@
 {{-- Return Item Modal --}}
 <div class="modal fade store-modal" id="returnItemModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title"><i class="fa fa-undo"></i> Return Item</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title"><i class="fa fa-undo"></i> Return Item</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="returnItemForm">
                 <input type="hidden" id="returnRequisitionId">
                 <div class="modal-body">
-                    <div class="alert alert-light border small mb-3" id="returnItemSummary"></div>
+                    <div class="store-form-intro" id="returnItemSummary">Loading return details...</div>
 
-                    <div class="form-group">
-                        <label class="font-weight-bold">Date Returned <span class="text-danger">*</span></label>
-                        <input type="date" class="form-control" id="returnedAtDate" required value="{{ date('Y-m-d') }}">
-                    </div>
-
-                    <div class="form-group">
-                        <label class="font-weight-bold">Return Description</label>
-                        <textarea class="form-control" id="returnDescription" rows="2" placeholder="Optional notes about this return..."></textarea>
-                    </div>
-
-                    <div class="form-group">
-                        <label class="font-weight-bold">Return Status <span class="text-danger">*</span></label>
-                        <select class="form-control" id="returnCondition" required>
-                            <option value="">Select return status...</option>
-                            <option value="good">Good, return to stock</option>
-                            <option value="damaged">Damaged, record as damaged item</option>
-                            <option value="lost">Lost, record as lost item</option>
-                        </select>
-                    </div>
-
-                    <div id="returnIncidentReasonSection" style="display:none;">
-                        <div class="alert alert-warning small py-2" id="returnIncidentAlert">
-                            This will be recorded in Damaged / Lost Items. The person who received this item will be marked as responsible.
+                    <div class="store-form-step">
+                        <div class="store-form-step-head">
+                            <span class="store-step-num">1</span>
+                            <div>
+                                <p class="store-step-title">Return details</p>
+                                <p class="store-step-hint">Date and optional description.</p>
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="font-weight-bold">Date Returned <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" id="returnedAtDate" required value="{{ date('Y-m-d') }}">
                         </div>
                         <div class="form-group mb-0">
-                            <label class="font-weight-bold" id="returnIncidentReasonLabel">Reason <span class="text-danger">*</span></label>
-                            <textarea class="form-control" id="badDescription" rows="3" placeholder="Describe what happened to the item..."></textarea>
+                            <label class="font-weight-bold">Return Description</label>
+                            <textarea class="form-control" id="returnDescription" rows="2" placeholder="Optional notes about this return..."></textarea>
                         </div>
-                        <div class="form-group mt-2 mb-0">
-                            <label class="font-weight-bold text-danger">Responsible Person</label>
-                            <input type="text" class="form-control" id="returnResponsiblePerson" readonly>
+                    </div>
+
+                    <div class="store-form-step">
+                        <div class="store-form-step-head">
+                            <span class="store-step-num">2</span>
+                            <div>
+                                <p class="store-step-title">Condition</p>
+                                <p class="store-step-hint">Good returns to stock. Damaged / Lost opens an incident record.</p>
+                            </div>
+                        </div>
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold">Return Status <span class="text-danger">*</span></label>
+                            <select class="form-control" id="returnCondition" required>
+                                <option value="">Select return status...</option>
+                                <option value="good">Good, return to stock</option>
+                                <option value="damaged">Damaged, record as damaged item</option>
+                                <option value="lost">Lost, record as lost item</option>
+                            </select>
+                        </div>
+
+                        <div id="returnIncidentReasonSection" class="mt-3" style="display:none;">
+                            <div class="alert alert-warning small py-2" id="returnIncidentAlert">
+                                This will be recorded in Damaged / Lost Items. The person who received this item will be marked as responsible.
+                            </div>
+                            <div class="form-group mb-0">
+                                <label class="font-weight-bold" id="returnIncidentReasonLabel">Reason <span class="text-danger">*</span></label>
+                                <textarea class="form-control" id="badDescription" rows="3" placeholder="Describe what happened to the item..."></textarea>
+                            </div>
+                            <div class="form-group mt-2 mb-0">
+                                <label class="font-weight-bold text-danger">Responsible Person</label>
+                                <input type="text" class="form-control" id="returnResponsiblePerson" readonly>
+                            </div>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom">
                         <i class="fa fa-check"></i> Confirm Return
                     </button>
@@ -3221,10 +3983,13 @@
 {{-- Record Damaged / Lost Item Modal --}}
 <div class="modal fade store-modal" id="incidentModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="incidentModalTitle"><i class="fa fa-warning"></i> Record Item Incident</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title" id="incidentModalTitle"><i class="fa fa-warning"></i> Record Item Incident</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="incidentForm">
                 <input type="hidden" id="incidentType" value="damaged">
@@ -3274,8 +4039,8 @@
                         <label class="font-weight-bold">Select Label <span class="text-danger">*</span></label>
                         <p class="text-muted small mb-2">Chagua label moja au zaidi. Labels nyingi → main package moja kwa kila label (quantity auto = 1). Sub-package inapatikana label moja tu.</p>
                         <div class="store-checkbox-toolbar">
-                            <button type="button" class="btn btn-sm btn-outline-secondary store-check-all-btn" data-target="#incidentLabelsList">Select All</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary store-check-none-btn" data-target="#incidentLabelsList">Deselect All</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary store-check-all-btn" data-target="#incidentLabelsList" data-bs-target="#incidentLabelsList">Select All</button>
+                            <button type="button" class="btn btn-sm btn-outline-secondary store-check-none-btn" data-target="#incidentLabelsList" data-bs-target="#incidentLabelsList">Deselect All</button>
                         </div>
                         <div id="incidentLabelsList" class="border p-3" style="max-height:220px;overflow-y:auto;background:#fafafa;"></div>
                     </div>
@@ -3295,8 +4060,8 @@
                                 <option value="">Choose...</option>
                             </select>
                             <div class="store-checkbox-toolbar" id="incidentTakeTargetToolbar" style="display:none;">
-                                <button type="button" class="btn btn-sm btn-outline-secondary store-check-all-btn" data-target="#incidentTakeTargetList">Select All</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary store-check-none-btn" data-target="#incidentTakeTargetList">Deselect All</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary store-check-all-btn" data-target="#incidentTakeTargetList" data-bs-target="#incidentTakeTargetList">Select All</button>
+                                <button type="button" class="btn btn-sm btn-outline-secondary store-check-none-btn" data-target="#incidentTakeTargetList" data-bs-target="#incidentTakeTargetList">Deselect All</button>
                             </div>
                             <div id="incidentTakeTargetList" class="issue-take-target-list border p-3" style="display:none;"></div>
                             <small class="text-muted d-block mt-1" id="incidentTakeTargetDetail"></small>
@@ -3321,7 +4086,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom" id="btnSaveIncident" disabled>
                         <i class="fa fa-save"></i> Save Record
                     </button>
@@ -3334,10 +4099,13 @@
 {{-- Edit Incident Modal --}}
 <div class="modal fade store-modal" id="editIncidentModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="editIncidentModalTitle"><i class="fa fa-edit"></i> Edit Record</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title" id="editIncidentModalTitle"><i class="fa fa-edit"></i> Edit Record</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editIncidentForm">
                 <input type="hidden" id="editIncidentId">
@@ -3370,7 +4138,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom"><i class="fa fa-save"></i> Update</button>
                 </div>
             </form>
@@ -3381,10 +4149,13 @@
 {{-- Resolve Incident Modal --}}
 <div class="modal fade store-modal" id="resolveIncidentModal" tabindex="-1">
     <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="resolveIncidentModalTitle"><i class="fa fa-check-circle"></i> Resolve Record</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Store</div>
+                    <h5 class="modal-title" id="resolveIncidentModalTitle"><i class="fa fa-check-circle"></i> Resolve Record</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="resolveIncidentForm">
                 <input type="hidden" id="resolveIncidentId">
@@ -3405,7 +4176,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom"><i class="fa fa-check"></i> Confirm Resolve</button>
                 </div>
             </form>
@@ -3414,9 +4185,9 @@
 </div>
 
 {{-- Store PDF Download Progress --}}
-<div class="modal fade store-modal" id="storeDownloadProgressModal" data-backdrop="static" tabindex="-1">
+<div class="modal fade store-modal" id="storeDownloadProgressModal" data-backdrop="static" data-bs-backdrop="static" data-keyboard="false" data-bs-keyboard="false" tabindex="-1">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg">
+        <div class="modal-content border-0 shadow">
             <div class="modal-body p-4 text-center">
                 <div class="mb-4">
                     <i class="fa fa-file-pdf-o fa-3x text-danger store-pdf-pulse"></i>
@@ -3443,8 +4214,62 @@
 
 @include('Admin.partials.store_actors_modal')
 
-@include('includes.footer')
+@endsection
 
+@push('scripts')
+<script>
+(function () {
+    if (typeof jQuery === 'undefined' || typeof bootstrap === 'undefined') return;
+    var $ = jQuery;
+    if (!($.fn.modal && $.fn.modal._sxShim)) {
+        var origModal = $.fn.modal;
+        $.fn.modal = function (action) {
+            return this.each(function () {
+                var el = this;
+                var instance = bootstrap.Modal.getInstance(el);
+                if (!instance) {
+                    var staticBackdrop = el.getAttribute('data-bs-backdrop') === 'static' || el.getAttribute('data-backdrop') === 'static';
+                    instance = new bootstrap.Modal(el, staticBackdrop ? { backdrop: 'static', keyboard: false } : undefined);
+                }
+                if (action && typeof action === 'object') {
+                    if (action.show !== false) instance.show();
+                } else if (action === 'show') instance.show();
+                else if (action === 'hide') instance.hide();
+                else if (action === 'toggle') instance.toggle();
+                else if (!action) instance.show();
+            });
+        };
+        $.fn.modal._sxShim = true;
+        if (origModal) $.fn.modal.Constructor = origModal.Constructor;
+    }
+    if (!($.fn.collapse && $.fn.collapse._sxShim) && bootstrap.Collapse) {
+        var origCollapse = $.fn.collapse;
+        $.fn.collapse = function (action) {
+            return this.each(function () {
+                var el = this;
+                var instance = bootstrap.Collapse.getInstance(el) || new bootstrap.Collapse(el, { toggle: false });
+                if (action === 'show') instance.show();
+                else if (action === 'hide') instance.hide();
+                else if (action === 'toggle') instance.toggle();
+            });
+        };
+        $.fn.collapse._sxShim = true;
+        if (origCollapse) $.fn.collapse.Constructor = origCollapse.Constructor;
+    }
+    if (!($.fn.tab && $.fn.tab._sxShim) && bootstrap.Tab) {
+        var origTab = $.fn.tab;
+        $.fn.tab = function (action) {
+            return this.each(function () {
+                var el = this;
+                var instance = bootstrap.Tab.getInstance(el) || new bootstrap.Tab(el);
+                if (action === 'show' || !action) instance.show();
+            });
+        };
+        $.fn.tab._sxShim = true;
+        if (origTab) $.fn.tab.Constructor = origTab.Constructor;
+    }
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
@@ -3902,35 +4727,109 @@
         initItemFormSelect2($('#itemMeasurementTypeSelect, #editItemType'));
     }
 
+    function setAddItemUnitsWaiting(isWaiting) {
+        if (isWaiting) {
+            $('#unitSelectWaiting').show();
+            $('#unitSelectReady').hide();
+            $('#itemUnitChecks').empty();
+            $('#itemUnitSelect').empty();
+            $('#itemUnitSelectedCount').text('0 selected');
+        } else {
+            $('#unitSelectWaiting').hide();
+            $('#unitSelectReady').show();
+        }
+    }
+
+    function syncAddItemUnitSelectFromChecks() {
+        const $sel = $('#itemUnitSelect');
+        const selected = [];
+        $sel.empty();
+        $('#itemUnitChecks .add-item-unit-check:checked').each(function () {
+            const id = String($(this).val());
+            const name = $(this).data('name') || $(this).closest('label').text().trim();
+            selected.push(id);
+            $sel.append(new Option(name, id, true, true));
+        });
+        $('#itemUnitSelectedCount').text(selected.length + ' selected');
+        $sel.trigger('change');
+        return selected;
+    }
+
+    function getAddItemSelectedUnitIds() {
+        return $('#itemUnitChecks .add-item-unit-check:checked').map(function () {
+            return String($(this).val());
+        }).get();
+    }
+
+    function renderAddItemUnitChecks(units, selectedUnitIds) {
+        const selected = (selectedUnitIds || []).map(String);
+        const $box = $('#itemUnitChecks').empty();
+        const $sel = $('#itemUnitSelect').empty();
+        if (!units || !units.length) {
+            $box.html('<div class="text-muted small py-2">No units found for this measurement type. Click “Add new unit”.</div>');
+            $('#itemUnitSelectedCount').text('0 selected');
+            return;
+        }
+        units.forEach(function (u) {
+            const id = String(u.unitID);
+            const label = u.abbreviation
+                ? (u.unit_name + ' (' + u.abbreviation + ')')
+                : u.unit_name;
+            const checked = selected.indexOf(id) > -1;
+            $box.append(
+                `<label class="add-item-unit-option">
+                    <input type="checkbox" class="add-item-unit-check" value="${id}" data-name="${escapeHtml(label)}" ${checked ? 'checked' : ''}>
+                    <span>${escapeHtml(label)}</span>
+                </label>`
+            );
+            if (checked) {
+                $sel.append(new Option(label, id, true, true));
+            }
+        });
+        $('#itemUnitSelectedCount').text(getAddItemSelectedUnitIds().length + ' selected');
+    }
+
     async function loadUnits(typeId, $unitSelect, selectedUnitIds, includeAddOption) {
+        const isAddItemUnits = $unitSelect.attr('id') === 'itemUnitSelect';
         if (!typeId || isAddOption(typeId)) {
-            $('#unitSelectGroup').hide();
             $unitSelect.empty();
             if ($unitSelect.hasClass('select2-hidden-accessible')) {
-                $unitSelect.select2('destroy');
+                try { $unitSelect.select2('destroy'); } catch (e) {}
+            }
+            if (isAddItemUnits) {
+                setAddItemUnitsWaiting(true);
+            } else {
+                $('#unitSelectGroup').hide();
             }
             return;
         }
         try {
             const res = await fetch(routes.unitsByType(typeId), { headers: { 'Accept': 'application/json' } });
             const json = await res.json();
-            $unitSelect.empty();
-            (json.units || []).forEach(u => {
-                $unitSelect.append(new Option(u.unit_name, u.unitID, false, false));
-            });
-            if (includeAddOption !== false && $unitSelect.attr('id') === 'itemUnitSelect') {
-                ensureAddOptionLast($unitSelect, ADD_UNIT_OPT, '+ Add New Unit');
+            const units = json.units || [];
+            if (isAddItemUnits) {
+                if ($unitSelect.hasClass('select2-hidden-accessible')) {
+                    try { $unitSelect.select2('destroy'); } catch (e) {}
+                }
+                setAddItemUnitsWaiting(false);
+                renderAddItemUnitChecks(units, selectedUnitIds || []);
+            } else {
+                $unitSelect.empty();
+                units.forEach(u => {
+                    $unitSelect.append(new Option(u.unit_name, u.unitID, false, false));
+                });
+                $('#unitSelectGroup').show();
+                initUnitMultiSelect($unitSelect, selectedUnitIds || []);
             }
-            $('#unitSelectGroup').show();
-            initUnitMultiSelect($unitSelect, selectedUnitIds || []);
         } catch (e) {
+            if (isAddItemUnits) setAddItemUnitsWaiting(true);
             showAlert(e.message, 'danger');
         }
     }
 
     function collectItemFormData(form) {
         const formData = new FormData(form);
-        const unitIDs = ($('#itemUnitSelect').val() || []).filter(id => !isAddOption(id));
+        const unitIDs = getAddItemSelectedUnitIds();
         const hasPackages = $('#hasPackagesCheck').is(':checked');
         const pkgResult = hasPackages ? collectPackageSpecs('packageSpecsBody') : { specs: [] };
         return {
@@ -3960,8 +4859,15 @@
     }
 
     function getItemUnitsMap(sourceSelectId) {
-        const $sel = $(sourceSelectId);
         const map = {};
+        if (sourceSelectId === '#itemUnitSelect') {
+            $('#itemUnitChecks .add-item-unit-check:checked').each(function () {
+                const id = String($(this).val());
+                map[id] = $(this).data('name') || $(this).closest('label').find('span').text().trim();
+            });
+            return map;
+        }
+        const $sel = $(sourceSelectId);
         ($sel.val() || []).forEach(id => {
             if (!id || isAddOption(id)) return;
             const text = $sel.find(`option[value="${id}"]`).text();
@@ -4081,6 +4987,13 @@
         });
     }
 
+    function packageLevelTitle(depth) {
+        if (depth === 0) {
+            return 'Step 1 — Outer package <span class="pkg-level-hint">Biggest package (e.g. Carton)</span>';
+        }
+        return 'Step ' + (depth + 1) + ' — Package inside <span class="pkg-level-hint">Smaller package inside the one above</span>';
+    }
+
     function buildPackageLevelHtml(unitSourceSelectId, prefill, depth, blockedIds) {
         const unitsMap = getItemUnitsMap(unitSourceSelectId);
         const hasSub = prefill?.has_sub_package ? true : false;
@@ -4097,46 +5010,94 @@
                 if (!hasSub) contentQty = prefill.content_quantity ?? '';
             }
         }
-        const levelLabel = isRoot ? 'Top package' : ('Sub-package level ' + depth);
         const showQty = !(isRoot && hasSub);
         const showUnit = !hasSub;
         const showContentQty = !isRoot && !hasSub;
 
         return `
             <div class="pkg-level-block ${isRoot ? 'pkg-level-root' : ''}" data-depth="${depth}">
-                <div class="pkg-level-title">${escapeHtml(levelLabel)}</div>
+                <div class="pkg-level-title">${packageLevelTitle(depth)}</div>
                 <div class="form-row">
                     <div class="form-group col-md-4 pkg-select-wrap">
-                        <label class="small font-weight-bold mb-1">Package Name <span class="text-danger">*</span></label>
+                        <label class="small font-weight-bold mb-1">Package name <span class="text-danger">*</span></label>
                         <select class="form-control pkg-spec-package">${buildPackageOptionsHtml(prefill?.packageID, blockedIds)}</select>
+                        <span class="pkg-field-help">Missing name? Use “Add/edit package names”.</span>
                     </div>
                     <div class="form-group col-md-3 pkg-qty-wrap" style="${showQty ? '' : 'display:none;'}">
-                        <label class="small font-weight-bold mb-1 pkg-qty-label">Quantity <span class="text-danger">*</span></label>
+                        <label class="small font-weight-bold mb-1 pkg-qty-label">How many? <span class="text-danger">*</span></label>
                         <input type="number" class="form-control pkg-spec-qty" min="0.0001" step="any" value="${qty}" placeholder="e.g. 10">
+                        <span class="pkg-field-help pkg-qty-help"></span>
                     </div>
                     <div class="form-group col-md-5 pkg-select-wrap">
-                        <label class="small font-weight-bold mb-1">Are there sub packages in this package? <span class="text-danger">*</span></label>
+                        <label class="small font-weight-bold mb-1">Contains another package? <span class="text-danger">*</span></label>
                         <select class="form-control pkg-spec-has-sub">
-                            <option value="no"${!hasSub ? ' selected' : ''}>No</option>
-                            <option value="yes"${hasSub ? ' selected' : ''}>Yes</option>
+                            <option value="no"${!hasSub ? ' selected' : ''}>No — items/units are directly inside</option>
+                            <option value="yes"${hasSub ? ' selected' : ''}>Yes — open next package level</option>
                         </select>
+                        <span class="pkg-field-help">Choose Yes for Carton→Box. Choose No when only units remain.</span>
                     </div>
                 </div>
                 <div class="pkg-unit-wrap" style="${showUnit ? '' : 'display:none;'}">
                     <div class="form-row">
                         <div class="form-group col-md-6 pkg-select-wrap">
-                            <label class="small font-weight-bold mb-1">Unit of Measure <span class="text-danger">*</span></label>
+                            <label class="small font-weight-bold mb-1">Counting unit <span class="text-danger">*</span></label>
                             <select class="form-control pkg-spec-unit">${buildUnitOptionsHtml(unitsMap, prefill?.unitID)}</select>
+                            <span class="pkg-field-help">From units you ticked above (Piece, Litre…).</span>
                         </div>
                         <div class="form-group col-md-6 pkg-content-qty-wrap" style="${showContentQty ? '' : 'display:none;'}">
-                            <label class="small font-weight-bold mb-1">Items inside this package <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control pkg-spec-content-qty" min="0.0001" step="any" value="${contentQty}" placeholder="e.g. 50">
+                            <label class="small font-weight-bold mb-1 pkg-content-qty-label">Items in this package <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control pkg-spec-content-qty" min="0.0001" step="any" value="${contentQty}" placeholder="e.g. 12">
+                            <span class="pkg-field-help pkg-content-qty-help">e.g. 12 Pieces in 1 Box</span>
                         </div>
                     </div>
                 </div>
                 <div class="pkg-child-wrap"></div>
             </div>
         `;
+    }
+
+    function refreshPackageLevelCopy($level) {
+        const depth = parseInt($level.data('depth'), 10) || 0;
+        const isRoot = depth === 0;
+        const hasSub = $level.find('> .form-row .pkg-spec-has-sub').val() === 'yes';
+        const thisName = packageNameById($level.find('> .form-row .pkg-spec-package').val()) || 'this package';
+        const $parent = getParentPackageLevel($level);
+        const parentName = $parent && $parent.length
+            ? (packageNameById($parent.find('> .form-row .pkg-spec-package').val()) || 'parent package')
+            : '';
+        const $child = $level.find('> .pkg-child-wrap > .pkg-level-block').first();
+        const childName = $child.length
+            ? (packageNameById($child.find('> .form-row .pkg-spec-package').val()) || 'inner package')
+            : 'inner package';
+        const unitName = ($level.find('> .pkg-unit-wrap .pkg-spec-unit option:selected').text() || 'items').trim() || 'items';
+
+        const $qtyLabel = $level.find('> .form-row .pkg-qty-label');
+        const $qtyHelp = $level.find('> .form-row .pkg-qty-help');
+        if (isRoot && !hasSub) {
+            $qtyLabel.html('How many ' + escapeHtml(unitName) + ' in 1 ' + escapeHtml(thisName) + '? <span class="text-danger">*</span>');
+            $qtyHelp.text('Example: 50 Pieces in 1 Bundle');
+        } else if (!isRoot) {
+            $qtyLabel.html('How many ' + escapeHtml(thisName) + ' in 1 ' + escapeHtml(parentName) + '? <span class="text-danger">*</span>');
+            $qtyHelp.text('Example: 10 Boxes in 1 Carton');
+        }
+
+        const $contentLabel = $level.find('> .pkg-unit-wrap .pkg-content-qty-label');
+        const $contentHelp = $level.find('> .pkg-unit-wrap .pkg-content-qty-help');
+        if ($contentLabel.length) {
+            $contentLabel.html('How many ' + escapeHtml(unitName) + ' in 1 ' + escapeHtml(thisName) + '? <span class="text-danger">*</span>');
+            $contentHelp.text('Example: 12 Pieces in 1 Box');
+        }
+
+        if ($child.length && hasSub) {
+            const $childQtyLabel = $child.find('> .form-row .pkg-qty-label');
+            const $childQtyHelp = $child.find('> .form-row .pkg-qty-help');
+            $childQtyLabel.html('How many ' + escapeHtml(childName) + ' in 1 ' + escapeHtml(thisName) + '? <span class="text-danger">*</span>');
+            $childQtyHelp.text('Example: 10 Boxes in 1 Carton');
+        }
+    }
+
+    function getParentPackageLevel($level) {
+        return $level.parent().closest('.pkg-level-block');
     }
 
     function updatePackageLevelFields($level) {
@@ -4152,9 +5113,6 @@
             $qtyWrap.find('.pkg-spec-qty').val('');
         } else {
             $qtyWrap.show();
-            $level.find('> .form-row .pkg-qty-label').text(
-                isRoot ? 'Quantity of items *' : 'Quantity inside parent package *'
-            );
         }
 
         if (hasSub) {
@@ -4171,6 +5129,7 @@
             }
             initPackageLevelSelects($unitWrap);
         }
+        refreshPackageLevelCopy($level);
     }
 
     function packageNameById(id) {
@@ -4179,6 +5138,10 @@
     }
 
     function unitNameById(unitSourceSelectId, id) {
+        if (unitSourceSelectId === '#itemUnitSelect') {
+            const map = getItemUnitsMap('#itemUnitSelect');
+            if (map[String(id)]) return map[String(id)];
+        }
         return $(unitSourceSelectId).find(`option[value="${id}"]`).text() || 'item';
     }
 
@@ -4269,7 +5232,7 @@
             $summary.hide().empty();
         } else {
             $summary.html(
-                '<div class="pkg-live-dashboard-title mb-2"><i class="fa fa-dashboard"></i> Live preview</div>' +
+                '<div class="pkg-live-dashboard-title mb-2"><i class="fa fa-eye"></i> Meaning of what you entered</div>' +
                 renderChainPreviewHtml(preview, false)
             ).show();
         }
@@ -4292,6 +5255,12 @@
         const dashId = packageDashboardId(bodyId);
         if (!dashId) return;
         const $dash = $(dashId);
+        const cardCount = $(`#${bodyId} .pkg-chain-card`).length;
+        // One structure: preview stays on the card. Dashboard only when comparing 2+.
+        if (cardCount < 2) {
+            $dash.hide().empty();
+            return;
+        }
         const previews = [];
 
         $(`#${bodyId} .pkg-chain-card`).each(function (i) {
@@ -4307,11 +5276,11 @@
             return;
         }
 
-        let html = '<div class="pkg-live-dashboard-title"><i class="fa fa-dashboard"></i> Realtime package dashboard</div>';
+        let html = '<div class="pkg-live-dashboard-title"><i class="fa fa-eye"></i> All structures</div>';
         previews.forEach(preview => {
             html += `<div class="pkg-live-chain-block">
-                <div class="pkg-live-chain-name">Chain #${preview.chainNo}: ${escapeHtml(preview.topName || 'Package')}</div>
-                ${renderChainPreviewHtml(preview, false)}
+                <div class="pkg-live-chain-name">Structure ${preview.chainNo}: ${escapeHtml(preview.topName || 'Package')}</div>
+                ${renderChainPreviewHtml(preview, true)}
             </div>`;
         });
         $dash.html(html).show();
@@ -4335,9 +5304,15 @@
             // Parent package changed, refresh sub-package options (block ancestors as main).
             $level.find('> .pkg-child-wrap > .pkg-level-block').each(function () {
                 refreshPackageOptionsForLevel($(this));
+                refreshPackageLevelCopy($(this));
             });
+            refreshPackageLevelCopy($level);
             const $card = $level.closest('.pkg-chain-card');
             updatePackageChainSummary($card, unitSourceSelectId);
+        });
+
+        $level.find('> .pkg-unit-wrap .pkg-spec-unit').off('change.pkgunitcopy').on('change.pkgunitcopy', function () {
+            refreshPackageLevelCopy($level);
         });
 
         $level.find('> .form-row .pkg-spec-has-sub').off('change.pkgchain').on('change.pkgchain', function () {
@@ -4352,8 +5327,10 @@
                 } else {
                     $childWrap.children('.pkg-level-block').each(function () {
                         refreshPackageOptionsForLevel($(this));
+                        refreshPackageLevelCopy($(this));
                     });
                 }
+                refreshPackageLevelCopy($level);
             } else {
                 $childWrap.empty();
             }
@@ -4385,8 +5362,8 @@
         const $card = $(`
             <div class="pkg-chain-card package-spec-row">
                 <div class="pkg-chain-card-head">
-                    <span>Package Chain #${chainNo}</span>
-                    <button type="button" class="btn btn-sm btn-outline-danger btn-remove-pkg-row" title="Remove chain">
+                    <span>Structure ${chainNo}</span>
+                    <button type="button" class="btn btn-sm btn-outline-danger btn-remove-pkg-row" title="Remove structure">
                         <i class="fa fa-times"></i>
                     </button>
                 </div>
@@ -4403,7 +5380,7 @@
 
     function renumberPackageChains(bodyId) {
         $(`#${bodyId} .pkg-chain-card`).each(function (i) {
-            $(this).find('.pkg-chain-card-head span').first().text('Package Chain #' + (i + 1));
+            $(this).find('.pkg-chain-card-head span').first().text('Structure ' + (i + 1));
         });
     }
 
@@ -4472,7 +5449,7 @@
             const $root = $(this).find('> .pkg-chain-levels > .pkg-level-block').first();
             const node = collectLevelSpec($root);
             if (!node) {
-                error = 'Package chain #' + (i + 1) + ' is incomplete. Fill package name, quantities, and unit measure where required.';
+                error = 'Structure ' + (i + 1) + ' is incomplete. Fill package name, quantities, and counting unit where required.';
                 return;
             }
             specs.push(node);
@@ -4755,10 +5732,14 @@
         loadUnits(val, $('#itemUnitSelect'), []);
     });
 
-    $('#itemUnitSelect').on('select2:select', function (e) {
-        if (e.params.data.id !== ADD_UNIT_OPT) return;
-        const current = ($(this).val() || []).filter(id => !isAddOption(id));
-        $(this).val(current).trigger('change');
+    $(document).on('change', '#itemUnitChecks .add-item-unit-check', function () {
+        syncAddItemUnitSelectFromChecks();
+        if ($('#hasPackagesCheck').is(':checked')) {
+            refreshPackageSpecRowUnits('packageSpecsBody', '#itemUnitSelect');
+        }
+    });
+
+    $('#btnAddUnitFromItem').on('click', function () {
         openAddUnitFromItemForm();
     });
 
@@ -4856,8 +5837,13 @@
             showAlert(json.message, 'success');
             $('#addItemModal').modal('hide');
             this.reset();
+            $('#itemUnitChecks').empty();
             $('#itemUnitSelect').empty();
-            $('#unitSelectGroup').hide();
+            $('#itemUnitSelectedCount').text('0 selected');
+            if ($('#itemUnitSelect').hasClass('select2-hidden-accessible')) {
+                try { $('#itemUnitSelect').select2('destroy'); } catch (e) {}
+            }
+            setAddItemUnitsWaiting(true);
             $('#hasPackagesCheck').prop('checked', false);
             $('#packageSpecsSection').hide();
             clearPackageSpecs('packageSpecsBody');
@@ -4962,7 +5948,7 @@
             row.innerHTML = `<td></td><td class="cat-name font-weight-bold">${escapeHtml(json.category.category_name)}</td>
                 <td class="store-actions-cell">
                     <div class="dropdown store-action-dropdown">
-                        <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
+                        <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown" data-bs-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
                         <div class="dropdown-menu dropdown-menu-right shadow-sm">
                             <button type="button" class="dropdown-item store-view-more-trigger"><i class="fa fa-eye text-muted"></i> View More</button>
                             <button type="button" class="dropdown-item btn-edit-category" data-id="${json.category.categoryID}" data-name="${escapeHtml(json.category.category_name)}"><i class="fa fa-edit text-primary"></i> Edit</button>
@@ -5120,8 +6106,10 @@
                 refreshMeasurementTypeRow(typeId);
             }
             if (returnToAddItemAfter === 'unit') {
-                const previous = ($('#itemUnitSelect').val() || []).filter(id => !isAddOption(id));
-                const merged = [...new Set([...previous, String(json.unit.unitID)])];
+                const previous = typeof getAddItemSelectedUnitIds === 'function'
+                    ? getAddItemSelectedUnitIds()
+                    : (($('#itemUnitSelect').val() || []).filter(id => !isAddOption(id)));
+                const merged = [...new Set([...previous.map(String), String(json.unit.unitID)])];
                 returnToAddItemAfter = null;
                 $('#addItemModal').modal('show');
                 await loadUnits(typeId, $('#itemUnitSelect'), merged);
@@ -8228,7 +9216,7 @@
     function actionsDropdownHtml(itemsHtml) {
         return `<td class="store-actions-cell">
             <div class="dropdown store-action-dropdown">
-                <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
+                <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown" data-bs-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
                 <div class="dropdown-menu dropdown-menu-right shadow-sm">${itemsHtml}</div>
             </div>
         </td>`;
@@ -9577,7 +10565,11 @@
         $('#inventoryActorsModal .actor-form-select').each(function () {
             const $select = $(this);
             if ($select.hasClass('select2-hidden-accessible')) {
-                $select.select2('destroy');
+                try { $select.select2('destroy'); } catch (e) {}
+            }
+            // Skip Select2 while the person strip is hidden — re-init when Add Actor tab opens
+            if ($select.closest('#actorPersonFieldsStrip').length && !$('#actorPersonFieldsStrip').is(':visible')) {
+                return;
             }
             $select.select2({
                 theme: 'bootstrap-5',
@@ -9627,22 +10619,34 @@
         const type = $('#actorPersonType').val();
         const $sel = $('#actorPersonSelect');
         if ($sel.hasClass('select2-hidden-accessible')) {
-            $sel.select2('destroy');
+            try { $sel.select2('destroy'); } catch (e) {}
         }
         $sel.empty();
         if (!type) {
             $sel.prop('disabled', true).append('<option value="">Select type first...</option>');
-            initActorFormSelect2();
+            if ($('#actorPersonFieldsStrip').is(':visible')) {
+                initActorFormSelect2();
+            }
             return;
         }
-        const list = type === 'teacher' ? actorPickerTeachers : actorPickerStaff;
+        const list = type === 'teacher' ? actorPickerTeachers : (type === 'staff' ? actorPickerStaff : []);
         $sel.prop('disabled', false).append('<option value="">Search or select person...</option>');
-        list.forEach(p => {
-            let label = p.name;
+        (list || []).forEach(p => {
+            let label = p.name || ('#' + p.id);
             if (p.employee_number) label += ' (' + p.employee_number + ')';
             $sel.append(new Option(label, p.id, false, false));
         });
-        initActorFormSelect2();
+        if ($('#actorPersonFieldsStrip').is(':visible')) {
+            // Re-init only the person select so Person Type Select2 is not torn down mid-change
+            $sel.select2({
+                theme: 'bootstrap-5',
+                width: '100%',
+                placeholder: 'Search or select person...',
+                allowClear: true,
+                minimumResultsForSearch: 0,
+                dropdownParent: $('#inventoryActorsModal'),
+            });
+        }
     }
 
     let actorFormScrollMem = 0;
@@ -9666,21 +10670,38 @@
     });
 
     $('#inventoryActorsModal').on('shown.bs.modal', function () {
-        initActorFormSelect2();
         syncActorModalFooter();
+        if ($('#actorPersonFieldsStrip').is(':visible')) {
+            initActorFormSelect2();
+        }
         // Zima Bootstrap focus trap, husababisha scroll kurudi juu na Select2 kutoweza kuandika
         $(document).off('focusin.bs.modal');
     });
 
-    $('#actorModalTabs a[data-toggle="tab"]').on('shown.bs.tab', function () {
+    // NOTE: jQuery needs [a][b] (two attribute selectors), not [a b] in one bracket
+    $('#actorModalTabs a[data-toggle="tab"], #actorModalTabs a[data-bs-toggle="tab"], #actorModalTabs button[data-bs-toggle="tab"]').on('shown.bs.tab', function () {
         syncActorModalFooter();
+        if ($('#actorPersonFieldsStrip').is(':visible')) {
+            initActorFormSelect2();
+        }
         const el = getActorModalScrollEl();
         if (el) el.scrollTop = 0;
     });
 
+    // Fallback if shown.bs.tab does not fire under dual BS4/BS5 attrs
+    $('#actorModalTabs').on('click', 'a[href="#actorTabAdd"], a[href="#actorTabList"], #actorTabAddLink', function () {
+        setTimeout(function () {
+            syncActorModalFooter();
+            if ($('#actorPersonFieldsStrip').is(':visible')) {
+                initActorFormSelect2();
+            }
+        }, 50);
+    });
+
     $(document).on('select2:open', '#inventoryActorsModal .actor-form-select', function () {
         setTimeout(function () {
-            const searchField = $('#inventoryActorsModal .select2-container--open .select2-search__field')[0];
+            const searchField = $('.select2-container--open .select2-search__field').last()[0]
+                || $('#inventoryActorsModal .select2-container--open .select2-search__field')[0];
             if (searchField) {
                 searchField.focus();
             }
@@ -9716,6 +10737,10 @@
         $('#actorTabAddLink').text('Edit Actor');
         $('#actorModalTabs a[href="#actorTabAdd"]').tab('show');
         syncActorModalFooter();
+        initActorFormSelect2();
+        if ($('#actorPersonSelect').val()) {
+            $('#actorPersonSelect').trigger('change');
+        }
     });
 
     $(document).on('click', '.btn-delete-actor', async function () {
@@ -9799,8 +10824,43 @@
         initStoreDataViews();
         initItemFormSelect2($('.item-form-select'));
         $('#addItemModal, #editItemModal').on('shown.bs.modal', function () {
-            initItemFormSelect2($(this).find('.item-form-select'));
+            var $modal = $(this);
+            initItemFormSelect2($modal.find('.item-form-select'));
+            var body = $modal.find('.modal-body').get(0);
+            if (body) body.scrollTop = 0;
+            // Allow Select2 search typing inside Bootstrap modal
+            $(document).off('focusin.bs.modal');
+        });
+
+        function refreshAddItemProgress() {
+            const nameOk = !!$.trim($('#addItemName').val() || '');
+            const catOk = !!$('#itemCategorySelect').val() && !isAddOption($('#itemCategorySelect').val());
+            const typeOk = !!$('#itemMeasurementTypeSelect').val() && !isAddOption($('#itemMeasurementTypeSelect').val());
+            const unitsOk = (typeof getAddItemSelectedUnitIds === 'function'
+                ? getAddItemSelectedUnitIds()
+                : (($('#itemUnitSelect').val() || []).filter(function (id) { return !isAddOption(id); }))
+            ).length > 0;
+            const pkgOn = $('#hasPackagesCheck').is(':checked');
+            const $items = $('#addItemModal .add-item-progress-item');
+            $items.removeClass('is-active is-done');
+            if (nameOk && catOk) $items.eq(0).addClass('is-done');
+            else $items.eq(0).addClass('is-active');
+            if (typeOk && unitsOk) $items.eq(1).addClass('is-done');
+            else if (nameOk && catOk) $items.eq(1).addClass('is-active');
+            if (pkgOn) $items.eq(2).addClass('is-active');
+            else if (typeOk && unitsOk) $items.eq(2).addClass('is-done');
+        }
+
+        $('#addItemModal').on('input change select2:select select2:clear', 'input, select', refreshAddItemProgress);
+        $(document).on('change', '#itemUnitChecks .add-item-unit-check', refreshAddItemProgress);
+        $('#addItemModal').on('shown.bs.modal', function () {
+            setAddItemUnitsWaiting(!$('#itemMeasurementTypeSelect').val() || isAddOption($('#itemMeasurementTypeSelect').val()));
+            refreshAddItemProgress();
+        });
+        $('#addItemModal').on('hidden.bs.modal', function () {
+            setAddItemUnitsWaiting(true);
         });
     });
 })(window.jQuery);
 </script>
+@endpush

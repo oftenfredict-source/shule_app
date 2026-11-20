@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\School;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Str;
 
 class OnlineApplicationApplyTokenService
 {
@@ -112,9 +114,36 @@ class OnlineApplicationApplyTokenService
         return $schoolID;
     }
 
-    public function schoolUrl(int $schoolID): string
+    /**
+     * URL-safe school name for branded admission links.
+     * Example: "Green Valley Secondary" → "green-valley-secondary"
+     */
+    public function schoolSlug(?string $schoolName): string
     {
+        $slug = Str::slug((string) $schoolName);
+
+        return $slug !== '' ? $slug : 'school';
+    }
+
+    public function resolveSchoolName(int $schoolID, ?string $schoolName = null): string
+    {
+        if (is_string($schoolName) && trim($schoolName) !== '') {
+            return trim($schoolName);
+        }
+
+        return (string) (School::where('schoolID', $schoolID)->value('school_name') ?: 'School');
+    }
+
+    /**
+     * Public school application link with school name in the path.
+     * Example: https://shulexpert.com/online-application/s/green-valley-secondary/12.abc...
+     */
+    public function schoolUrl(int $schoolID, ?string $schoolName = null): string
+    {
+        $name = $this->resolveSchoolName($schoolID, $schoolName);
+
         return $this->publicAbsoluteUrl(route('online_application.school', [
+            'schoolSlug' => $this->schoolSlug($name),
             'token' => $this->encodeSchool($schoolID),
         ], false));
     }
@@ -122,9 +151,12 @@ class OnlineApplicationApplyTokenService
     /**
      * In-app school landing URL (same host as the request - local/LAN/prod).
      */
-    public function localSchoolUrl(int $schoolID): string
+    public function localSchoolUrl(int $schoolID, ?string $schoolName = null): string
     {
+        $name = $this->resolveSchoolName($schoolID, $schoolName);
+
         return route('online_application.school', [
+            'schoolSlug' => $this->schoolSlug($name),
             'token' => $this->encodeSchool($schoolID),
         ], false);
     }

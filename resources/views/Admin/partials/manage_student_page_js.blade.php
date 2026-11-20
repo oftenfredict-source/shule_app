@@ -54,6 +54,44 @@
             });
         }
 
+        /**
+         * Mandatory delete confirmation: user must type "yes" before delete can proceed.
+         * Matches student move/undo safety pattern.
+         */
+        function promptMandatoryStudentDeleteConfirm(options) {
+            options = options || {};
+            const introHtml = options.html || 'This action cannot be undone.';
+            const fire = (typeof StudentSwal !== 'undefined') ? StudentSwal.fire.bind(StudentSwal) : Swal.fire.bind(Swal);
+
+            return fire({
+                title: options.title || 'Delete student?',
+                html: introHtml +
+                    '<p class="mt-3 mb-1 small fw-bold" style="color:#940000;">Type <strong>yes</strong> to confirm deletion.</p>',
+                input: 'text',
+                inputPlaceholder: 'Type yes',
+                inputAttributes: {
+                    autocomplete: 'off',
+                    autocapitalize: 'off',
+                    spellcheck: 'false'
+                },
+                icon: 'warning',
+                showCancelButton: true,
+                focusCancel: true,
+                reverseButtons: true,
+                allowOutsideClick: false,
+                allowEscapeKey: true,
+                confirmButtonColor: '#dc3545',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: options.confirmButtonText || 'Delete',
+                cancelButtonText: 'Cancel',
+                inputValidator: function (value) {
+                    if (!value || String(value).trim().toLowerCase() !== 'yes') {
+                        return 'Type yes to confirm this deletion.';
+                    }
+                }
+            });
+        }
+
         function studentIsMobile() {
             return window.matchMedia('(max-width: 767.98px)').matches;
         }
@@ -436,7 +474,7 @@
                         orderable: false,
                         render: function (data) {
                             return data
-                                ? '<span class="badge" style="background:#f5f5f5;color:#940000;border:1px solid #940000;"><i class="bi bi-fingerprint"></i> ' + escapeHtmlStudent(data) + '</span>'
+                                ? '<span class="badge sx-fp-badge"><i class="bi bi-fingerprint"></i> ' + escapeHtmlStudent(data) + '</span>'
                                 : '<span class="badge" style="background:#f5f5f5;color:#666;border:1px solid #ccc;">No ID</span>';
                         }
                     },
@@ -552,7 +590,7 @@
 
         function buildStudentGridCard(student, status) {
             let fingerprintIdHtml = student.fingerprint_id
-                ? '<span class="badge" style="background:#f5f5f5;color:#940000;border:1px solid #940000;"><i class="bi bi-fingerprint"></i> ' + escapeHtmlStudent(student.fingerprint_id) + '</span>'
+                ? '<span class="badge sx-fp-badge"><i class="bi bi-fingerprint"></i> ' + escapeHtmlStudent(student.fingerprint_id) + '</span>'
                 : '<span class="badge" style="background:#f5f5f5;color:#666;border:1px solid #ccc;"><i class="bi bi-dash"></i> No ID</span>';
             let healthAlarmIcon = studentHasHealthAlert(student)
                 ? ' <i class="bi bi-exclamation-triangle-fill" style="color:#940000;" title="Health Condition Alert"></i>'
@@ -773,27 +811,40 @@
         // Handle Register New Student Button Click
         $('#addStudentBtn').on('click', function(e) {
             e.preventDefault();
+            e.stopPropagation();
+
+            // Close page actions menu so it does not block the UI
+            $('#studentPageActionsDropdown').removeClass('show');
+            $('#studentPageActionsToggle').attr('aria-expanded', 'false');
+
+            // Clear any stuck modal lock from a previous attempt
+            document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+            document.body.classList.remove('modal-open');
+            document.body.style.removeProperty('padding-right');
+            document.body.style.removeProperty('overflow');
+
             const modal = document.getElementById('classSelectorModal');
             if (modal) {
-                // Ensure subclasses are loading
+                if (modal.parentElement !== document.body) {
+                    document.body.appendChild(modal);
+                }
                 if (typeof window.loadSubclasses === 'function') {
                     window.loadSubclasses();
                 }
 
-                // Try Bootstrap 5 modal
                 if (window.bootstrap && typeof bootstrap.Modal === 'function') {
-                    const bsModal = new bootstrap.Modal(modal, {
-                        backdrop: 'static',
-                        keyboard: true
+                    const bsModal = bootstrap.Modal.getOrCreateInstance(modal, {
+                        backdrop: true,
+                        keyboard: true,
+                        focus: true
                     });
                     bsModal.show();
                 } else if (window.jQuery && typeof jQuery.fn.modal === 'function') {
-                    // Fallback to jQuery Bootstrap modal
                     jQuery(modal).modal('show');
                 } else {
-                    // Manual fallback
                     modal.style.display = 'block';
                     modal.classList.add('show');
+                    modal.removeAttribute('aria-hidden');
                     document.body.classList.add('modal-open');
                     const backdrop = document.createElement('div');
                     backdrop.className = 'modal-backdrop fade show';
@@ -1007,9 +1058,29 @@
             fillMoveSubclasses('');
         }
 
+        function hardUnlockStudentPage() {
+            document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+            document.body.classList.remove('modal-open');
+            document.body.style.removeProperty('padding-right');
+            document.body.style.removeProperty('overflow');
+        }
+
         function openStudentModal(id) {
             const $modal = $('#' + id);
             if (!$modal.length) return;
+            const el = $modal[0];
+
+            // Close any open action menus first
+            $('.student-action-dropdown.show').removeClass('show')
+                .find('.student-action-toggle').attr('aria-expanded', 'false');
+            $('#studentPageActionsDropdown').removeClass('show')
+                .find('#studentPageActionsToggle').attr('aria-expanded', 'false');
+
+            hardUnlockStudentPage();
+
+            if (el.parentElement !== document.body) {
+                document.body.appendChild(el);
+            }
 
             // Static: do not close on outside click / Esc (BS4 + BS5 attrs)
             $modal.attr({
@@ -1019,35 +1090,31 @@
                 'data-bs-keyboard': 'false'
             });
 
-            // Prefer jQuery Bootstrap plugin (Admin_nav loads Bootstrap 4.6)
-            if (typeof $modal.modal === 'function') {
-                try {
-                    // Reset prior instance so static options always apply (BS4)
-                    $modal.removeData('bs.modal');
-                    $modal.modal({
-                        backdrop: 'static',
-                        keyboard: false,
-                        show: true
-                    });
-                } catch (e) {
-                    $modal.modal('show');
-                }
-                return;
-            }
-
-            // Bootstrap 5 native (no getOrCreateInstance, may be missing on older builds)
+            // Prefer Bootstrap 5 native (GXON / admin_corp)
             if (window.bootstrap && bootstrap.Modal) {
                 try {
                     let instance = (typeof bootstrap.Modal.getInstance === 'function')
-                        ? bootstrap.Modal.getInstance($modal[0])
+                        ? bootstrap.Modal.getInstance(el)
                         : null;
-                    if (!instance) {
-                        instance = new bootstrap.Modal($modal[0], {
-                            backdrop: 'static',
-                            keyboard: false
-                        });
+                    if (instance && typeof instance.dispose === 'function') {
+                        try { instance.dispose(); } catch (e) {}
+                        instance = null;
                     }
+                    instance = (typeof bootstrap.Modal.getOrCreateInstance === 'function')
+                        ? bootstrap.Modal.getOrCreateInstance(el, {
+                            backdrop: 'static',
+                            keyboard: false,
+                            focus: true
+                        })
+                        : new bootstrap.Modal(el, {
+                            backdrop: 'static',
+                            keyboard: false,
+                            focus: true
+                        });
                     instance.show();
+                    // Safety: ensure dialog remains interactive
+                    el.style.pointerEvents = 'auto';
+                    el.style.zIndex = '1080';
                     return;
                 } catch (e) {
                     console.warn('Native Bootstrap modal failed, using manual show', e);
@@ -1055,10 +1122,14 @@
             }
 
             // Manual fallback
+            hardUnlockStudentPage();
             $('body').addClass('modal-open');
-            $modal.css('display', 'block').addClass('show').attr('aria-hidden', 'false');
+            $modal.css({ display: 'block', 'pointer-events': 'auto', 'z-index': 1080 })
+                .addClass('show')
+                .attr('aria-hidden', 'false')
+                .attr('aria-modal', 'true');
             if ($('.modal-backdrop').length === 0) {
-                $('body').append('<div class="modal-backdrop fade show"></div>');
+                $('body').append('<div class="modal-backdrop fade show" style="z-index:1075;"></div>');
             }
         }
 
@@ -1289,7 +1360,11 @@
             applyMoveDestinationChoice($(this).data('enrollment-id'), $(this).val());
         });
 
-        $('#moveStudentsBtn').on('click', function () {
+        $(document).on('click', '#moveStudentsBtn', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            $('#studentPageActionsDropdown').removeClass('show');
+            $('#studentPageActionsToggle').attr('aria-expanded', 'false');
             setMoveStep(1);
             moveLevel = moveHasALevel ? null : 'o_level';
             highlightMoveLevel(moveLevel);
@@ -1637,7 +1712,10 @@
             }
         }
 
-        $(document).on('click', '.single-move-student-btn', function () {
+        $(document).on('click', '.single-move-student-btn', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            $('.student-action-dropdown.show').removeClass('show');
             singleMoveState.studentID = $(this).data('student-id');
             resetSingleMoveUI();
             $('#singleMoveStudentName').text($(this).data('student-name') || '-');
@@ -1825,7 +1903,10 @@
             $('#editEnrollmentExecuteBtn').prop('disabled', !(editEnrollmentState.action && a === 'yes' && b === 'yes'));
         }
 
-        $(document).on('click', '.edit-enrollment-status-btn', function () {
+        $(document).on('click', '.edit-enrollment-status-btn', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            $('.student-action-dropdown.show').removeClass('show');
             editEnrollmentState.studentID = $(this).data('student-id');
             resetEditEnrollmentConfirm();
             $('#editEnrollmentStudentName').text($(this).data('student-name') || '-');
@@ -2392,15 +2473,10 @@
                 return;
             }
 
-            Swal.fire({
+            promptMandatoryStudentDeleteConfirm({
                 title: 'Delete selected students?',
                 html: 'Delete <strong>' + ids.length + '</strong> selected not-enrolled student(s)?<br><span class="text-danger">This cannot be undone.</span>',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#dc3545',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Delete selected',
-                cancelButtonText: 'Cancel'
+                confirmButtonText: 'Delete selected'
             }).then(function (result) {
                 if (!result.isConfirmed) {
                     return;
@@ -2419,7 +2495,8 @@
                     type: 'POST',
                     data: {
                         _token: $('meta[name="csrf-token"]').attr('content'),
-                        studentIDs: ids
+                        studentIDs: ids,
+                        confirm_word: 'yes'
                     },
                     dataType: 'json',
                     timeout: 600000,
@@ -2465,9 +2542,14 @@
         });
 
         // View Student Details
-        $(document).on('click', '.view-student-btn', function() {
+        $(document).on('click', '.view-student-btn', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
             let studentID = $(this).data('student-id');
             let currentStudentID = studentID; // Store for use in other functions
+
+            $('.student-action-dropdown.show').removeClass('show');
+            hardUnlockStudentPage();
 
             $.ajax({
                 url: {!! json_encode(route("get_student_details", ":id")) !!}.replace(':id', studentID),
@@ -2478,7 +2560,7 @@
                         let student = response.student;
                         
                         // Create tab structure (Details | Enrollment | Report)
-                        let html = '<ul class="nav nav-tabs mb-3" id="studentDetailsTabs" role="tablist" style="border-radius: 0;">';
+                        let html = '<ul class="nav nav-tabs mb-3" id="studentDetailsTabs" role="tablist">';
                         html += '<li class="nav-item" role="presentation">';
                         html += '<button class="nav-link active" id="particulars-tab" data-toggle="tab" data-bs-toggle="tab" data-target="#particulars-pane" data-bs-target="#particulars-pane" type="button" role="tab" aria-controls="particulars-pane" aria-selected="true">';
                         html += '<i class="bi bi-person-vcard"></i> Student Details';
@@ -2500,7 +2582,7 @@
                         
                         // Tab 1: Student Details
                         html += '<div class="tab-pane fade show active" id="particulars-pane" role="tabpanel" aria-labelledby="particulars-tab">';
-                        html += '<div class="school-details-card" style="border-radius: 0;">';
+                        html += '<div class="school-details-card">';
                         html += '<div class="school-header">';
                         html += '<div class="d-flex align-items-center">';
                         html += '<div class="school-logo-preview me-3">';
@@ -2765,10 +2847,10 @@
 
                         // Tab 3: Report (placeholder)
                         html += '<div class="tab-pane fade" id="report-pane" role="tabpanel" aria-labelledby="report-tab">';
-                        html += '<div class="p-4 text-center text-muted" style="border-radius: 0;">';
-                        html += '<i class="bi bi-file-earmark-bar-graph" style="font-size: 2.5rem; color: #940000; opacity: 0.7;"></i>';
-                        html += '<p class="mt-3 mb-1 font-weight-bold" style="color: #495057;">Reports</p>';
-                        html += '<p class="mb-0 small">Coming soon. This section will be configured later.</p>';
+                        html += '<div class="p-4 text-center" style="border:1px solid #f0e4e4;background:#fff;">';
+                        html += '<i class="bi bi-file-earmark-bar-graph" style="font-size: 2.5rem; color: #940000;"></i>';
+                        html += '<p class="mt-3 mb-1 fw-bold" style="color:#000;">Reports</p>';
+                        html += '<p class="mb-0 small" style="color:#000;">Coming soon. This section will be configured later.</p>';
                         html += '</div>';
                         html += '</div>'; // Close report-pane
                         
@@ -2817,8 +2899,12 @@
         });
 
         // Edit Student Button Click
-        $(document).on('click', '.edit-student-btn', function() {
+        $(document).on('click', '.edit-student-btn', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
             let studentID = $(this).data('student-id');
+            $('.student-action-dropdown.show').removeClass('show');
+            hardUnlockStudentPage();
 
             // Load student data
             $.ajax({
@@ -3040,9 +3126,13 @@
 
 
         // Generate ID Card Button Click
-        $(document).on('click', '.generate-id-btn', function() {
+        $(document).on('click', '.generate-id-btn', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
             let studentID = $(this).data('student-id');
             $('#downloadIdCardBtn').data('student-id', studentID);
+            $('.student-action-dropdown.show').removeClass('show');
+            hardUnlockStudentPage();
 
             if (!studentID) {
                 Swal.fire({
@@ -3422,22 +3512,17 @@ Would you like to try direct registration anyway, or use the manual method?`;
             const studentID = $(this).data('student-id');
             const studentName = $(this).data('student-name') || 'this student';
 
-            Swal.fire({
+            promptMandatoryStudentDeleteConfirm({
                 title: 'Delete not enrolled student?',
                 html: 'Delete <strong>' + escapeHtmlStudent(studentName) + '</strong>?<br><small class="text-muted">Only students without Active enrollment are removed.</small>',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#dc3545',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, delete',
-                cancelButtonText: 'Cancel'
+                confirmButtonText: 'Yes, delete'
             }).then(function (result) {
                 if (!result.isConfirmed) return;
 
                 $.ajax({
                     url: {!! json_encode(route('delete_not_enrolled_student', ':id')) !!}.replace(':id', studentID),
                     type: 'DELETE',
-                    data: getStudentFilterParams(),
+                    data: Object.assign(getStudentFilterParams(), { confirm_word: 'yes' }),
                     headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
                     dataType: 'json',
                     success: function (response) {
@@ -3484,15 +3569,10 @@ Would you like to try direct registration anyway, or use the manual method?`;
                     return;
                 }
 
-                Swal.fire({
+                promptMandatoryStudentDeleteConfirm({
                     title: 'Delete all not enrolled?',
                     html: 'Delete <strong>' + total + '</strong> not-enrolled student(s) matching current filters?<br><br><span class="text-danger">This cannot be undone.</span>',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonColor: '#dc3545',
-                    cancelButtonColor: '#6c757d',
-                    confirmButtonText: 'Delete all (' + total + ')',
-                    cancelButtonText: 'Cancel'
+                    confirmButtonText: 'Delete all (' + total + ')'
                 }).then(function (result) {
                     if (!result.isConfirmed) return;
 
@@ -3508,7 +3588,8 @@ Would you like to try direct registration anyway, or use the manual method?`;
                         url: {!! json_encode(route('delete_all_not_enrolled_students')) !!},
                         type: 'POST',
                         data: Object.assign(getStudentFilterParams({ status: 'NotEnrolled' }), {
-                            _token: $('meta[name="csrf-token"]').attr('content')
+                            _token: $('meta[name="csrf-token"]').attr('content'),
+                            confirm_word: 'yes'
                         }),
                         dataType: 'json',
                         timeout: 600000,
@@ -3554,20 +3635,16 @@ Would you like to try direct registration anyway, or use the manual method?`;
             let studentID = $(this).data('student-id');
             let studentName = $(this).data('student-name');
 
-            Swal.fire({
+            promptMandatoryStudentDeleteConfirm({
                 title: 'Delete Student?',
-                html: 'Are you sure you want to delete <strong>' + studentName + '</strong>?<br><br>This action cannot be undone!',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonColor: '#dc3545',
-                cancelButtonColor: '#6c757d',
-                confirmButtonText: 'Yes, delete it!',
-                cancelButtonText: 'Cancel'
+                html: 'Are you sure you want to delete <strong>' + escapeHtmlStudent(studentName) + '</strong>?<br><br>This action cannot be undone!',
+                confirmButtonText: 'Yes, delete it!'
             }).then((result) => {
                 if (result.isConfirmed) {
                     $.ajax({
                         url: {!! json_encode(route("delete_student", ":id")) !!}.replace(':id', studentID),
                         type: 'DELETE',
+                        data: { confirm_word: 'yes' },
                         headers: {
                             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
                         },
@@ -3976,26 +4053,23 @@ Would you like to try direct registration anyway, or use the manual method?`;
             let $modal = $('#' + modalId);
             if ($modal.length === 0) return;
 
-            // jQuery Bootstrap 4/5 plugin
-            if (typeof $modal.modal === 'function') {
-                try {
-                    $modal.modal('hide');
-                } catch (e) {}
-            }
-
-            // Bootstrap 5 native instance (if any)
+            // Bootstrap 5 native first
             if (window.bootstrap && bootstrap.Modal && typeof bootstrap.Modal.getInstance === 'function') {
                 try {
                     const bsModal = bootstrap.Modal.getInstance($modal[0]);
-                    if (bsModal) bsModal.hide();
+                    if (bsModal) {
+                        bsModal.hide();
+                        try { bsModal.dispose(); } catch (e2) {}
+                    }
                 } catch (e) {}
+            } else if (typeof $modal.modal === 'function') {
+                try { $modal.modal('hide'); } catch (e) {}
             }
 
-            // Hard cleanup so modal never stays stuck
+            // Hard cleanup so page never stays inactive
             $modal.removeClass('show in').css('display', 'none').attr('aria-hidden', 'true');
             $modal.removeAttr('aria-modal');
-            $('body').removeClass('modal-open').css({ 'padding-right': '', 'overflow': '' });
-            $('.modal-backdrop').remove();
+            hardUnlockStudentPage();
 
             $('#' + modalId + ' select').each(function() {
                 if ($(this).hasClass('select2-hidden-accessible') && typeof $(this).select2 === 'function') {

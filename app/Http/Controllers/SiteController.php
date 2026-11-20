@@ -8,6 +8,7 @@ use App\Services\SmsService;
 use App\Models\OtpPhoneBlock;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
@@ -1332,7 +1333,7 @@ class SiteController extends Controller
         }
         RateLimiter::hit($submitKey, 600);
 
-        \App\Models\SchoolRegistrationRequest::create([
+        $registration = \App\Models\SchoolRegistrationRequest::create([
             'school_name' => $request->school_name,
             'registration_number' => $request->registration_number,
             'exam_center_number' => $request->exam_center_number,
@@ -1351,6 +1352,17 @@ class SiteController extends Controller
             'status' => 'pending',
             'phone_verified_at' => now(),
         ]);
+
+        $contactName = trim((string) ($registration->contact_person ?: $registration->school_name));
+        $detail = trim(($registration->school_name ?: 'School') . ' · ' . ($registration->school_type ?: '') . ' · ' . ($registration->region ?: ''));
+        $this->notifyBusinessAnalyst(
+            'School registration',
+            $contactName !== '' ? $contactName : 'Applicant',
+            $phone,
+            $detail,
+            'Super Admin > School Requests',
+            $registration->id ?? null
+        );
 
         session()->forget(['school_reg_otp', 'school_reg_otp_verified']);
         $this->clearSchoolRegOtpTracking($phone);
@@ -1746,13 +1758,22 @@ class SiteController extends Controller
         }
         RateLimiter::hit($submitKey, 600);
 
-        \App\Models\CustomerRequest::create([
+        $inquiry = \App\Models\CustomerRequest::create([
             'name' => $request->name,
             'email' => $request->email,
             'phone' => $phone,
             'subject' => $request->subject,
             'message' => $request->message,
         ]);
+
+        $this->notifyBusinessAnalyst(
+            'Contact form',
+            (string) $inquiry->name,
+            (string) $inquiry->phone,
+            (string) $inquiry->subject,
+            'Super Admin > Customer Inquiries',
+            $inquiry->id ?? null
+        );
 
         \App\Models\WebVisitor::rememberVisitorEmail($request->email, $request->ip());
 
@@ -1804,13 +1825,22 @@ class SiteController extends Controller
             $email = 'ask+' . $phone . '@shulexpert.local';
         }
 
-        \App\Models\CustomerRequest::create([
+        $inquiry = \App\Models\CustomerRequest::create([
             'name' => $validated['name'],
             'email' => $email,
             'phone' => $phone,
             'subject' => 'Quick Ask (website float)',
             'message' => $validated['message'],
         ]);
+
+        $this->notifyBusinessAnalyst(
+            'Quick Ask',
+            (string) $inquiry->name,
+            (string) $inquiry->phone,
+            (string) $inquiry->subject,
+            'Super Admin > Customer Inquiries',
+            $inquiry->id ?? null
+        );
 
         if (!str_ends_with($email, '@shulexpert.local')) {
             \App\Models\WebVisitor::rememberVisitorEmail($email, $request->ip());
@@ -1820,5 +1850,55 @@ class SiteController extends Controller
             'success' => true,
             'message' => 'Thank you! We received your question and will reply soon.',
         ]);
+    }
+
+    /**
+     * SMS the Business Analyst for public site leads (inquiry / school registration).
+     */
+    private function notifyBusinessAnalyst(
+        string $source,
+        string $name,
+        ?string $clientPhone,
+        string $detail,
+        string $adminHint,
+        $refId = null
+    ): void {
+        try {
+            if (!config('services.business_analyst.notify_enabled', true)) {
+                return;
+            }
+
+            $baPhone = preg_replace('/\D+/', '', (string) config('services.business_analyst.notify_phone', '255749719998'));
+            if ($baPhone === '') {
+                return;
+            }
+
+            $name = trim($name) !== '' ? trim($name) : 'Client';
+            $clientPhone = trim((string) $clientPhone);
+            $detail = trim($detail) !== '' ? trim($detail) : 'New submission';
+            if (mb_strlen($detail) > 70) {
+                $detail = mb_substr($detail, 0, 67) . '...';
+            }
+
+            $msg = "ShuleXpert {$source}: {$name}"
+                . ($clientPhone !== '' ? " ({$clientPhone})" : '')
+                . " — {$detail}. Check {$adminHint}.";
+
+            $result = (new SmsService())->sendSms($baPhone, $msg, null, null);
+
+            if (empty($result['success'])) {
+                Log::warning('Business Analyst SMS failed', [
+                    'source' => $source,
+                    'ref_id' => $refId,
+                    'response' => $result['message'] ?? null,
+                ]);
+            }
+        } catch (\Throwable $e) {
+            // Never block the public form flow because of notification failure.
+            Log::warning('Business Analyst SMS exception: ' . $e->getMessage(), [
+                'source' => $source,
+                'ref_id' => $refId,
+            ]);
+        }
     }
 }

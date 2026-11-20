@@ -1,10 +1,8 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
+@extends(Session::get('user_type') === 'Admin' ? 'layouts.admin_corp' : (Session::get('user_type') === 'Staff' ? 'layouts.admin_corp' : 'layouts.teacher_corp'))
+@section('title', 'Fees Structure - ShuleXpert')
+@section('page_title', 'Fees Structure')
+@section('page_breadcrumb', 'Academic Management')
+@section('content')
 
 @php
     // Get school data for export
@@ -16,8 +14,263 @@
 @endphp
 
 <style>
+    /* ===== Fees Structure - premium shell (Century Gothic, black text, #940000 accents) ===== */
+    .sx-fees-page,
+    .sx-fees-page .card,
+    .sx-fees-page .btn,
+    .sx-fees-page .form-control,
+    .sx-fees-page .form-select,
+    .sx-fees-page .table,
+    .sx-fees-page .modal-content {
+        font-family: "Century Gothic", CenturyGothic, AppleGothic, sans-serif !important;
+    }
+    .sx-fees-page,
+    .sx-fees-page .section-title,
+    .sx-fees-page .form-label,
+    .sx-fees-page .card-body,
+    .sx-fees-page .table,
+    .sx-fees-page .table th,
+    .sx-fees-page .table td,
+    .sx-fees-page small,
+    .sx-fees-page .text-muted,
+    .sx-fees-page p,
+    .sx-fees-page label,
+    .sx-fees-page strong {
+        color: #000 !important;
+    }
+    .sx-fees-page > .container-fluid > .row > .col-12 > .card,
+    .sx-fees-panel {
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        border-radius: 0 !important;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        background: #fff;
+        margin-bottom: 1.25rem;
+    }
+    .sx-fees-page .card { border-radius: 0 !important; }
+    .sx-fees-page .table {
+        margin-bottom: 0;
+        color: #000 !important;
+    }
+    .sx-fees-page .table > :not(caption) > * > * {
+        padding: 0.75rem 0.85rem;
+        vertical-align: middle;
+        border-color: #f0e4e4;
+        color: #000 !important;
+        background: transparent;
+    }
+    .sx-fees-page .table tbody tr:hover {
+        background: #fffafaf0;
+    }
+    .sx-fees-page .table .bg-light {
+        background: #fafafa !important;
+    }
+    .sx-fees-page .table tfoot td {
+        background: #fff8f8 !important;
+        border-top: 2px solid #f0dada !important;
+    }
+    .sx-fees-actions .btn {
+        border-radius: 0 !important;
+        border-color: #ddd;
+        color: #000 !important;
+        background: #fff;
+        min-width: 32px;
+    }
+    .sx-fees-actions .btn:hover {
+        border-color: #940000;
+        color: #940000 !important;
+        background: #fff5f5;
+    }
+    .sx-fees-actions .btn-outline-danger:hover {
+        border-color: #dc3545;
+        color: #dc3545 !important;
+        background: #fff5f5;
+    }
+    .sx-fees-page .btn,
+    .sx-fees-page .form-control,
+    .sx-fees-page .form-select,
+    .sx-fees-page .modal-content {
+        border-radius: 0 !important;
+    }
+    .sx-fees-toolbar {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        padding: 1rem 1.15rem;
+        margin-bottom: 1.25rem;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .sx-fees-toolbar-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.85rem;
+    }
+    .sx-fees-toolbar .section-title {
+        font-weight: 700;
+        font-size: 1.05rem;
+        margin: 0 0 0.2rem;
+        color: #000 !important;
+    }
+    .sx-fees-toolbar .section-hint {
+        font-size: 0.82rem;
+        color: #000 !important;
+        margin: 0;
+    }
+    .sx-fees-btns {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem;
+    }
+    .sx-fees-toolbar .btn {
+        font-weight: 700;
+        font-size: 0.84rem;
+        min-height: 38px;
+        border-radius: 0 !important;
+    }
+    .sx-fees-toolbar .btn-outline-dark {
+        border-color: #ddd;
+        color: #000 !important;
+        background: #fff;
+    }
+    .sx-fees-toolbar .btn-outline-dark:hover {
+        border-color: #940000;
+        color: #940000 !important;
+        background: #fff5f5;
+    }
+    .sx-fees-more { position: relative; }
+    .sx-fees-more-toggle {
+        width: 38px; height: 38px;
+        border: 1px solid #ddd; background: #fff; color: #000;
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; border-radius: 0; padding: 0;
+    }
+    .sx-fees-more-toggle:hover,
+    .sx-fees-more.show .sx-fees-more-toggle {
+        border-color: #940000; color: #940000; background: #fff5f5;
+    }
+    .sx-fees-more-menu {
+        display: none; position: absolute; right: 0; top: calc(100% + 4px);
+        min-width: 220px; background: #fff; border: 1px solid #dee2e6;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 1060; padding: 4px 0;
+    }
+    .sx-fees-more.show .sx-fees-more-menu { display: block; }
+    .sx-fees-more-menu .dropdown-item {
+        display: flex; align-items: center; gap: 10px; width: 100%;
+        padding: 10px 14px; border: 0; background: transparent;
+        color: #000 !important; text-align: left; font-weight: 600;
+        font-size: 0.88rem; cursor: pointer; border-radius: 0;
+        text-decoration: none;
+    }
+    .sx-fees-more-menu .dropdown-item:hover { background: #f5f5f5; color: #940000 !important; }
+    .sx-fees-more-menu .dropdown-item i { color: #940000 !important; width: 16px; text-align: center; }
+    .sx-fees-page .fee-account-tabs .nav-link {
+        color: #000 !important;
+        border-radius: 0 !important;
+        border: 0 !important;
+        font-weight: 700;
+        padding: 0.85rem 1.1rem;
+    }
+    .sx-fees-page .fee-account-tabs .nav-link.active {
+        color: #940000 !important;
+        border-bottom: 3px solid #940000 !important;
+        background: transparent !important;
+    }
+    .sx-fees-page #feesStructureTable thead th,
+    .sx-fees-page #multiFeesStructureTable thead th {
+        background: #fff5f5 !important;
+        color: #000 !important;
+        border-color: #f0dada !important;
+        font-weight: 800;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+
+    /* Premium modals */
+    .sx-fees-modal { z-index: 1080 !important; }
+    .sx-fees-modal,
+    .sx-fees-modal .btn,
+    .sx-fees-modal .form-control,
+    .sx-fees-modal .modal-content {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-fees-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem);
+        margin: 0.75rem auto;
+        display: flex;
+        align-items: flex-start; /* keep footer on-screen (centered tall modals clip buttons) */
+    }
+    .sx-fees-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        color: #000 !important; max-height: calc(100vh - 1.5rem);
+        width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important;
+    }
+    /* Form wrapping body+footer must flex so footer stays visible */
+    .sx-fees-modal .modal-content > form {
+        display: flex !important;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+    }
+    .sx-fees-modal .modal-header {
+        background: #fff !important; border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
+    }
+    .sx-fees-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-fees-modal .modal-title { color: #000 !important; font-weight: 700; font-size: 1.15rem; margin: 0; }
+    .sx-fees-modal .modal-title i { color: #940000 !important; }
+    .sx-fees-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        max-height: none !important; background: #fcfcfc !important;
+        color: #000 !important; padding: 1.15rem 1.25rem;
+    }
+    .sx-fees-modal .modal-body,
+    .sx-fees-modal .modal-body label,
+    .sx-fees-modal .modal-body p,
+    .sx-fees-modal .modal-body small,
+    .sx-fees-modal .modal-body .text-muted,
+    .sx-fees-modal .modal-body strong { color: #000 !important; }
+    .sx-fees-modal .modal-body .text-danger { color: #dc3545 !important; }
+    .sx-fees-modal .form-control,
+    .sx-fees-modal .form-select {
+        border-radius: 0 !important; border-color: #ddd; color: #000 !important; min-height: 40px;
+    }
+    .sx-fees-modal .btn { border-radius: 0 !important; font-weight: 700; }
+    .sx-fees-modal .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+    }
+    .sx-fees-modal .modal-footer {
+        flex: 0 0 auto !important;
+        position: relative;
+        z-index: 2;
+        background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important;
+        gap: 0.5rem;
+        display: flex !important;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+        align-items: center;
+    }
+    .sx-fees-modal .modal-footer .btn {
+        min-height: 40px;
+        padding: 0.45rem 1rem;
+    }
+
     /* Font Family Global */
-    body, div, h1, h2, h3, h4, h5, h6, p, span, table, button, input, select, textarea {
+    .sx-fees-page, .sx-fees-page div, .sx-fees-page h1, .sx-fees-page h2, .sx-fees-page h3, .sx-fees-page h4, .sx-fees-page h5, .sx-fees-page h6, .sx-fees-page p, .sx-fees-page span, .sx-fees-page table, .sx-fees-page button, .sx-fees-page input, .sx-fees-page select, .sx-fees-page textarea {
         font-family: 'Century Gothic', CenturyGothic, AppleGothic, sans-serif !important;
     }
 
@@ -151,30 +404,117 @@
         padding-right: 5px;
     }
 
-    /* Loading Overlay */
+    /* Slim non-blocking loader (top bar + bottom toast) */
     .loading-overlay {
         position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: rgba(255, 255, 255, 0.9);
-        display: none;
-        align-items: center;
-        justify-content: center;
-        z-index: 10000;
-        backdrop-filter: blur(3px);
+        inset: auto 0 0 0;
+        top: auto;
+        height: 0;
+        background: transparent;
+        display: block;
+        pointer-events: none;
+        z-index: 20000;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.18s ease, visibility 0.18s ease;
     }
     .loading-overlay.show {
-        display: flex;
+        opacity: 1;
+        visibility: visible;
     }
-    .loading-spinner {
-        text-align: center;
-        padding: 2rem;
-        background: white;
-        border-radius: 0;
-        box-shadow: 0 10px 30px rgba(0,0,0,0.1);
-        border: 2px solid #940000;
+    .loading-overlay .sx-fees-load-bar {
+        position: fixed;
+        top: 0; left: 0; right: 0;
+        height: 3px;
+        background: #f0e4e4;
+        overflow: hidden;
+        z-index: 20001;
+    }
+    .loading-overlay .sx-fees-load-bar::after {
+        content: "";
+        position: absolute;
+        top: 0; left: 0;
+        height: 100%;
+        width: 35%;
+        background: #940000;
+        animation: sxFeesLoadSlide 1s ease-in-out infinite;
+    }
+    @keyframes sxFeesLoadSlide {
+        0% { left: -35%; width: 35%; }
+        50% { left: 30%; width: 45%; }
+        100% { left: 100%; width: 35%; }
+    }
+    .loading-overlay .loading-spinner {
+        position: fixed;
+        bottom: 1.25rem;
+        left: 50%;
+        transform: translateX(-50%) translateY(8px);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        padding: 0.65rem 1rem;
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 3px solid #940000;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+        max-width: min(420px, calc(100vw - 2rem));
+        font-family: "Century Gothic", CenturyGothic, AppleGothic, sans-serif;
+        transition: transform 0.18s ease;
+        text-align: left;
+    }
+    .loading-overlay.show .loading-spinner {
+        transform: translateX(-50%) translateY(0);
+    }
+    .loading-overlay .sx-fees-load-dot {
+        width: 10px; height: 10px; border-radius: 50%;
+        background: #940000; flex-shrink: 0;
+        animation: sxFeesLoadPulse 0.9s ease-in-out infinite;
+    }
+    @keyframes sxFeesLoadPulse {
+        0%, 100% { opacity: 0.35; transform: scale(0.85); }
+        50% { opacity: 1; transform: scale(1); }
+    }
+    .loading-overlay .loading-text {
+        margin: 0 !important;
+        font-weight: 700;
+        font-size: 0.9rem;
+        color: #000 !important;
+    }
+    .loading-overlay .spinner-border { display: none !important; }
+
+    /* Modals: match Assign Condition look */
+    .sx-fees-modal .modal-content[style*="border"] {
+        border: 0 !important;
+    }
+    .sx-fees-modal .modal-title[style*="color"] {
+        color: #000 !important;
+    }
+    .sx-fees-modal .list-group-item {
+        border-radius: 0 !important;
+        color: #000 !important;
+        border-color: #f0e4e4;
+    }
+    .sx-fees-modal .list-group-item.active,
+    .sx-fees-modal .list-group-item:active {
+        background: #fff5f5 !important;
+        border-color: #940000 !important;
+        color: #000 !important;
+    }
+    .sx-fees-modal .table thead.bg-light th,
+    .sx-fees-modal .table thead th {
+        background: #fafafa !important;
+        color: #000 !important;
+        border-color: #f0e4e4 !important;
+        font-weight: 700;
+        font-size: 0.82rem;
+    }
+    .sx-fees-modal .border-end {
+        border-color: #f0e4e4 !important;
+    }
+    .sx-fees-modal .badge.bg-primary-custom {
+        background: #940000 !important;
+        color: #fff !important;
+        border-radius: 0 !important;
     }
 
     /* ── Theme overrides: remove Bootstrap blues, use whitesmoke/white/#940000 ── */
@@ -277,19 +617,34 @@
         inset: 0;
         z-index: 20;
         display: none;
-        align-items: center;
+        align-items: flex-start;
         justify-content: center;
-        background: rgba(255, 255, 255, 0.94);
-        border: 1px solid #eee;
+        padding-top: 2.5rem;
+        background: rgba(255, 255, 255, 0.72);
+        pointer-events: all;
     }
     .bank-account-ajax-loader.show {
         display: flex;
     }
-    .bank-account-ajax-loader .spinner-border {
-        color: #940000;
-        width: 2.5rem;
-        height: 2.5rem;
+    .bank-account-ajax-loader .sx-inline-load {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.55rem;
+        padding: 0.55rem 0.9rem;
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 3px solid #940000;
+        box-shadow: 0 6px 18px rgba(15,23,42,0.1);
+        font-weight: 700;
+        font-size: 0.88rem;
+        color: #000;
     }
+    .bank-account-ajax-loader .sx-inline-load-dot {
+        width: 9px; height: 9px; border-radius: 50%;
+        background: #940000;
+        animation: sxFeesLoadPulse 0.9s ease-in-out infinite;
+    }
+    .bank-account-ajax-loader .spinner-border { display: none !important; }
     .otp-input-wrap {
         position: relative;
     }
@@ -333,123 +688,55 @@
 
 <!-- Bootstrap Icons -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-<!-- SweetAlert2 -->
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-<!-- SheetJS for Excel export -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
 
 <meta name="csrf-token" content="{{ csrf_token() }}">
 
+<div class="sx-fees-page">
 <div class="container-fluid mt-4">
     <div class="row">
         <div class="col-12">
             @if(session('success'))
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
                     <i class="bi bi-check-circle"></i> {{ session('success') }}
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             @endif
 
             @if(session('error'))
                 <div class="alert alert-danger alert-dismissible fade show" role="alert">
                     <i class="bi bi-exclamation-triangle"></i> {{ session('error') }}
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             @endif
 
-            <!-- Page Header (Expandable Pattern) -->
-            <div class="card border-0 shadow-sm mb-4" style="border-radius: 0; border-left: 5px solid #940000 !important; background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%);">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h4 class="mb-1" style="color: #940000; font-weight: 800; letter-spacing: 0.5px;">MANAGE FEES & FINANCIALS</h4>
-                            <p class="text-muted mb-0 small" style="font-weight: 600;">Configure institutional fee structures, installments, and payment reporting.</p>
-                        </div>
-                        <button class="btn shadow-sm text-white" id="toggleFeeSettingsBtn" style="border-radius: 0; background: #940000; border: none; font-weight: 700; padding: 10px 20px;">
-                            <i class="bi bi-gear-fill"></i> SETTINGS
-                        </button>
+            <div class="sx-fees-toolbar">
+                <div class="sx-fees-toolbar-row">
+                    <div>
+                        <h2 class="section-title">Fees structure</h2>
+                        <p class="section-hint">Ada kwa kila class · single &amp; multi account</p>
                     </div>
-
-                    <!-- Expanded Settings Section -->
-                    <div id="expandedFeeSettings" style="display: none; margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(148, 0, 0, 0.1); position: relative;">
-                        <button type="button" class="close" onclick="$('#expandedFeeSettings').slideUp(300);" style="position: absolute; right: 10px; top: 10px; color: #000000; opacity: 1;">&times;</button>
-                        <div class="row text-center">
-                            <div class="col-md-3 border-right">
-                                <a href="#" class="text-decoration-none d-block py-3 setting-item" id="openAddFeeModalBtn_Exp">
-                                    <i class="fa fa-plus-circle fa-2x mb-2" style="color: #940000;"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">CREATE FEE</h6>
-                                </a>
-                            </div>
-                            <div class="col-md-3 border-right">
-                                <a href="{{ route('view_payments') }}" class="text-decoration-none d-block py-3 setting-item">
-                                    <i class="fa fa-credit-card fa-2x mb-2" style="color: #940000;"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">PAYMENTS</h6>
-                                </a>
-                            </div>
-                            <div class="col-md-3 border-right">
-                                <a href="#" class="text-decoration-none d-block py-3 setting-item" id="openConditionModalBtn_Exp">
-                                    <i class="fa fa-tags fa-2x mb-2" style="color: #940000;"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">DISCOUNTS</h6>
-                                </a>
-                            </div>
-                            <div class="col-md-3">
-                                <a href="#" class="text-decoration-none d-block py-3 setting-item" id="openAgreementModalBtn_Exp">
-                                    <i class="fa fa-handshake-o fa-2x mb-2" style="color: #940000;"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">AGREEMENTS</h6>
-                                </a>
-                            </div>
-                        </div>
-                        <div class="row text-center mt-3 pt-3 border-top">
-                            <div class="col-md-3 border-right">
-                                <a href="#" class="text-decoration-none d-block py-3 setting-item" id="openSponsorModalBtn_Exp">
-                                    <i class="fa fa-user-circle fa-2x mb-2" style="color: #940000;"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">ASSIGN SPONSORS</h6>
-                                </a>
-                            </div>
-                            @if(!empty($isAdmin))
-                            <div class="col-md-3 border-right">
-                                <a href="#" class="text-decoration-none d-block py-3 setting-item" id="openAccountNumbersModalBtn">
-                                    <i class="fa fa-university fa-2x mb-2" style="color: #940000;"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">ACCOUNT NUMBERS</h6>
-                                </a>
-                            </div>
-                            <div class="col-md-3 border-right">
-                                <a href="#" class="text-decoration-none d-block py-3 setting-item" id="openWithdrawPlaceholderBtn">
-                                    <i class="fa fa-money fa-2x mb-2" style="color: #940000;"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">WITHDRAW</h6>
-                                </a>
-                            </div>
-                            @endif
-                            <div class="col-md-3 border-right">
-                                <a href="#" class="text-decoration-none d-block py-3 setting-item" id="exportPdfBtn_Exp">
-                                    <i class="fa fa-file-pdf-o fa-2x mb-2" style="color: #940000;"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">EXPORT PDF</h6>
-                                </a>
-                            </div>
-                            <div class="col-md-3">
-                                <a href="#" class="text-decoration-none d-block py-3 setting-item" id="exportExcelBtn_Exp">
-                                    <i class="fa fa-file-excel-o fa-2x mb-2" style="color: #940000;"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">EXPORT EXCEL</h6>
-                                </a>
-                            </div>
-                        </div>
-                        <div class="row text-center mt-3 pt-3 border-top">
-                            <div class="col-md-3 border-right">
-                                <a href="#" class="text-decoration-none d-block py-3 setting-item" id="openInstallmentManagerBtn">
-                                    <i class="fa fa-calendar fa-2x mb-2" style="color:#940000;"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color:#2f2f2f;">INSTALLMENTS</h6>
-                                </a>
-                            </div>
-                            <div class="col-md-3 border-right">
-                                <a href="#" class="text-decoration-none d-block py-3 setting-item" id="openDeadlineManagerBtn">
-                                    <i class="fa fa-clock-o fa-2x mb-2" style="color:#940000;"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color:#2f2f2f;">DEADLINES</h6>
-                                </a>
+                    <div class="sx-fees-btns">
+                        <button type="button" class="btn btn-primary-custom text-white" id="openAddFeeModalBtn_Exp">
+                            <i class="bi bi-plus-lg"></i> Create fee
+                        </button>
+                        <a href="{{ route('view_payments') }}" class="btn btn-outline-dark">Payments</a>
+                        <div class="sx-fees-more" id="sxFeesMore">
+                            <button type="button" class="sx-fees-more-toggle" id="sxFeesMoreToggle" title="More" aria-haspopup="true" aria-expanded="false">
+                                <i class="bi bi-three-dots-vertical"></i>
+                            </button>
+                            <div class="sx-fees-more-menu" role="menu">
+                                <button type="button" class="dropdown-item" id="openConditionModalBtn_Exp"><i class="bi bi-tags"></i> Discounts</button>
+                                <button type="button" class="dropdown-item" id="openAgreementModalBtn_Exp"><i class="bi bi-handshake"></i> Agreements</button>
+                                <button type="button" class="dropdown-item" id="openSponsorModalBtn_Exp"><i class="bi bi-person-badge"></i> Assign sponsors</button>
+                                <button type="button" class="dropdown-item" id="openInstallmentManagerBtn"><i class="bi bi-calendar3"></i> Installments</button>
+                                <button type="button" class="dropdown-item" id="openDeadlineManagerBtn"><i class="bi bi-clock"></i> Deadlines</button>
+                                @if(!empty($isAdmin))
+                                <button type="button" class="dropdown-item" id="openAccountNumbersModalBtn"><i class="bi bi-bank"></i> Account numbers</button>
+                                <button type="button" class="dropdown-item" id="openWithdrawPlaceholderBtn"><i class="bi bi-cash-stack"></i> Withdraw</button>
+                                @endif
+                                <button type="button" class="dropdown-item" id="exportPdfBtn_Exp"><i class="bi bi-file-earmark-pdf"></i> Export PDF</button>
+                                <button type="button" class="dropdown-item" id="exportExcelBtn_Exp"><i class="bi bi-file-earmark-excel"></i> Export Excel</button>
                             </div>
                         </div>
                     </div>
@@ -462,33 +749,28 @@
                 $singleFeesByClass = $singleFeesByClass ?? $fees->filter(fn($f) => ($f->account_mode ?? 'single') !== 'multi')->groupBy('classID');
                 $multiFeesByClass = $multiFeesByClass ?? $fees->filter(fn($f) => ($f->account_mode ?? 'single') === 'multi')->groupBy('classID');
             @endphp
-                <div class="card border-0 shadow-sm mb-3">
-                    <div class="card-header bg-white border-bottom" style="border-bottom: 2px solid #940000 !important;">
-                        <ul class="nav nav-tabs card-header-tabs fee-account-tabs" role="tablist" style="border-bottom:0;">
+                <div class="sx-fees-panel mb-3">
+                    <div class="px-3 border-bottom" style="border-color:#f0e4e4 !important;">
+                        <ul class="nav nav-tabs fee-account-tabs mb-0" role="tablist" style="border-bottom:0;">
                             <li class="nav-item">
-                                <a class="nav-link active fw-bold" id="singleAccountTab" data-toggle="tab" href="#singleAccountPane" role="tab">
-                                    <i class="bi bi-wallet2"></i> Single Account Fee
-                                </a>
+                                <a class="nav-link active" id="singleAccountTab" data-bs-toggle="tab" data-toggle="tab" href="#singleAccountPane" role="tab">Single account</a>
                             </li>
                             <li class="nav-item">
-                                <a class="nav-link fw-bold" id="multiAccountTab" data-toggle="tab" href="#multiAccountPane" role="tab">
-                                    <i class="bi bi-bank"></i> Multi Account Fee
-                                </a>
+                                <a class="nav-link" id="multiAccountTab" data-bs-toggle="tab" data-toggle="tab" href="#multiAccountPane" role="tab">Multi account</a>
                             </li>
                         </ul>
                     </div>
                     <div class="tab-content">
                     <div class="tab-pane fade show active" id="singleAccountPane" role="tabpanel">
-                    <div class="card-body p-0">
-                        <div class="table-responsive">
-                            <table id="feesStructureTable" class="table table-bordered table-hover mb-0" style="border-collapse: separate; border-spacing: 0;">
-                                <thead style="background-color: #940000 !important;">
-                                    <tr style="background-color: #940000 !important;">
-                                        <th style="width: 12%; background-color: #940000 !important;" class="text-center border-end text-white">Class</th>
-                                        <th style="width: 25%; background-color: #940000 !important;" class="border-end text-white">Fee Name</th>
-                                        <th style="width: 15%; background-color: #940000 !important;" class="text-end border-end text-white">Amount (TZS)</th>
-                                        <th style="width: 15%; background-color: #940000 !important;" class="border-end text-white">Deadline</th>
-                                        <th style="width: 13%; background-color: #940000 !important;" class="text-center border-end text-white">Action</th>
+                    <div class="table-responsive">
+                            <table id="feesStructureTable" class="table table-hover align-middle mb-0">
+                                <thead>
+                                    <tr>
+                                        <th style="width: 16%;">Class</th>
+                                        <th>Fee</th>
+                                        <th style="width: 16%;" class="text-end">Amount</th>
+                                        <th style="width: 18%;">Deadline</th>
+                                        <th style="width: 12%;" class="text-end">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -503,97 +785,57 @@
                         @foreach($classFees as $index => $fee)
                             <tr class="align-middle">
                                 @if($index === 0)
-                                    <!-- Class Column (Rowspan) -->
-                                    <td class="text-center border-end align-middle bg-light" rowspan="{{ $rowSpan }}">
-                                        <strong class="text-dark" style="font-size: 1.1rem;">
-                                            <i class="bi bi-mortarboard text-primary-custom"></i> {{ $class->class_name }}
-                                        </strong>
-                                        <div class="mt-2 pt-2 border-top">
-                                            <small class="text-muted">Total: </small><br>
-                                            <strong class="text-primary-custom">{{ number_format($classFees->sum('amount'), 0) }}/=</strong>
+                                    <td class="bg-light" rowspan="{{ $rowSpan }}">
+                                        <strong>{{ $class->class_name }}</strong>
+                                        <div class="small mt-1" style="color:#940000 !important;font-weight:700;">
+                                            {{ number_format($classFees->sum('amount'), 0) }}/=
                                         </div>
                                     </td>
                                 @endif
-
-                                <!-- Fee Name -->
-                                <td class="border-end">
-                                    <span class="fw-bold">{{ $fee->fee_name }}</span>
+                                <td>
+                                    <strong>{{ $fee->fee_name }}</strong>
                                     @if($fee->bankAccount)
-                                        <br><span class="badge" style="background:whitesmoke;color:#940000;border:1px solid #940000;font-size:.68rem;">
-                                            <i class="bi bi-bank"></i> {{ $fee->bankAccount->displayLabel() }}
-                                        </span>
+                                        <div class="small">{{ $fee->bankAccount->displayLabel() }}</div>
                                     @endif
                                     @if($fee->description)
-                                        <br><small class="text-muted">{{ $fee->description }}</small>
+                                        <div class="small">{{ $fee->description }}</div>
                                     @endif
                                 </td>
-
-                                <!-- Amount -->
-                                <td class="text-end border-end">
-                                    <strong class="text-dark">{{ number_format($fee->amount, 0) }}/=</strong>
-                                </td>
-
-
-
-                                <!-- Deadline -->
-                                <td class="border-end">
+                                <td class="text-end"><strong>{{ number_format($fee->amount, 0) }}/=</strong></td>
+                                <td>
                                     @if($fee->payment_deadline_amount || $fee->payment_deadline_date)
                                         @if($fee->payment_deadline_amount)
-                                            <small class="text-danger fw-bold">Amount: {{ number_format($fee->payment_deadline_amount, 0) }}/=</small><br>
+                                            <div class="small" style="color:#dc3545 !important;font-weight:700;">{{ number_format($fee->payment_deadline_amount, 0) }}/=</div>
                                         @endif
                                         @if($fee->payment_deadline_date)
-                                            <small class="text-muted">Hadi: {{ $fee->payment_deadline_date->format('d/m/Y') }}</small>
+                                            <div class="small">{{ $fee->payment_deadline_date->format('d/m/Y') }}</div>
                                         @endif
                                     @else
-                                        <span class="text-muted">-</span>
+                                        <span class="small">—</span>
                                     @endif
                                 </td>
-
-                                <!-- Actions -->
-                                <td class="text-center border-end">
-                                    <div class="btn-group btn-group-sm" role="group">
-                                        <button class="btn btn-sm btn-outline-info view-installment-btn" 
-                                                data-fee-id="{{ $fee->feeID }}"
-                                                title="View Installments">
-                                            <i class="bi bi-calendar-range"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-outline-primary edit-fee-btn" 
-                                                data-fee-id="{{ $fee->feeID }}"
-                                                title="Edit Fee">
-                                            <i class="bi bi-pencil"></i>
-                                        </button>
-                                        <button class="btn btn-sm btn-outline-danger delete-fee-btn" 
-                                                data-fee-id="{{ $fee->feeID }}"
-                                                data-fee-name="{{ $fee->fee_name }}"
-                                                title="Delete Fee">
-                                            <i class="bi bi-trash"></i>
-                                        </button>
+                                <td class="text-end">
+                                    <div class="btn-group btn-group-sm sx-fees-actions" role="group">
+                                        <button type="button" class="btn btn-sm view-installment-btn" data-fee-id="{{ $fee->feeID }}" title="Installments"><i class="bi bi-calendar3"></i></button>
+                                        <button type="button" class="btn btn-sm edit-fee-btn" data-fee-id="{{ $fee->feeID }}" title="Edit"><i class="bi bi-pencil"></i></button>
+                                        <button type="button" class="btn btn-sm btn-outline-danger delete-fee-btn" data-fee-id="{{ $fee->feeID }}" data-fee-name="{{ $fee->fee_name }}" title="Delete"><i class="bi bi-trash"></i></button>
                                     </div>
                                 </td>
                             </tr>
                         @endforeach
                     @else
-                        <!-- Class with no fees -->
-                        <tr class="align-middle">
-                            <td class="text-center border-end align-middle bg-light">
-                                <strong class="text-dark" style="font-size: 1.1rem;">
-                                    <i class="bi bi-mortarboard text-primary-custom"></i> {{ $class->class_name }}
-                                </strong>
-                            </td>
-                            <td colspan="4" class="text-center text-muted py-3">
-                                <em>No fees assigned to this class</em>
-                            </td>
+                        <tr>
+                            <td class="bg-light"><strong>{{ $class->class_name }}</strong></td>
+                            <td colspan="4" class="small">No fees for this class</td>
                         </tr>
                     @endif
                 @endforeach
                                 </tbody>
-                                <tfoot class="table-light">
+                                <tfoot>
                                     <tr>
-                                        <td class="text-center fw-bold border-end" colspan="2">
-                                            <strong>TOTAL FEES</strong>
-                                        </td>
-                                        <td class="text-end border-end" colspan="3">
-                                            <strong class="text-primary-custom" style="font-size: 1.5rem;">
+                                        <td colspan="2"><strong>Total</strong></td>
+                                        <td class="text-end" colspan="3">
+                                            <strong style="color:#940000 !important;font-size:1.15rem;">
                                                 {{ number_format($classes->sum(function($class) use ($singleFeesByClass) {
                                                     return $singleFeesByClass->get($class->classID, collect())->where('status', 'Active')->sum('amount');
                                                 }), 0) }}/=
@@ -602,22 +844,20 @@
                                     </tr>
                                 </tfoot>
                             </table>
-                        </div>
                     </div>
                     </div>{{-- /singleAccountPane --}}
 
                     <div class="tab-pane fade" id="multiAccountPane" role="tabpanel">
-                    <div class="card-body p-0">
                         <div class="table-responsive">
-                            <table id="multiFeesStructureTable" class="table table-bordered table-hover mb-0" style="border-collapse: separate; border-spacing: 0;">
-                                <thead style="background-color: #940000 !important;">
+                            <table id="multiFeesStructureTable" class="table table-hover align-middle mb-0">
+                                <thead>
                                     <tr>
-                                        <th class="text-center border-end text-white" style="background-color:#940000 !important;">Class</th>
-                                        <th class="border-end text-white" style="background-color:#940000 !important;">Fee Name</th>
-                                        <th class="border-end text-white" style="background-color:#940000 !important;">Account</th>
-                                        <th class="text-end border-end text-white" style="background-color:#940000 !important;">Amount (TZS)</th>
-                                        <th class="border-end text-white" style="background-color:#940000 !important;">Breakdown</th>
-                                        <th class="text-center border-end text-white" style="background-color:#940000 !important;">Action</th>
+                                        <th style="width:16%;">Class</th>
+                                        <th>Fee</th>
+                                        <th>Account</th>
+                                        <th class="text-end" style="width:14%;">Amount</th>
+                                        <th>Breakdown</th>
+                                        <th class="text-end" style="width:12%;">Actions</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -631,32 +871,29 @@
                                         @foreach($classMultiFees as $mindex => $fee)
                                             <tr class="align-middle">
                                                 @if($mindex === 0)
-                                                <td class="text-center border-end align-middle bg-light" rowspan="{{ $mRowSpan }}">
-                                                    <strong class="text-dark"><i class="bi bi-mortarboard text-primary-custom"></i> {{ $class->class_name }}</strong>
-                                                    <div class="mt-2 pt-2 border-top">
-                                                        <small class="text-muted">Total:</small><br>
-                                                        <strong class="text-primary-custom">{{ number_format($classMultiFees->sum('amount'), 0) }}/=</strong>
-                                                    </div>
+                                                <td class="bg-light" rowspan="{{ $mRowSpan }}">
+                                                    <strong>{{ $class->class_name }}</strong>
+                                                    <div class="small mt-1" style="color:#940000 !important;font-weight:700;">{{ number_format($classMultiFees->sum('amount'), 0) }}/=</div>
                                                 </td>
                                                 @endif
-                                                <td class="border-end">
-                                                    <span class="fw-bold">{{ $fee->fee_name }}</span>
+                                                <td>
+                                                    <strong>{{ $fee->fee_name }}</strong>
                                                     @if($fee->feeConditions->where('status', 'Active')->count())
-                                                        <br><span class="badge mt-1" style="background:whitesmoke;color:#940000;border:1px solid #940000;">
-                                                            <i class="bi bi-tags"></i> {{ $fee->feeConditions->where('status', 'Active')->count() }} condition(s)
-                                                        </span>
+                                                        <div class="small">{{ $fee->feeConditions->where('status', 'Active')->count() }} condition(s)</div>
                                                     @endif
-                                                    @if($fee->description)<br><small class="text-muted">{{ $fee->description }}</small>@endif
+                                                    @if($fee->description)
+                                                        <div class="small">{{ $fee->description }}</div>
+                                                    @endif
                                                 </td>
-                                                <td class="border-end">
+                                                <td>
                                                     @if($fee->bankAccount)
-                                                        <span class="badge bg-light text-dark border">{{ $fee->bankAccount->displayLabel() }}</span>
+                                                        {{ $fee->bankAccount->displayLabel() }}
                                                     @else
-                                                        <span class="text-muted">-</span>
+                                                        <span class="small">—</span>
                                                     @endif
                                                 </td>
-                                                <td class="text-end border-end"><strong>{{ number_format($fee->amount, 0) }}/=</strong></td>
-                                                <td class="border-end">
+                                                <td class="text-end"><strong>{{ number_format($fee->amount, 0) }}/=</strong></td>
+                                                <td>
                                                     @if($fee->has_breakdown && $fee->breakdowns->count())
                                                         <ul class="mb-0 ps-3 small">
                                                             @foreach($fee->breakdowns as $bd)
@@ -664,62 +901,52 @@
                                                             @endforeach
                                                         </ul>
                                                     @else
-                                                        <span class="text-muted">Direct amount</span>
+                                                        <span class="small">—</span>
                                                     @endif
                                                 </td>
-                                                <td class="text-center border-end">
-                                                    <div class="btn-group btn-group-sm">
-                                                        <button class="btn btn-sm btn-outline-primary manage-multi-condition-btn" data-fee-id="{{ $fee->feeID }}" title="Define Conditions"><i class="bi bi-tags"></i></button>
-                                                        <button class="btn btn-sm btn-outline-primary manage-multi-agreement-btn" data-class-id="{{ $class->classID }}" title="Student Agreements"><i class="bi bi-handshake"></i></button>
-                                                        <button class="btn btn-sm btn-outline-primary edit-multi-fee-btn" data-fee-id="{{ $fee->feeID }}" title="Edit"><i class="bi bi-pencil"></i></button>
-                                                        <button class="btn btn-sm btn-outline-danger delete-fee-btn" data-fee-id="{{ $fee->feeID }}" data-fee-name="{{ $fee->fee_name }}" title="Delete"><i class="bi bi-trash"></i></button>
+                                                <td class="text-end">
+                                                    <div class="btn-group btn-group-sm sx-fees-actions">
+                                                        <button type="button" class="btn btn-sm manage-multi-condition-btn" data-fee-id="{{ $fee->feeID }}" title="Conditions"><i class="bi bi-tags"></i></button>
+                                                        <button type="button" class="btn btn-sm manage-multi-agreement-btn" data-class-id="{{ $class->classID }}" title="Agreements"><i class="bi bi-handshake"></i></button>
+                                                        <button type="button" class="btn btn-sm edit-multi-fee-btn" data-fee-id="{{ $fee->feeID }}" title="Edit"><i class="bi bi-pencil"></i></button>
+                                                        <button type="button" class="btn btn-sm btn-outline-danger delete-fee-btn" data-fee-id="{{ $fee->feeID }}" data-fee-name="{{ $fee->fee_name }}" title="Delete"><i class="bi bi-trash"></i></button>
                                                     </div>
                                                 </td>
                                             </tr>
                                         @endforeach
                                     @else
                                         <tr>
-                                            <td class="text-center border-end bg-light"><strong>{{ $class->class_name }}</strong></td>
-                                            <td colspan="5" class="text-center text-muted py-3"><em>No multi-account fees for this class</em></td>
+                                            <td class="bg-light"><strong>{{ $class->class_name }}</strong></td>
+                                            <td colspan="5" class="small">No multi-account fees for this class</td>
                                         </tr>
                                     @endif
                                 @endforeach
                                 </tbody>
                             </table>
                         </div>
-                    </div>
                     </div>{{-- /multiAccountPane --}}
                     </div>{{-- /tab-content --}}
                 </div>
+            @else
+                <div class="sx-fees-panel p-4 text-center">
+                    <p class="mb-2"><strong>No classes yet</strong></p>
+                    <p class="small mb-0">Create classes first, then add fees here.</p>
+                </div>
             @endif
-
-            <!-- SMS Templates Section -->
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-header bg-info text-white">
-                    <h5 class="mb-0 small"><i class="bi bi-chat-left-text"></i> SMS Templates</h5>
-                </div>
-                <div class="card-body">
-                    <div class="row">
-                        <div class="col-md-12 mb-3">
-                            <h6 class="small fw-bold">Kumbusho la Deni (Debt Reminder)</h6>
-                            <div class="p-2 bg-light rounded border">
-                                <small class="text-muted">Ndugu [Mzazi], mwanafunzi [Jina] ana deni la ada kiasi cha TZS [Kiasi]. Tafadhali kamilisha malipo kabla ya tarehe [Tarehe] ili kuepuka usumbufu.</small>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
         </div>
     </div>
 </div>
 
 {{-- Fee type chooser --}}
-<div class="modal fade" id="feeTypeChooserModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade sx-fees-modal" id="feeTypeChooserModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content" style="border:2px solid #940000;">
-            <div class="modal-header" style="background:whitesmoke;border-bottom:2px solid #940000;">
-                <h5 class="modal-title fw-bold" style="color:#940000;"><i class="bi bi-plus-circle"></i> Create Fee</h5>
-                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Fees</div>
+                    <h5 class="modal-title"><i class="bi bi-plus-circle"></i> Create Fee</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <p class="text-muted mb-3">Choose fee account type:</p>
@@ -739,12 +966,15 @@
 </div>
 
 {{-- Account Numbers (Admin) --}}
-<div class="modal fade" id="accountNumbersModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content" style="border:2px solid #940000;">
-            <div class="modal-header" style="background:whitesmoke;border-bottom:2px solid #940000;">
-                <h5 class="modal-title fw-bold" style="color:#940000;"><i class="bi bi-university"></i> Account Numbers</h5>
-                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+<div class="modal fade sx-fees-modal" id="accountNumbersModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Fees</div>
+                    <h5 class="modal-title"><i class="bi bi-bank"></i> Account Numbers</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <ul class="nav nav-pills mb-3" role="tablist">
@@ -754,10 +984,9 @@
                 <div class="tab-content">
                     <div class="tab-pane fade show active" id="registerAccountPane">
                         <div class="bank-account-ajax-loader" id="bankAccountAjaxLoader" aria-live="polite">
-                            <div class="text-center px-3">
-                                <div class="spinner-border mb-3" role="status"><span class="sr-only">Loading...</span></div>
-                                <div class="fw-bold" id="bankAccountLoaderText" style="color:#940000;">Please wait...</div>
-                                <small class="text-muted">Do not close this window.</small>
+                            <div class="sx-inline-load">
+                                <span class="sx-inline-load-dot" aria-hidden="true"></span>
+                                <span id="bankAccountLoaderText">Please wait...</span>
                             </div>
                         </div>
                         <div class="alert alert-info border-0" style="background:#fff5f5;color:#333;border-left:4px solid #940000 !important;">
@@ -801,7 +1030,7 @@
                     <div class="tab-pane fade" id="registeredAccountsPane">
                         <div class="table-responsive">
                             <table class="table table-sm table-hover mb-0">
-                                <thead style="background:whitesmoke;color:#940000;">
+                                <thead class="bg-light">
                                     <tr>
                                         <th>Account</th>
                                         <th>Bank</th>
@@ -823,12 +1052,15 @@
 </div>
 
 {{-- Installment Manager --}}
-<div class="modal fade" id="installmentManagerModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content" style="border:2px solid #940000;">
-            <div class="modal-header" style="background:whitesmoke;border-bottom:2px solid #940000;">
-                <h5 class="modal-title fw-bold" style="color:#940000;"><i class="bi bi-calendar-range"></i> Fee Installments</h5>
-                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+<div class="modal fade sx-fees-modal" id="installmentManagerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Fees</div>
+                    <h5 class="modal-title"><i class="bi bi-calendar3"></i> Fee Installments</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="alert alert-info">
@@ -868,7 +1100,7 @@
                     </div>
                     <div class="table-responsive">
                         <table class="table table-bordered table-sm mb-0">
-                            <thead style="background:#940000;color:#fff;">
+                            <thead class="bg-light">
                                 <tr><th>#</th><th>Installment</th><th class="text-end">Amount (TZS)</th></tr>
                             </thead>
                             <tbody id="installmentPreviewBody"></tbody>
@@ -880,7 +1112,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-primary-custom" id="saveInstallmentScheduleBtn" disabled>
                     <i class="bi bi-save"></i> Save Installments
                 </button>
@@ -890,12 +1122,15 @@
 </div>
 
 {{-- Deadline Manager --}}
-<div class="modal fade" id="deadlineManagerModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-xl">
-        <div class="modal-content" style="border:2px solid #940000;">
-            <div class="modal-header" style="background:whitesmoke;border-bottom:2px solid #940000;">
-                <h5 class="modal-title fw-bold" style="color:#940000;"><i class="bi bi-clock-history"></i> Fee Deadlines</h5>
-                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+<div class="modal fade sx-fees-modal" id="deadlineManagerModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Fees</div>
+                    <h5 class="modal-title"><i class="bi bi-clock"></i> Fee Deadlines</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="alert alert-info">
@@ -962,7 +1197,7 @@
                         </div>
                         <div class="table-responsive">
                             <table class="table table-bordered table-hover mb-0">
-                                <thead style="background:#940000;color:#fff;">
+                                <thead class="bg-light">
                                     <tr>
                                         <th>Type</th>
                                         <th>Period</th>
@@ -979,7 +1214,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-primary-custom" id="saveDeadlinesBtn" disabled>
                     <i class="bi bi-save"></i> Save Deadlines
                 </button>
@@ -989,12 +1224,15 @@
 </div>
 
 {{-- Multi Account Fee Modal --}}
-<div class="modal fade" id="addMultiFeeModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
-        <div class="modal-content" style="border:2px solid #940000;">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title"><i class="bi bi-bank"></i> Create Multi Account Fee</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+<div class="modal fade sx-fees-modal" id="addMultiFeeModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Fees</div>
+                    <h5 class="modal-title"><i class="bi bi-bank"></i> Create Multi Account Fee</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="addMultiFeeForm">
                 <div class="modal-body">
@@ -1024,7 +1262,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom">Save Multi Account Fees</button>
                 </div>
             </form>
@@ -1033,16 +1271,15 @@
 </div>
 
             <!-- Add Fee Modal -->
-<div class="modal fade" id="addFeeModal" tabindex="-1" aria-labelledby="addFeeModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
+<div class="modal fade sx-fees-modal" id="addFeeModal" tabindex="-1" aria-labelledby="addFeeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="addFeeModalLabel">
-                    <i class="bi bi-plus-circle"></i> Add Fee to Class
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Fees</div>
+                    <h5 class="modal-title" id="addFeeModalLabel"><i class="bi bi-plus-circle"></i> Add Fee to Class</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="addFeeForm">
                 @csrf
@@ -1096,20 +1333,17 @@
                     
                     <hr>
                     
-                    <!-- Total Display -->
-                    <div class="card border-primary-custom mb-3">
-                        <div class="card-body">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <strong>Total Fees:</strong>
-                                <strong class="text-primary-custom" style="font-size: 1.3rem;" id="total_fees_display">TZS 0.00</strong>
-                            </div>
+                    <div class="p-3 mb-0 border" style="background:#fff8f8;border-color:#f0e4e4 !important;border-left:4px solid #940000 !important;">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <strong>Total Fees</strong>
+                            <strong style="color:#940000 !important;font-size:1.15rem;" id="total_fees_display">TZS 0.00</strong>
                         </div>
                     </div>
                     
                     <input type="hidden" name="duration" id="fee_duration_select" value="Year">
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-primary-custom">
@@ -1122,16 +1356,15 @@
 </div>
 
 <!-- Edit Fee Modal -->
-<div class="modal fade" id="editFeeModal" tabindex="-1" aria-labelledby="editFeeModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
+<div class="modal fade sx-fees-modal" id="editFeeModal" tabindex="-1" aria-labelledby="editFeeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="editFeeModalLabel">
-                    <i class="bi bi-pencil"></i> Edit Fee
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Fees</div>
+                    <h5 class="modal-title" id="editFeeModalLabel"><i class="bi bi-pencil"></i> Edit Fee</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editFeeForm">
                 @csrf
@@ -1206,7 +1439,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-primary-custom">
@@ -1219,22 +1452,21 @@
 </div>
 
 <!-- View Fee Details Modal -->
-<div class="modal fade" id="viewFeeModal" tabindex="-1" aria-labelledby="viewFeeModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-lg">
+<div class="modal fade sx-fees-modal" id="viewFeeModal" tabindex="-1" aria-labelledby="viewFeeModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-info text-white">
-                <h5 class="modal-title" id="viewFeeModalLabel">
-                    <i class="bi bi-eye"></i> Fee Details
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Fees</div>
+                    <h5 class="modal-title" id="viewFeeModalLabel"><i class="bi bi-eye"></i> Fee Details</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="viewFeeContent">
                 <!-- Content will be loaded dynamically -->
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                     <i class="bi bi-x-circle"></i> Close
                 </button>
             </div>
@@ -1243,22 +1475,21 @@
 </div>
 
 <!-- View Installments Modal -->
-<div class="modal fade" id="viewInstallmentModal" tabindex="-1" aria-labelledby="viewInstallmentModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered" style="max-width: 800px;">
+<div class="modal fade sx-fees-modal" id="viewInstallmentModal" tabindex="-1" aria-labelledby="viewInstallmentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="viewInstallmentModalLabel">
-                    <i class="bi bi-calendar-range"></i> Installments - <span id="installmentClassName"></span>
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Fees</div>
+                    <h5 class="modal-title" id="viewInstallmentModalLabel"><i class="bi bi-calendar3"></i> Installments — <span id="installmentClassName"></span></h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="viewInstallmentContent">
                 <!-- Content will be loaded dynamically -->
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                     <i class="bi bi-x-circle"></i> Close
                 </button>
             </div>
@@ -1266,100 +1497,84 @@
     </div>
 </div>
 
-<!-- Loading Overlay -->
-<div class="loading-overlay" id="loadingOverlay">
+<!-- Slim loading (non-blocking) -->
+<div class="loading-overlay" id="loadingOverlay" aria-live="polite" aria-busy="false" aria-hidden="true">
+    <div class="sx-fees-load-bar" aria-hidden="true"></div>
     <div class="loading-spinner">
-        <div class="spinner-border text-primary-custom" role="status" style="width: 3rem; height: 3rem;">
-            <span class="sr-only">Loading...</span>
-        </div>
-        <p class="mt-3 mb-0 fw-bold text-primary-custom loading-text">Saving...</p>
+        <span class="sx-fees-load-dot" aria-hidden="true"></span>
+        <p class="loading-text">Saving...</p>
     </div>
 </div>
 
 <!-- Fee Agreement Modal -->
-<div class="modal fade" id="agreementModal" tabindex="-1" aria-labelledby="agreementModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered">
-        <div class="modal-content border-0">
-            <div class="modal-header bg-primary-custom text-white border-0">
-                <h5 class="modal-title fw-bold" id="agreementModalLabel">
-                    <i class="bi bi-handshake me-2"></i> Student Fee Agreements (Special Arrangements)
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+<div class="modal fade sx-fees-modal" id="agreementModal" tabindex="-1" aria-labelledby="agreementModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Fees</div>
+                    <h5 class="modal-title" id="agreementModalLabel"><i class="bi bi-handshake"></i> Student Fee Agreements</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-4 bg-light">
-                <div class="row g-4">
-                    <!-- Left Panel: Configuration -->
-                    <div class="col-md-4">
-                        <div class="card border-0 shadow-sm sticky-top" style="top: 20px; z-index: 1;">
-                            <div class="card-body p-4">
-                                <h6 class="fw-bold text-primary-custom mb-3 border-bottom pb-2">
-                                    <i class="bi bi-sliders me-2"></i> 1. Setup Class
-                                </h6>
-                                <div class="mb-4">
-                                    <label class="form-label small fw-bold text-muted">Select Class</label>
-                                    <select class="form-select border-primary-custom" id="agreement_class_select">
-                                        <option value="">Choose Class...</option>
-                                        @foreach($classes as $class)
-                                            <option value="{{ $class->classID }}">{{ $class->class_name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-
-                                <div class="mb-4 d-none" id="agreement_search_block">
-                                    <label class="form-label small fw-bold text-muted">2. Find Student</label>
-                                    <div class="input-group">
-                                        <span class="input-group-text bg-white border-end-0 border-primary-custom"><i class="bi bi-search"></i></span>
-                                        <input type="text" id="agreement_student_search" class="form-control border-start-0 border-primary-custom" placeholder="Name or Adm No...">
-                                    </div>
-                                </div>
-
-                                <div class="mt-5 border-top pt-3 text-center d-none" id="agreement_save_actions">
-                                    <p class="text-muted small mb-3">Any changes to agreements will automatically update student balances.</p>
-                                    <button type="button" class="btn btn-primary-custom w-100 fw-bold py-2 shadow-sm" id="save_agreements_btn">
-                                        <i class="bi bi-save2 me-2"></i> Save All Agreements
-                                    </button>
-                                </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-4 border-end">
+                        <div class="mb-3">
+                            <label class="form-label fw-bold">1. Select Class</label>
+                            <select class="form-select" id="agreement_class_select">
+                                <option value="">Choose class...</option>
+                                @foreach($classes as $class)
+                                    <option value="{{ $class->classID }}">{{ $class->class_name }}</option>
+                                @endforeach
+                            </select>
+                        </div>
+                        <div class="mb-3 d-none" id="agreement_search_block">
+                            <label class="form-label fw-bold">2. Find Student</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text"><i class="bi bi-search"></i></span>
+                                <input type="text" id="agreement_student_search" class="form-control" placeholder="Name or Adm No...">
                             </div>
+                        </div>
+                        <div class="d-none" id="agreement_save_actions">
+                            <p class="small mb-2">Changes update student balances automatically.</p>
+                            <button type="button" class="btn btn-primary-custom w-100" id="save_agreements_btn">
+                                <i class="bi bi-save"></i> Save All Agreements
+                            </button>
                         </div>
                     </div>
-
-                    <!-- Right Panel: Student List & Fee Options -->
                     <div class="col-md-8">
-                        <div id="agreement_placeholder" class="text-center py-5 bg-white border border-dashed rounded">
-                            <i class="bi bi-mortarboard text-muted" style="font-size: 3rem;"></i>
-                            <p class="mt-3 text-muted">Select a class to view students and manage agreements.</p>
+                        <div id="agreement_placeholder" class="text-center py-5 text-muted">
+                            <i class="bi bi-arrow-left-circle display-4"></i>
+                            <p class="mt-2 mb-0">Please select a class first to see students and agreements.</p>
                         </div>
-
                         <div id="agreement_results_container" class="d-none">
                             <div class="d-flex justify-content-between align-items-center mb-3">
-                                <h6 class="fw-bold mb-0 text-primary-custom"><i class="bi bi-people me-2"></i> Students in <span id="agreement_target_class_name">Class</span></h6>
-                                <span class="badge bg-primary-custom rounded-0" id="agreement_student_count">0 Students</span>
+                                <label class="form-label fw-bold mb-0">3. Students in <span id="agreement_target_class_name">Class</span></label>
+                                <span class="badge bg-primary-custom" id="agreement_student_count">0 Students</span>
                             </div>
-                            
-                            <div class="agreement-students-list" id="agreement_students_list">
-                                <!-- Student rows will be injected here -->
-                            </div>
+                            <div class="agreement-students-list" id="agreement_students_list"></div>
                         </div>
                     </div>
                 </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
 </div>
 
 <!-- Assign Sponsor Modal -->
-<div class="modal fade" id="assignSponsorModal" tabindex="-1" aria-labelledby="assignSponsorModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered">
+<div class="modal fade sx-fees-modal" id="assignSponsorModal" tabindex="-1" aria-labelledby="assignSponsorModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="assignSponsorModalLabel">
-                    <i class="bi bi-person-heart"></i> Assign Student Sponsors
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Fees</div>
+                    <h5 class="modal-title" id="assignSponsorModalLabel"><i class="bi bi-person-badge"></i> Assign Student Sponsors</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="assignSponsorForm">
                 @csrf
@@ -1438,7 +1653,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                     <button type="submit" class="btn btn-primary-custom" id="saveSponsorAssignmentBtn" disabled>
                         <i class="bi bi-save"></i> Save Assignments
                     </button>
@@ -1449,16 +1664,15 @@
 </div>
 
 <!-- Add Sponsor Modal (Inline) -->
-<div class="modal fade" id="addSponsorInlineModal" tabindex="-1" aria-labelledby="addSponsorInlineModalLabel" aria-hidden="true" style="z-index: 1060;">
-    <div class="modal-dialog modal-lg">
+<div class="modal fade sx-fees-modal" id="addSponsorInlineModal" tabindex="-1" aria-labelledby="addSponsorInlineModalLabel" aria-hidden="true" style="z-index: 1090;">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="addSponsorInlineModalLabel">
-                    <i class="bi bi-plus-circle"></i> Register New Sponsor
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Fees</div>
+                    <h5 class="modal-title" id="addSponsorInlineModalLabel"><i class="bi bi-plus-circle"></i> Register New Sponsor</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="addSponsorInlineForm">
                 @csrf
@@ -1493,7 +1707,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom" id="submitInlineSponsorBtn">
                         <i class="bi bi-check-circle"></i> Save
                     </button>
@@ -1503,16 +1717,15 @@
     </div>
 </div>
 
-<div class="modal fade" id="assignConditionModal" tabindex="-1" aria-labelledby="assignConditionModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-dialog-centered">
+<div class="modal fade sx-fees-modal" id="assignConditionModal" tabindex="-1" aria-labelledby="assignConditionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="assignConditionModalLabel">
-                    <i class="bi bi-tags"></i> Assign Fee Condition & Discount
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Fees</div>
+                    <h5 class="modal-title" id="assignConditionModalLabel"><i class="bi bi-tags"></i> Assign Fee Condition & Discount</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="assignConditionForm">
                 @csrf
@@ -1587,7 +1800,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                     <button type="submit" class="btn btn-primary-custom" id="saveConditionBtn" disabled>
                         <i class="bi bi-save"></i> Save Condition Assignment
                     </button>
@@ -1597,18 +1810,17 @@
     </div>
 </div>
 
-@include('includes.footer')
-
     {{-- Export Fees Structure PDF: choose classes (multi) --}}
-    <div class="modal fade" id="exportFeesPdfClassModal" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content" style="border:2px solid #940000;">
-                <div class="modal-header" style="background:whitesmoke;border-bottom:2px solid #940000;">
-                    <h5 class="modal-title fw-bold" style="color:#940000;">
-                        <i class="fa fa-file-pdf-o"></i> Export Fees Structure PDF
-                    </h5>
-                    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+    <div class="modal fade sx-fees-modal" id="exportFeesPdfClassModal" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Fees</div>
+                    <h5 class="modal-title"><i class="bi bi-file-earmark-pdf"></i> Export Fees Structure PDF</h5>
                 </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
                 <div class="modal-body">
                     <p class="text-muted mb-2">Select one or more classes to include in the PDF:</p>
                     <div class="border p-2 mb-2" style="background:#fff5f5;">
@@ -1639,7 +1851,7 @@
                     <small class="text-muted d-block mt-2">Unaweza kuchagua class moja, mbili, au zote.</small>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="button" class="btn text-white" id="confirmExportFeesPdfBtn" style="background:#940000;border:none;font-weight:700;">
                         <i class="fa fa-download"></i> Export PDF
                     </button>
@@ -1648,34 +1860,89 @@
         </div>
     </div>
 
-    <!-- ADDING DOWNLOAD PROGRESS MODAL -->
-    <div class="modal fade" id="downloadProgressModal" data-backdrop="static" tabindex="-1" style="z-index: 10000;">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg" style="border-radius: 0 !important;">
-                <div class="modal-body p-4 text-center">
-                    <div class="mb-4">
-                        <i class="bi bi-file-pdf text-danger animate-pulse" style="font-size: 3rem;"></i>
+    <div class="modal fade sx-fees-modal" id="downloadProgressModal" data-backdrop="static" data-bs-backdrop="static" data-keyboard="false" data-bs-keyboard="false" tabindex="-1" style="z-index: 10000;">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <div class="sx-reg-kicker">Fees</div>
+                        <h5 class="modal-title"><i class="bi bi-file-earmark-pdf"></i> Generating PDF</h5>
                     </div>
-                    <h5 class="mb-4" style="color: #940000; font-weight: bold; font-family: 'Century Gothic', sans-serif;">Generating Fees Structure Report</h5>
-                    <div class="progress mb-2" style="height: 12px; border-radius: 0 !important;">
-                        <div id="pdfProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-danger"
-                            role="progressbar" style="width: 0%; border-radius: 0 !important;"></div>
+                </div>
+                <div class="modal-body">
+                    <div class="progress mb-2" style="height: 8px; border-radius: 0; background: #f0e4e4;">
+                        <div id="pdfProgressBar" class="progress-bar progress-bar-striped progress-bar-animated"
+                            role="progressbar" style="width: 0%; border-radius: 0; background: #940000;"></div>
                     </div>
-                    <div id="pdfProgressPercent" class="font-weight-bold text-muted" style="font-size: 14px;">0%</div>
-                    <p class="mt-3 text-muted small">Sawa, tafadhali subiri kidogo wakati tunaandaa ripoti yako ya ada.</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="small">Please wait…</span>
+                        <strong id="pdfProgressPercent" class="small" style="color:#940000 !important;">0%</strong>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
+</div>
+@endsection
 
-    <style>
-        .animate-pulse { animation: pulse 1.5s infinite; }
-        @keyframes pulse {
-            0% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.1); opacity: 0.7; }
-            100% { transform: scale(1); opacity: 1; }
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+    [
+        'feeTypeChooserModal', 'accountNumbersModal', 'installmentManagerModal', 'deadlineManagerModal',
+        'addMultiFeeModal', 'addFeeModal', 'editFeeModal', 'viewFeeModal', 'viewInstallmentModal',
+        'agreementModal', 'assignSponsorModal', 'addSponsorInlineModal', 'assignConditionModal',
+        'exportFeesPdfClassModal', 'downloadProgressModal', 'loadingOverlay'
+    ].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.parentElement !== document.body) document.body.appendChild(el);
+    });
+    if (window.jQuery && typeof bootstrap !== 'undefined') {
+        var $sx = window.jQuery;
+        if (!$sx.fn.modal || !$sx.fn.modal._sxBs5) {
+            $sx.fn.modal = function (action) {
+                return this.each(function () {
+                    var opts = { backdrop: true, keyboard: true, focus: true };
+                    var cmd = action;
+                    if (action && typeof action === 'object') {
+                        if (action.backdrop !== undefined) opts.backdrop = action.backdrop;
+                        if (action.keyboard !== undefined) opts.keyboard = action.keyboard;
+                        if (action.focus !== undefined) opts.focus = action.focus;
+                        cmd = (action.show === false) ? null : 'show';
+                    }
+                    var existing = bootstrap.Modal.getInstance(this);
+                    if (existing && cmd === 'show' && action && typeof action === 'object') {
+                        try { existing.dispose(); } catch (e) {}
+                        existing = null;
+                    }
+                    var inst = existing || bootstrap.Modal.getOrCreateInstance(this, opts);
+                    if (cmd === 'show') inst.show();
+                    else if (cmd === 'hide') inst.hide();
+                    else if (cmd === 'toggle') inst.toggle();
+                    else if (cmd == null && (!action || typeof action !== 'object')) inst.show();
+                });
+            };
+            $sx.fn.modal._sxBs5 = true;
         }
-    </style>
+    }
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.sx-fees-modal [data-bs-dismiss="modal"], .sx-fees-modal .btn-close');
+        if (!btn) return;
+        var modalEl = btn.closest('.modal');
+        if (!modalEl || typeof bootstrap === 'undefined') return;
+        e.preventDefault();
+        (bootstrap.Modal.getInstance(modalEl) || bootstrap.Modal.getOrCreateInstance(modalEl)).hide();
+        setTimeout(function () {
+            if (!document.querySelector('.modal.show')) {
+                document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+                document.body.classList.remove('modal-open');
+                document.body.style.removeProperty('padding-right');
+                document.body.style.removeProperty('overflow');
+            }
+        }, 400);
+    });
+</script>
 <script>
 // Wait for jQuery and Bootstrap to be loaded
 (function() {
@@ -1697,12 +1964,22 @@
             }
         });
 
-        // Toggle logic for expanded settings
-        $(document).on('click', '#toggleFeeSettingsBtn', function() {
-            $('#expandedFeeSettings').slideToggle(300);
+        // More actions menu
+        $(document).on('click', '#sxFeesMoreToggle', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            $('#sxFeesMore').toggleClass('show');
+            $(this).attr('aria-expanded', $('#sxFeesMore').hasClass('show') ? 'true' : 'false');
         });
-
-
+        $(document).on('click', '.sx-fees-more-menu', function (e) { e.stopPropagation(); });
+        $(document).on('click', '.sx-fees-more-menu .dropdown-item', function () {
+            $('#sxFeesMore').removeClass('show');
+            $('#sxFeesMoreToggle').attr('aria-expanded', 'false');
+        });
+        $(document).on('click', function () {
+            $('#sxFeesMore').removeClass('show');
+            $('#sxFeesMoreToggle').attr('aria-expanded', 'false');
+        });
 
         // Create Fee -> chooser (Single / Multi)
         $(document).on('click', '#openAddFeeModalBtn, #openAddFeeModalBtn_Exp', function(e) {
@@ -3340,13 +3617,14 @@
             }
         });
 
-        // Overlay Helpers
+        // Overlay Helpers (slim non-blocking)
         function showOverlay(text = "Loading...") {
-            $('#loadingOverlay .loading-text').text(text);
-            $('#loadingOverlay').addClass('show');
+            var $ov = $('#loadingOverlay');
+            $ov.find('.loading-text').text(text);
+            $ov.addClass('show').attr({'aria-busy': 'true', 'aria-hidden': 'false'});
         }
         function hideOverlay() {
-            $('#loadingOverlay').removeClass('show');
+            $('#loadingOverlay').removeClass('show').attr({'aria-busy': 'false', 'aria-hidden': 'true'});
         }
 
         // Toggle Condition Details
@@ -4806,7 +5084,7 @@
             const conditionIDs = $('.condition-checkbox:checked').map(function() { return $(this).val(); }).get();
             const classID = $('#condition_class_select').val();
 
-            $('#loadingOverlay').addClass('show');
+            showOverlay('Saving assignments...');
 
             $.ajax({
                 url: "{{ route('assign_students_to_conditions') }}",
@@ -4818,7 +5096,7 @@
                     conditionIDs: conditionIDs
                 },
                 success: function(response) {
-                    $('#loadingOverlay').removeClass('show');
+                    hideOverlay();
                     if (response.success) {
                         $('#assignConditionModal').modal('hide');
                         Swal.fire({
@@ -4837,7 +5115,7 @@
                     Swal.fire('Error', 'Failed to save assignments: ' + (xhr.responseJSON?.message || 'Unknown error'), 'error');
                 },
                 complete: function() {
-                    $('#loadingOverlay').removeClass('show');
+                    hideOverlay();
                 }
             });
         });
@@ -5396,3 +5674,4 @@
     }
 })();
 </script>
+@endpush

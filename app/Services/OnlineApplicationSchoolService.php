@@ -31,6 +31,22 @@ class OnlineApplicationSchoolService
     }
 
     /**
+     * School resolved from a school-specific share/apply token.
+     * Active schools only (Live + Demo/Sandbox) — directory listing stays Live-only.
+     */
+    public function findSchoolForShareLink(int $schoolID): ?School
+    {
+        if ($schoolID <= 0) {
+            return null;
+        }
+
+        return School::query()
+            ->where('schoolID', $schoolID)
+            ->where('status', 'Active')
+            ->first();
+    }
+
+    /**
      * @return array{schools: Collection, hasMore: bool, nextPage: int}
      */
     public function paginatedSchools(?string $search = null, int $page = 1, int $perPage = 10): array
@@ -195,8 +211,8 @@ class OnlineApplicationSchoolService
                 'district' => $school->district,
                 'schoolLogo' => School::normalizePublicAssetPath($school->school_logo),
                 'schoolLogoUrl' => School::publicAssetUrl($school->school_logo),
-                'schoolUrl' => $this->applyTokens->localSchoolUrl($schoolID),
-                'schoolShareUrl' => $this->applyTokens->schoolUrl($schoolID),
+                'schoolUrl' => $this->applyTokens->localSchoolUrl($schoolID, $school->school_name),
+                'schoolShareUrl' => $this->applyTokens->schoolUrl($schoolID, $school->school_name),
                 'classesCount' => $classes->count(),
                 'subclassesCount' => $subclassesCount,
                 'activeStudentsCount' => (int) ($studentCountsBySchool[$schoolID] ?? 0),
@@ -246,8 +262,8 @@ class OnlineApplicationSchoolService
             'district' => $school->district,
             'schoolLogo' => School::normalizePublicAssetPath($school->school_logo),
             'schoolLogoUrl' => School::publicAssetUrl($school->school_logo),
-            'schoolUrl' => $this->applyTokens->localSchoolUrl((int) $school->schoolID),
-            'schoolShareUrl' => $this->applyTokens->schoolUrl((int) $school->schoolID),
+            'schoolUrl' => $this->applyTokens->localSchoolUrl((int) $school->schoolID, $school->school_name),
+            'schoolShareUrl' => $this->applyTokens->schoolUrl((int) $school->schoolID, $school->school_name),
             'classesCount' => 0,
             'subclassesCount' => 0,
             'activeStudentsCount' => 0,

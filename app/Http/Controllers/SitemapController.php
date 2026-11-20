@@ -82,11 +82,11 @@ class SitemapController extends Controller
                 ->where('status', 'Active')
                 ->where('environment', 'Live')
                 ->orderBy('school_name')
-                ->get(['schoolID', 'updated_at']);
+                ->get(['schoolID', 'school_name', 'updated_at']);
 
             foreach ($schools as $school) {
                 $urls[] = [
-                    'loc' => $applyTokens->schoolUrl((int) $school->schoolID),
+                    'loc' => $applyTokens->schoolUrl((int) $school->schoolID, $school->school_name),
                     'lastmod' => $school->updated_at
                         ? $school->updated_at->toAtomString()
                         : now()->toAtomString(),

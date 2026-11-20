@@ -62,6 +62,9 @@ return [
         'user_password' => 'Nenosiri la Mtumiaji',
         'customer_care' => 'Huduma kwa Wateja',
         'customer_inquiries' => 'Maombi ya Wateja',
+        'support_tickets' => 'Tiketi za Msaada',
+        'student_billing' => 'Malipo ya Wanafunzi',
+        'subscription_invoices' => 'Ankara za Usajili',
         'ai_training' => 'Mafunzo ya AI',
         'attendance_sms' => 'Ratiba ya SMS za Mahudhurio',
         'attendance_setup' => 'Uwekaji wa Mahudhurio',
@@ -86,6 +89,9 @@ return [
         'user_password' => 'Nenosiri la Mtumiaji',
         'customer_care' => 'Huduma kwa Wateja',
         'customer_inquiries' => 'Maombi ya Wateja',
+        'support_tickets' => 'Tiketi za Msaada',
+        'student_billing' => 'Mzunguko wa Malipo ya Wanafunzi',
+        'subscription_invoices' => 'Ankara za Usajili',
         'ai_training' => 'Mafunzo ya AI',
         'attendance_sms_schedule' => 'Ratiba ya SMS za Mahudhurio',
         'fingerprint_attendance_setup' => 'Uwekaji wa Mahudhurio ya Alama za Vidole',
@@ -920,6 +926,13 @@ return [
             'completed_title' => 'Imekamilika',
             'completed_text' => 'Zilizofanikiwa: :delivered, Zilizoshindikana: :failed',
         ],
+    ],
+
+    // ---------------------------------------------------------------------
+    // School support tickets
+    // ---------------------------------------------------------------------
+    'support_tickets' => [
+        'subtitle' => 'Angalia na jibu tiketi za msaada zilizotumwa na wasimamizi wa shule.',
     ],
 
     // ---------------------------------------------------------------------

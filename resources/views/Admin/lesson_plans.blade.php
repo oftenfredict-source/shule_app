@@ -1,207 +1,314 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
+@extends(($user_type == 'Admin' || $user_type == 'Staff') ? 'layouts.admin_corp' : 'layouts.teacher_corp')
+@section('title', 'Lesson Plans - ShuleXpert')
+@section('page_title', 'Lesson Plans')
+@section('page_breadcrumb', 'Academic')
+@section('content')
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/jquery.dataTables.min.css">
-<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
-<meta name="csrf-token" content="{{ csrf_token() }}">
+
 
 <style>
-    * {
-        font-family: 'Century Gothic', CenturyGothic, AppleGothic, sans-serif !important;
+    .sx-lp-page,
+    .sx-lp-page .btn,
+    .sx-lp-page .form-control,
+    .sx-lp-page .form-select,
+    .sx-lp-page .table,
+    .sx-lp-modal,
+    .sx-lp-modal .btn,
+    .sx-lp-modal .form-control,
+    .sx-lp-modal .table {
+        font-family: "Century Gothic", Arial, sans-serif;
     }
-    
-    .fa, .fa:before, i.fa, [class*="fa-"]:before, [class^="fa-"]:before {
-        font-family: 'FontAwesome' !important;
+    .sx-lp-page,
+    .sx-lp-page label,
+    .sx-lp-page p,
+    .sx-lp-page small,
+    .sx-lp-page .text-muted,
+    .sx-lp-page strong,
+    .sx-lp-page h2,
+    .sx-lp-page h5,
+    .sx-lp-page td,
+    .sx-lp-page th {
+        color: #000;
     }
-    
-    body {
-        background-color: #f5f5f5;
+    .sx-lp-page .btn,
+    .sx-lp-page .form-control,
+    .sx-lp-page .form-select,
+    .sx-lp-page .card,
+    .sx-lp-page .alert,
+    .sx-lp-page .badge,
+    .sx-lp-page .progress,
+    .sx-lp-modal .btn,
+    .sx-lp-modal .modal-content,
+    .sx-lp-modal .badge {
+        border-radius: 0 !important;
     }
-    
-    .content-wrapper {
-        background: white;
-        padding: 30px;
-        box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+    .sx-lp-toolbar,
+    .sx-lp-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
         border-radius: 0;
+        margin-bottom: 1.25rem;
     }
-    
-    .header-section {
-        background: linear-gradient(135deg, #940000 0%, #b30000 100%);
-        color: white;
-        padding: 20px 0;
-        margin-bottom: 30px;
+    .sx-lp-toolbar { padding: 1rem 1.15rem; }
+    .sx-lp-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
     }
-    
+    .sx-lp-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-lp-toolbar .section-hint {
+        font-size: 0.82rem; margin: 0; color: #000 !important;
+    }
+    .sx-lp-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .sx-lp-panel-head {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 0.75rem; padding: 0.85rem 1.15rem; border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-lp-panel-head strong { font-size: 0.95rem; font-weight: 700; color: #000 !important; }
+    .sx-lp-panel-head i { color: #940000; }
+    .sx-lp-panel-body { padding: 1rem 1.15rem 1.25rem; }
+
+    .bg-primary-custom { background-color: #940000 !important; color: #fff !important; }
+    .text-primary-custom { color: #940000 !important; }
     .btn-primary-custom {
-        background-color: #940000;
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
+        border-radius: 0; font-weight: 700;
+    }
+    .btn-primary-custom:hover,
+    .btn-primary-custom:focus {
+        background: #7a0000 !important; border-color: #7a0000 !important; color: #fff !important;
+    }
+    .sx-lp-page .btn-secondary,
+    .sx-lp-modal .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+        border-radius: 0 !important; font-weight: 700;
+    }
+    .sx-lp-page .btn-secondary:hover,
+    .sx-lp-modal .btn-secondary:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
+    }
+    .sx-lp-page .form-control:focus,
+    .sx-lp-page .form-select:focus {
         border-color: #940000;
-        color: #ffffff;
-        border-radius: 0;
+        box-shadow: 0 0 0 0.2rem rgba(148, 0, 0, 0.18);
     }
-    
-    .btn-primary-custom:hover {
-        background-color: #b30000;
-        border-color: #b30000;
-        color: #ffffff;
+    .sx-lp-page .table thead th {
+        background: #fafafa !important; color: #000 !important; border-color: #eee !important;
+        font-weight: 700; white-space: nowrap;
     }
-    
+    .sx-lp-page .table td { vertical-align: middle; border-color: #eee; }
+    .sx-lp-page .alert {
+        border: 1px solid #f0e4e4 !important;
+        background: #fff5f5 !important;
+        color: #000 !important;
+    }
+    .sx-lp-page .alert i { color: #940000; }
+
+    .sx-lp-progress-meta {
+        display: flex; justify-content: space-between; align-items: baseline;
+        gap: 0.5rem; margin-bottom: 0.35rem; font-weight: 700; font-size: 0.85rem;
+    }
+    .sx-lp-progress-meta .sx-lp-pct { color: #940000; font-weight: 800; }
+    .sx-lp-page .progress {
+        height: 10px; background: #eee; border: 1px solid #ddd; overflow: hidden;
+    }
+    .progress-bar-custom {
+        background-color: #940000 !important; color: transparent !important; font-size: 0;
+    }
+
+    .sx-lp-badge-approved {
+        background: #940000 !important; color: #fff !important; border: 1px solid #940000 !important;
+        font-weight: 800; padding: 0.45em 0.7em; min-width: 78px; display: inline-block; text-align: center;
+    }
+    .sx-lp-badge-pending {
+        background: #fff !important; color: #000 !important; border: 2px solid #940000 !important;
+        font-weight: 800; padding: 0.45em 0.7em; min-width: 78px; display: inline-block; text-align: center;
+    }
+
+    .sx-lp-empty { color: #000; }
+    .sx-lp-empty i { color: #940000; }
+
     .signature-canvas {
-        border: 2px solid #212529;
-        border-radius: 4px;
-        cursor: crosshair;
-        background-color: white;
-        width: 100%;
-        max-width: 400px;
-        touch-action: none;
-        -webkit-user-select: none;
-        -moz-user-select: none;
-        -ms-user-select: none;
-        user-select: none;
+        border: 2px solid #212529; cursor: crosshair; background: #fff;
+        width: 100%; max-width: 400px; touch-action: none; user-select: none; border-radius: 0;
     }
-    
-    .signature-canvas:focus {
-        outline: none;
-    }
-    
     .signature-preview {
-        border: 2px solid #212529;
-        border-radius: 4px;
-        max-width: 100%;
-        height: auto;
+        border: 2px solid #212529; max-width: 100%; height: auto; border-radius: 0;
     }
-    
-    /* Fix modal backdrop issues */
-    .modal-backdrop {
-        z-index: 1040 !important;
+
+    /* DataTables */
+    .sx-lp-page .dataTables_wrapper .dataTables_length,
+    .sx-lp-page .dataTables_wrapper .dataTables_filter,
+    .sx-lp-page .dataTables_wrapper .dataTables_info,
+    .sx-lp-page .dataTables_wrapper .dataTables_paginate {
+        color: #000 !important; font-weight: 600;
     }
-    
-    .modal {
-        z-index: 1050 !important;
+    .sx-lp-page .dataTables_wrapper .dataTables_paginate .paginate_button {
+        border-radius: 0 !important; border: 1px solid #ddd !important;
+        background: #fff !important; color: #000 !important;
+        font-weight: 700;
     }
-    
-    /* Ensure modal content is clickable */
-    .modal-content {
-        pointer-events: auto !important;
+    .sx-lp-page .dataTables_wrapper .dataTables_paginate .paginate_button.current,
+    .sx-lp-page .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
     }
-    
-    /* Prevent backdrop from blocking clicks */
-    .modal-backdrop.show {
-        opacity: 0.5;
-        pointer-events: auto;
+
+    .swal2-container { z-index: 30000 !important; }
+
+    .sx-lp-modal { z-index: 1080 !important; }
+    .sx-lp-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem); margin: 0.75rem auto;
+        display: flex; align-items: flex-start;
     }
-    
-    /* Ensure body doesn't get stuck */
-    body.modal-open {
-        overflow: hidden;
-        padding-right: 0 !important;
+    #lessonPlanModal .modal-dialog { max-width: min(1100px, 96vw); width: min(1100px, 96vw); }
+    .sx-lp-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem); width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-lp-modal .modal-header {
+        background: #fff !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
+    }
+    .sx-lp-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-lp-modal .modal-title {
+        color: #000 !important; font-weight: 700; font-size: 1.05rem; margin: 0;
+    }
+    .sx-lp-modal .modal-title i { color: #940000 !important; }
+    .sx-lp-modal .btn-close, .sx-lp-modal .close { color: #000 !important; opacity: 1; text-shadow: none; }
+    .sx-lp-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        background: #fcfcfc !important; color: #000 !important; padding: 1.15rem 1.25rem;
     }
 </style>
 
-<div class="header-section">
-    <div class="container-fluid">
-        <div class="row align-items-center">
-            <div class="col-md-8">
-                <h3><i class="fa fa-file-text"></i> Lesson Plans</h3>
-                <p class="mb-0">View lesson plans created by teachers, approve with headmaster signature &amp; stamp, and download</p>
+
+<div class="sx-lp-page">
+    <div class="sx-lp-toolbar">
+        <div class="sx-lp-toolbar-row">
+            <div>
+                <h2 class="section-title">Lesson Plans</h2>
+                <p class="section-hint">View, approve, and download teacher lesson plans.</p>
             </div>
         </div>
     </div>
-</div>
 
-<div class="container-fluid">
-    <div class="content-wrapper">
-        <!-- Filter Section -->
-        <div class="card mb-4" style="border-radius: 0;">
-            <div class="card-header" style="background-color: #940000; color: white; border-radius: 0;">
-                <h5 class="mb-0"><i class="fa fa-filter"></i> Filter Lesson Plans</h5>
-            </div>
-            <div class="card-body">
-                <div class="row">
-                    <div class="col-md-4">
-                        <div class="form-group">
-                            <label><strong>Class</strong></label>
-                            <select class="form-control" id="classFilter" style="border-radius: 0;">
-                                <option value="">-- Select Class --</option>
-                                @foreach($classes as $class)
-                                    <option value="{{ $class->classID }}">{{ $class->class_name }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="form-group">
-                            <label><strong>Subclass</strong></label>
-                            <select class="form-control" id="subclassFilter" style="border-radius: 0;" disabled>
-                                <option value="all">All subclasses</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="col-md-4">
-                        <div class="form-group">
-                            <label><strong>Subject</strong></label>
-                            <select class="form-control" id="subjectFilter" style="border-radius: 0;" disabled>
-                                <option value="">-- Select Subject --</option>
-                            </select>
-                        </div>
+    <div class="sx-lp-panel">
+        <div class="sx-lp-panel-head">
+            <strong><i class="fa fa-filter"></i> Filter</strong>
+        </div>
+        <div class="sx-lp-panel-body">
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <div class="form-group mb-0">
+                        <label for="classFilter"><strong>Class</strong></label>
+                        <select class="form-control" id="classFilter">
+                            <option value="">-- Select Class --</option>
+                            @foreach($classes as $class)
+                                <option value="{{ $class->classID }}">{{ $class->class_name }}</option>
+                            @endforeach
+                        </select>
                     </div>
                 </div>
-                <p class="text-muted small mb-0">Select class, then subclass (or All), then subject. Lesson plans for that subject load automatically, sorted by date.</p>
+                <div class="col-md-4">
+                    <div class="form-group mb-0">
+                        <label for="subclassFilter"><strong>Subclass</strong></label>
+                        <select class="form-control" id="subclassFilter" disabled>
+                            <option value="all">All subclasses</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="form-group mb-0">
+                        <label for="subjectFilter"><strong>Subject</strong></label>
+                        <select class="form-control" id="subjectFilter" disabled>
+                            <option value="">-- Select Subject --</option>
+                        </select>
+                    </div>
+                </div>
             </div>
         </div>
+    </div>
 
-        <!-- Lesson Plans List -->
-        <div id="lessonPlansContainer">
-            <div class="text-center text-muted py-5">
-                <i class="fa fa-info-circle" style="font-size: 3rem;"></i>
-                <p class="mt-3">Select class, subclass, and subject to view lesson plans created by teachers</p>
-            </div>
+    <div id="lessonPlansContainer">
+        <div class="sx-lp-empty text-center py-5">
+            <i class="fa fa-info-circle" style="font-size: 2.5rem;"></i>
+            <p class="mt-3 mb-0">Select class, subclass, and subject to view lesson plans.</p>
         </div>
     </div>
 </div>
 
-<div class="modal fade" id="lessonPlansPdfProgressModal" data-backdrop="static" data-keyboard="false" tabindex="-1" role="dialog" aria-hidden="true" style="z-index: 2000;">
+<div class="modal fade sx-lp-modal" id="lessonPlansPdfProgressModal" data-backdrop="static" data-bs-backdrop="static" data-keyboard="false" data-bs-keyboard="false" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
-        <div class="modal-content" style="border-radius: 0;">
+        <div class="modal-content">
             <div class="modal-body p-4 text-center">
                 <i class="fa fa-file-pdf-o fa-3x mb-3" style="color: #940000;"></i>
                 <h5 class="mb-3" style="color: #940000; font-weight: bold;">Downloading lesson plans</h5>
-                <div class="progress mb-2" style="height: 14px; border-radius: 0;">
+                <div class="progress mb-2" style="height: 14px;">
                     <div id="lessonPlansPdfProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%; background-color: #940000;"></div>
                 </div>
                 <div id="lessonPlansPdfProgressPercent" class="font-weight-bold" style="color: #940000;">0%</div>
-                <p class="mt-3 mb-0 text-muted small">Please wait. The file downloads when it reaches 100%.</p>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Lesson Plan View Modal -->
-<div class="modal fade" id="lessonPlanModal" tabindex="-1" role="dialog" data-backdrop="true" data-keyboard="true">
-    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
-        <div class="modal-content" style="border-radius: 0;">
-            <div class="modal-header" style="background-color: #940000; color: white; border-radius: 0;">
-                <h5 class="modal-title">
-                    <i class="fa fa-file-text"></i> Lesson Plan Details
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color: white;">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+<div class="modal fade sx-lp-modal" id="lessonPlanModal" tabindex="-1" role="dialog" data-backdrop="true" data-bs-backdrop="true" data-keyboard="true" data-bs-keyboard="true" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Lesson Plans</div>
+                    <h5 class="modal-title"><i class="fa fa-file-text"></i> Lesson Plan Details</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" id="lessonPlanModalContent">
-                <!-- Content will be loaded here -->
-            </div>
+            <div class="modal-body" id="lessonPlanModalContent"></div>
         </div>
     </div>
 </div>
 
-@include('includes.footer')
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
+<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
+
+<script>
+(function () {
+    if (typeof jQuery === 'undefined' || typeof bootstrap === 'undefined') return;
+    var $ = jQuery;
+    if ($.fn.modal && $.fn.modal._sxShim) return;
+    var orig = $.fn.modal;
+    $.fn.modal = function (action) {
+        var opts = action;
+        return this.each(function () {
+            var el = this;
+            var instance = bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el);
+            if (opts && typeof opts === 'object') {
+                if (opts.show !== false) instance.show();
+            } else if (action === 'show') instance.show();
+            else if (action === 'hide') instance.hide();
+            else if (action === 'toggle') instance.toggle();
+            else if (!action) instance.show();
+        });
+    };
+    $.fn.modal._sxShim = true;
+    if (orig) $.fn.modal.Constructor = orig.Constructor;
+})();
+</script>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
@@ -281,11 +388,11 @@ function loadLessonPlans() {
     }
 
     $('#lessonPlansContainer').html(`
-        <div class="text-center py-5">
-            <div class="spinner-border text-primary" role="status">
+        <div class="sx-lp-empty text-center py-5">
+            <div class="spinner-border text-danger" role="status">
                 <span class="visually-hidden">Loading...</span>
             </div>
-            <p class="mt-3 text-muted">Loading lesson plans...</p>
+            <p class="mt-3 mb-0">Loading lesson plans...</p>
         </div>
     `);
 
@@ -303,7 +410,7 @@ function loadLessonPlans() {
                 );
             } else {
                 $('#lessonPlansContainer').html(`
-                    <div class="alert alert-danger" style="border-radius: 0;">
+                    <div class="alert alert-danger">
                         <i class="fa fa-exclamation-circle"></i> ${response.error || 'Failed to load lesson plans'}
                     </div>
                 `);
@@ -312,7 +419,7 @@ function loadLessonPlans() {
         error: function(xhr) {
             const error = (xhr.responseJSON && xhr.responseJSON.error) || 'Failed to load lesson plans';
             $('#lessonPlansContainer').html(`
-                <div class="alert alert-danger" style="border-radius: 0;">
+                <div class="alert alert-danger">
                     <i class="fa fa-exclamation-circle"></i> ${error}
                 </div>
             `);
@@ -338,15 +445,14 @@ function renderProgressBars(progress) {
             ? (plans + ' / ' + periods + ' sessions')
             : (plans + ' lesson plan(s)');
         html += `
-            <div class="mb-3">
-                <div class="d-flex justify-content-between align-items-center mb-1">
+            <div class="sx-lp-progress mb-3">
+                <div class="sx-lp-progress-meta">
                     <strong>${row.teacher_name || 'Teacher'}</strong>
-                    <span>${ratio} (${pct}%)</span>
+                    <span><span class="sx-lp-pct">${pct}%</span> · ${ratio}</span>
                 </div>
-                <div class="progress" style="height: 22px; border-radius: 0; background: #f0f0f0;">
-                    <div class="progress-bar" role="progressbar" style="width: ${width}%; background-color: #940000; border-radius: 0;" aria-valuenow="${width}" aria-valuemin="0" aria-valuemax="100">${pct}%</div>
+                <div class="progress" role="progressbar" aria-valuenow="${width}" aria-valuemin="0" aria-valuemax="100">
+                    <div class="progress-bar progress-bar-custom" style="width: ${width}%;"></div>
                 </div>
-                <small class="text-muted">Based on ${source} for this subject</small>
             </div>
         `;
     });
@@ -358,13 +464,13 @@ function renderLessonPlansList(lessonPlans, subjectName, className, progress) {
     const bars = renderProgressBars(progress);
     if (!lessonPlans || !lessonPlans.length) {
         $('#lessonPlansContainer').html(`
-            <div class="card" style="border-radius: 0;">
-                <div class="card-header" style="background-color: #940000; color: white; border-radius: 0;">
-                    <h5 class="mb-0"><i class="fa fa-list"></i> ${subjectName || 'Subject'} - ${className || 'Class'}</h5>
+            <div class="sx-lp-panel">
+                <div class="sx-lp-panel-head">
+                    <strong><i class="fa fa-list"></i> ${subjectName || 'Subject'} - ${className || 'Class'}</strong>
                 </div>
-                <div class="card-body">
+                <div class="sx-lp-panel-body">
                     ${bars}
-                    <div class="alert alert-info mb-0" style="border-radius: 0;">
+                    <div class="alert alert-info mb-0">
                         <i class="fa fa-info-circle"></i> No lesson plans found for ${subjectName || 'selected subject'} - ${className || 'selected class'}.
                     </div>
                 </div>
@@ -374,25 +480,23 @@ function renderLessonPlansList(lessonPlans, subjectName, className, progress) {
     }
     const pendingCount = lessonPlans.filter(function(p) { return !p.is_approved && !p.supervisor_signature; }).length;
     let html = `
-        <div class="card" style="border-radius: 0;">
-            <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="background-color: #940000; color: white; border-radius: 0;">
-                <h5 class="mb-0 mr-2">
-                    <i class="fa fa-list"></i> ${subjectName} - ${className} (${lessonPlans.length} lesson plan(s))
-                </h5>
-                <div class="mt-2 mt-md-0">
-                    <button type="button" class="btn btn-sm btn-light" onclick="approveAllLessonPlans()" style="border-radius: 0;" ${pendingCount === 0 ? 'disabled' : ''}>
+        <div class="sx-lp-panel">
+            <div class="sx-lp-panel-head">
+                <strong><i class="fa fa-list"></i> ${subjectName} - ${className} (${lessonPlans.length} lesson plan(s))</strong>
+                <div class="sx-lp-btns">
+                    <button type="button" class="btn btn-sm btn-primary-custom" onclick="approveAllLessonPlans()" ${pendingCount === 0 ? 'disabled' : ''}>
                         <i class="fa fa-check-double"></i> Approve All
                     </button>
-                    <button type="button" class="btn btn-sm btn-outline-light" onclick="downloadAllLessonPlans()" style="border-radius: 0;">
+                    <button type="button" class="btn btn-sm btn-secondary" onclick="downloadAllLessonPlans()">
                         <i class="fa fa-download"></i> Download All
                     </button>
                 </div>
             </div>
-            <div class="card-body">
+            <div class="sx-lp-panel-body">
                 ${bars}
                 <div class="table-responsive">
-                    <table id="adminLessonPlansTable" class="table table-bordered table-hover" style="border-radius: 0; width: 100%;">
-                        <thead style="background-color: #f5f5f5;">
+                    <table id="adminLessonPlansTable" class="table table-bordered table-hover" style="width: 100%;">
+                        <thead>
                             <tr>
                                 <th>#</th>
                                 <th>Date</th>
@@ -430,19 +534,19 @@ function renderLessonPlansList(lessonPlans, subjectName, className, progress) {
                 <td>${formatTime(plan.lesson_time_start)} - ${formatTime(plan.lesson_time_end)}</td>
                 <td>
                     ${isApproved ?
-                        '<span class="badge badge-success">Approved</span>' :
-                        '<span class="badge badge-warning">Pending</span>'
+                        '<span class="badge sx-lp-badge-approved">Approved</span>' :
+                        '<span class="badge sx-lp-badge-pending">Pending</span>'
                     }
                 </td>
                 <td>
-                    <button class="btn btn-sm btn-primary-custom" onclick="viewLessonPlan(${plan.lesson_planID})" style="border-radius: 0;">
+                    <button class="btn btn-sm btn-primary-custom" onclick="viewLessonPlan(${plan.lesson_planID})">
                         <i class="fa fa-eye"></i> View
                     </button>
-                    <button class="btn btn-sm btn-outline-secondary" onclick="downloadOneLessonPlan(${plan.lesson_planID})" style="border-radius: 0;">
+                    <button class="btn btn-sm btn-outline-secondary" onclick="downloadOneLessonPlan(${plan.lesson_planID})">
                         <i class="fa fa-download"></i> Download
                     </button>
                     ${!isApproved ? `
-                    <button class="btn btn-sm btn-success" onclick="approveLessonPlan(${plan.lesson_planID})" style="border-radius: 0;">
+                    <button class="btn btn-sm btn-success" onclick="approveLessonPlan(${plan.lesson_planID})">
                         <i class="fa fa-check"></i> Approve
                     </button>` : ''}
                 </td>
@@ -713,14 +817,14 @@ function renderLessonPlanView(data) {
         
         <div class="mt-4 text-center">
             ${(data.is_approved || data.supervisor_signature) ? `
-                <button class="btn btn-success btn-lg" disabled style="border-radius: 0;">
+                <button class="btn btn-success btn-lg" disabled>
                     <i class="fa fa-check"></i> Approved
                 </button>
-                <button class="btn btn-outline-danger btn-lg" onclick="removeSignature(${data.lesson_planID})" style="border-radius: 0;">
+                <button class="btn btn-outline-danger btn-lg" onclick="removeSignature(${data.lesson_planID})">
                     <i class="fa fa-undo"></i> Remove Approval
                 </button>
             ` : `
-                <button class="btn btn-primary-custom btn-lg" onclick="approveLessonPlan(${data.lesson_planID})" style="border-radius: 0;">
+                <button class="btn btn-primary-custom btn-lg" onclick="approveLessonPlan(${data.lesson_planID})">
                     <i class="fa fa-check"></i> Approve (apply headmaster signature &amp; stamp)
                 </button>
             `}
@@ -1000,3 +1104,4 @@ $(document).on('click', '#lessonPlanModal button, #lessonPlanModal a', function(
     e.stopPropagation();
 });
 </script>
+@endpush

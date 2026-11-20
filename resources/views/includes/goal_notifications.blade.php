@@ -97,10 +97,10 @@
 @endphp
 
 <div class="dropdown for-notification">
-    <button class="btn btn-secondary dropdown-toggle position-relative" type="button" id="goal-notifications" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="background: transparent; border: none;">
-        <i class="fa fa-flag-checkered" style="color: #666; font-size: 1.2rem;"></i>
+    <button class="btn btn-secondary dropdown-toggle position-relative header-notif-toggle" type="button" id="goal-notifications" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        <i class="fa fa-flag-checkered header-icon-muted"></i>
         @if($totalGoalCount > 0)
-            <span class="count bg-success" style="position: absolute; top: -5px; right: -5px; border-radius: 50%; padding: 2px 5px; font-size: 0.7rem; color: white;">{{ $totalGoalCount }}</span>
+            <span class="count bg-success notification-count">{{ $totalGoalCount }}</span>
         @endif
     </button>
     <div class="dropdown-menu" aria-labelledby="goal-notifications" style="max-width: 400px; min-width: 300px; padding: 0; box-shadow: 0 5px 25px rgba(0,0,0,0.15); border-radius: 12px; border: none; margin-top: 10px;">

@@ -20,10 +20,44 @@
   --sx-font: 'Century Gothic', CenturyGothic, AppleGothic, sans-serif;
 }
 
-/* Preloader dots — brand primary (override StudyPress blue #202C45) */
-#preloader .preloader-dot-loading .cssload-loading i,
-.preloader-dot-loading .cssload-loading i {
-  background: #940000 !important;
+/* Preloader — logo bounces UP/DOWN only (not scale/front-back) */
+#preloader #spinner {
+  left: 50% !important;
+  top: 50% !important;
+  width: 120px !important;
+  height: 120px !important;
+  margin: -60px 0 0 -60px !important;
+  display: flex !important;
+  align-items: center;
+  justify-content: center;
+  transform: none !important;
+  perspective: none !important;
+}
+#preloader .sx-preloader-logo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100px;
+  height: 120px;
+  transform: none !important;
+}
+#preloader .sx-preloader-logo img {
+  width: 88px !important;
+  height: 88px !important;
+  object-fit: contain;
+  display: block;
+  position: relative;
+  animation: sxPreloaderBounceY .7s ease-in-out infinite !important;
+  transform: none !important;
+}
+@keyframes sxPreloaderBounceY {
+  0%, 100% { top: 0; }
+  50% { top: -22px; }
+}
+/* Hide legacy dots if any theme CSS reintroduces them */
+#preloader .preloader-dot-loading,
+#preloader .cssload-loading {
+  display: none !important;
 }
 
 html, body,
@@ -135,12 +169,14 @@ p, a, span, li, label, input, textarea, button, select,
   color: #940000;
 }
 .sx-theme-toggle {
-  width: 32px;
-  height: 32px;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  background: rgba(255, 255, 255, 0.12);
+  width: auto;
+  height: auto;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
   color: #fff;
-  border-radius: 50%;
+  border-radius: 0;
+  padding: 0.35rem 0.4rem;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -148,8 +184,9 @@ p, a, span, li, label, input, textarea, button, select,
   padding: 0;
 }
 .side-panel-wrap .sx-theme-toggle {
-  border-color: rgba(255, 255, 255, 0.4);
-  background: rgba(255, 255, 255, 0.12);
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
   color: #fff;
 }
 .sx-theme-toggle .sx-theme-icon-sun { display: none; }
@@ -208,8 +245,9 @@ p, a, span, li, label, input, textarea, button, select,
   color: #940000;
 }
 .header-top .sx-theme-toggle {
-  border-color: rgba(255, 255, 255, 0.45);
-  background: rgba(255, 255, 255, 0.12);
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
   color: #fff;
 }
 
@@ -329,8 +367,8 @@ p, a, span, li, label, input, textarea, button, select,
     font-size: 10px;
   }
   #header .header-top .sx-theme-toggle {
-    width: 28px;
-    height: 28px;
+    width: auto;
+    height: auto;
     flex-shrink: 0;
   }
   #header .header-top .sx-topbar-actions {
@@ -1175,12 +1213,13 @@ p, a, span, li, label, input, textarea, button, select,
   color: #fff !important;
 }
 .side-panel-wrap .sx-theme-toggle {
-  width: 38px !important;
-  height: 38px !important;
-  border: 1px solid rgba(148, 0, 0, 0.16) !important;
-  background: #940000 !important;
-  color: #fff !important;
-  box-shadow: 0 8px 16px rgba(148, 0, 0, 0.22);
+  width: auto !important;
+  height: auto !important;
+  border: none !important;
+  background: transparent !important;
+  color: #940000 !important;
+  box-shadow: none !important;
+  padding: 0.4rem 0.45rem !important;
 }
 @media (max-width: 991.98px) {
   #side-panel-container.sx-side-panel .side-panel-wrap.sx-side-panel__wrap {

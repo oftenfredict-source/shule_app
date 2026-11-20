@@ -1,12 +1,8 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
-
-<meta name="csrf-token" content="{{ csrf_token() }}">
+@extends(($user_type == 'Admin' || $user_type == 'Staff') ? 'layouts.admin_corp' : 'layouts.teacher_corp')
+@section('title', 'Manage Accommodation - ShuleXpert')
+@section('page_title', 'Manage Accommodation')
+@section('page_breadcrumb', 'Academic')
+@section('content')
 
 <style>
     :root {
@@ -135,7 +131,7 @@
 
     .badge {
         padding: 6px 12px;
-        border-radius: 20px;
+        border-radius: 0;
         font-weight: 500;
         font-size: 0.85rem;
     }
@@ -166,44 +162,101 @@
     }
 
     .action-buttons {
-        display: flex;
-        gap: 8px;
+        display: inline-flex;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        align-items: stretch;
+        gap: 6px;
+        white-space: nowrap;
+    }
+
+    .action-buttons .btn {
+        width: 34px;
+        height: 34px;
+        min-width: 34px;
+        padding: 0 !important;
+        margin: 0 !important;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 0 !important;
+        border: 1px solid transparent;
+        line-height: 1;
+        flex: 0 0 34px;
+    }
+
+    .action-buttons .btn i {
+        margin: 0 !important;
+        font-size: 0.9rem;
+        line-height: 1;
     }
 
     .btn-sm {
         padding: 5px 12px;
         font-size: 0.875rem;
-        border-radius: 4px;
-        border: none;
+        border-radius: 0;
         cursor: pointer;
         transition: all 0.2s ease;
     }
 
     .btn-edit {
-        background-color: var(--info-color);
-        color: white;
+        background-color: #0d6efd !important;
+        border-color: #0d6efd !important;
+        color: #fff !important;
     }
 
     .btn-edit:hover {
-        background-color: #138496;
+        background-color: #0b5ed7 !important;
+        border-color: #0b5ed7 !important;
+        color: #fff !important;
     }
 
     .btn-delete {
-        background-color: var(--danger-color);
-        color: white;
+        background-color: #dc3545 !important;
+        border-color: #dc3545 !important;
+        color: #fff !important;
     }
 
     .btn-delete:hover {
-        background-color: #c82333;
+        background-color: #bb2d3b !important;
+        border-color: #bb2d3b !important;
+        color: #fff !important;
     }
 
     .btn-view {
-        background-color: var(--success-color);
-        color: white;
+        background-color: #198754 !important;
+        border-color: #198754 !important;
+        color: #fff !important;
     }
 
     .btn-view:hover {
-        background-color: #218838;
+        background-color: #157347 !important;
+        border-color: #157347 !important;
+        color: #fff !important;
+    }
+
+    .btn-assign {
+        background-color: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
+    }
+
+    .btn-assign:hover {
+        background-color: #7a0000 !important;
+        border-color: #7a0000 !important;
+        color: #fff !important;
+    }
+
+    #section-view-block .table td:last-child,
+    #section-view-block .table th:last-child {
+        width: 56px;
+        min-width: 56px;
+        white-space: nowrap;
+        vertical-align: middle;
+        text-align: center;
+    }
+    #section-view-block .action-buttons {
+        margin: 0 auto;
     }
 
     .item-list {
@@ -389,22 +442,189 @@
     }
 </style>
 
-<div class="breadcrumbs">
-    <div class="col-sm-6">
-        <div class="page-header float-left">
-            <div class="page-title">
-                <h1>Manage Accommodation</h1>
-    </div>
-        </div>
-        </div>
-    </div>
+<style>
+    .sx-acc-page,
+    .sx-acc-page .btn,
+    .sx-acc-page .form-control,
+    .sx-acc-page .form-select,
+    .sx-acc-page .table,
+    .sx-acc-modal,
+    .sx-acc-modal .btn,
+    .sx-acc-modal .form-control,
+    .sx-acc-modal .form-select {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-acc-page,
+    .sx-acc-page label,
+    .sx-acc-page p,
+    .sx-acc-page small,
+    .sx-acc-page .text-muted,
+    .sx-acc-page strong,
+    .sx-acc-page h1,
+    .sx-acc-page h2,
+    .sx-acc-page .section-title,
+    .sx-acc-page td,
+    .sx-acc-page th { color: #000 !important; }
+    .sx-acc-page .btn,
+    .sx-acc-page .form-control,
+    .sx-acc-page .form-select,
+    .sx-acc-page .card,
+    .sx-acc-page .alert,
+    .sx-acc-page .list-group-item,
+    .sx-acc-page .badge,
+    .sx-acc-modal .btn,
+    .sx-acc-modal .form-control,
+    .sx-acc-modal .form-select,
+    .sx-acc-modal .modal-content,
+    .sx-acc-modal .badge { border-radius: 0 !important; }
 
-<div class="content mt-3">
-    <div class="card">
-        <div class="card-header bg-primary-custom text-white">
-            <strong>Accommodation Management</strong>
+    .sx-acc-toolbar,
+    .sx-acc-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
+    }
+    .sx-acc-toolbar { padding: 1rem 1.15rem; }
+    .sx-acc-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-acc-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-acc-toolbar .section-hint { font-size: 0.82rem; margin: 0; color: #000 !important; }
+    .sx-acc-panel-body { padding: 1rem 1.15rem 1.25rem; }
+
+    .sx-acc-page .accommodation-menu .list-group-item {
+        border: 1px solid #f0e4e4 !important;
+        border-left: 4px solid transparent !important;
+        background: #fff !important;
+        color: #000 !important;
+        font-weight: 700;
+        margin-bottom: 0.35rem;
+    }
+    .sx-acc-page .accommodation-menu .list-group-item i { color: #940000; }
+    .sx-acc-page .accommodation-menu .list-group-item:hover {
+        background: #fff5f5 !important;
+        border-left-color: #940000 !important;
+        color: #940000 !important;
+    }
+    .sx-acc-page .accommodation-menu .list-group-item.active {
+        background: #fff5f5 !important;
+        border-left-color: #940000 !important;
+        color: #940000 !important;
+        box-shadow: none !important;
+    }
+    .sx-acc-page .accommodation-menu .list-group-item.active i { color: #940000 !important; }
+
+    .sx-acc-page .section-title { font-weight: 800; color: #000 !important; }
+    .sx-acc-page .table thead th {
+        background: #fafafa !important; color: #000 !important; border-color: #eee !important;
+        font-weight: 700;
+    }
+    .sx-acc-page .btn-secondary,
+    .sx-acc-modal .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+        font-weight: 700;
+    }
+    .sx-acc-page .btn-secondary:hover,
+    .sx-acc-modal .btn-secondary:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
+    }
+
+    .sx-acc-page .badge-success,
+    .sx-acc-page .badge.bg-success {
+        background: #940000 !important; color: #fff !important; border: 1px solid #940000 !important;
+        font-weight: 800; border-radius: 0 !important;
+    }
+    .sx-acc-page .badge-warning,
+    .sx-acc-page .badge.bg-warning {
+        background: #fff !important; color: #000 !important; border: 2px solid #940000 !important;
+        font-weight: 800; border-radius: 0 !important;
+    }
+    .sx-acc-page .badge-secondary,
+    .sx-acc-page .badge.bg-secondary,
+    .sx-acc-page .badge-danger,
+    .sx-acc-page .badge.bg-danger {
+        background: #222 !important; color: #fff !important; border: 1px solid #222 !important;
+        font-weight: 800; border-radius: 0 !important;
+    }
+    .sx-acc-page .badge-info,
+    .sx-acc-page .badge.bg-info {
+        background: #fff5f5 !important; color: #940000 !important; border: 1px solid #f0e4e4 !important;
+        font-weight: 800; border-radius: 0 !important;
+    }
+
+    .sx-acc-page .bed-pill { border-radius: 0 !important; font-weight: 700; }
+    .sx-acc-page .bed-pill.available { background: #fff5f5; color: #940000; border-color: #f0e4e4; }
+    .sx-acc-page .bed-pill.occupied { background: #222; color: #fff; border-color: #222; }
+    .sx-acc-page .bed-pill.maintenance { background: #fff; color: #000; border: 2px solid #940000; }
+    .sx-acc-page .bed-pill.inactive { background: #f5f5f5; color: #000; border-color: #ddd; }
+
+    .sx-acc-page .bed-map-block,
+    .sx-acc-page .bed-map-room {
+        border: 1px solid #f0e4e4; background: #fff;
+    }
+    .sx-acc-page .bed-map-block { border-top: 3px solid #940000; }
+
+    .swal2-container { z-index: 30000 !important; }
+    .sx-acc-modal { z-index: 1080 !important; }
+    .sx-acc-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem); margin: 0.75rem auto;
+        display: flex; align-items: flex-start;
+    }
+    .sx-acc-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem); width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-acc-modal .modal-header {
+        background: #fff !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
+    }
+    .sx-acc-modal .modal-header.bg-primary-custom,
+    .sx-acc-modal .modal-header.bg-primary-custom * {
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-acc-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-acc-modal .modal-title { color: #000 !important; font-weight: 700; font-size: 1.05rem; margin: 0; }
+    .sx-acc-modal .modal-title i { color: #940000 !important; }
+    .sx-acc-modal .btn-close { color: #000 !important; opacity: 1; }
+    .sx-acc-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        background: #fcfcfc !important; color: #000 !important; padding: 1.15rem 1.25rem;
+    }
+    .sx-acc-modal .modal-footer {
+        flex: 0 0 auto !important; background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+        display: flex !important; flex-wrap: wrap; justify-content: flex-end;
+    }
+</style>
+
+
+<div class="sx-acc-page">
+    <div class="sx-acc-toolbar">
+        <div class="sx-acc-toolbar-row">
+            <div>
+                <h2 class="section-title">Manage Accommodation</h2>
+                <p class="section-hint">Blocks, rooms, and beds.</p>
+            </div>
         </div>
-        <div class="card-body">
+    </div>
+    <div class="sx-acc-panel">
+        <div class="sx-acc-panel-body">
             <div class="form-loading" id="accommodationLoading">
                 <span><i class="fa fa-spinner fa-spin text-primary-custom"></i> Saving...</span>
                 <div class="form-progress"></div>
@@ -427,17 +647,10 @@
                         <a class="list-group-item" data-target="#section-view-bed">
                             <i class="fa fa-th-large"></i> View Beds
                         </a>
+                        <a class="list-group-item" data-target="#section-assign-block">
+                            <i class="fa fa-user-plus"></i> Assign to Block
+                        </a>
         </div>
-                    <div class="card border-primary-custom mt-3">
-                        <div class="card-body">
-                            <div class="section-title">Quick Notes</div>
-                            <div class="muted-help">
-                                - Register blocks before rooms.<br>
-                                - Only blocks with rooms appear in room registration.<br>
-                                - View blocks shows total rooms and beds.
-    </div>
-        </div>
-    </div>
 </div>
 
                 <div class="col-md-8">
@@ -536,13 +749,14 @@
                         <div class="section-title">View Blocks</div>
                         <div class="table-responsive">
                             <table class="table table-hover">
-                                <thead class="bg-primary-custom text-white">
+                                <thead>
                                     <tr>
                                         <th>Block Name</th>
                                         <th>Location</th>
                                         <th>Rooms</th>
                                         <th>Beds</th>
-                                        <th>Block Type</th>
+                                        <th>Matron</th>
+                                        <th>Patron</th>
                                         <th>Sex</th>
                                         <th>Status</th>
                                         <th>Actions</th>
@@ -550,7 +764,7 @@
                                 </thead>
                                 <tbody id="blocksTableBody">
                                     <tr>
-                                        <td colspan="8" class="text-center">
+                                        <td colspan="9" class="text-center">
                                             <div class="empty-state">
                                                 <i class="fa fa-building"></i>
                                                 <p>No blocks added yet. Use Register Block to add a new block.</p>
@@ -626,6 +840,81 @@
                         <div class="section-title">View Beds</div>
                         <div id="bedMapContainer"></div>
                     </div>
+
+                    <div id="section-assign-block" class="accommodation-section d-none">
+                        <div class="section-title">Assign Students, Matron &amp; Patron</div>
+                        <p class="text-muted mb-3">Select a hostel/block, then assign supervisors and place students on available beds.</p>
+
+                        <div class="form-group mb-3">
+                            <label class="form-label">Select Block / Hostel <span class="text-danger">*</span></label>
+                            <select class="form-control" id="assignBlockSelect">
+                                <option value="">Select Block</option>
+                            </select>
+                        </div>
+
+                        <div id="assignBlockPanel" class="d-none">
+                            <div class="row g-3 mb-3">
+                                <div class="col-md-6">
+                                    <div class="border p-3 h-100" style="border-color:#eee !important;">
+                                        <h6 class="fw-bold mb-2" style="color:#940000;"><i class="fa fa-female"></i> Matron</h6>
+                                        <div id="assignMatronCurrent" class="mb-2 small text-muted">Not assigned</div>
+                                        <input type="text" class="form-control mb-2" id="assignMatronSearch" placeholder="Search female teacher/staff...">
+                                        <div id="assignMatronResults" class="mb-2"></div>
+                                        <button type="button" class="btn btn-sm btn-outline-danger d-none" id="assignClearMatronBtn">
+                                            <i class="fa fa-times"></i> Clear Matron
+                                        </button>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="border p-3 h-100" style="border-color:#eee !important;">
+                                        <h6 class="fw-bold mb-2" style="color:#940000;"><i class="fa fa-male"></i> Patron</h6>
+                                        <div id="assignPatronCurrent" class="mb-2 small text-muted">Not assigned</div>
+                                        <input type="text" class="form-control mb-2" id="assignPatronSearch" placeholder="Search male teacher/staff...">
+                                        <div id="assignPatronResults" class="mb-2"></div>
+                                        <button type="button" class="btn btn-sm btn-outline-danger d-none" id="assignClearPatronBtn">
+                                            <i class="fa fa-times"></i> Clear Patron
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="border p-3 mb-3" style="border-color:#eee !important;">
+                                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                                    <h6 class="fw-bold mb-0" style="color:#940000;"><i class="fa fa-users"></i> Students in Block</h6>
+                                    <span class="badge bg-secondary" id="assignOccupancyBadge">0 / 0 beds</span>
+                                </div>
+                                <div class="row g-2 mb-3">
+                                    <div class="col-md-5">
+                                        <label class="form-label">Available Bed</label>
+                                        <select class="form-control" id="assignStudentBedSelect">
+                                            <option value="">Select available bed</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-7">
+                                        <label class="form-label">Search Student</label>
+                                        <input type="text" class="form-control" id="assignStudentSearch" placeholder="Name or admission number">
+                                    </div>
+                                </div>
+                                <div id="assignStudentResults" class="mb-3"></div>
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-hover mb-0">
+                                        <thead>
+                                            <tr>
+                                                <th>Student</th>
+                                                <th>Class</th>
+                                                <th>Bed</th>
+                                                <th>Gender</th>
+                                                <th width="90">Action</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="assignStudentsTableBody">
+                                            <tr><td colspan="5" class="text-center text-muted">Select a block to view students.</td></tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
@@ -633,16 +922,17 @@
 </div>
 
 <!-- Add/Edit Bed Modal -->
-<div class="modal fade" id="bedModal" tabindex="-1">
+<div class="modal fade sx-acc-modal" id="bedModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="bedModalTitle">
-                    <i class="fa fa-bed"></i> Add New Bed
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <div>
+                    <div class="sx-reg-kicker">Accommodation</div>
+                    <h5 class="modal-title" id="bedModalTitle">
+                        <i class="fa fa-bed"></i> Add New Bed
+                    </h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <form id="bedForm">
@@ -697,7 +987,7 @@
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                 <button type="button" class="btn btn-primary-custom" id="saveBedBtn" onclick="saveBed()">
                     <i class="fa fa-save"></i> <span id="saveBedBtnText">Save</span>
                 </button>
@@ -707,16 +997,17 @@
 </div>
 
 <!-- Bed Detail / Assignment Modal -->
-<div class="modal fade" id="bedDetailModal" tabindex="-1">
+<div class="modal fade sx-acc-modal" id="bedDetailModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">
-                    <i class="fa fa-info-circle"></i> Bed Details
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <div>
+                    <div class="sx-reg-kicker">Accommodation</div>
+                    <h5 class="modal-title">
+                        <i class="fa fa-info-circle"></i> Bed Details
+                    </h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div id="bedDetailInfo" class="mb-3"></div>
@@ -759,14 +1050,39 @@
                 <button type="button" class="btn btn-danger" id="bedDeleteBtn">
                     <i class="fa fa-trash"></i> Delete Bed
                 </button>
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
 </div>
 
-@include('includes.footer')
+@endsection
 
+@push('scripts')
+
+<script>
+(function () {
+    if (typeof jQuery === 'undefined' || typeof bootstrap === 'undefined') return;
+    var $ = jQuery;
+    if ($.fn.modal && $.fn.modal._sxShim) return;
+    var orig = $.fn.modal;
+    $.fn.modal = function (action) {
+        var opts = action;
+        return this.each(function () {
+            var el = this;
+            var instance = bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el);
+            if (opts && typeof opts === 'object') {
+                if (opts.show !== false) instance.show();
+            } else if (action === 'show') instance.show();
+            else if (action === 'hide') instance.hide();
+            else if (action === 'toggle') instance.toggle();
+            else if (!action) instance.show();
+        });
+    };
+    $.fn.modal._sxShim = true;
+    if (orig) $.fn.modal.Constructor = orig.Constructor;
+})();
+</script>
 
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
@@ -820,6 +1136,39 @@
                 $('#bedHallBlockID').val('');
             }
         });
+        $('#assignBlockSelect').on('change', function() {
+            const blockID = $(this).val();
+            if (blockID) {
+                loadBlockOccupancy(blockID);
+            } else {
+                $('#assignBlockPanel').addClass('d-none');
+            }
+        });
+        let matronSearchTimer = null;
+        let patronSearchTimer = null;
+        let assignStudentSearchTimer = null;
+        $('#assignMatronSearch').on('input', function() {
+            clearTimeout(matronSearchTimer);
+            const q = $(this).val().trim();
+            matronSearchTimer = setTimeout(function() { searchBlockPeople('matron', q); }, 300);
+        });
+        $('#assignPatronSearch').on('input', function() {
+            clearTimeout(patronSearchTimer);
+            const q = $(this).val().trim();
+            patronSearchTimer = setTimeout(function() { searchBlockPeople('patron', q); }, 300);
+        });
+        $('#assignStudentSearch').on('input', function() {
+            clearTimeout(assignStudentSearchTimer);
+            const q = $(this).val().trim();
+            assignStudentSearchTimer = setTimeout(function() { searchAssignStudents(q); }, 300);
+        });
+        $('#assignClearMatronBtn').on('click', function() {
+            saveBlockSupervisor({ clear_matron: 1 });
+        });
+        $('#assignClearPatronBtn').on('click', function() {
+            saveBlockSupervisor({ clear_patron: 1 });
+        });
+
         $('#bedHallBlockID').on('change', function() {
             if ($(this).val()) {
                 $('#bedRoomSelect').val('');
@@ -1389,6 +1738,7 @@
                 renderBlocksTable();
                 populateRoomBlocks();
                 populateBedRegisterOptions();
+                populateAssignBlockSelect();
                 renderBedMap();
             },
             error: function(xhr) {
@@ -1397,6 +1747,7 @@
                 renderBlocksTable();
                 populateRoomBlocks();
                 populateBedRegisterOptions();
+                populateAssignBlockSelect();
                 renderBedMap();
             }
         });
@@ -1410,7 +1761,7 @@
         if (blocks.length === 0) {
             tbody.html(`
                 <tr>
-                    <td colspan="8" class="text-center">
+                    <td colspan="9" class="text-center">
                         <div class="empty-state">
                             <i class="fa fa-building"></i>
                             <p>No blocks added yet. Use Register Block to add a new block.</p>
@@ -1424,11 +1775,12 @@
         blocks.forEach(block => {
             const roomCount = rooms.filter(r => r.blockID == block.blockID).length;
             const bedCount = beds.filter(bed => bed.blockID == block.blockID).length;
-            const blockTypeText = block.blockType === 'with_rooms' ? 'With Rooms' : 'Without Rooms (Hall)';
             const statusBadge = block.status === 'Active' 
                 ? '<span class="badge badge-success">Active</span>' 
                 : '<span class="badge badge-danger">Inactive</span>';
             const sexLabel = block.blockSex || block.sex || 'N/A';
+            const matronName = (block.matron && block.matron.name) ? block.matron.name : '<span class="text-muted">—</span>';
+            const patronName = (block.patron && block.patron.name) ? block.patron.name : '<span class="text-muted">—</span>';
 
             let itemsHtml = '';
             if (block.items && block.items.length > 0) {
@@ -1448,21 +1800,25 @@
             tbody.append(`
                 <tr>
                     <td><strong>${block.blockName}</strong>${itemsHtml}</td>
-                    <td>${block.location}</td>
+                    <td>${block.location || ''}</td>
                     <td>${roomCount}</td>
                     <td>${bedCount}</td>
-                    <td>${blockTypeText}</td>
+                    <td>${matronName}</td>
+                    <td>${patronName}</td>
                     <td>${sexLabel}</td>
                     <td>${statusBadge}</td>
                     <td>
-                        <div class="action-buttons">
-                            <button class="btn btn-sm btn-edit" onclick="editBlock(${block.blockID})" title="Edit">
-                                <i class="fa fa-edit"></i>
+                        <div class="action-buttons" role="group" aria-label="Block actions">
+                            <button type="button" class="btn btn-sm btn-assign" onclick="openAssignBlock(${block.blockID})" title="Assign people" aria-label="Assign people">
+                                <i class="fa fa-user-plus"></i>
                             </button>
-                            <button class="btn btn-sm btn-view" onclick="removeStudentsFromBlock(${block.blockID})" title="Remove Students">
+                            <button type="button" class="btn btn-sm btn-edit" onclick="editBlock(${block.blockID})" title="Edit block" aria-label="Edit block">
+                                <i class="fa fa-pencil"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm btn-view" onclick="removeStudentsFromBlock(${block.blockID})" title="Remove students" aria-label="Remove students">
                                 <i class="fa fa-user-times"></i>
                             </button>
-                            <button class="btn btn-sm btn-delete" onclick="deleteBlock(${block.blockID})" title="Delete">
+                            <button type="button" class="btn btn-sm btn-delete" onclick="deleteBlock(${block.blockID})" title="Delete block" aria-label="Delete block">
                                 <i class="fa fa-trash"></i>
                             </button>
                         </div>
@@ -2282,6 +2638,255 @@
         });
     }
 
+    function populateAssignBlockSelect() {
+        const sel = $('#assignBlockSelect');
+        if (!sel.length) return;
+        const current = sel.val();
+        sel.empty().append('<option value="">Select Block</option>');
+        blocks.forEach(block => {
+            if (block.status && block.status !== 'Active') return;
+            sel.append(`<option value="${block.blockID}">${block.blockName}${block.location ? ' — ' + block.location : ''}</option>`);
+        });
+        if (current) sel.val(current);
+    }
+
+    function openAssignBlock(blockID) {
+        $('.accommodation-menu .list-group-item').removeClass('active');
+        $('.accommodation-menu .list-group-item[data-target="#section-assign-block"]').addClass('active');
+        showAccommodationSection('#section-assign-block');
+        populateAssignBlockSelect();
+        $('#assignBlockSelect').val(String(blockID));
+        loadBlockOccupancy(blockID);
+    }
+
+    function personLabel(person) {
+        if (!person || !person.name) return 'Not assigned';
+        const meta = [person.label, person.employee_number].filter(Boolean).join(' · ');
+        return `<strong>${escapeHtml(person.name)}</strong>${meta ? ' <span class="text-muted">(' + escapeHtml(meta) + ')</span>' : ''}`;
+    }
+
+    function escapeHtml(str) {
+        return String(str == null ? '' : str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function loadBlockOccupancy(blockID) {
+        if (!blockID) return;
+        $('#assignBlockPanel').removeClass('d-none');
+        $('#assignMatronResults, #assignPatronResults, #assignStudentResults').empty();
+        $('#assignMatronSearch, #assignPatronSearch, #assignStudentSearch').val('');
+
+        $.ajax({
+            url: `/api/accommodation/blocks/${blockID}/occupancy`,
+            method: 'GET',
+            success: function(response) {
+                const data = response.data || {};
+                const block = data.block || {};
+                $('#assignMatronCurrent').html(personLabel(block.matron));
+                $('#assignPatronCurrent').html(personLabel(block.patron));
+                $('#assignClearMatronBtn').toggleClass('d-none', !block.matron);
+                $('#assignClearPatronBtn').toggleClass('d-none', !block.patron);
+                $('#assignOccupancyBadge').text(`${data.occupiedBeds || 0} / ${data.totalBeds || 0} beds`);
+
+                const bedSel = $('#assignStudentBedSelect');
+                bedSel.empty().append('<option value="">Select available bed</option>');
+                (data.availableBeds || []).forEach(bed => {
+                    bedSel.append(`<option value="${bed.bedID}">${escapeHtml(bed.bedNumber || ('Bed #' + bed.bedID))}</option>`);
+                });
+
+                const tbody = $('#assignStudentsTableBody');
+                tbody.empty();
+                const students = data.students || [];
+                if (!students.length) {
+                    tbody.html('<tr><td colspan="5" class="text-center text-muted">No students assigned to this block yet.</td></tr>');
+                } else {
+                    students.forEach(s => {
+                        tbody.append(`
+                            <tr>
+                                <td><strong>${escapeHtml(s.studentName)}</strong><br><small class="text-muted">${escapeHtml(s.admissionNumber || '')}</small></td>
+                                <td>${escapeHtml(s.className || '')}</td>
+                                <td>${escapeHtml(s.bedNumber || ('#' + s.bedID))}</td>
+                                <td>${escapeHtml(s.gender || '')}</td>
+                                <td>
+                                    <button type="button" class="btn btn-sm btn-outline-danger" onclick="releaseAssignStudent(${s.bedID})">
+                                        <i class="fa fa-user-times"></i>
+                                    </button>
+                                </td>
+                            </tr>
+                        `);
+                    });
+                }
+
+                // Keep in-memory block supervisors fresh
+                const idx = blocks.findIndex(b => String(b.blockID) === String(blockID));
+                if (idx >= 0) {
+                    blocks[idx].matron = block.matron || null;
+                    blocks[idx].patron = block.patron || null;
+                    renderBlocksTable();
+                }
+            },
+            error: function(xhr) {
+                const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to load block occupancy.';
+                showAlert('error', 'Failed', msg);
+            }
+        });
+    }
+
+    function searchBlockPeople(role, query) {
+        const resultsId = role === 'matron' ? '#assignMatronResults' : '#assignPatronResults';
+        const results = $(resultsId);
+        if (!query || query.length < 2) {
+            results.empty();
+            return;
+        }
+        results.html('<div class="text-muted small">Searching...</div>');
+        $.ajax({
+            url: `/api/accommodation/people?role=${encodeURIComponent(role)}&search=${encodeURIComponent(query)}`,
+            method: 'GET',
+            success: function(response) {
+                const people = response.data || [];
+                if (!people.length) {
+                    results.html('<div class="text-muted small">No matches found.</div>');
+                    return;
+                }
+                let html = '<div class="list-group">';
+                people.forEach(p => {
+                    const meta = [p.label, p.employee_number].filter(Boolean).join(' · ');
+                    html += `<button type="button" class="list-group-item list-group-item-action py-2"
+                        onclick="pickBlockSupervisor('${role}', '${p.type}', ${p.id})">
+                        <strong>${escapeHtml(p.name)}</strong>
+                        <small class="d-block text-muted">${escapeHtml(meta)}</small>
+                    </button>`;
+                });
+                html += '</div>';
+                results.html(html);
+            },
+            error: function() {
+                results.html('<div class="text-danger small">Search failed.</div>');
+            }
+        });
+    }
+
+    function pickBlockSupervisor(role, type, id) {
+        const payload = role === 'matron'
+            ? { matron_type: type, matron_ref_id: id }
+            : { patron_type: type, patron_ref_id: id };
+        saveBlockSupervisor(payload);
+    }
+
+    function saveBlockSupervisor(payload) {
+        const blockID = $('#assignBlockSelect').val();
+        if (!blockID) {
+            showAlert('error', 'Select block', 'Please select a block first.');
+            return;
+        }
+        $.ajax({
+            url: `/api/accommodation/blocks/${blockID}/supervisors`,
+            method: 'POST',
+            data: payload,
+            success: function(response) {
+                showAlert('success', 'Saved', response.message || 'Supervisor updated.');
+                $('#assignMatronSearch, #assignPatronSearch').val('');
+                $('#assignMatronResults, #assignPatronResults').empty();
+                loadBlocks();
+                loadBlockOccupancy(blockID);
+            },
+            error: function(xhr) {
+                const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to save supervisor.';
+                showAlert('error', 'Failed', msg);
+            }
+        });
+    }
+
+    function searchAssignStudents(query) {
+        const results = $('#assignStudentResults');
+        if (!query || query.length < 2) {
+            results.empty();
+            return;
+        }
+        const bedID = $('#assignStudentBedSelect').val();
+        if (!bedID) {
+            results.html('<div class="text-warning small">Select an available bed first.</div>');
+            return;
+        }
+        results.html('<div class="text-muted small">Searching...</div>');
+        $.ajax({
+            url: `/api/accommodation/students?search=${encodeURIComponent(query)}`,
+            method: 'GET',
+            success: function(response) {
+                const students = response.data || [];
+                if (!students.length) {
+                    results.html('<div class="text-muted small">No students found.</div>');
+                    return;
+                }
+                let html = '<div class="list-group">';
+                students.forEach(s => {
+                    const name = s.name || s.studentName || [s.first_name, s.middle_name, s.last_name].filter(Boolean).join(' ');
+                    const adm = s.admission_number || s.admissionNumber || '';
+                    html += `<button type="button" class="list-group-item list-group-item-action py-2"
+                        onclick="assignStudentToSelectedBed(${s.studentID || s.id})">
+                        <strong>${escapeHtml(name)}</strong>
+                        <small class="d-block text-muted">${escapeHtml(adm)}</small>
+                    </button>`;
+                });
+                html += '</div>';
+                results.html(html);
+            },
+            error: function() {
+                results.html('<div class="text-danger small">Search failed.</div>');
+            }
+        });
+    }
+
+    function assignStudentToSelectedBed(studentId) {
+        const bedID = $('#assignStudentBedSelect').val();
+        const blockID = $('#assignBlockSelect').val();
+        if (!bedID) {
+            showAlert('error', 'Select bed', 'Choose an available bed first.');
+            return;
+        }
+        $.ajax({
+            url: '/api/accommodation/beds/assign',
+            method: 'POST',
+            data: { bedID: bedID, studentID: studentId },
+            success: function(response) {
+                showAlert('success', 'Assigned', response.message || 'Student assigned.');
+                $('#assignStudentSearch').val('');
+                $('#assignStudentResults').empty();
+                loadBeds();
+                loadBedAssignments();
+                if (blockID) loadBlockOccupancy(blockID);
+            },
+            error: function(xhr) {
+                const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Error assigning student.';
+                showAlert('error', 'Failed', msg);
+            }
+        });
+    }
+
+    function releaseAssignStudent(bedID) {
+        const blockID = $('#assignBlockSelect').val();
+        $.ajax({
+            url: '/api/accommodation/beds/release',
+            method: 'POST',
+            data: { bedID: bedID },
+            success: function(response) {
+                showAlert('success', 'Removed', response.message || 'Student removed from bed.');
+                loadBeds();
+                loadBedAssignments();
+                if (blockID) loadBlockOccupancy(blockID);
+            },
+            error: function(xhr) {
+                const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Error removing student.';
+                showAlert('error', 'Failed', msg);
+            }
+        });
+    }
+
     function moveStudentToBed(fromBedId, toBedId) {
         $.ajax({
             url: '/api/accommodation/beds/move',
@@ -2340,3 +2945,4 @@
         });
     }
 </script>
+@endpush

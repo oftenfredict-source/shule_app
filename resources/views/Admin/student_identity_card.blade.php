@@ -1,15 +1,11 @@
 @php
     $user_type = Session::get('user_type');
 @endphp
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
-
-<meta name="csrf-token" content="{{ csrf_token() }}">
+@extends(($user_type == 'Admin' || $user_type == 'Staff') ? 'layouts.admin_corp' : 'layouts.teacher_corp')
+@section('title', 'Student Identity Cards - ShuleXpert')
+@section('page_title', 'Student Identity Cards')
+@section('page_breadcrumb', 'Students')
+@section('content')
 
 @include('Admin.partials.student_id_card_helpers')
 
@@ -20,9 +16,7 @@
         --id-accent-color: #2f2f2f;
     }
 
-    body {
-        font-family: 'Century Gothic', 'Arial', sans-serif;
-    }
+    /* corp layout background; card chrome uses Century Gothic below */
 
     .id-cards-grid {
         display: grid;
@@ -451,107 +445,231 @@
         cursor: pointer;
         background: none;
     }
+
+    /* Premium page shell */
+    .sx-id-page,
+    .sx-id-page .btn,
+    .sx-id-page .form-control,
+    .sx-id-modal,
+    .sx-id-modal .btn {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-id-page,
+    .sx-id-page label,
+    .sx-id-page p,
+    .sx-id-page small,
+    .sx-id-page .text-muted,
+    .sx-id-page strong {
+        color: #000;
+    }
+    .sx-id-page .btn,
+    .sx-id-page .form-control,
+    .sx-id-modal .btn,
+    .sx-id-modal .modal-content {
+        border-radius: 0 !important;
+    }
+    .sx-id-toolbar,
+    .sx-id-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
+    }
+    .sx-id-toolbar { padding: 1rem 1.15rem; }
+    .sx-id-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-id-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-id-toolbar .section-hint {
+        font-size: 0.82rem; margin: 0; color: #000 !important;
+    }
+    .sx-id-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .sx-id-panel { padding: 1rem 1.15rem 1.15rem; }
+    .sx-id-panel label {
+        font-weight: 700;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #000 !important;
+        margin-bottom: 0.35rem;
+    }
+    .sx-id-page .form-control {
+        min-height: 40px;
+        border-color: #ddd;
+        color: #000 !important;
+    }
+    .btn-primary-custom {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
+        border-radius: 0; font-weight: 700;
+    }
+    .btn-primary-custom:hover,
+    .btn-primary-custom:focus {
+        background: #7a0000 !important; border-color: #7a0000 !important; color: #fff !important;
+    }
+    .sx-id-page .btn-secondary,
+    .sx-id-modal .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+        border-radius: 0 !important; font-weight: 700;
+    }
+    .sx-id-page .btn-secondary:hover,
+    .sx-id-modal .btn-secondary:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
+    }
+    .controls-card {
+        background: transparent !important;
+        border: 0 !important;
+        box-shadow: none !important;
+        padding: 0 !important;
+        margin-bottom: 0 !important;
+        border-radius: 0 !important;
+    }
+    .color-picker-group {
+        background: #fff !important;
+        border: 1px solid #f0e4e4 !important;
+        border-radius: 0 !important;
+        padding: 8px 12px !important;
+    }
+    .breadcrumb-custom { display: none !important; }
+    .sx-id-page .alert {
+        border-radius: 0 !important; border: 1px solid #f0e4e4 !important;
+        background: #fff5f5 !important; color: #000 !important;
+    }
+    .swal2-container { z-index: 30000 !important; }
+
+    .sx-id-modal { z-index: 1080 !important; }
+    .sx-id-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-id-modal .modal-header {
+        background: #fff !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem;
+    }
+    .sx-id-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-id-modal .modal-title {
+        color: #000 !important; font-weight: 700; font-size: 1.05rem; margin: 0;
+    }
+    .sx-id-modal .modal-title i { color: #940000 !important; }
+    .sx-id-modal .modal-body {
+        background: #fcfcfc !important; color: #000 !important; padding: 1.15rem 1.25rem;
+    }
+    #pdfProgressChip {
+        border-radius: 0 !important;
+        border: 1px solid #f0e4e4 !important;
+        border-top: 3px solid #940000 !important;
+        box-shadow: 0 6px 18px rgba(0,0,0,0.08) !important;
+        font-family: "Century Gothic", Arial, sans-serif;
+        font-weight: 700;
+        color: #000 !important;
+    }
 </style>
 
-<div class="content mt-3">
-    <div class="animated fadeIn">
-        <div class="row">
-            <div class="col-md-12">
-
-                <div class="breadcrumb-custom">
-                    <i class="fa fa-id-card"></i>
-                    <span>Student Management</span> /
-                    <strong>Identity Cards</strong>
-                </div>
-                <p class="text-muted small mb-2">
-                    Cards list <strong>Active enrollments</strong> for the academic year selected in the header.
-                </p>
-
-                <div class="controls-card">
-                    <form action="{{ route('admin.student_id_cards', $encryptedClassID) }}" method="GET" id="filterForm">
-                        <div class="row align-items-end">
-                            <div class="col-md-3">
-                                <label class="small font-weight-bold">Custom Primary Color</label>
-                                <div class="color-picker-group">
-                                    <div class="color-input-wrapper">
-                                        <input type="color" id="primaryColorPicker" value="#940000">
-                                        <span class="small">Primary</span>
-                                    </div>
-                                    <div class="color-input-wrapper">
-                                        <input type="color" id="secondaryColorPicker" value="#ffffff">
-                                        <span class="small">Text/BG</span>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="col-md-3">
-                                <label class="small font-weight-bold">Filter by Subclass</label>
-                                <select name="subclassID" class="form-control form-control-sm" onchange="this.form.submit()">
-                                    <option value="">All Subclasses</option>
-                                    @foreach($subclasses as $sub)
-                                        <option value="{{ $sub->subclassID }}" {{ $selectedSubclassID == $sub->subclassID ? 'selected' : '' }}>
-                                            {{ $sub->subclass_name }}
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            <div class="col-md-6 text-right">
-                                <button type="button" id="downloadAllBtn" class="btn btn-sm">
-                                    <i class="fa fa-download"></i> Download All Cards (PDF)
-                                </button>
-                                <button type="button" class="btn btn-sm btn-primary" id="flipAllBtn">
-                                    <i class="fa fa-refresh"></i> Flip All
-                                </button>
-                            </div>
-                        </div>
-                    </form>
-                </div>
-
-                @if($students->isEmpty())
-                    <div class="alert alert-info">
-                        <i class="fa fa-info-circle"></i> No Active enrollments found for the selected class/year. Change the academic year in the header or class filter.
-                    </div>
-                @else
-                    <p id="idCardsCountLabel" class="text-muted small mb-2">Showing {{ $students->count() }} of {{ $idCardTotal }} cards. Scroll to load more.</p>
-                    <div class="id-cards-grid" id="idCardsGrid">
-                        @foreach($students as $student)
-                            @include('Admin.partials.student_id_card_item')
-                        @endforeach
-                    </div>
-                    <div id="idCardsScrollSentinel" class="text-center text-muted small py-3">
-                        @if($idCardTotal > $students->count())
-                            Scroll for more cards
-                        @endif
-                    </div>
-                @endif
-
+<div class="sx-id-page">
+    <div class="sx-id-toolbar">
+        <div class="sx-id-toolbar-row">
+            <div>
+                <h2 class="section-title">Student identity cards</h2>
+                <p class="section-hint">Preview, flip and download student ID cards.</p>
+            </div>
+            <div class="sx-id-btns">
+                <button type="button" id="downloadAllBtn" class="btn btn-primary-custom btn-sm">
+                    <i class="fas fa-download"></i> Download all (PDF)
+                </button>
+                <button type="button" class="btn btn-secondary btn-sm" id="flipAllBtn">
+                    <i class="fas fa-sync-alt"></i> Flip all
+                </button>
             </div>
         </div>
     </div>
+
+    <div class="sx-id-panel">
+        <div class="controls-card">
+            <form action="{{ route('admin.student_id_cards', $encryptedClassID) }}" method="GET" id="filterForm">
+                <div class="row align-items-end g-3">
+                    <div class="col-md-4">
+                        <label>Card colors</label>
+                        <div class="color-picker-group">
+                            <div class="color-input-wrapper">
+                                <input type="color" id="primaryColorPicker" value="#940000">
+                                <span class="small">Primary</span>
+                            </div>
+                            <div class="color-input-wrapper">
+                                <input type="color" id="secondaryColorPicker" value="#ffffff">
+                                <span class="small">Text/BG</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <label>Filter by subclass</label>
+                        <select name="subclassID" class="form-control" onchange="this.form.submit()">
+                            <option value="">All subclasses</option>
+                            @foreach($subclasses as $sub)
+                                <option value="{{ $sub->subclassID }}" {{ $selectedSubclassID == $sub->subclassID ? 'selected' : '' }}>
+                                    {{ $sub->subclass_name }}
+                                </option>
+                            @endforeach
+                        </select>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    @if($students->isEmpty())
+        <div class="alert alert-info">
+            <i class="fas fa-info-circle"></i> No active enrollments found for the selected class/year.
+        </div>
+    @else
+        <p id="idCardsCountLabel" class="small mb-2">Showing {{ $students->count() }} of {{ $idCardTotal }} cards.</p>
+        <div class="id-cards-grid" id="idCardsGrid">
+            @foreach($students as $student)
+                @include('Admin.partials.student_id_card_item')
+            @endforeach
+        </div>
+        <div id="idCardsScrollSentinel" class="text-center small py-3">
+            @if($idCardTotal > $students->count())
+                Scroll for more cards
+            @endif
+        </div>
+    @endif
 </div>
 
-<div class="modal fade" id="downloadProgressModal" tabindex="-1" aria-hidden="true">
+<div class="modal fade sx-id-modal" id="downloadProgressModal" tabindex="-1" aria-hidden="true" data-backdrop="static" data-bs-backdrop="static">
     <div class="modal-dialog modal-dialog-centered modal-sm">
-        <div class="modal-content text-center p-4" style="position: relative;">
-            <button type="button" class="btn btn-sm btn-light" id="pdfProgressClose" aria-label="Close" style="position: absolute; top: 8px; right: 8px;">
-                <i class="fa fa-times"></i>
-            </button>
-            <div class="modal-body">
-                <i class="fa fa-file-pdf-o fa-3x text-danger mb-3"></i>
-                <h6 class="mb-3">Generating ID Card PDF...</h6>
-                <div class="progress" style="height: 8px;">
-                    <div id="pdfProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-danger" style="width: 0%;"></div>
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Identity cards</div>
+                    <h5 class="modal-title"><i class="fas fa-file-pdf"></i> Generating PDF</h5>
                 </div>
-                <div id="pdfProgressPercent" class="font-weight-bold text-muted mt-2" style="font-size: 14px;">0%</div>
-                <div id="pdfProgressNote" class="text-muted small mt-2"></div>
-                <div class="text-muted small mt-3">You can close this. The download continues in the background.</div>
+                <button type="button" class="btn-close" id="pdfProgressClose" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <i class="fas fa-file-pdf fa-2x mb-3" style="color:#940000;"></i>
+                <h6 class="mb-3">Generating ID card PDF...</h6>
+                <div class="progress" style="height: 8px; border-radius:0;">
+                    <div id="pdfProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" style="width: 0%; background:#940000;"></div>
+                </div>
+                <div id="pdfProgressPercent" class="font-weight-bold mt-2" style="font-size: 14px; color:#000;">0%</div>
+                <div id="pdfProgressNote" class="small mt-2"></div>
+                <div class="small mt-3">You can close this. The download continues in the background.</div>
             </div>
         </div>
     </div>
 </div>
 <button type="button" id="pdfProgressChip" class="is-hidden" aria-label="Show download progress">
-    <i class="fa fa-file-pdf-o text-danger"></i>
+    <i class="fas fa-file-pdf" style="color:#940000;"></i>
     <span id="pdfProgressChipNote">Generating PDF</span>
     <strong id="pdfProgressChipPercent">0%</strong>
 </button>
@@ -576,6 +694,35 @@
     #pdfProgressChip.is-hidden { display: none; }
 </style>
 
+@endsection
+
+@push('scripts')
+<script>
+(function(){
+    var $sx = window.jQuery || window.$;
+    if (!$sx) return;
+    if (typeof $sx.fn.modal !== 'function') {
+        $sx.fn.modal = function(action){
+            return this.each(function(){
+                var el = this;
+                if (!(window.bootstrap && bootstrap.Modal)) return;
+                var opts = {};
+                if (el.getAttribute('data-backdrop') === 'static' || el.getAttribute('data-bs-backdrop') === 'static') {
+                    opts.backdrop = 'static';
+                    opts.keyboard = false;
+                }
+                var inst = bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el, opts);
+                if (action === 'hide' || action === 'dispose') inst.hide();
+                else inst.show();
+            });
+        };
+        $sx.fn.modal._sxBs5 = true;
+    }
+    document.querySelectorAll('.sx-id-modal').forEach(function(m){
+        if (m.parentElement !== document.body) document.body.appendChild(m);
+    });
+})();
+</script>
 <script>
     $(document).ready(function() {
         const downloadBase = @json(url('admin/student-id-cards/download'));
@@ -830,9 +977,9 @@
         $('#flipAllBtn').on('click', function() {
             $('.id-card-container').toggleClass('flipped');
             if ($('.id-card-container').first().hasClass('flipped')) {
-                $(this).html('<i class="fa fa-eye"></i> Show Front');
+                $(this).html('<i class="fas fa-eye"></i> Show front');
             } else {
-                $(this).html('<i class="fa fa-refresh"></i> Flip All');
+                $(this).html('<i class="fas fa-sync-alt"></i> Flip all');
             }
         });
 
@@ -845,3 +992,4 @@
         });
     });
 </script>
+@endpush

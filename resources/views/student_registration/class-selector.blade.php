@@ -1,23 +1,27 @@
 <!-- Subclass Selector Modal -->
-<div class="modal fade" id="classSelectorModal" tabindex="-1" aria-hidden="true" 
+<div class="modal fade sx-reg-modal" id="classSelectorModal" tabindex="-1" aria-hidden="true"
     onclick="if(event.target===this){ var m=document.getElementById('classSelectorModal'); if(m){m.style.display='none';m.classList.remove('show');m.setAttribute('aria-hidden','true');} document.body.classList.remove('modal-open'); document.querySelectorAll('.modal-backdrop').forEach(b=>b.remove()); }">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 95vw; width: 95vw;">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header" style="background: white; border-bottom: 1px solid #e9ecef; color: #212529;">
-                <h5 class="modal-title fw-bold">
-                    <i class="bi bi-building"></i> Select Class to Register Student
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close" 
+        <div class="modal-content sx-reg-modal-content">
+            <div class="modal-header sx-reg-modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Registration</div>
+                    <h5 class="modal-title mb-0">
+                        <i class="bi bi-building me-1"></i> Select Class to Register Student
+                    </h5>
+                    <p class="sx-reg-subtitle mb-0">Choose the class first. You will pick the stream inside the registration form.</p>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"
                     onclick="var m=document.getElementById('classSelectorModal'); if(m){m.style.display='none';m.classList.remove('show');m.setAttribute('aria-hidden','true');} document.body.classList.remove('modal-open'); document.querySelectorAll('.modal-backdrop').forEach(b=>b.remove());"></button>
             </div>
 
-            <div class="modal-body p-3">
-                <div class="mb-2">
-                    <input type="search" id="classSearch" class="form-control form-control-sm" placeholder="Search class or stream...">
+            <div class="modal-body sx-reg-modal-body">
+                <div class="sx-reg-search mb-3">
+                    <i class="bi bi-search"></i>
+                    <input type="search" id="classSearch" class="form-control" placeholder="Search class (e.g. Form One)...">
                 </div>
-                <div class="row g-2" id="classesContainer">
-                    <!-- Classes will be loaded here via JavaScript -->
-                    <div class="col-12 text-center">
+                <div class="row g-3" id="classesContainer">
+                    <div class="col-12 text-center py-4">
                         <div class="spinner-border text-danger" role="status">
                             <span class="visually-hidden">Loading...</span>
                         </div>
@@ -64,7 +68,7 @@
             .then(data => {
                 console.log('Subclasses data received:', data);
                 if (data.success && data.subclasses && data.subclasses.length > 0) {
-                    displaySubclasses(data.subclasses);
+                    displayClasses(groupSubclassesByClass(data.subclasses));
                     container.dataset.loaded = 'true';
                 } else if (data.success) {
                     showError('No classes found for your school.');
@@ -89,22 +93,72 @@
             }
         }
 
-        // Search functionality
+        // Search functionality (class name only)
         const searchInput = document.getElementById('classSearch');
         if (searchInput) {
             searchInput.addEventListener('input', function() {
                 const query = this.value.toLowerCase().trim();
-                const cards = document.querySelectorAll('#classesContainer .col-lg-3');
+                const cards = document.querySelectorAll('#classesContainer .col-lg-3, #classesContainer .col-md-4');
                 cards.forEach(cardCol => {
                     const card = cardCol.querySelector('.small-card');
-                    const cname = (card.getAttribute('data-subclass-name') || '').toLowerCase();
+                    if (!card) return;
                     const pclass = (card.getAttribute('data-class-name') || '').toLowerCase();
-                    const text = cname + ' ' + pclass;
-                    cardCol.style.display = text.includes(query) ? '' : 'none';
+                    cardCol.style.display = !query || pclass.includes(query) ? '' : 'none';
                 });
             });
         }
     });
+
+    function classSortKey(name) {
+        const n = String(name || '').toLowerCase().trim();
+        const wordMap = {
+            one: 1, two: 2, three: 3, four: 4, five: 5, six: 6, seven: 7, eight: 8, nine: 9, ten: 10,
+            prem: 0, nursery: 0
+        };
+        for (const word in wordMap) {
+            if (!Object.prototype.hasOwnProperty.call(wordMap, word)) continue;
+            if (n.indexOf('form ' + word) !== -1 || n.indexOf('form' + word) !== -1 ||
+                n.indexOf('std ' + word) !== -1 || n.indexOf('standard ' + word) !== -1) {
+                return wordMap[word];
+            }
+        }
+        const m = n.match(/(\d+)/);
+        return m ? parseInt(m[1], 10) : 999;
+    }
+
+    function groupSubclassesByClass(subclasses) {
+        const map = {};
+        (subclasses || []).forEach(function (s) {
+            const classKey = String(s.classID || s.class_name || 'unknown');
+            if (!map[classKey]) {
+                map[classKey] = {
+                    classID: s.classID || null,
+                    class_name: s.class_name || 'N/A',
+                    total_students: 0,
+                    male_count: 0,
+                    female_count: 0,
+                    streams: []
+                };
+            }
+            map[classKey].total_students += Number(s.total_students || 0);
+            map[classKey].male_count += Number(s.male_count || 0);
+            map[classKey].female_count += Number(s.female_count || 0);
+            map[classKey].streams.push({
+                subclassID: s.subclassID,
+                subclass_name: s.subclass_name,
+                total_students: s.total_students,
+                male_count: s.male_count,
+                female_count: s.female_count
+            });
+        });
+
+        return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) {
+            const ka = classSortKey(a.class_name);
+            const kb = classSortKey(b.class_name);
+            if (ka !== kb) return ka - kb;
+            return String(a.class_name).localeCompare(String(b.class_name));
+        });
+    }
 
     function showError(message) {
         const container = document.getElementById('classesContainer');
@@ -113,78 +167,107 @@
         }
     }
 
-    function displaySubclasses(subclasses) {
+    function displayClasses(classes) {
         const container = document.getElementById('classesContainer');
         if (!container) return;
         container.innerHTML = '';
 
-        subclasses.forEach(s => {
+        classes.forEach(function (c) {
             const col = document.createElement('div');
-            col.className = 'col-lg-3 col-md-4 col-sm-6 mb-2';
+            col.className = 'col-lg-3 col-md-4 col-sm-6';
 
+            const streamCount = (c.streams || []).length;
             const card = document.createElement('div');
-            card.className = 'card small-card h-100';
-            card.setAttribute('data-subclass-id', s.subclassID);
-            card.setAttribute('data-subclass-name', s.subclass_name);
-            card.setAttribute('data-class-name', s.class_name);
+            card.className = 'sx-class-card small-card h-100';
+            card.setAttribute('data-class-id', c.classID || '');
+            card.setAttribute('data-class-name', c.class_name || '');
+            card._streams = c.streams || [];
 
-            const body = document.createElement('div');
-            body.className = 'card-body p-3 text-center';
-
-            body.innerHTML = `
-                <div style="font-size:2.2rem;color:#212529;margin-bottom:.5rem;"><i class="bi bi-people-fill"></i></div>
-                <h6 class="fw-bold mb-1">${s.class_name}</h6>
-                <p class="text-muted small mb-2">${s.subclass_name}</p>
-                <div class="d-flex justify-content-between mb-2 small">
-                    <span class="badge bg-info">${s.total_students} Total</span>
-                    <span class="badge bg-primary">${s.male_count} M</span>
-                    <span class="badge bg-danger">${s.female_count} F</span>
+            card.innerHTML = `
+                <div class="sx-class-card-top">
+                    <span class="sx-class-card-icon"><i class="bi bi-mortarboard-fill"></i></span>
+                    <button type="button" class="btn btn-sm sx-class-add-btn add-btn">Continue</button>
                 </div>
-                <button class="btn btn-sm btn-outline-success w-100 add-btn" 
-                    data-subclass-id="${s.subclassID}" 
-                    data-subclass-name="${s.subclass_name}" 
-                    data-class-name="${s.class_name}">Add Student</button>
+                <div class="sx-class-card-label">Class</div>
+                <div class="sx-class-card-title">${c.class_name || ''}</div>
+                <div class="sx-class-card-stream">${streamCount} stream${streamCount === 1 ? '' : 's'} available</div>
+                <div class="sx-class-card-stats">
+                    <div class="sx-class-stat">
+                        <span class="sx-class-stat-label">Total</span>
+                        <span class="sx-class-stat-value">${c.total_students ?? 0}</span>
+                    </div>
+                    <div class="sx-class-stat">
+                        <span class="sx-class-stat-label">Male</span>
+                        <span class="sx-class-stat-value">${c.male_count ?? 0}</span>
+                    </div>
+                    <div class="sx-class-stat">
+                        <span class="sx-class-stat-label">Female</span>
+                        <span class="sx-class-stat-value">${c.female_count ?? 0}</span>
+                    </div>
+                </div>
             `;
 
-            card.appendChild(body);
             col.appendChild(card);
             container.appendChild(col);
         });
 
-        // Add click handlers for buttons
-        document.querySelectorAll('.add-btn').forEach(btn => {
-            btn.addEventListener('click', function(e) {
+        function pickClass(card) {
+            openRegistrationModal(
+                card.getAttribute('data-class-id'),
+                card.getAttribute('data-class-name'),
+                card._streams || []
+            );
+        }
+
+        document.querySelectorAll('#classesContainer .add-btn').forEach(function (btn) {
+            btn.addEventListener('click', function (e) {
                 e.stopPropagation();
-                const id = this.getAttribute('data-subclass-id');
-                const sname = this.getAttribute('data-subclass-name');
-                const cname = this.getAttribute('data-class-name');
-                openRegistrationModal(id, sname, cname);
+                pickClass(this.closest('.small-card'));
             });
         });
 
-        // Add click handlers for cards
-        document.querySelectorAll('.small-card').forEach(card => {
-            card.addEventListener('click', function() {
-                const id = this.getAttribute('data-subclass-id');
-                const sname = this.getAttribute('data-subclass-name');
-                const cname = this.getAttribute('data-class-name');
-                openRegistrationModal(id, sname, cname);
+        document.querySelectorAll('#classesContainer .small-card').forEach(function (card) {
+            card.addEventListener('click', function () {
+                pickClass(this);
             });
-            card.addEventListener('mouseenter', function() { this.style.transform = 'translateY(-4px)'; this.style.boxShadow = '0 0.5rem 1rem rgba(0,0,0,0.1)'; });
-            card.addEventListener('mouseleave', function() { this.style.transform = ''; this.style.boxShadow = ''; });
         });
     }
 
-    function openRegistrationModal(id, name, className) {
-        // Set subclass info
+    function openRegistrationModal(classID, className, streams) {
+        // Class first; stream is chosen inside registration form
         const input = document.getElementById('selectedSubclassID');
         const display = document.getElementById('selectedSubclassName');
-        if (input) input.value = id;
+        const streamSelect = document.getElementById('regStreamSelect');
+
+        window._regSelectedClass = {
+            classID: classID || null,
+            className: className || '',
+            streams: Array.isArray(streams) ? streams : []
+        };
+
+        if (input) input.value = '';
         if (display) {
-            const cn = (typeof className === 'string' && className.length) ? className : '';
-            const sn = (typeof name === 'string' && name.length) ? name : '';
-            const label = (cn || sn) ? (cn + ' ' + sn).trim().toUpperCase() : '';
-            display.textContent = label;
+            display.textContent = (className || '').toString().trim().toUpperCase() || 'N/A';
+        }
+
+        if (streamSelect) {
+            const list = (window._regSelectedClass.streams || []).slice().sort(function (a, b) {
+                return String(a.subclass_name || '').localeCompare(String(b.subclass_name || ''));
+            });
+            streamSelect.innerHTML = '<option value="">Select Stream</option>';
+            list.forEach(function (s) {
+                const opt = document.createElement('option');
+                opt.value = s.subclassID;
+                opt.textContent = s.subclass_name || ('Stream ' + s.subclassID);
+                streamSelect.appendChild(opt);
+            });
+            // Auto-select if only one stream
+            if (list.length === 1) {
+                streamSelect.value = String(list[0].subclassID);
+                if (input) input.value = String(list[0].subclassID);
+            } else {
+                streamSelect.value = '';
+            }
         }
 
         const selectorEl = document.getElementById('classSelectorModal');
@@ -192,57 +275,234 @@
 
         if (!selectorEl || !regEl) return;
 
-        // Function to open the registration modal
-        const showRegistrationModal = () => {
-             // Small timeout to ensure DOM is settled
-             setTimeout(() => {
-                try {
-                    // Priority 1: jQuery
-                    if (window.jQuery && typeof jQuery.fn.modal === 'function') {
-                        jQuery('#registrationModal').modal('show');
-                        return;
-                    }
+        if (regEl.parentElement !== document.body) {
+            document.body.appendChild(regEl);
+        }
 
-                    // Priority 2: Bootstrap 5
-                    if (window.bootstrap && typeof bootstrap.Modal === 'function') {
-                        const reg = new bootstrap.Modal(regEl, { backdrop: 'static', keyboard: false });
-                        reg.show();
-                        return;
-                    }
-                } catch (err) {
-                     console.error('Modal open failed:', err);
-                     regEl.classList.add('show');
-                     regEl.style.display = 'block';
-                }
-             }, 150);
+        const hardUnlockBody = function () {
+            document.querySelectorAll('.modal-backdrop').forEach(function (el) { el.remove(); });
+            document.body.classList.remove('modal-open');
+            document.body.style.removeProperty('padding-right');
+            document.body.style.removeProperty('overflow');
         };
 
-        // Force close selector modal using all available methods
+        const showRegistrationModal = function () {
+            hardUnlockBody();
+            try {
+                if (window.bootstrap && typeof bootstrap.Modal === 'function') {
+                    const reg = bootstrap.Modal.getOrCreateInstance(regEl, {
+                        backdrop: 'static',
+                        keyboard: false,
+                        focus: true
+                    });
+                    reg.show();
+                    return;
+                }
+                if (window.jQuery && typeof jQuery.fn.modal === 'function') {
+                    jQuery(regEl).modal('show');
+                    return;
+                }
+            } catch (err) {
+                console.error('Modal open failed:', err);
+            }
+            regEl.classList.add('show');
+            regEl.style.display = 'block';
+            regEl.removeAttribute('aria-hidden');
+            document.body.classList.add('modal-open');
+            var backdrop = document.createElement('div');
+            backdrop.className = 'modal-backdrop fade show';
+            backdrop.id = 'regBackdrop';
+            document.body.appendChild(backdrop);
+        };
+
+        // Close selector cleanly, then open registration
         try {
-            if (window.bootstrap && typeof bootstrap.Modal === 'function' && typeof bootstrap.Modal.getInstance === 'function') {
+            if (window.bootstrap && typeof bootstrap.Modal === 'function') {
                 const inst = bootstrap.Modal.getInstance(selectorEl);
-                if (inst) inst.hide();
+                if (inst) {
+                    selectorEl.addEventListener('hidden.bs.modal', function onHidden() {
+                        selectorEl.removeEventListener('hidden.bs.modal', onHidden);
+                        hardUnlockBody();
+                        showRegistrationModal();
+                    }, { once: true });
+                    inst.hide();
+                    // Safety if hidden event never fires
+                    setTimeout(function () {
+                        if (!regEl.classList.contains('show')) {
+                            hardUnlockBody();
+                            showRegistrationModal();
+                        }
+                    }, 450);
+                    return;
+                }
             }
             if (window.jQuery && typeof jQuery.fn.modal === 'function') {
+                jQuery(selectorEl).one('hidden.bs.modal', function () {
+                    hardUnlockBody();
+                    showRegistrationModal();
+                });
                 jQuery(selectorEl).modal('hide');
+                setTimeout(function () {
+                    if (!regEl.classList.contains('show')) {
+                        hardUnlockBody();
+                        showRegistrationModal();
+                    }
+                }, 450);
+                return;
             }
         } catch (e) { console.warn('Modal hide failed', e); }
 
-        // Manual cleanup
         selectorEl.classList.remove('show');
         selectorEl.style.display = 'none';
         selectorEl.setAttribute('aria-hidden', 'true');
-        document.querySelectorAll('.modal-backdrop').forEach(el => el.remove());
-        document.body.classList.remove('modal-open');
-
-        // Open registration modal after short delay
-        setTimeout(showRegistrationModal, 300);
+        hardUnlockBody();
+        setTimeout(showRegistrationModal, 50);
     }
 </script>
 
 <style>
-.small-card { cursor: pointer; transition: all .2s ease; }
-.small-card .card-body { padding: .7rem; }
-.mall-card .fw-bold { font-size: .95rem; }
-.small-card p { margin-bottom: .4rem; }
+.sx-reg-modal .sx-reg-modal-content {
+    border: 0;
+    border-radius: 0;
+    border-top: 4px solid #940000;
+    box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18);
+    font-family: "Century Gothic", Arial, sans-serif;
+}
+.sx-reg-modal .sx-reg-modal-header {
+    background: #fff;
+    border-bottom: 1px solid #f0e4e4;
+    padding: 1rem 1.25rem;
+    align-items: flex-start;
+}
+.sx-reg-modal .sx-reg-kicker {
+    font-size: 0.72rem;
+    font-weight: 800;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: #940000;
+    margin-bottom: 0.2rem;
+}
+.sx-reg-modal .modal-title {
+    color: #000;
+    font-weight: 700;
+    font-size: 1.15rem;
+}
+.sx-reg-modal .sx-reg-subtitle {
+    margin-top: 0.35rem;
+    font-size: 0.84rem;
+    color: #666;
+}
+.sx-reg-modal .sx-reg-modal-body {
+    padding: 1.15rem 1.25rem 1.35rem;
+    background: #fcfcfc;
+}
+.sx-reg-search {
+    position: relative;
+}
+.sx-reg-search i {
+    position: absolute;
+    left: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    color: #940000;
+}
+.sx-reg-search .form-control {
+    border-radius: 0;
+    border: 1px solid #ddd;
+    min-height: 42px;
+    padding-left: 2.2rem;
+    color: #000;
+}
+.sx-reg-search .form-control:focus {
+    border-color: #940000;
+    box-shadow: 0 0 0 0.2rem rgba(148, 0, 0, 0.2);
+}
+.sx-class-card {
+    cursor: pointer;
+    background: #fff;
+    border: 1px solid #e6e6e6;
+    border-top: 4px solid #940000;
+    border-radius: 0;
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    padding: 0.95rem 1rem 1rem;
+    height: 100%;
+    transition: none;
+}
+.sx-class-card:hover {
+    box-shadow: 0 1px 4px rgba(0,0,0,0.05);
+    border-color: #e6e6e6;
+    border-top-color: #940000;
+}
+.sx-class-card-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.65rem;
+}
+.sx-class-card-icon {
+    width: 36px;
+    height: 36px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: #fff5f5;
+    color: #940000;
+    border: 1px solid #f0dada;
+}
+.sx-class-add-btn {
+    border-radius: 0 !important;
+    background: #940000 !important;
+    border-color: #940000 !important;
+    color: #fff !important;
+    font-weight: 700;
+    font-size: 0.78rem;
+    padding: 0.25rem 0.7rem;
+}
+.sx-class-add-btn:hover {
+    background: #b30000 !important;
+    border-color: #b30000 !important;
+    color: #fff !important;
+}
+.sx-class-card-label {
+    font-size: 0.7rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 0.15rem;
+}
+.sx-class-card-title {
+    font-size: 1.05rem;
+    font-weight: 800;
+    color: #000;
+    line-height: 1.25;
+}
+.sx-class-card-stream {
+    font-size: 0.86rem;
+    color: #555;
+    margin: 0.15rem 0 0.75rem;
+}
+.sx-class-card-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 0.4rem;
+    border-top: 1px solid #f0e4e4;
+    padding-top: 0.7rem;
+}
+.sx-class-stat-label {
+    display: block;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    color: #888;
+}
+.sx-class-stat-value {
+    display: block;
+    font-size: 1rem;
+    font-weight: 800;
+    color: #940000;
+    line-height: 1.2;
+}
+.small-card { cursor: pointer; }
 </style>

@@ -12,6 +12,7 @@ use App\Models\OtherStaff;
 use App\Models\StaffProfession;
 use App\Models\FingerprintDevice;
 use App\Services\SmsService;
+use App\Services\WatchmanStaffService;
 use App\Services\ZKTecoService;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
@@ -99,6 +100,12 @@ class ManageTeachersController extends Controller
         if (strpos($permissionName, 'staff_feedback') !== false) {
             return 'staff_feedback';
         }
+        if (strpos($permissionName, 'black_book') !== false) {
+            return 'black_book';
+        }
+        if (strpos($permissionName, 'inventory') !== false) {
+            return 'inventory';
+        }
 
         // New format: category_action (supports multi-word categories)
         if (strpos($permissionName, '_') !== false) {
@@ -120,7 +127,7 @@ class ManageTeachersController extends Controller
                 'task', 'sms', 'subject_analysis', 'printing_unit', 'watchman', 'school_visitors',
                 'scheme_of_work', 'lesson_plans', 'academic_years', 'school', 'sponsor',
                 'student_id_card', 'hr', 'teacher_duty', 'feedback', 'staff_feedback',
-                'performance', 'accountant', 'goal', 'department', 'staff'
+                'performance', 'accountant', 'goal', 'department', 'staff', 'black_book', 'inventory'
             ];
             if (in_array($category, $validCategories, true)) {
                 return $category;
@@ -376,6 +383,18 @@ class ManageTeachersController extends Controller
             'staff_update',
             'staff_delete',
             'staff_read_only',
+
+            // Black Book
+            'black_book_create',
+            'black_book_update',
+            'black_book_delete',
+            'black_book_read_only',
+
+            // Inventory
+            'inventory_create',
+            'inventory_update',
+            'inventory_delete',
+            'inventory_read_only',
         ];
 
         // Get permissions that are already assigned to roles (for display)
@@ -435,11 +454,14 @@ class ManageTeachersController extends Controller
             ->unique('role_user_id')
             ->values();
 
+        app(WatchmanStaffService::class)->ensureWatchmanProfession($schoolID);
+
         $otherStaff = OtherStaff::where('schoolID', $schoolID)
             ->with('profession')
             ->get();
         $staffProfessions = StaffProfession::where('schoolID', $schoolID)
             ->with('permissions')
+            ->orderBy('name')
             ->get();
 
         return view('Admin.manage_teachers', compact(

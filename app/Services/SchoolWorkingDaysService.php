@@ -10,7 +10,7 @@ class SchoolWorkingDaysService
 {
     /**
      * Working days in range - same rules as admin calendar:
-     * exclude weekends, school holidays, Tanzania public holidays, non-working events.
+     * exclude weekends, school holidays, country public holidays, non-working events.
      */
     public function getWorkingDaysCount(int $schoolID, Carbon $startDate, Carbon $endDate): int
     {
@@ -75,7 +75,7 @@ class SchoolWorkingDaysService
                 return $schoolHoliday->holiday_name;
             }
 
-            foreach (TanzaniaHolidaysService::getHolidaysForYear((int) $day->year) as $autoHoliday) {
+            foreach (PublicHolidaysService::getHolidaysForSchool($schoolID, (int) $day->year) as $autoHoliday) {
                 if ($autoHoliday['date']->format('Y-m-d') === $dateStr) {
                     return $autoHoliday['name'];
                 }
@@ -194,7 +194,7 @@ class SchoolWorkingDaysService
         }
 
         for ($year = $startYear; $year <= $endYear; $year++) {
-            foreach (TanzaniaHolidaysService::getHolidaysForYear($year) as $autoHoliday) {
+            foreach (PublicHolidaysService::getHolidaysForSchool($schoolID, $year) as $autoHoliday) {
                 $holidayDates[] = $autoHoliday['date']->format('Y-m-d');
             }
         }

@@ -55,7 +55,7 @@ return [
     'faq1_q' => 'Je, ufungaji hulipwa kila mwaka?',
     'faq1_a' => 'Hapana. Ada ya ufungaji ya TZS 1,000,000 hulipwa mara moja shule yako inapoanza.',
     'faq2_q' => 'Ada ya kila mwezi inahesabiwaje?',
-    'faq2_a' => 'Wanafunzi walioandikishwa hai × TZS 500. Wanafunzi wasio hai au waliohitimu hawalipishwi.',
+    'faq2_a' => 'Mikataba chaguo-msingi ni ya kila mwezi: tozo ni TZS 500 kwa kila mzunguko wa siku 30 uliokamilika. Kwa mikataba ya miezi mingi, wanafunzi wenye mizunguko michache kuliko frequency wanalipishwa kwa uwiano (TZS 500 kwa mzunguko, hadi frequency ya mkataba). Chini ya siku 30, wasio hai, au waliohitimu hawalipishwi.',
     'faq3_q' => 'Je, tunaweza kupata bei maalum?',
     'faq3_a' => 'Ndiyo. Wasiliana na EmCa Techonologies kwa ukubwa wa shule, vifaa vya biometric au multi-campus.',
     'fee_title' => 'Ada ya Ufungaji',

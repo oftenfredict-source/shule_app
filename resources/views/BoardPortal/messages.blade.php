@@ -3,22 +3,22 @@
 @section('content')
     <div class="bp-card">
         <div class="bp-card-head">
-            <h2><i class="fa fa-envelope"></i> Messages</h2>
+            <h2><i class="fa fa-envelope"></i> {{ __('board_portal.messages.title') }}</h2>
             <div style="display:flex;flex-wrap:wrap;gap:0.5rem;">
                 @if(!empty($caps['can_compose_messages']))
-                    <button type="button" class="bp-btn" id="toggleCompose"><i class="fa fa-pencil"></i> Compose</button>
+                    <button type="button" class="bp-btn" id="toggleCompose"><i class="fa fa-pencil"></i> {{ __('board_portal.messages.compose') }}</button>
                 @endif
                 <a class="bp-btn" href="{{ route('board.portal.messages', ['tab' => 'inbox']) }}" style="{{ ($tab ?? '') === 'inbox' ? '' : 'opacity:0.75;' }}">
-                    Inbox @if(($unreadMessages ?? 0) > 0)<span class="bp-nav-badge">{{ $unreadMessages }}</span>@endif
+                    {{ __('board_portal.messages.inbox') }} @if(($unreadMessages ?? 0) > 0)<span class="bp-nav-badge">{{ $unreadMessages }}</span>@endif
                 </a>
                 <a class="bp-btn" href="{{ route('board.portal.messages', ['tab' => 'sent']) }}" style="{{ ($tab ?? '') === 'sent' ? '' : 'opacity:0.75;' }}">
-                    Sent
+                    {{ __('board_portal.messages.sent') }}
                 </a>
             </div>
         </div>
 
         <p class="bp-muted" style="margin:0 0 1rem;font-size:0.88rem;">
-            These are in-app board messages (stored in the portal). SMS from Members is separate.
+            {{ __('board_portal.messages.intro') }}
         </p>
 
         @if(!empty($caps['can_compose_messages']))
@@ -26,18 +26,18 @@
                 <form id="composeMessageForm">
                     <div class="bp-form-grid">
                         <div class="full">
-                            <label class="bp-label">Subject *</label>
+                            <label class="bp-label">{{ __('board_portal.messages.subject') }}</label>
                             <input class="bp-input" type="text" name="subject" required maxlength="200">
                         </div>
                         <div class="full">
-                            <label class="bp-label">Send to *</label>
+                            <label class="bp-label">{{ __('board_portal.messages.send_to') }}</label>
                             <select class="bp-select" name="send_to" id="msgSendTo" required>
-                                <option value="all">All other active members</option>
-                                <option value="selected" {{ ($preselectMemberId ?? 0) > 0 ? 'selected' : '' }}>Selected members</option>
+                                <option value="all">{{ __('board_portal.messages.all_other') }}</option>
+                                <option value="selected" {{ ($preselectMemberId ?? 0) > 0 ? 'selected' : '' }}>{{ __('board_portal.messages.selected') }}</option>
                             </select>
                         </div>
                         <div class="full" id="msgPickWrap" style="{{ ($preselectMemberId ?? 0) > 0 ? '' : 'display:none;' }}">
-                            <label class="bp-label">Recipients</label>
+                            <label class="bp-label">{{ __('board_portal.messages.recipients') }}</label>
                             <div class="bp-check-list">
                                 @foreach($boardMembers as $m)
                                     @if((int)$m->memberID !== (int)$member->memberID)
@@ -45,35 +45,35 @@
                                             <input type="checkbox" name="member_ids[]" value="{{ $m->memberID }}"
                                                 @checked((int)$m->memberID === (int)($preselectMemberId ?? 0))>
                                             {{ $m->full_name }}
-                                            <span class="bp-muted">· {{ $m->position->position_name ?? 'Member' }}</span>
+                                            <span class="bp-muted">· {{ $m->position->position_name ?? __('board_portal.member') }}</span>
                                         </label>
                                     @endif
                                 @endforeach
                             </div>
                         </div>
                         <div class="full">
-                            <label class="bp-label">Message *</label>
+                            <label class="bp-label">{{ __('board_portal.messages.message_label') }}</label>
                             <textarea class="bp-textarea" name="body" required maxlength="10000" style="min-height:120px;"></textarea>
                         </div>
                     </div>
                     <div style="margin-top:0.85rem;">
-                        <button type="submit" class="bp-btn"><i class="fa fa-paper-plane"></i> Send message</button>
+                        <button type="submit" class="bp-btn"><i class="fa fa-paper-plane"></i> {{ __('board_portal.messages.send_message') }}</button>
                     </div>
                 </form>
             </div>
         @endif
 
         @if($openMessage)
-            <div class="bp-message-detail" style="border:1px solid var(--bp-line);padding:1rem;margin-bottom:1.1rem;background:#faf9f7;">
+            <div class="bp-message-detail" style="border:1px solid var(--bp-line);padding:1rem;margin-bottom:1.1rem;background:#faf8f8;">
                 <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;">
                     <div>
                         <h3 style="margin:0 0 0.35rem;font-size:1.05rem;">{{ $openMessage->subject }}</h3>
                         <div class="bp-muted" style="font-size:0.82rem;">
                             @if(($tab ?? '') === 'sent')
-                                Sent {{ $openMessage->created_at?->format('d M Y H:i') }}
-                                · {{ $openMessage->recipient_count }} recipient(s)
+                                {{ __('board_portal.messages.sent_at', ['date' => $openMessage->created_at?->format('d M Y H:i')]) }}
+                                · {{ $openMessage->recipient_count }} {{ __('board_portal.messages.recipients_count') }}
                             @else
-                                From {{ $openMessage->sender->full_name ?? 'Board member' }}
+                                {{ __('board_portal.messages.from', ['name' => $openMessage->sender->full_name ?? __('board_portal.messages.board_member')]) }}
                                 @if($openMessage->sender && $openMessage->sender->position)
                                     ({{ $openMessage->sender->position->position_name }})
                                 @endif
@@ -81,18 +81,18 @@
                             @endif
                         </div>
                     </div>
-                    <a class="bp-btn" href="{{ route('board.portal.messages', ['tab' => $tab ?? 'inbox']) }}">Close</a>
+                    <a class="bp-btn" href="{{ route('board.portal.messages', ['tab' => $tab ?? 'inbox']) }}">{{ __('board_portal.close') }}</a>
                 </div>
                 <div style="margin-top:0.9rem;white-space:pre-wrap;line-height:1.55;">{{ $openMessage->body }}</div>
 
                 @if(($tab ?? '') === 'sent' && $openMessage->relationLoaded('recipients'))
                     <div style="margin-top:1rem;border-top:1px solid var(--bp-line);padding-top:0.75rem;">
-                        <div class="bp-label">Delivery</div>
+                        <div class="bp-label">{{ __('board_portal.messages.delivery') }}</div>
                         <div class="bp-check-list" style="max-height:160px;">
                             @foreach($openMessage->recipients as $r)
                                 <div style="padding:3px 0;font-size:0.85rem;">
-                                    {{ $r->member->full_name ?? 'Member' }}
-                                    — {{ $r->read_at ? 'Read ' . $r->read_at->format('d M H:i') : 'Unread' }}
+                                    {{ $r->member->full_name ?? __('board_portal.member') }}
+                                    — {{ $r->read_at ? __('board_portal.messages.read_at', ['date' => $r->read_at->format('d M H:i')]) : __('board_portal.messages.unread') }}
                                 </div>
                             @endforeach
                         </div>
@@ -101,11 +101,11 @@
 
                 @if(($threadReplies ?? collect())->isNotEmpty())
                     <div style="margin-top:1rem;border-top:1px solid var(--bp-line);padding-top:0.85rem;">
-                        <div class="bp-label" style="margin-bottom:0.55rem;">Conversation</div>
+                        <div class="bp-label" style="margin-bottom:0.55rem;">{{ __('board_portal.messages.conversation') }}</div>
                         @foreach($threadReplies as $reply)
                             <div style="padding:0.65rem 0.75rem;margin-bottom:0.45rem;background:#fff;border:1px solid var(--bp-line);">
                                 <div class="bp-muted" style="font-size:0.78rem;margin-bottom:0.35rem;">
-                                    <strong style="color:var(--bp-ink);">{{ $reply->sender->full_name ?? 'Member' }}</strong>
+                                    <strong style="color:var(--bp-ink);">{{ $reply->sender->full_name ?? __('board_portal.member') }}</strong>
                                     · {{ $reply->created_at?->format('d M Y H:i') }}
                                     · {{ $reply->subject }}
                                 </div>
@@ -118,14 +118,14 @@
                 @if(!empty($canReply))
                     <div style="margin-top:1rem;border-top:1px solid var(--bp-line);padding-top:0.85rem;">
                         <div class="bp-label" style="margin-bottom:0.45rem;">
-                            Reply to {{ $openMessage->sender->full_name ?? 'sender' }}
+                            {{ __('board_portal.messages.reply_to', ['name' => $openMessage->sender->full_name ?? __('board_portal.messages.sender')]) }}
                         </div>
                         <form id="replyMessageForm">
                             <input type="hidden" name="messageID" value="{{ $openMessage->messageID }}">
-                            <textarea class="bp-textarea" name="body" id="replyBody" required maxlength="10000" placeholder="Write your reply…" style="min-height:100px;"></textarea>
+                            <textarea class="bp-textarea" name="body" id="replyBody" required maxlength="10000" placeholder="{{ __('board_portal.messages.reply_placeholder') }}" style="min-height:100px;"></textarea>
                             <div style="margin-top:0.75rem;display:flex;flex-wrap:wrap;gap:0.55rem;align-items:center;">
                                 <button type="submit" class="bp-btn" id="replySendBtn">
-                                    <i class="fa fa-reply"></i> Send reply
+                                    <i class="fa fa-reply"></i> {{ __('board_portal.messages.send_reply') }}
                                 </button>
                                 <span class="bp-muted" style="font-size:0.82rem;" id="replyStatus"></span>
                             </div>
@@ -137,15 +137,15 @@
 
         @if(($tab ?? 'inbox') === 'sent')
             @if($sent->isEmpty())
-                <div class="bp-empty">No sent messages yet.</div>
+                <div class="bp-empty">{{ __('board_portal.messages.empty_sent') }}</div>
             @else
                 <div style="overflow-x:auto;">
                     <table class="bp-table">
                         <thead>
                             <tr>
-                                <th>Subject</th>
-                                <th>Recipients</th>
-                                <th>Sent</th>
+                                <th>{{ __('board_portal.messages.th_subject') }}</th>
+                                <th>{{ __('board_portal.messages.th_recipients') }}</th>
+                                <th>{{ __('board_portal.messages.th_sent') }}</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -159,7 +159,7 @@
                                     <td>{{ $msg->recipients_count ?? $msg->recipient_count }}</td>
                                     <td>{{ $msg->created_at?->format('d M Y H:i') }}</td>
                                     <td>
-                                        <a class="bp-btn bp-btn-sm" href="{{ $openUrl }}"><i class="fa fa-eye"></i> View</a>
+                                        <a class="bp-btn bp-btn-sm" href="{{ $openUrl }}"><i class="fa fa-eye"></i> {{ __('board_portal.view') }}</a>
                                     </td>
                                 </tr>
                             @endforeach
@@ -169,16 +169,16 @@
             @endif
         @else
             @if($inbox->isEmpty())
-                <div class="bp-empty">No messages in your inbox yet.</div>
+                <div class="bp-empty">{{ __('board_portal.messages.empty_inbox') }}</div>
             @else
                 <div style="overflow-x:auto;">
                     <table class="bp-table">
                         <thead>
                             <tr>
-                                <th>From</th>
-                                <th>Subject</th>
-                                <th>Received</th>
-                                <th>Status</th>
+                                <th>{{ __('board_portal.messages.th_from') }}</th>
+                                <th>{{ __('board_portal.messages.th_subject') }}</th>
+                                <th>{{ __('board_portal.messages.th_received') }}</th>
+                                <th>{{ __('board_portal.messages.th_status') }}</th>
                                 <th></th>
                             </tr>
                         </thead>
@@ -198,13 +198,13 @@
                                     <td>{{ $row->created_at?->format('d M Y H:i') }}</td>
                                     <td>
                                         @if($row->read_at)
-                                            <span class="bp-badge">Read</span>
+                                            <span class="bp-badge">{{ __('board_portal.messages.read') }}</span>
                                         @else
-                                            <span class="bp-badge" style="background:#940000;color:#fff;">New</span>
+                                            <span class="bp-badge bp-badge-solid">{{ __('board_portal.messages.new') }}</span>
                                         @endif
                                     </td>
                                     <td>
-                                        <a class="bp-btn bp-btn-sm" href="{{ $openUrl }}"><i class="fa fa-eye"></i> Open</a>
+                                        <a class="bp-btn bp-btn-sm" href="{{ $openUrl }}"><i class="fa fa-eye"></i> {{ __('board_portal.open') }}</a>
                                     </td>
                                 </tr>
                             @endforeach
@@ -224,7 +224,7 @@
         font-weight: 700;
     }
     .bp-msg-link:hover { color: var(--bp-red-dark); }
-    .bp-msg-row:hover { background: #f7f3ef !important; }
+    .bp-msg-row:hover { background: #faf8f8 !important; }
     .bp-btn-sm {
         padding: 0.35rem 0.65rem;
         font-size: 0.78rem;
@@ -239,6 +239,16 @@
 <script>
 (function () {
     const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    @php
+        $bpJsL = [
+            'failed' => __('board_portal.failed'),
+            'failed_send' => __('board_portal.messages.failed_send'),
+            'failed_reply' => __('board_portal.messages.failed_reply'),
+            'sending' => __('board_portal.sending'),
+            'sent' => __('board_portal.sent'),
+        ];
+    @endphp
+    const L = @json($bpJsL);
     const toggle = document.getElementById('toggleCompose');
     const panel = document.getElementById('composePanel');
     const sendTo = document.getElementById('msgSendTo');
@@ -273,9 +283,9 @@
                 headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
                 body: new FormData(form)
             }).then(r => r.json()).then(data => {
-                if (!data.success) throw new Error(data.message || 'Failed');
+                if (!data.success) throw new Error(data.message || L.failed);
                 location.href = `{{ route('board.portal.messages') }}?tab=sent&id=` + (data.messageID || '');
-            }).catch(err => alert(err.message || 'Failed to send'));
+            }).catch(err => alert(err.message || L.failed_send));
         });
     }
 
@@ -286,19 +296,19 @@
         replyForm.addEventListener('submit', function (e) {
             e.preventDefault();
             if (replyBtn) replyBtn.disabled = true;
-            if (replyStatus) replyStatus.textContent = 'Sending…';
+            if (replyStatus) replyStatus.textContent = L.sending;
             fetch(`{{ route('board.portal.messages.reply') }}`, {
                 method: 'POST',
                 headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
                 body: new FormData(replyForm)
             }).then(r => r.json()).then(data => {
-                if (!data.success) throw new Error(data.message || 'Failed');
-                if (replyStatus) replyStatus.textContent = data.message || 'Sent.';
+                if (!data.success) throw new Error(data.message || L.failed);
+                if (replyStatus) replyStatus.textContent = data.message || L.sent;
                 location.href = `{{ route('board.portal.messages') }}?tab=sent&id=` + (data.messageID || '');
             }).catch(err => {
                 if (replyStatus) replyStatus.textContent = '';
                 if (replyBtn) replyBtn.disabled = false;
-                alert(err.message || 'Failed to send reply');
+                alert(err.message || L.failed_reply);
             });
         });
     }

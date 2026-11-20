@@ -6,6 +6,7 @@ use Illuminate\Support\ServiceProvider;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\Facades\Session;
+use Illuminate\Pagination\Paginator;
 use App\Models\School;
 use App\Models\Teacher;
 use App\Models\User;
@@ -31,6 +32,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        Paginator::useBootstrapFive();
+
         // Keep asset()/url() aligned with the live host + subdirectory
         // (e.g. /repositories/shulexpert) so CSS works on every domain.
         if (!$this->app->runningInConsole()) {

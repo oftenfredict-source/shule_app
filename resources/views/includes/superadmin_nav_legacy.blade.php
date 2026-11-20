@@ -290,11 +290,13 @@
           color: #fff !important;
       }
       #corp-header .sx-theme-toggle {
-          border: 1px solid rgba(255,255,255,0.35);
+          border: none !important;
+          background: transparent !important;
+          box-shadow: none !important;
       }
       #corp-header .sx-theme-toggle.is-dark {
-          background: rgba(0,0,0,0.2);
-          border-color: rgba(255,255,255,0.45);
+          background: transparent !important;
+          border: none !important;
           color: #fff !important;
       }
       #corp-header .corp-avatar {
@@ -579,8 +581,23 @@
                     <span class="badge bg-danger ms-auto">{{ $customerInquiryUnread > 99 ? '99+' : $customerInquiryUnread }}</span>
                 @endif
             </a>
-            <a href="{{ route('superadmin.ai_training.index') }}" class="sidebar-link {{ request()->routeIs('superadmin.ai_training.*') ? 'active' : '' }}">
-                <i class="bx bx-bot"></i> AI Training
+            @php
+                $saOpenSupportTickets = 0;
+                if (\Illuminate\Support\Facades\Schema::hasTable('school_support_tickets')) {
+                    $saOpenSupportTickets = \App\Models\SchoolSupportTicket::whereIn('status', ['open', 'in_progress', 'waiting'])->count();
+                }
+            @endphp
+            <a href="{{ route('superadmin.support_tickets') }}" class="sidebar-link {{ request()->routeIs('superadmin.support_tickets*') ? 'active' : '' }}">
+                <i class="bx bx-support"></i> {{ __('superadmin.nav.support_tickets') }}
+                @if($saOpenSupportTickets > 0)
+                    <span class="badge bg-danger ms-auto">{{ $saOpenSupportTickets > 99 ? '99+' : $saOpenSupportTickets }}</span>
+                @endif
+            </a>
+            <a href="{{ route('superadmin.student_billing') }}" class="sidebar-link {{ request()->routeIs('superadmin.student_billing*') ? 'active' : '' }}">
+                <i class="bx bx-calculator"></i> {{ __('superadmin.nav.student_billing') }}
+            </a>
+            <a href="{{ route('superadmin.subscription_invoices') }}" class="sidebar-link {{ request()->routeIs('superadmin.subscription_invoices*') ? 'active' : '' }}">
+                <i class="bx bx-receipt"></i> {{ __('superadmin.nav.subscription_invoices') }}
             </a>
             <a href="{{ route('superadmin.attendance_sms_schedule') }}" class="sidebar-link {{ request()->routeIs('superadmin.attendance_sms_schedule') ? 'active' : '' }}">
                 <i class="bx bx-calendar-check"></i> Attendance SMS Schedule

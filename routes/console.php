@@ -39,6 +39,13 @@ Schedule::command('sms:send-scheduled')
     ->withoutOverlapping()
     ->runInBackground();
 
+// Month-end subscription invoices + email to each school (students + total payment)
+// Runs on the 1st of every month for the previous calendar month.
+Schedule::command('billing:generate-subscription-invoices')
+    ->monthlyOn(1, '06:00')
+    ->withoutOverlapping()
+    ->runInBackground();
+
 Artisan::command('students:import-template {file : Path to TSV file} {--school=7 : schoolID} {--dry-run : Validate only; do not write to DB}', function () {
     $file = (string) $this->argument('file');
     $schoolID = (int) $this->option('school');

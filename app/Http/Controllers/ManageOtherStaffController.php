@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\FingerprintDevice;
 use App\Services\ZKTecoService;
 use App\Services\SmsService;
+use App\Services\WatchmanStaffService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Validator;
@@ -77,9 +78,10 @@ class ManageOtherStaffController extends Controller
         }
 
         $schoolID = Session::get('schoolID');
+        app(WatchmanStaffService::class)->ensureWatchmanProfession($schoolID);
         $otherStaff = OtherStaff::where('schoolID', $schoolID)->get();
         $school = School::find($schoolID);
-        $professions = StaffProfession::where('schoolID', $schoolID)->get();
+        $professions = StaffProfession::where('schoolID', $schoolID)->orderBy('name')->get();
 
         return view('Admin.manage_other_staff', compact('otherStaff', 'school', 'professions'));
     }
@@ -144,6 +146,12 @@ class ManageOtherStaffController extends Controller
                 'description' => $request->description ?? null,
                 'schoolID' => $schoolID,
             ]);
+
+            // Watchman position gets default gate / visitors permissions automatically
+            if (strcasecmp(trim((string) $profession->name), WatchmanStaffService::PROFESSION_NAME) === 0) {
+                app(WatchmanStaffService::class)->ensureDefaultPermissions($profession);
+                $profession->load('permissions');
+            }
 
             DB::commit();
             Log::info('Profession created successfully', ['profession_id' => $profession->id]);
@@ -408,7 +416,7 @@ class ManageOtherStaffController extends Controller
                 'resources', 'staff', 'school', 'sponsor', 'student_id_card', 'hr',
                 'teacher_duty', 'feedback', 'staff_feedback', 'performance',
                 'accountant', 'goal', 'department', 'subject_analysis', 'printing_unit',
-                'watchman', 'school_visitors', 'scheme_of_work', 'lesson_plans', 'academic_years'
+                'watchman', 'school_visitors', 'scheme_of_work', 'lesson_plans', 'academic_years', 'black_book', 'inventory'
             ];
             if (in_array($category, $validCategories, true)) {
                 return $category;
@@ -453,6 +461,8 @@ class ManageOtherStaffController extends Controller
         if (strpos($permissionName, 'id_card') !== false) return 'student_id_card';
         if (strpos($permissionName, 'duty') !== false) return 'teacher_duty';
         if (strpos($permissionName, 'academic') !== false) return 'academic_years';
+        if (strpos($permissionName, 'black_book') !== false || strpos($permissionName, 'blackbook') !== false) return 'black_book';
+        if (strpos($permissionName, 'inventory') !== false) return 'inventory';
 
         return null;
     }
@@ -472,17 +482,18 @@ class ManageOtherStaffController extends Controller
                 'last_name'       => 'required|string|max:255',
                 'gender'          => 'required|in:Male,Female',
                 'national_id'     => 'required|unique:other_staff,national_id',
-                'employee_number' => 'required|unique:other_staff,employee_number',
-                'email'           => 'required|email|unique:other_staff,email',
+                'employee_number' => 'nullable|string|max:255|unique:other_staff,employee_number',
+                'email'           => 'nullable|email|max:255|unique:other_staff,email',
                 'phone_number'    => [
                     'required',
                     'unique:other_staff,phone_number',
                     'regex:/^255\d{9}$/'
                 ],
-                'profession_id'   => 'nullable|exists:staff_professions,id',
+                'profession_id'   => 'required|exists:staff_professions,id',
                 'bank_account_number' => 'nullable|string|max:255',
                 'image'           => 'nullable|image|mimes:jpg,jpeg,png|max:2048',
             ], [
+                'profession_id.required' => 'Please choose a staff position (e.g. Watchman, Accountant).',
                 'phone_number.regex' => 'Phone number must have 12 digits: start with 255 followed by 9 digits (e.g., 255614863345)',
                 'image.max'         => 'Image must not exceed 2MB.',
                 'image.mimes'       => 'Only JPG and PNG formats are allowed.',
@@ -533,7 +544,21 @@ class ManageOtherStaffController extends Controller
                 OtherStaff::where('id', (int)$fingerprintId)->exists()
             );
 
-            // Create staff with id = fingerprintID
+            $watchmanService = app(WatchmanStaffService::class);
+            $professionName = null;
+            if ($request->profession_id) {
+                $professionName = StaffProfession::where('id', $request->profession_id)
+                    ->where('schoolID', $schoolID)
+                    ->value('name');
+            }
+            $positionLabel = $request->position ?: ($professionName ?: null);
+            $employeeNumber = trim((string) ($request->employee_number ?? '')) ?: null;
+            $email = trim((string) ($request->email ?? '')) ?: null;
+            // users.email is required/unique — generate placeholder when omitted
+            $loginEmail = $email ?: ($request->phone_number . '@staff.local');
+            $loginUsername = $employeeNumber ?: $request->phone_number;
+
+            // Create staff with id = fingerprintID (same full profile for Watchman and all Other Staff)
             $staff = OtherStaff::create([
                 'id'             => (int)$fingerprintId,
                 'schoolID'       => $schoolID,
@@ -544,29 +569,35 @@ class ManageOtherStaffController extends Controller
                 'image'          => $imageName,
                 'gender'         => $request->gender,
                 'national_id'    => $request->national_id,
-                'employee_number' => $request->employee_number,
+                'employee_number' => $employeeNumber,
                 'qualification' => $request->qualification ?? null,
                 'specialization' => $request->specialization ?? null,
                 'experience'     => $request->experience ?? null,
                 'date_of_birth' => $request->date_of_birth ?? null,
                 'date_hired'    => $request->date_hired ?? null,
                 'address'       => $request->address ?? null,
-                'email'         => $request->email,
+                'email'         => $email,
                 'phone_number'  => $request->phone_number,
                 'bank_account_number' => $request->bank_account_number ?? null,
-                'position'      => $request->position ?? null,
+                'position'      => $positionLabel,
                 'status'        => $request->status ?? 'Active',
                 'fingerprint_id' => $fingerprintId,
             ]);
 
-            // Create user account
+            $isWatchman = $watchmanService->isWatchmanProfession($request->profession_id);
+
+            // Create user account (Watchman position gets Watchman system role)
             $user = User::create([
-                'name'          => $request->employee_number,
-                'email'         => $request->email,
+                'name'          => $loginUsername,
+                'email'         => $loginEmail,
                 'password'      => bcrypt($request->first_name),
-                'user_type'     => 'Staff',
+                'user_type'     => $isWatchman ? 'Watchman' : 'Staff',
                 'fingerprint_id' => $fingerprintId
             ]);
+
+            if ($isWatchman) {
+                $watchmanService->syncSystemRole($staff, $request->profession_id);
+            }
 
             // Send SMS with credentials
             try {
@@ -574,11 +605,12 @@ class ManageOtherStaffController extends Controller
                 $smsService = new SmsService();
                 $phoneNumber = $request->phone_number;
                 $schoolName = $school->school_name ?? 'School';
-                $username = $request->employee_number;
+                $username = $loginUsername;
                 $password = $request->first_name;
                 
                 $prefix = ($school && $school->senderID) ? "" : "{$schoolName}. ";
-                $message = "{$prefix}Usajili umekamilika. Username: {$username}. Password: {$password}. Login: https://shulexpert.com/login";
+                $roleLabel = $isWatchman ? 'Watchman' : 'Staff';
+                $message = "{$prefix}Usajili umekamilika ({$roleLabel}). Username: {$username}. Password: {$password}. Login: https://shulexpert.com/login";
                 $smsResult = $smsService->sendSms($phoneNumber, $message);
                 
                 if ($smsResult['success']) {
@@ -644,8 +676,8 @@ class ManageOtherStaffController extends Controller
                 'last_name'       => 'required|string|max:255',
                 'gender'          => 'required|in:Male,Female',
                 'national_id'     => 'required|unique:other_staff,national_id,' . $staffId,
-                'employee_number' => 'required|unique:other_staff,employee_number,' . $staffId,
-                'email'           => 'required|email|unique:other_staff,email,' . $staffId,
+                'employee_number' => 'nullable|string|max:255|unique:other_staff,employee_number,' . $staffId,
+                'email'           => 'nullable|email|max:255|unique:other_staff,email,' . $staffId,
                 'phone_number'    => [
                     'required',
                     'unique:other_staff,phone_number,' . $staffId,
@@ -665,6 +697,9 @@ class ManageOtherStaffController extends Controller
             }
 
             $oldEmail = $staff->email;
+            $oldEmployeeNumber = $staff->employee_number;
+            $oldPhone = $staff->phone_number;
+            $oldLoginEmail = $oldEmail ?: ($oldPhone ? ($oldPhone . '@staff.local') : null);
 
             // Handle Image Upload
             $imageName = $staff->image;
@@ -694,6 +729,18 @@ class ManageOtherStaffController extends Controller
                 $request->file('image')->move($uploadPath, $imageName);
             }
 
+            $professionName = null;
+            if ($request->profession_id) {
+                $professionName = StaffProfession::where('id', $request->profession_id)
+                    ->where('schoolID', $staff->schoolID)
+                    ->value('name');
+            }
+            $positionLabel = $request->position ?: ($professionName ?: $staff->position);
+            $employeeNumber = trim((string) ($request->employee_number ?? '')) ?: null;
+            $email = trim((string) ($request->email ?? '')) ?: null;
+            $loginEmail = $email ?: ($request->phone_number . '@staff.local');
+            $loginUsername = $employeeNumber ?: $request->phone_number;
+
             // Update staff
             $staff->update([
                 'profession_id'  => $request->profession_id ?? null,
@@ -703,28 +750,46 @@ class ManageOtherStaffController extends Controller
                 'image'           => $imageName,
                 'gender'          => $request->gender,
                 'national_id'     => $request->national_id,
-                'employee_number' => $request->employee_number,
+                'employee_number' => $employeeNumber,
                 'qualification'   => $request->qualification ?? null,
                 'specialization'  => $request->specialization ?? null,
                 'experience'      => $request->experience ?? null,
                 'date_of_birth'   => $request->date_of_birth ?? null,
                 'date_hired'      => $request->date_hired ?? null,
                 'address'         => $request->address ?? null,
-                'email'           => $request->email,
+                'email'           => $email,
                 'phone_number'    => $request->phone_number,
                 'bank_account_number' => $request->bank_account_number ?? null,
-                'position'        => $request->position ?? null,
+                'position'        => $positionLabel,
                 'status'          => $request->status ?? 'Active',
             ]);
 
-            // Update user account if email changed
-            $user = User::where('email', $oldEmail)->first();
+            // Update linked user account (match previous login email / username)
+            $user = User::query()
+                ->where(function ($q) use ($oldEmail, $oldLoginEmail, $oldEmployeeNumber, $oldPhone) {
+                    if ($oldEmail) {
+                        $q->orWhere('email', $oldEmail);
+                    }
+                    if ($oldLoginEmail) {
+                        $q->orWhere('email', $oldLoginEmail);
+                    }
+                    if ($oldEmployeeNumber) {
+                        $q->orWhere('name', $oldEmployeeNumber);
+                    }
+                    if ($oldPhone) {
+                        $q->orWhere('name', $oldPhone);
+                    }
+                })
+                ->first();
             if ($user) {
                 $user->update([
-                    'email' => $request->email,
-                    'name' => $request->employee_number,
+                    'email' => $loginEmail,
+                    'name' => $loginUsername,
                 ]);
             }
+
+            // Sync Watchman system role when position is Watchman (or when removed)
+            app(WatchmanStaffService::class)->syncSystemRole($staff->fresh(), $request->profession_id);
 
             return response()->json(['success' => 'Staff updated successfully!']);
 

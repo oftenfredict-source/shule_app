@@ -229,7 +229,7 @@
         <p>No school events scheduled for this year.</p>
     @endif
 
-    <div class="section-title">Auto-Detected Public Holidays</div>
+    <div class="section-title">Auto-Detected Public Holidays{{ !empty($holidayCountryName) ? ' ('.$holidayCountryName.')' : '' }}</div>
     <table class="data-table">
         <thead>
             <tr>

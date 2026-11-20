@@ -1,55 +1,315 @@
-@if(isset($user_type) && $user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif(isset($user_type) && $user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
-<meta name="csrf-token" content="{{ csrf_token() }}">
+@extends(Session::get('user_type') === 'Admin' ? 'layouts.admin_corp' : (Session::get('user_type') === 'Staff' ? 'layouts.admin_corp' : 'layouts.teacher_corp'))
+@section('title', 'Topic Analysis - ShuleXpert')
+@section('page_title', 'Topic Analysis')
+@section('page_breadcrumb', 'Academic Management')
+@section('content')
+
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap4.min.css">
 
 <style>
-    .subject-analysis-wrapper,
-    .subject-analysis-wrapper *:not(.fa) {
-        font-family: "Century Gothic", "Segoe UI", Tahoma, sans-serif;
+    /* ===== Topic Analysis - premium shell ===== */
+    .sx-ta-page,
+    .sx-ta-page .card,
+    .sx-ta-page .btn,
+    .sx-ta-page .form-control,
+    .sx-ta-page .form-select,
+    .sx-ta-page .table,
+    .sx-ta-page .dataTables_wrapper,
+    .sx-ta-modal,
+    .sx-ta-modal .btn,
+    .sx-ta-modal .form-control,
+    .sx-ta-modal .modal-content {
+        font-family: "Century Gothic", Arial, sans-serif;
     }
-    .analysis-card {
-        border-radius: 12px;
-        border: 1px solid #f1d7d7;
-        box-shadow: 0 6px 16px rgba(148, 0, 0, 0.08);
+    .sx-ta-page,
+    .sx-ta-page .card-body,
+    .sx-ta-page .table,
+    .sx-ta-page .table th,
+    .sx-ta-page .table td,
+    .sx-ta-page label,
+    .sx-ta-page p,
+    .sx-ta-page small,
+    .sx-ta-page .text-muted,
+    .sx-ta-page strong,
+    .sx-ta-page .dataTables_wrapper,
+    .sx-ta-page .dataTables_info,
+    .sx-ta-page .dataTables_length,
+    .sx-ta-page .dataTables_filter {
+        color: #000 !important;
     }
-    .analysis-title {
-        color: #940000;
-        font-weight: 600;
+    .sx-ta-page .btn,
+    .sx-ta-page .form-control,
+    .sx-ta-page .form-select,
+    .sx-ta-page .card,
+    .sx-ta-modal .btn,
+    .sx-ta-modal .form-control,
+    .sx-ta-modal .modal-content {
+        border-radius: 0 !important;
     }
+    .sx-ta-page .form-control,
+    .sx-ta-page .form-select {
+        min-height: 40px;
+        border-color: #ddd;
+        color: #000 !important;
+        background: #fff;
+    }
+    .sx-ta-page label {
+        font-size: 0.84rem;
+        font-weight: 700;
+        margin-bottom: 0.35rem;
+        color: #000 !important;
+    }
+
+    .sx-ta-toolbar,
+    .sx-ta-panel,
+    .sx-ta-page .analysis-card {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
+    }
+    .sx-ta-toolbar { padding: 1rem 1.15rem; }
+    .sx-ta-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-ta-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-ta-toolbar .section-hint {
+        font-size: 0.82rem; margin: 0; color: #000 !important;
+    }
+    .sx-ta-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .sx-ta-panel-head {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 0.75rem; padding: 0.85rem 1.15rem; border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-ta-panel-head strong { font-size: 0.95rem; font-weight: 700; color: #000 !important; }
+    .sx-ta-panel .card-body { padding: 1rem 1.15rem 1.25rem; }
+    .sx-ta-filter-note {
+        font-size: 0.84rem; font-weight: 600; color: #000 !important;
+        margin-bottom: 0.85rem; padding-bottom: 0.65rem; border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-ta-class-band {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-left: 4px solid #940000;
+        padding: 0.75rem 1.15rem;
+        margin-bottom: 0.85rem;
+    }
+    .sx-ta-class-band h5 {
+        margin: 0; font-size: 0.98rem; font-weight: 800; color: #000 !important;
+    }
+    .sx-ta-page .analysis-card > .card-header {
+        background: #fff !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        color: #000 !important;
+        padding: 0.85rem 1.15rem;
+    }
+    .sx-ta-page .analysis-card > .card-header.bg-primary-custom,
+    .sx-ta-page .analysis-card > .card-header.bg-light {
+        background: #fff !important;
+        color: #000 !important;
+    }
+    .sx-ta-page .analysis-title {
+        color: #000 !important;
+        font-weight: 700;
+    }
+    .sx-ta-page .analysis-class-title { color: #000 !important; }
+
+    .bg-primary-custom {
+        background: #940000 !important;
+        color: #fff !important;
+    }
+    .btn-primary-custom {
+        background-color: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
+        border-radius: 0;
+        font-weight: 700;
+    }
+    .btn-primary-custom:hover,
+    .btn-primary-custom:focus {
+        background-color: #7a0000 !important;
+        border-color: #7a0000 !important;
+        color: #fff !important;
+    }
+    .btn-danger-custom,
+    .sx-ta-page .btn-outline-dark {
+        background: #fff !important;
+        border: 1px solid #ddd !important;
+        color: #000 !important;
+        border-radius: 0;
+        font-weight: 700;
+    }
+    .btn-danger-custom:hover,
+    .sx-ta-page .btn-outline-dark:hover {
+        border-color: #940000 !important;
+        color: #940000 !important;
+        background: #fff5f5 !important;
+    }
+    .sx-ta-page .btn-outline-primary {
+        color: #000 !important;
+        border-color: #ddd !important;
+        background: #fff !important;
+        border-radius: 0 !important;
+        font-weight: 700;
+    }
+    .sx-ta-page .btn-outline-primary:hover {
+        color: #940000 !important;
+        border-color: #940000 !important;
+        background: #fff5f5 !important;
+    }
+
     .question-stat {
-        background: #fff7f7;
-        border: 1px solid #f1d7d7;
-        border-radius: 10px;
+        background: #fff5f5;
+        border: 1px solid #f0e4e4;
+        border-radius: 0;
         padding: 0.75rem;
+        color: #000 !important;
     }
-    .analysis-class-title {
-        color: #000000;
+    .sx-ta-page .alert {
+        border-radius: 0 !important;
+        border: 1px solid #f0e4e4 !important;
+        background: #fff5f5 !important;
+        color: #000 !important;
+    }
+    .sx-ta-page .table thead,
+    .sx-ta-page .table thead.bg-primary-custom,
+    .sx-ta-page .table thead th {
+        background: #fff5f5 !important;
+        color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    .sx-ta-page .table tbody tr:hover > td {
+        background: #fffafaf0 !important;
+        color: #000 !important;
+    }
+    .sx-ta-page .badge {
+        border-radius: 0 !important;
+        font-weight: 700;
+    }
+    .sx-ta-page .badge-success,
+    .sx-ta-page .badge-primary,
+    .sx-ta-page .badge-info,
+    .sx-ta-page .badge-warning,
+    .sx-ta-page .badge-danger,
+    .sx-ta-page .badge-secondary {
+        color: #000 !important;
+        border: 1px solid #f0e4e4;
+        background: #fff5f5 !important;
+    }
+    .sx-ta-comment {
+        border: 1px solid #f0e4e4 !important;
+        border-radius: 0 !important;
+        background: #fff !important;
+    }
+    .sx-ta-page .dataTables_wrapper .dataTables_paginate .paginate_button.current {
+        background: #940000 !important;
+        color: #fff !important;
+        border: 1px solid #940000 !important;
+        border-radius: 0 !important;
+    }
+    .sx-ta-page .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
+        background: #fff5f5 !important;
+        color: #940000 !important;
+        border: 1px solid #940000 !important;
+    }
+
+    /* Premium modal */
+    .sx-ta-modal { z-index: 1080 !important; }
+    .sx-ta-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-ta-modal .modal-header {
+        background: #fff !important; border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem;
+    }
+    .sx-ta-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-ta-modal .modal-title { color: #000 !important; font-weight: 700; font-size: 1.05rem; margin: 0; }
+    .sx-ta-modal .modal-title i { color: #940000 !important; }
+    .sx-ta-modal .modal-body { background: #fcfcfc !important; color: #000 !important; padding: 1.15rem 1.25rem; }
+    .sx-ta-modal .progress { border-radius: 0; background: #f0e4e4; height: 10px; }
+    .sx-ta-modal .progress-bar { background: #940000 !important; }
+    .animate-pulse { animation: sx-ta-pulse 1.5s infinite; }
+    @keyframes sx-ta-pulse {
+        0% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.08); opacity: 0.75; }
+        100% { transform: scale(1); opacity: 1; }
+    }
+
+    .sx-ta-loading {
+        position: fixed; inset: auto 0 0 0; height: 0; background: transparent;
+        display: block; pointer-events: none; z-index: 20000;
+        opacity: 0; visibility: hidden;
+        transition: opacity 0.18s ease, visibility 0.18s ease;
+    }
+    .sx-ta-loading.show { opacity: 1; visibility: visible; }
+    .sx-ta-loading .sx-ta-load-bar {
+        position: fixed; top: 0; left: 0; right: 0; height: 3px;
+        background: #f0e4e4; overflow: hidden; z-index: 20001;
+    }
+    .sx-ta-loading .sx-ta-load-bar::after {
+        content: ""; position: absolute; top: 0; left: 0; height: 100%; width: 35%;
+        background: #940000; animation: sxTaBar 1s ease-in-out infinite;
+    }
+    @keyframes sxTaBar { 0% { left: -35%; } 100% { left: 100%; } }
+    .sx-ta-loading .sx-ta-load-box {
+        position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(12px);
+        background: #fff; border: 1px solid #f0e4e4; border-top: 3px solid #940000;
+        padding: 0.55rem 0.9rem; display: flex; align-items: center; gap: 0.55rem;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 20002;
+        transition: transform 0.18s ease;
+    }
+    .sx-ta-loading.show .sx-ta-load-box { transform: translateX(-50%) translateY(0); }
+    .sx-ta-loading .sx-ta-load-dot {
+        width: 8px; height: 8px; border-radius: 50%; background: #940000;
+        animation: sx-ta-pulse 0.9s ease-in-out infinite;
+    }
+    .sx-ta-loading .sx-ta-load-text {
+        font-size: 0.82rem; font-weight: 700; color: #000; white-space: nowrap;
     }
 </style>
 
-<div class="container-fluid mt-4 subject-analysis-wrapper">
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body bg-primary-custom text-white rounded">
-            <h4 class="mb-0"><i class="fa fa-line-chart"></i> Topic Analysis</h4>
+<div class="container-fluid mt-4 sx-ta-page">
+    <div class="sx-ta-toolbar">
+        <div class="sx-ta-toolbar-row">
+            <div>
+                <div class="section-title">Topic Analysis</div>
+                <p class="section-hint">Question performance by class and subject for Active enrollments in the selected academic year.</p>
+            </div>
+            <div class="sx-ta-btns">
+                @if(!empty($hasSelectedAcademicYear) && $examID)
+                <button id="downloadAnalysisPdf" class="btn btn-outline-dark" type="button">
+                    <i class="fa fa-download"></i> Download PDF
+                </button>
+                @endif
+            </div>
         </div>
     </div>
 
-    <div class="card analysis-card mb-4">
+    <div class="sx-ta-panel">
+        <div class="sx-ta-panel-head">
+            <strong><i class="fa fa-filter"></i> Filters</strong>
+        </div>
         <div class="card-body">
-            <div class="mb-3 text-dark font-weight-bold border-bottom pb-2">
-                <i class="fa fa-filter"></i>
-                Filtering: Active enrollments for academic year
-                <strong>{{ $academicYearLabel ?? '-' }}</strong>
-                <span class="text-muted">(from header)</span>
+            <div class="sx-ta-filter-note">
+                Active enrollments for academic year <strong>{{ $academicYearLabel ?? '-' }}</strong>
+                <span>(from header)</span>
             </div>
 
             @if(empty($hasSelectedAcademicYear))
-                <div class="alert alert-warning mb-0">
+                <div class="alert mb-0">
                     <i class="fa fa-exclamation-triangle"></i>
                     Select an academic year in the header before running topic analysis.
                     Only students with <strong>Active</strong> enrollment in that year are included.
@@ -57,9 +317,9 @@
             @else
             <form method="GET" action="{{ route('admin.subject_analysis') }}">
                 <input type="hidden" name="year" id="analysis_year" value="{{ $year }}">
-                <div class="row">
+                <div class="row align-items-end">
                     <div class="col-md-2 mb-3">
-                        <label>Academic Year</label>
+                        <label>Academic year</label>
                         <input type="text" class="form-control" value="{{ $academicYearLabel }}" readonly>
                     </div>
                     <div class="col-md-2 mb-3">
@@ -77,37 +337,34 @@
                         </select>
                     </div>
                     <div class="col-md-2 mb-3">
-                        <label>Class</label>
-                        <select class="form-control" name="classID" id="analysis_class">
-                            <option value="">All</option>
+                        <label for="analysis_class">Class</label>
+                        <select class="form-select" name="classID" id="analysis_class" style="appearance:auto;-webkit-appearance:menulist;cursor:pointer;">
+                            <option value="">All Classes</option>
                             @foreach($classes as $class)
                                 <option value="{{ $class->classID }}" {{ $classID == $class->classID ? 'selected' : '' }}>
                                     {{ $class->class_name }}
                                 </option>
                             @endforeach
                         </select>
+                        <small class="text-muted">Standard dropdown</small>
                     </div>
-                    <div class="col-md-2 mb-3">
-                        <label>Subclass</label>
-                        <select class="form-control" name="subclassID" id="analysis_subclass">
+                    <div class="col-md-3 mb-3">
+                        <label for="analysis_subclass">Subclass</label>
+                        <select class="form-select" name="subclassID" id="analysis_subclass" style="appearance:auto;-webkit-appearance:menulist;cursor:pointer;">
                             <option value="">All Subclasses</option>
                         </select>
                     </div>
                     <div class="col-md-3 mb-3">
-                        <label>Subject</label>
-                        <select class="form-control" name="subjectID" id="analysis_subject" data-selected="{{ $subjectID }}">
-                            <option value="">All</option>
+                        <label for="analysis_subject">Subject</label>
+                        <select class="form-select" name="subjectID" id="analysis_subject" data-selected="{{ $subjectID }}" style="appearance:auto;-webkit-appearance:menulist;cursor:pointer;">
+                            <option value="">All Subjects</option>
                         </select>
+                        <small class="text-muted">Filtered by class / subclass</small>
                     </div>
-                    <div class="col-md-3 mt-3 mb-3 d-flex align-items-end">
+                    <div class="col-md-2 mb-3">
                         <button class="btn btn-primary-custom w-100" type="submit">
                             <i class="fa fa-filter"></i> Filter
                         </button>
-                        @if($examID)
-                            <button id="downloadAnalysisPdf" class="btn btn-danger-custom ml-2 w-100" type="button">
-                                <i class="fa fa-download"></i> Download PDF
-                            </button>
-                        @endif
                     </div>
                 </div>
             </form>
@@ -115,62 +372,63 @@
         </div>
     </div>
 
-    <!-- ADDING DOWNLOAD PROGRESS MODAL -->
-    <div class="modal fade" id="downloadProgressModal" data-backdrop="static" tabindex="-1">
+    <div class="modal fade sx-ta-modal" id="downloadProgressModal" data-backdrop="static" data-bs-backdrop="static" data-keyboard="false" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg">
-                <div class="modal-body p-4 text-center">
-                    <div class="mb-4">
-                        <i class="fa fa-file-pdf-o fa-3x text-danger animate-pulse"></i>
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <div class="sx-reg-kicker">Topic Analysis</div>
+                        <h5 class="modal-title"><i class="fa fa-file-pdf-o"></i> Generating PDF</h5>
                     </div>
-                    <h5 class="mb-4" style="color: #940000; font-weight: bold;">Generating Topic Analysis Report</h5>
-                    <div class="progress mb-2" style="height: 12px; border-radius: 6px;">
-                        <div id="pdfProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-danger" 
+                </div>
+                <div class="modal-body text-center">
+                    <div class="mb-3">
+                        <i class="fa fa-file-pdf-o fa-2x animate-pulse" style="color:#940000;"></i>
+                    </div>
+                    <div class="progress mb-2">
+                        <div id="pdfProgressBar" class="progress-bar progress-bar-striped progress-bar-animated"
                             role="progressbar" style="width: 0%;"></div>
                     </div>
-                    <div id="pdfProgressPercent" class="font-weight-bold text-muted" style="font-size: 14px;">0%</div>
-                    <p class="mt-3 text-muted small">Please wait, this might take a moment if the report includes many subjects.</p>
+                    <div id="pdfProgressPercent" class="font-weight-bold" style="font-size: 0.9rem;">0%</div>
+                    <p class="mt-3 mb-0 small">Please wait — large reports can take a moment.</p>
                 </div>
             </div>
         </div>
     </div>
 
-    <style>
-        .animate-pulse { animation: pulse 1.5s infinite; }
-        @keyframes pulse {
-            0% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.1); opacity: 0.7; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-    </style>
+    <div class="sx-ta-loading" id="sxTaLoading" aria-live="polite" aria-busy="false" aria-hidden="true">
+        <div class="sx-ta-load-bar"></div>
+        <div class="sx-ta-load-box">
+            <span class="sx-ta-load-dot"></span>
+            <span class="sx-ta-load-text" id="sxTaLoadText">Loading…</span>
+        </div>
+    </div>
 
     @if(empty($hasSelectedAcademicYear))
-        <div class="alert alert-warning text-center">
+        <div class="alert text-center">
             <i class="fa fa-exclamation-triangle"></i>
             No academic year selected. Use the header year selector, then filter an exam.
         </div>
     @elseif(!$examID)
-        <div class="alert alert-info text-center">
+        <div class="alert text-center">
             <i class="fa fa-info-circle"></i> Select filters and click Filter to view results.
             Cohort: Active enrollments for <strong>{{ $academicYearLabel }}</strong>.
         </div>
     @else
         @if(empty($analysisData))
-            <div class="alert alert-warning text-center">
+            <div class="alert text-center">
                 <i class="fa fa-exclamation-triangle"></i> No results found for Active enrollments in {{ $academicYearLabel }}.
             </div>
         @else
             @foreach($groupedAnalysis as $classDisplay => $subjects)
-                <div class="card analysis-card mb-4">
-                    <div class="card-header bg-primary-custom text-white">
-                        <h5 class="mb-0 analysis-class-title">
-                            <i class="fa fa-users"></i> {{ $classDisplay ?: 'All Classes' }}
-                        </h5>
-                    </div>
+                <div class="sx-ta-class-band">
+                    <h5 class="analysis-class-title">
+                        <i class="fa fa-users"></i> {{ $classDisplay ?: 'All Classes' }}
+                    </h5>
                 </div>
                 @foreach($subjects as $subjectGroup)
                     <div class="card analysis-card mb-4">
-                        <div class="card-header bg-light">
+                        <div class="card-header">
                             <h5 class="mb-0 analysis-title">
                                 {{ $subjectGroup['subject_name'] }}
                             </h5>
@@ -226,9 +484,9 @@
                         @endphp
 
                         @if($canSendComment)
-                        <div class="card mb-3">
+                        <div class="card mb-3 sx-ta-comment">
                             <div class="card-body p-3">
-                                <label class="mb-2">Send Comment to Teacher</label>
+                                <label class="mb-2">Send comment to teacher</label>
                                 <div class="input-group">
                                     <textarea class="form-control subject-comment-text" rows="2" placeholder="Write comment based on topic / question performance..."></textarea>
                                     <div class="input-group-append">
@@ -247,8 +505,8 @@
                             </div>
                         </div>
                         @else
-                        <div class="alert alert-light border mb-3 p-2">
-                            <small class="text-muted"><i class="fa fa-info-circle"></i> You have read-only access to this analysis. Sending comments is restricted.</small>
+                        <div class="alert mb-3 p-2">
+                            <small><i class="fa fa-info-circle"></i> Read-only access — sending comments is restricted.</small>
                         </div>
                         @endif
                         @if(!empty($subjectGroup['question_stats']))
@@ -313,12 +571,12 @@
                                 </div>
                             </div>
                         @else
-                            <div class="alert alert-info">No question formats found for this subject.</div>
+                            <div class="alert">No question formats found for this subject.</div>
                         @endif
 
                         <div class="table-responsive">
-                            <table class="table table-hover analysis-students-table">
-                                <thead class="bg-primary-custom text-white">
+                            <table class="table table-hover analysis-students-table mb-0">
+                                <thead>
                                     <tr>
                                         <th>#</th>
                                         <th>Student</th>
@@ -354,7 +612,7 @@
                                             <td>{{ $remark }}</td>
                                             <td>
                                                 <button
-                                                    class="btn btn-sm btn-outline-primary toggle-student-details"
+                                                    class="btn btn-sm btn-outline-dark toggle-student-details"
                                                     type="button"
                                                     data-target="#{{ $detailId }}"
                                                 >
@@ -397,16 +655,14 @@
                         </div>
                         </div>
                     </div>
-                </div>
                 @endforeach
             @endforeach
         @endif
     @endif
 </div>
+@endsection
 
-
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap4.min.css">
-
+@push('scripts')
 <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap4.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
@@ -805,3 +1061,47 @@ $(document).ready(function() {
 
 });
 </script>
+
+<script>
+(function(){
+    var $sx = window.jQuery || window.$;
+    if (!$sx) return;
+    if (!$sx.fn.modal || !$sx.fn.modal._sxBs5) {
+        $sx.fn.modal = function(action){
+            return this.each(function(){
+                var el = this;
+                var inst = (window.bootstrap && bootstrap.Modal)
+                    ? (bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el))
+                    : null;
+                if (!inst) return;
+                if (action === 'hide' || action === 'dispose') inst.hide();
+                else inst.show();
+            });
+        };
+        $sx.fn.modal._sxBs5 = true;
+    }
+    document.querySelectorAll('.sx-ta-modal').forEach(function(m){
+        if (m.parentElement !== document.body) document.body.appendChild(m);
+    });
+    window.sxTaShowLoading = function(text){
+        var box = document.getElementById('sxTaLoading');
+        var label = document.getElementById('sxTaLoadText');
+        if (label && text) label.textContent = text;
+        if (box) {
+            box.classList.add('show');
+            box.setAttribute('aria-busy', 'true');
+            box.setAttribute('aria-hidden', 'false');
+        }
+    };
+    window.sxTaHideLoading = function(){
+        var box = document.getElementById('sxTaLoading');
+        if (box) {
+            box.classList.remove('show');
+            box.setAttribute('aria-busy', 'false');
+            box.setAttribute('aria-hidden', 'true');
+        }
+    };
+})();
+</script>
+
+@endpush

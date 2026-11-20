@@ -1,12 +1,12 @@
 <!-- Attendance SMS Modal (shared: class teacher + admin) -->
-<div class="modal fade" id="attendanceSmsModal" tabindex="-1" role="dialog" aria-labelledby="attendanceSmsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
+<div class="modal fade sx-att-modal" id="attendanceSmsModal" tabindex="-1" role="dialog" aria-labelledby="attendanceSmsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
         <div class="modal-content border-0 shadow">
             <div class="modal-header bg-primary-custom text-white">
                 <h5 class="modal-title" id="attendanceSmsModalLabel">
                     <i class="bi bi-chat-dots"></i> Send Attendance SMS
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -68,7 +68,7 @@
                 </div>
             </div>
             <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal" id="attSmsCancelBtn">Cancel</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal" id="attSmsCancelBtn">Cancel</button>
                 <button type="button" class="btn btn-primary-custom" id="attSmsStartBtn" disabled>
                     <i class="bi bi-send"></i> Start Sending SMS
                 </button>

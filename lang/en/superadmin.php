@@ -64,6 +64,9 @@ return [
         'user_password' => 'User Password',
         'customer_care' => 'Customer Care',
         'customer_inquiries' => 'Customer Inquiries',
+        'support_tickets' => 'Support Tickets',
+        'student_billing' => 'Student Billing',
+        'subscription_invoices' => 'Subscription Invoices',
         'ai_training' => 'AI Training',
         'attendance_sms' => 'Attendance SMS Schedule',
         'attendance_setup' => 'Attendance Setup',
@@ -88,6 +91,9 @@ return [
         'user_password' => 'User Password',
         'customer_care' => 'Customer Care',
         'customer_inquiries' => 'Customer Inquiries',
+        'support_tickets' => 'Support Tickets',
+        'student_billing' => 'Student Billing Cycle',
+        'subscription_invoices' => 'Subscription Invoices',
         'ai_training' => 'AI Training',
         'attendance_sms_schedule' => 'Attendance SMS Schedule',
         'fingerprint_attendance_setup' => 'Fingerprint Attendance Setup',
@@ -922,6 +928,13 @@ return [
             'completed_title' => 'Completed',
             'completed_text' => 'Success: :delivered, Failed: :failed',
         ],
+    ],
+
+    // ---------------------------------------------------------------------
+    // School support tickets
+    // ---------------------------------------------------------------------
+    'support_tickets' => [
+        'subtitle' => 'View and reply to support tickets raised by school admins.',
     ],
 
     // ---------------------------------------------------------------------

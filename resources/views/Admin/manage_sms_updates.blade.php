@@ -1,12 +1,8 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
-
-<meta name="csrf-token" content="{{ csrf_token() }}">
+@extends(($user_type == 'Admin' || $user_type == 'Staff') ? 'layouts.admin_corp' : 'layouts.teacher_corp')
+@section('title', 'SMS Notification - ShuleXpert')
+@section('page_title', 'SMS Notification')
+@section('page_breadcrumb', 'Communication')
+@section('content')
 
 <!-- DataTables CSS -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
@@ -383,17 +379,6 @@
         color: white;
     }
 </style>
-
-<div class="breadcrumbs">
-    <div class="col-sm-4">
-        <div class="page-header float-left">
-            <div class="page-title">
-                <h1>Manage SMS Information</h1>
-            </div>
-        </div>
-    </div>
-</div>
-
 <style>
     /* Expandable Settings Styling */
     .setting-item {
@@ -417,23 +402,184 @@
     }
 </style>
 
-<div class="content mt-3">
-    <!-- Header Section (Always Visible Actions) -->
-    <div class="row mb-4">
-        <div class="col-md-12">
-            <div class="card border-0 shadow-sm" style="border-left: 5px solid #940000 !important; background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%);">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="col-md-6">
-                            <h4 class="mb-1" style="color: #940000; font-weight: 800; letter-spacing: 0.5px;">SMS NOTIFICATION SYSTEM</h4>
-                            <p class="text-muted mb-0 small" style="font-weight: 600;">Send notifications to parents, teachers, staff, the school board, and parents registering children.</p>
-                            <p class="text-muted mb-0 small mt-1"><i class="fa fa-info-circle"></i> Parent recipients use <strong>Active enrollments</strong> for the academic year selected in the header. Joining parents come from <strong>Pending Students</strong> who are not yet confirmed.</p>
-                        </div>
-                        <div class="col-md-6 text-right">
-                            <button class="btn shadow-sm text-white" id="toggleActionsBtn" style="border-radius: 0; background: #940000; border: none; font-weight: 700; padding: 10px 25px; transition: all 0.3s ease;">
-                                <i class="fa fa-cogs"></i> ACTION <i class="fa fa-chevron-up ml-2" id="actionChevron"></i>
-                            </button>
-                        </div>
+<style>
+    .sx-sms-page,
+    .sx-sms-page .btn,
+    .sx-sms-page .form-control,
+    .sx-sms-page .form-select,
+    .sx-sms-page .table,
+    .sx-sms-modal,
+    .sx-sms-modal .btn,
+    .sx-sms-modal .form-control,
+    .sx-sms-modal .form-select {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-sms-page,
+    .sx-sms-page label,
+    .sx-sms-page p,
+    .sx-sms-page small,
+    .sx-sms-page .text-muted,
+    .sx-sms-page strong,
+    .sx-sms-page h2,
+    .sx-sms-page h4,
+    .sx-sms-page h6,
+    .sx-sms-page td,
+    .sx-sms-page th { color: #000; }
+    .sx-sms-page .btn,
+    .sx-sms-page .form-control,
+    .sx-sms-page .form-select,
+    .sx-sms-page .card,
+    .sx-sms-page .alert,
+    .sx-sms-page .badge,
+    .sx-sms-modal .btn,
+    .sx-sms-modal .form-control,
+    .sx-sms-modal .form-select,
+    .sx-sms-modal .modal-content,
+    .sx-sms-modal .badge { border-radius: 0 !important; }
+    .sx-sms-modal .form-control,
+    .sx-sms-modal .form-select,
+    .sx-sms-modal textarea,
+    #modalMessageText {
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+        caret-color: #000 !important;
+    }
+    .sx-sms-modal .form-control::placeholder,
+    #modalMessageText::placeholder {
+        color: #666 !important;
+        -webkit-text-fill-color: #666 !important;
+        opacity: 1;
+    }
+
+    .sx-sms-toolbar,
+    .sx-sms-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
+    }
+    .sx-sms-toolbar { padding: 1rem 1.15rem; }
+    .sx-sms-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-sms-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-sms-toolbar .section-hint { font-size: 0.82rem; margin: 0; color: #000 !important; }
+    .sx-sms-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .sx-sms-panel-body { padding: 1rem 1.15rem 1.25rem; }
+
+    .btn-primary-custom {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
+        border-radius: 0; font-weight: 700;
+    }
+    .btn-primary-custom:hover {
+        background: #7a0000 !important; border-color: #7a0000 !important; color: #fff !important;
+    }
+    .sx-sms-page .btn-secondary,
+    .sx-sms-modal .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+        border-radius: 0 !important; font-weight: 700;
+    }
+    .sx-sms-page .btn-secondary:hover,
+    .sx-sms-modal .btn-secondary:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
+    }
+    .sx-sms-icon, .sx-sms-page .setting-item i, .sx-sms-page .fa-2x {
+        color: #940000 !important;
+    }
+    .sx-sms-page .setting-item {
+        border: 1px solid #f0e4e4 !important;
+        border-top: 3px solid #940000 !important;
+        background: #fff !important;
+        transform: none !important;
+        border-radius: 0 !important;
+        margin-bottom: 0.75rem;
+    }
+    .sx-sms-page .setting-item:hover {
+        background: #fff5f5 !important;
+        transform: none !important;
+    }
+    .sx-sms-page .setting-item h6 { color: #000 !important; font-weight: 800 !important; }
+    .sx-sms-page .border-right,
+    .sx-sms-page .border-bottom,
+    .sx-sms-page .border-top { border-color: #f0e4e4 !important; }
+
+    .sx-sms-modal .table thead th {
+        background: #fafafa !important; color: #000 !important; border-color: #eee !important; font-weight: 700;
+    }
+    .sx-sms-modal .badge-success,
+    .sx-sms-page .badge-success {
+        background: #940000 !important; color: #fff !important; border-radius: 0 !important; font-weight: 800;
+    }
+    .sx-sms-modal .progress { border-radius: 0 !important; height: 10px !important; background: #eee; border: 1px solid #ddd; }
+    .sx-sms-modal .progress-bar { background: #940000 !important; }
+
+    .swal2-container { z-index: 30000 !important; }
+    .sx-sms-modal { z-index: 1080 !important; }
+    .sx-sms-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem); margin: 0.75rem auto;
+        display: flex; align-items: flex-start;
+    }
+    #smsModal .modal-dialog, #deliveryReportModal .modal-dialog {
+        max-width: min(1100px, 96vw); width: min(1100px, 96vw);
+    }
+    .sx-sms-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem); width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-sms-modal .modal-header {
+        background: #fff !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
+    }
+    .sx-sms-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-sms-modal .modal-title { color: #000 !important; font-weight: 700; font-size: 1.05rem; margin: 0; }
+    .sx-sms-modal .modal-title i { color: #940000 !important; }
+    .sx-sms-modal .btn-close { color: #000 !important; opacity: 1; }
+    .sx-sms-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        background: #fcfcfc !important; color: #000 !important; padding: 1.15rem 1.25rem;
+    }
+    .sx-sms-modal .modal-footer {
+        flex: 0 0 auto !important; background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+        display: flex !important; flex-wrap: wrap; justify-content: flex-end;
+    }
+</style>
+
+
+<div class="sx-sms-page">
+    <div class="sx-sms-toolbar">
+        <div class="sx-sms-toolbar-row">
+            <div>
+                <h2 class="section-title">SMS Notification</h2>
+                <p class="section-hint">Send SMS to parents, teachers, staff, school board, and joining parents.</p>
+            </div>
+            <div class="sx-sms-btns">
+                <button type="button" class="btn btn-primary-custom" id="toggleActionsBtn">
+                    <i class="fa fa-cogs"></i> Action <i class="fa fa-chevron-up ml-1" id="actionChevron"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+    <div class="sx-sms-panel">
+        <div class="sx-sms-panel-body">
+                    <div class="row align-items-center d-none">
+                        <div class="col-md-6"></div>
+                        <div class="col-md-6 text-right"></div>
                     </div>
 
                     <!-- Expanded Actions Section -->
@@ -443,19 +589,19 @@
                             <!-- Row 1 -->
                             <div class="col-md-4 border-right border-bottom pb-3 mb-3">
                                 <a href="javascript:void(0)" class="text-decoration-none d-block py-4 setting-item" onclick="openSmsModalType('all_parents')">
-                                    <i class="fa fa-users fa-2x mb-3 text-primary"></i>
+                                    <i class="fa fa-users fa-2x mb-3 text-primary-custom"></i>
                                     <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f; letter-spacing: 0.5px;">SEND TO PARENTS</h6>
                                 </a>
                             </div>
                             <div class="col-md-4 border-right border-bottom pb-3 mb-3">
                                 <a href="javascript:void(0)" class="text-decoration-none d-block py-4 setting-item" onclick="openSmsModalType('class_parents')">
-                                    <i class="fa fa-graduation-cap fa-2x mb-3 text-success"></i>
+                                    <i class="fa fa-graduation-cap fa-2x mb-3 sx-sms-icon"></i>
                                     <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f; letter-spacing: 0.5px;">SEND TO CLASS PARENT</h6>
                                 </a>
                             </div>
                             <div class="col-md-4 border-bottom pb-3 mb-3">
                                 <a href="javascript:void(0)" class="text-decoration-none d-block py-4 setting-item" onclick="openSmsModalType('all_teachers')">
-                                    <i class="fa fa-user fa-2x mb-3 text-info"></i>
+                                    <i class="fa fa-user fa-2x mb-3 sx-sms-icon"></i>
                                     <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f; letter-spacing: 0.5px;">SEND TO TEACHERS</h6>
                                 </a>
                             </div>
@@ -463,19 +609,19 @@
                             <!-- Row 2 -->
                             <div class="col-md-4 border-right">
                                 <a href="javascript:void(0)" class="text-decoration-none d-block py-4 setting-item" onclick="openSmsModalType('all_staff')">
-                                    <i class="fa fa-briefcase fa-2x mb-3 text-warning"></i>
+                                    <i class="fa fa-briefcase fa-2x mb-3 sx-sms-icon"></i>
                                     <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f; letter-spacing: 0.5px;">SEND TO STAFF</h6>
                                 </a>
                             </div>
                             <div class="col-md-4 border-right">
                                 <a href="javascript:void(0)" class="text-decoration-none d-block py-4 setting-item" onclick="openSmsModalType('all_users')">
-                                    <i class="fa fa-globe fa-2x mb-3 text-danger"></i>
+                                    <i class="fa fa-globe fa-2x mb-3 sx-sms-icon"></i>
                                     <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f; letter-spacing: 0.5px;">SEND TO ALL USERS</h6>
                                 </a>
                             </div>
                             <div class="col-md-4">
                                 <a href="javascript:void(0)" class="text-decoration-none d-block py-4 setting-item" onclick="openDeliveryReport()">
-                                    <i class="fa fa-bar-chart fa-2x mb-3 text-secondary"></i>
+                                    <i class="fa fa-bar-chart fa-2x mb-3 sx-sms-icon"></i>
                                     <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f; letter-spacing: 0.5px;">DELIVERY REPORT</h6>
                                 </a>
                             </div>
@@ -483,38 +629,37 @@
                             <!-- Row 3 -->
                             <div class="col-md-6 border-right border-top pt-3 mt-3">
                                 <a href="javascript:void(0)" class="text-decoration-none d-block py-4 setting-item" onclick="openSmsModalType('school_board')">
-                                    <i class="fa fa-university fa-2x mb-3" style="color: #6f42c1;"></i>
+                                    <i class="fa fa-university fa-2x mb-3 sx-sms-icon"></i>
                                     <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f; letter-spacing: 0.5px;">SEND TO SCHOOL BOARD</h6>
                                 </a>
                             </div>
                             <div class="col-md-6 border-top pt-3 mt-3">
                                 <a href="javascript:void(0)" class="text-decoration-none d-block py-4 setting-item" onclick="openSmsModalType('pending_parents')">
-                                    <i class="fa fa-user-plus fa-2x mb-3" style="color: #17a2b8;"></i>
+                                    <i class="fa fa-user-plus fa-2x mb-3 sx-sms-icon"></i>
                                     <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f; letter-spacing: 0.5px;">SEND TO JOINING PARENTS</h6>
                                 </a>
                             </div>
                         </div>
                     </div>
-                </div>
-            </div>
         </div>
     </div>
 </div>
 
 <!-- Generic SMS Modal -->
-<div class="modal fade" id="smsModal" tabindex="-1" role="dialog" aria-hidden="true">
+<div class="modal fade sx-sms-modal" id="smsModal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-xl" role="document">
         <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="smsModalLabel"><i class="fa fa-comments"></i> <span id="smsModalTitleText">Send SMS</span></h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">SMS</div>
+                    <h5 class="modal-title" id="smsModalLabel"><i class="fa fa-comments"></i> <span id="smsModalTitleText">Send SMS</span></h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="row" id="classSelectionRow" style="display: none;">
                     <div class="col-md-12 mb-4">
-                        <label class="font-weight-bold text-primary-custom">Select Class <span class="text-danger">*</span></label>
+                        <label class="font-weight-bold text-primary-custom-custom">Select Class <span class="text-danger">*</span></label>
                         <select class="form-control border-primary-custom shadow-sm" id="modalClassSelect" onchange="loadRecipientsForClass(this.value)" style="width: 100%;">
                             <option value="">-- Select Class --</option>
                             @foreach($classes as $class)
@@ -529,18 +674,17 @@
                         <!-- Message Composition -->
                         <div class="col-md-4">
                             <div class="form-group">
-                                <label class="font-weight-bold mb-2"><i class="fa fa-edit text-primary-custom"></i> Type Your Message</label>
+                                <label class="font-weight-bold mb-2"><i class="fa fa-edit text-primary-custom-custom"></i> Type Your Message</label>
                                 <textarea class="form-control shadow-sm" id="modalMessageText" rows="10" placeholder="Type message here..."></textarea>
                                 <div class="d-flex justify-content-between mt-2">
-                                    <span class="small text-muted"><i class="fa fa-info-circle"></i> SMS is typically 160 chars</span>
-                                    <span class="small font-weight-bold text-primary-custom"><span id="modalCharCount">0</span> chars</span>
+                                    <span class="small"></span>
+                                    <span class="small font-weight-bold text-primary-custom-custom"><span id="modalCharCount">0</span> chars</span>
                                 </div>
                             </div>
                             <div class="form-group mt-3" id="smsScheduleBlock">
-                                <label class="font-weight-bold mb-2"><i class="fa fa-calendar text-primary-custom"></i> Schedule SMS (optional)</label>
+                                <label class="font-weight-bold mb-2"><i class="fa fa-calendar text-primary-custom-custom"></i> Schedule SMS (optional)</label>
                                 <input type="datetime-local" class="form-control shadow-sm" id="modalScheduleAt">
-                                <small class="text-muted d-block mt-1">Leave empty to send now. Schedule uses server time.</small>
-                            </div>
+</div>
                         </div>
                         
                         <!-- Recipients List -->
@@ -586,7 +730,7 @@
                     <div id="modalProgressArea" class="mt-4 d-none">
                         <hr>
                         <div class="d-flex justify-content-between mb-1">
-                            <span class="font-weight-bold text-primary-custom">Sending Progress</span>
+                            <span class="font-weight-bold text-primary-custom-custom">Sending Progress</span>
                             <span id="modalProgressText" class="small font-weight-bold">0 / 0</span>
                         </div>
                         <div class="progress" style="height: 25px; border-radius: 12px; border: 1px solid #ddd;">
@@ -597,7 +741,7 @@
                 </div>
             </div>
             <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-secondary shadow-sm" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-outline-primary px-4 shadow-sm" id="modalScheduleBtn" style="border-color:#940000;color:#940000;">
                     <i class="fa fa-clock-o"></i> Schedule SMS
                 </button>
@@ -610,12 +754,15 @@
 </div>
 
 <!-- Delivery Report Modal -->
-<div class="modal fade" id="deliveryReportModal" tabindex="-1" role="dialog" aria-hidden="true">
+<div class="modal fade sx-sms-modal" id="deliveryReportModal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-xl" role="document">
         <div class="modal-content border-0 shadow">
-            <div class="modal-header text-white" style="background: linear-gradient(135deg, #940000, #c0392b);">
-                <h5 class="modal-title"><i class="fa fa-bar-chart"></i> SMS Delivery Report</h5>
-                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">SMS</div>
+                    <h5 class="modal-title"><i class="fa fa-bar-chart"></i> SMS Delivery Report</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
 
@@ -661,19 +808,19 @@
                     </div>
                     <div class="col-md-3">
                         <div class="card border-0 shadow-sm text-center py-3" style="border-left: 4px solid #28a745 !important;">
-                            <h4 class="mb-0 font-weight-bold text-success" id="drStatDelivered">0</h4>
+                            <h4 class="mb-0 font-weight-bold text-primary-custom" id="drStatDelivered">0</h4>
                             <small class="text-muted">Delivered</small>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="card border-0 shadow-sm text-center py-3" style="border-left: 4px solid #ffc107 !important;">
-                            <h4 class="mb-0 font-weight-bold text-warning" id="drStatPending">0</h4>
+                            <h4 class="mb-0 font-weight-bold" id="drStatPending">0</h4>
                             <small class="text-muted">Pending</small>
                         </div>
                     </div>
                     <div class="col-md-3">
                         <div class="card border-0 shadow-sm text-center py-3" style="border-left: 4px solid #dc3545 !important;">
-                            <h4 class="mb-0 font-weight-bold text-danger" id="drStatFailed">0</h4>
+                            <h4 class="mb-0 font-weight-bold" id="drStatFailed">0</h4>
                             <small class="text-muted">Failed</small>
                         </div>
                     </div>
@@ -712,13 +859,39 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary shadow-sm" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
 </div>
 
-@include('includes.footer')
+@endsection
+
+@push('scripts')
+
+<script>
+(function () {
+    if (typeof jQuery === 'undefined' || typeof bootstrap === 'undefined') return;
+    var $ = jQuery;
+    if ($.fn.modal && $.fn.modal._sxShim) return;
+    var orig = $.fn.modal;
+    $.fn.modal = function (action) {
+        var opts = action;
+        return this.each(function () {
+            var el = this;
+            var instance = bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el);
+            if (opts && typeof opts === 'object') {
+                if (opts.show !== false) instance.show();
+            } else if (action === 'show') instance.show();
+            else if (action === 'hide') instance.hide();
+            else if (action === 'toggle') instance.toggle();
+            else if (!action) instance.show();
+        });
+    };
+    $.fn.modal._sxShim = true;
+    if (orig) $.fn.modal.Constructor = orig.Constructor;
+})();
+</script>
 
 <!-- DataTables JS -->
 <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
@@ -1221,3 +1394,4 @@
         });
     })(jQuery);
 </script>
+@endpush

@@ -18,6 +18,7 @@ class School extends Model
         'exam_center_number',
         'school_type',
         'ownership',
+        'country_code',
         'region',
         'district',
         'ward',
@@ -70,6 +71,23 @@ class School extends Model
     public function isStudentPortalEnabled(): bool
     {
         return (bool) $this->student_portal_enabled;
+    }
+
+    public function subscriptionContracts()
+    {
+        return $this->hasMany(SchoolSubscriptionContract::class, 'schoolID', 'schoolID');
+    }
+
+    public function activeSubscriptionContract()
+    {
+        return $this->hasOne(SchoolSubscriptionContract::class, 'schoolID', 'schoolID')
+            ->where('status', 'active')
+            ->latestOfMany();
+    }
+
+    public function subscriptionInvoices()
+    {
+        return $this->hasMany(SubscriptionInvoice::class, 'schoolID', 'schoolID');
     }
 
     public function socialMediaLinks(): array

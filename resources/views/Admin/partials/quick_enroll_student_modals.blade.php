@@ -8,55 +8,107 @@
 @endphp
 
 @once
-{{-- Self-contained styles: works on Bootstrap 4 (teacher) and Bootstrap 5 (admin) --}}
+{{-- Self-contained styles: standard premium + pure black text (BS4 teacher + BS5 admin) --}}
 <style>
     #quickRegisterStudentModal .modal-content,
     #quickTemplateDownloadModal .modal-content,
     #quickImportStudentsModal .modal-content,
     #enrollStudentModal .modal-content {
+        border: 0 !important;
         border-radius: 0 !important;
-        border: 1px solid #dee2e6;
-        box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
         overflow: hidden;
-        font-family: "Century Gothic", CenturyGothic, AppleGothic, sans-serif;
+        font-family: "Century Gothic", CenturyGothic, AppleGothic, sans-serif !important;
+        color: #000 !important;
+        background: #fff !important;
     }
     #quickRegisterStudentModal .modal-header,
     #quickTemplateDownloadModal .modal-header,
     #quickImportStudentsModal .modal-header,
     #enrollStudentModal .modal-header {
-        background: #f5f5f5 !important;
-        border-bottom: 2px solid #940000 !important;
+        background: #fff !important;
+        border-bottom: 1px solid #f0e4e4 !important;
         display: flex;
-        align-items: center;
+        align-items: flex-start;
         justify-content: space-between;
-        padding: 0.85rem 1rem;
+        padding: 1rem 1.25rem !important;
+    }
+    #quickRegisterStudentModal .sx-reg-kicker,
+    #quickTemplateDownloadModal .sx-reg-kicker,
+    #quickImportStudentsModal .sx-reg-kicker,
+    #enrollStudentModal .sx-reg-kicker {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #940000 !important;
+        margin-bottom: 0.2rem;
     }
     #quickRegisterStudentModal .modal-title,
     #quickTemplateDownloadModal .modal-title,
     #quickImportStudentsModal .modal-title,
     #enrollStudentModal .modal-title {
-        color: #940000 !important;
-        font-weight: 700;
+        color: #000 !important;
+        font-weight: 700 !important;
         margin: 0;
-        font-size: 1.1rem;
+        font-size: 1.15rem !important;
+    }
+    #quickRegisterStudentModal .modal-title i,
+    #quickTemplateDownloadModal .modal-title i,
+    #quickImportStudentsModal .modal-title i,
+    #enrollStudentModal .modal-title i {
+        color: #940000 !important;
     }
     #quickRegisterStudentModal .modal-body,
     #quickTemplateDownloadModal .modal-body,
     #quickImportStudentsModal .modal-body,
     #enrollStudentModal .modal-body {
-        background: whitesmoke !important;
-        padding: 1rem 1.15rem;
+        background: #fcfcfc !important;
+        padding: 1.15rem 1.25rem !important;
+        color: #000 !important;
+    }
+    #quickRegisterStudentModal .modal-body,
+    #quickRegisterStudentModal .modal-body p,
+    #quickRegisterStudentModal .modal-body label,
+    #quickRegisterStudentModal .modal-body .form-label,
+    #quickRegisterStudentModal .modal-body .small,
+    #quickRegisterStudentModal .modal-body .text-muted,
+    #quickRegisterStudentModal .modal-body strong,
+    #quickRegisterStudentModal .modal-body li,
+    #quickTemplateDownloadModal .modal-body,
+    #quickTemplateDownloadModal .modal-body p,
+    #quickTemplateDownloadModal .modal-body label,
+    #quickTemplateDownloadModal .modal-body .small,
+    #quickTemplateDownloadModal .modal-body .text-muted,
+    #quickTemplateDownloadModal .modal-body strong,
+    #quickImportStudentsModal .modal-body,
+    #quickImportStudentsModal .modal-body p,
+    #quickImportStudentsModal .modal-body label,
+    #quickImportStudentsModal .modal-body .small,
+    #quickImportStudentsModal .modal-body .text-muted,
+    #quickImportStudentsModal .modal-body strong,
+    #quickImportStudentsModal .modal-body li,
+    #enrollStudentModal .modal-body,
+    #enrollStudentModal .modal-body p,
+    #enrollStudentModal .modal-body label,
+    #enrollStudentModal .modal-body .form-label,
+    #enrollStudentModal .modal-body .small,
+    #enrollStudentModal .modal-body .text-muted,
+    #enrollStudentModal .modal-body strong,
+    #enrollStudentModal .modal-body td,
+    #enrollStudentModal .modal-body th {
+        color: #000 !important;
     }
     #quickRegisterStudentModal .modal-footer,
     #quickTemplateDownloadModal .modal-footer,
     #quickImportStudentsModal .modal-footer,
     #enrollStudentModal .modal-footer {
-        background: #f5f5f5 !important;
-        border-top: 1px solid #e5e5e5;
-        padding: 0.75rem 1rem;
+        background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        padding: 0.85rem 1.25rem !important;
     }
 
-    /* Close button, Bootstrap 4 .close + BS5 .btn-close fallback */
     #quickRegisterStudentModal .qe-modal-close,
     #quickTemplateDownloadModal .qe-modal-close,
     #quickImportStudentsModal .qe-modal-close,
@@ -65,8 +117,8 @@
         border: 0;
         font-size: 1.6rem;
         line-height: 1;
-        color: #940000;
-        opacity: 0.75;
+        color: #940000 !important;
+        opacity: 0.85;
         padding: 0 0.25rem;
         margin: 0;
         cursor: pointer;
@@ -77,7 +129,7 @@
     #quickImportStudentsModal .qe-modal-close:hover,
     #enrollStudentModal .qe-modal-close:hover {
         opacity: 1;
-        color: #7a0000;
+        color: #7a0000 !important;
     }
 
     #quickRegisterStudentModal .form-control,
@@ -87,11 +139,11 @@
     #enrollStudentModal .form-control,
     #enrollStudentModal .form-select {
         border-radius: 0 !important;
-        border: 1px solid #ced4da;
-        height: calc(1.5em + 0.75rem + 2px);
+        border: 1px solid #ddd !important;
+        min-height: 40px;
         padding: 0.375rem 0.75rem;
-        background-color: #fff;
-        color: #212529;
+        background-color: #fff !important;
+        color: #000 !important;
         width: 100%;
         display: block;
         font-size: 0.95rem;
@@ -109,24 +161,25 @@
     #quickImportStudentsModal .form-control:focus,
     #enrollStudentModal .form-control:focus,
     #enrollStudentModal .form-select:focus {
-        border-color: #940000;
+        border-color: #940000 !important;
         outline: 0;
         box-shadow: 0 0 0 0.2rem rgba(148, 0, 0, 0.2);
     }
     #quickRegisterStudentModal .form-label,
     #quickImportStudentsModal .form-label,
     #enrollStudentModal .form-label {
-        font-weight: 600;
+        font-weight: 700;
         margin-bottom: 0.35rem;
-        color: #212529;
+        color: #000 !important;
         display: inline-block;
+        font-size: 0.84rem;
     }
-    /* Bootstrap 4 does not have fw-bold / form-select / btn-close */
     #quickRegisterStudentModal .fw-bold,
     #quickTemplateDownloadModal .fw-bold,
     #quickImportStudentsModal .fw-bold,
     #enrollStudentModal .fw-bold {
         font-weight: 700 !important;
+        color: #000 !important;
     }
     #quickRegisterStudentModal .d-flex,
     #quickImportStudentsModal .d-flex,
@@ -151,9 +204,10 @@
     }
     #quickRegisterStudentModal .input-group-text {
         border-radius: 0 !important;
-        background: #f5f5f5;
-        border: 1px solid #ced4da;
-        font-weight: 600;
+        background: #fff !important;
+        border: 1px solid #ddd !important;
+        font-weight: 700;
+        color: #000 !important;
     }
     #quickRegisterStudentModal .input-group > .form-control {
         width: 1%;
@@ -171,9 +225,18 @@
     #quickRegisterStudentModal .qe-step-badge,
     .qe-step-badge {
         border-radius: 0 !important;
-        padding: 0.4rem 0.75rem;
-        font-weight: 600;
-        font-size: 0.85rem;
+        padding: 0.45rem 0.75rem;
+        font-weight: 700;
+        font-size: 0.82rem;
+        background: #fff !important;
+        color: #000 !important;
+        border: 1px solid #eee !important;
+    }
+    #quickRegisterStudentModal .qe-step-badge.active,
+    .qe-step-badge.active {
+        background: #fff5f5 !important;
+        color: #940000 !important;
+        border-color: #f0dada !important;
     }
     #quickRegisterStudentModal .btn,
     #quickTemplateDownloadModal .btn,
@@ -185,20 +248,41 @@
     #quickTemplateDownloadModal .btn-secondary,
     #quickImportStudentsModal .btn-secondary,
     #enrollStudentModal .btn-secondary {
-        background: #6c757d;
-        border-color: #6c757d;
-        color: #fff;
+        background: #fff !important;
+        border: 1px solid #940000 !important;
+        color: #940000 !important;
+    }
+    #quickRegisterStudentModal .alert,
+    #quickTemplateDownloadModal .alert,
+    #quickImportStudentsModal .alert,
+    #enrollStudentModal .alert {
+        border-radius: 0 !important;
+        background: #fff !important;
+        border: 1px solid #f0e4e4 !important;
+        border-left: 4px solid #940000 !important;
+        color: #000 !important;
+    }
+    #enrollStudentModal .nav-tabs {
+        border-bottom: 1px solid #f0e4e4 !important;
+    }
+    #enrollStudentModal .nav-tabs .nav-link {
+        border-radius: 0 !important;
+        color: #000 !important;
+        font-weight: 700;
+        border: 0 !important;
+        border-bottom: 2px solid transparent !important;
+    }
+    #enrollStudentModal .nav-tabs .nav-link.active {
+        color: #940000 !important;
+        background: transparent !important;
+        border-bottom-color: #940000 !important;
     }
 
-    /* Ensure modal sits above page widgets */
     #quickRegisterStudentModal,
     #quickTemplateDownloadModal,
     #quickImportStudentsModal,
     #enrollStudentModal {
-        z-index: 1055;
-    }
-    .modal-backdrop {
-        z-index: 1050;
+        z-index: 1080;
     }
 </style>
 @endonce
@@ -209,19 +293,22 @@
     <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">
-                    <i class="bi bi-lightning-charge-fill"></i> Quick Student Registration
-                </h5>
+                <div>
+                    <div class="sx-reg-kicker">Registration</div>
+                    <h5 class="modal-title">
+                        <i class="bi bi-lightning-charge-fill"></i> Quick Student Registration
+                    </h5>
+                </div>
                 <button type="button" class="close qe-modal-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
             <form id="quickRegisterStudentForm" enctype="multipart/form-data">
                 @csrf
-                <div class="modal-body" style="background:whitesmoke;">
+                <div class="modal-body">
                     <div class="d-flex mb-3" style="gap:8px;">
-                        <span class="badge qe-step-badge active" data-qstep="1" style="background:#940000;">1. Student</span>
-                        <span class="badge qe-step-badge" data-qstep="2" style="background:#adb5bd;">2. Parent</span>
+                        <span class="badge qe-step-badge active" data-qstep="1">1. Student</span>
+                        <span class="badge qe-step-badge" data-qstep="2">2. Parent</span>
                     </div>
 
                     <div class="qe-reg-step" id="qeRegStep1">
@@ -279,7 +366,7 @@
 
                         <div id="qeParentFoundBox" class="alert d-none mb-3" style="background:#fff;border:1px solid #940000;border-radius:0;">
                             <input type="hidden" name="parent_id" id="qe_parent_id" value="">
-                            <div class="fw-bold mb-1" style="color:#940000;">Parent found</div>
+                            <div class="fw-bold mb-1">Parent found</div>
                             <strong id="qeParentFoundName">-</strong>
                             <div class="small text-muted" id="qeParentFoundMeta"></div>
                             <div class="d-flex flex-wrap mt-2" style="gap:8px;">
@@ -350,11 +437,11 @@
                         </button>
                     </div>
                 </div>
-                <div class="modal-footer" style="background:#f5f5f5;">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal" style="border-radius:0;">Cancel</button>
-                    <button type="button" class="btn btn-outline-secondary d-none" id="qeRegBackBtn" style="border-radius:0;">Back</button>
-                    <button type="button" class="btn" id="qeRegNextBtn" style="background:#940000;color:#fff;border-radius:0;">Next</button>
-                    <button type="submit" class="btn d-none" id="qeRegSubmitBtn" style="background:#940000;color:#fff;border-radius:0;">
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-outline-secondary d-none" id="qeRegBackBtn">Back</button>
+                    <button type="button" class="btn btn-primary" id="qeRegNextBtn">Next</button>
+                    <button type="submit" class="btn btn-primary d-none" id="qeRegSubmitBtn">
                         <i class="bi bi-check-circle"></i> Register
                     </button>
                 </div>
@@ -368,16 +455,19 @@
 @if($qeCanQuickRegister)
 <div class="modal fade" id="quickTemplateDownloadModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content" style="border-radius:0;">
-            <div class="modal-header" style="background:#f5f5f5;border-bottom:2px solid #940000;">
-                <h5 class="modal-title" style="color:#940000;">
-                    <i class="bi bi-download"></i> Quick Template
-                </h5>
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Registration</div>
+                    <h5 class="modal-title">
+                        <i class="bi bi-download"></i> Quick Template
+                    </h5>
+                </div>
                 <button type="button" class="close qe-modal-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
-            <div class="modal-body" style="background:whitesmoke;">
+            <div class="modal-body">
                 @if($qeTeacherLocked)
                 <div class="alert mb-3" style="border-radius:0;border-left:4px solid #940000;background:#fff;">
                     <strong>Class teacher template</strong>
@@ -385,7 +475,7 @@
                 </div>
                 @else
                 <div class="mb-3 p-3" style="background:#fff;border:1px solid #dee2e6;border-radius:0;">
-                    <div class="fw-bold mb-2" style="color:#212529;">Export type</div>
+                    <div class="fw-bold mb-2">Export type</div>
                     <div class="form-check mb-2">
                         <input class="form-check-input" type="radio" name="qeTemplateExportType" id="qeTemplateWithoutEnrollment" value="0" checked>
                         <label class="form-check-label" for="qeTemplateWithoutEnrollment">
@@ -405,9 +495,9 @@
                 @include('Admin.partials.quick_demo_data_toggle', ['toggleId' => 'qeTemplateWithDemoData'])
                 <p class="small text-muted mb-0">OFF = template tupu (mfano mmoja tu). ON = wanafunzi 2,000 wa demo (majina ya Kitanzania).</p>
             </div>
-            <div class="modal-footer" style="background:#f5f5f5;">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal" style="border-radius:0;">Cancel</button>
-                <button type="button" class="btn" id="qeTemplateDownloadConfirmBtn" style="background:#940000;color:#fff;border-radius:0;">
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary" id="qeTemplateDownloadConfirmBtn">
                     <i class="bi bi-download"></i> Download
                 </button>
             </div>
@@ -420,18 +510,21 @@
 @if($qeCanQuickRegister)
 <div class="modal fade" id="quickImportStudentsModal" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog">
-        <div class="modal-content" style="border-radius:0;">
-            <div class="modal-header" style="background:#f5f5f5;border-bottom:2px solid #940000;">
-                <h5 class="modal-title" style="color:#940000;">
-                    <i class="bi bi-file-earmark-excel"></i> Quick Import Students
-                </h5>
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Registration</div>
+                    <h5 class="modal-title">
+                        <i class="bi bi-file-earmark-excel"></i> Quick Import Students
+                    </h5>
+                </div>
                 <button type="button" class="close qe-modal-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
             <form id="quickImportStudentsForm" enctype="multipart/form-data">
                 @csrf
-                <div class="modal-body" style="background:whitesmoke;">
+                <div class="modal-body">
                     @if($qeTeacherLocked)
                     <div class="alert mb-3" style="border-radius:0;border-left:4px solid #940000;background:#fff;">
                         <strong>Quick Import, {{ $qeLockedSubclassLabel }}</strong>
@@ -471,19 +564,19 @@
                         @include('Admin.partials.quick_demo_data_toggle', ['toggleId' => 'qeImportWithDemoData'])
                     </div>
                     <div class="text-center mb-3">
-                        <button type="button" class="btn btn-outline-secondary fw-bold" id="qeImportModalDownloadTemplateBtn" style="border-radius:0;border-color:#940000;color:#940000;">
+                        <button type="button" class="btn btn-outline-secondary fw-bold" id="qeImportModalDownloadTemplateBtn">
                             <i class="bi bi-download"></i> Download Quick Template
                         </button>
                     </div>
                     <div class="mb-0" id="qeImportFileWrap">
                         <label for="qeExcelFile" class="form-label fw-bold">Excel file <span class="text-danger qe-import-file-required">*</span></label>
-                        <input class="form-control" type="file" id="qeExcelFile" name="excel_file" accept=".xlsx,.xls,.csv" style="border-radius:0;">
+                        <input class="form-control" type="file" id="qeExcelFile" name="excel_file" accept=".xlsx,.xls,.csv">
                         <p class="small text-muted mt-1 mb-0 qe-import-file-hint">Required unless <strong>With demo data</strong> is ON, then import runs without a file.</p>
                     </div>
                 </div>
-                <div class="modal-footer" style="background:#f5f5f5;">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal" style="border-radius:0;">Cancel</button>
-                    <button type="submit" class="btn" id="qeImportSubmitBtn" style="background:#940000;color:#fff;border-radius:0;">
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary" id="qeImportSubmitBtn">
                         <i class="bi bi-upload"></i> Upload &amp; Import
                     </button>
                 </div>
@@ -496,24 +589,27 @@
 {{-- ========== Enroll Student (tabs) ========== --}}
 <div class="modal fade" id="enrollStudentModal" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
-        <div class="modal-content" style="border-radius:0;">
-            <div class="modal-header" style="background:#f5f5f5;border-bottom:2px solid #940000;">
-                <h5 class="modal-title" style="color:#940000;">
-                    <i class="bi bi-person-check-fill"></i> Enroll Student
-                </h5>
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Enrollment</div>
+                    <h5 class="modal-title">
+                        <i class="bi bi-person-check-fill"></i> Enroll Student
+                    </h5>
+                </div>
                 <button type="button" class="close qe-modal-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
-            <div class="modal-body" style="background:whitesmoke;">
-                <ul class="nav nav-tabs mb-3" id="enrollStudentTabs" role="tablist" style="border-bottom:1px solid #dee2e6;">
+            <div class="modal-body">
+                <ul class="nav nav-tabs mb-3" id="enrollStudentTabs" role="tablist">
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link active" id="qe-enroll-tab" data-bs-toggle="tab" data-toggle="tab" data-bs-target="#qeEnrollPane" href="#qeEnrollPane" type="button" role="tab" style="border-radius:0;color:#940000;">
+                        <button class="nav-link active" id="qe-enroll-tab" data-bs-toggle="tab" data-toggle="tab" data-bs-target="#qeEnrollPane" href="#qeEnrollPane" type="button" role="tab">
                             Enroll Student
                         </button>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <button class="nav-link" id="qe-enrolled-tab" data-bs-toggle="tab" data-toggle="tab" data-bs-target="#qeEnrolledPane" href="#qeEnrolledPane" type="button" role="tab" style="border-radius:0;color:#940000;">
+                        <button class="nav-link" id="qe-enrolled-tab" data-bs-toggle="tab" data-toggle="tab" data-bs-target="#qeEnrolledPane" href="#qeEnrolledPane" type="button" role="tab">
                             Enrolled
                         </button>
                     </li>
@@ -545,7 +641,7 @@
 
                         <div id="qeEnrollStepStudents" class="d-none">
                             <div class="d-flex justify-content-between align-items-center flex-wrap mb-2" style="gap:8px;">
-                                <h6 class="mb-0" style="color:#940000;" id="qeEnrollInClassTitle">Enroll student in class -</h6>
+                                <h6 class="mb-0 fw-bold" id="qeEnrollInClassTitle">Enroll student in class -</h6>
                                 <button type="button" class="btn btn-sm btn-outline-secondary" id="qeEnrollBackClassBtn" style="border-radius:0;">Change Class</button>
                             </div>
                             <div class="alert small mb-2" style="background:#fff;border:1px solid #940000;border-radius:0;">
@@ -627,8 +723,8 @@
                     </div>
                 </div>
             </div>
-            <div class="modal-footer" style="background:#f5f5f5;">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal" style="border-radius:0;">Close</button>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -679,12 +775,27 @@
     function qeShowModal(id) {
         const el = document.getElementById(id);
         if (!el) return;
-        if (window.jQuery && typeof jQuery.fn.modal === 'function') {
-            jQuery(el).modal({ backdrop: 'static', keyboard: true, show: true });
+
+        // Clear stuck backdrop/body lock from a previous attempt
+        document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+        document.body.classList.remove('modal-open');
+        document.body.style.removeProperty('padding-right');
+        document.body.style.removeProperty('overflow');
+
+        if (el.parentElement !== document.body) {
+            document.body.appendChild(el);
+        }
+
+        if (window.bootstrap && bootstrap.Modal && typeof bootstrap.Modal.getOrCreateInstance === 'function') {
+            try {
+                const prev = bootstrap.Modal.getInstance(el);
+                if (prev) prev.dispose();
+            } catch (e) {}
+            bootstrap.Modal.getOrCreateInstance(el, { backdrop: 'static', keyboard: true }).show();
             return;
         }
-        if (window.bootstrap && bootstrap.Modal && typeof bootstrap.Modal.getOrCreateInstance === 'function') {
-            bootstrap.Modal.getOrCreateInstance(el, { backdrop: 'static' }).show();
+        if (window.jQuery && typeof jQuery.fn.modal === 'function') {
+            jQuery(el).modal({ backdrop: 'static', keyboard: true, show: true });
             return;
         }
         el.style.display = 'block';
@@ -913,7 +1024,7 @@
         qeStopCamera();
         $('.qe-step-badge').each(function () {
             const s = parseInt($(this).data('qstep'), 10);
-            $(this).css('background', s === step ? '#940000' : '#adb5bd');
+            $(this).toggleClass('active', s === step).css('background', '');
         });
         $('#qeRegStep1').toggleClass('d-none', step !== 1);
         $('#qeRegStep2').toggleClass('d-none', step !== 2);

@@ -12,14 +12,24 @@
         $endDate = \Carbon\Carbon::parse($weekGroup[0]->end_date);
         $assignedTeacherIds = $weekGroup->pluck('teacherID')->toArray();
         $isActive = $today->between($startDate, $endDate);
+        $weekSentCount = collect($reports ?? [])->flatten(1)->filter(function ($rep) use ($startDate, $endDate, $assignedTeacherIds) {
+            if (($rep->status ?? null) !== 'Sent') {
+                return false;
+            }
+            $rd = \Carbon\Carbon::parse($rep->report_date);
+            return $rd->between($startDate, $endDate) && in_array((int) $rep->teacherID, array_map('intval', $assignedTeacherIds), true);
+        })->count();
     @endphp
-    <tr id="duty-row-{{ $startDate->format('Y-m-d') }}" class="{{ $isActive ? 'active-week' : '' }} expandable-row border-bottom" data-toggle="collapse" data-target="#details-{{ $startDate->format('Y-m-d') }}" style="cursor: pointer; {{ $isActive ? 'background-color: #FFF5F5;' : '' }}">
+    <tr id="duty-row-{{ $startDate->format('Y-m-d') }}" class="{{ $isActive ? 'active-week' : '' }} expandable-row border-bottom" data-toggle="collapse" data-bs-toggle="collapse" data-target="#details-{{ $startDate->format('Y-m-d') }}" data-bs-target="#details-{{ $startDate->format('Y-m-d') }}" style="cursor: pointer; {{ $isActive ? 'background-color: #FFF5F5;' : '' }}">
         <td class="py-4 pl-4 align-middle">
             <div class="d-flex align-items-center">
                 <i class="fa fa-chevron-right mr-3 text-muted transition-icon" style="font-size: 10px;"></i>
-                <span class="badge badge-pill px-3 py-2" style="background-color: {{ $isActive ? '#940000' : '#f8f9fa' }}; color: {{ $isActive ? '#ffffff' : '#940000' }}; font-weight: 800;">
+                <span class="sx-week-badge {{ $isActive ? 'is-active' : '' }}">
                     WEEK {{ ($weekCounter++) }}
                 </span>
+                @if($weekSentCount > 0)
+                    <span class="badge ml-2" style="background:#940000;color:#fff;border-radius:0;font-weight:800;" title="Sent reports waiting for View & Sign">{{ $weekSentCount }} pending</span>
+                @endif
             </div>
         </td>
         <td class="py-4 align-middle">
@@ -53,7 +63,7 @@
                 </button>
                 <button class="btn btn-sm text-white" 
                         style="background: #2f2f2f; border: none; font-weight: 700;"
-                        type="button" data-toggle="collapse" data-target="#details-{{ $startDate->format('Y-m-d') }}">
+                        type="button" data-toggle="collapse" data-bs-toggle="collapse" data-target="#details-{{ $startDate->format('Y-m-d') }}" data-bs-target="#details-{{ $startDate->format('Y-m-d') }}">
                     <i class="fa fa-eye"></i> LOGS
                 </button>
             </div>
@@ -120,6 +130,17 @@
                                                         data-id="{{ $rep->reportID }}" 
                                                         data-date="{{ $dateStr }}">
                                                     <i class="fa fa-pencil"></i> View & Sign
+                                                </button>
+                                                <button type="button" class="btn btn-xs btn-outline-danger delete-duty-report"
+                                                        data-id="{{ $rep->reportID }}"
+                                                        title="Delete this Sent report">
+                                                    <i class="fa fa-trash"></i>
+                                                </button>
+                                            @elseif($rep->status === 'Draft')
+                                                <button type="button" class="btn btn-xs btn-outline-danger delete-duty-report"
+                                                        data-id="{{ $rep->reportID }}"
+                                                        title="Delete draft report">
+                                                    <i class="fa fa-trash"></i> Draft
                                                 </button>
                                             @elseif($rep->status === 'Approved')
                                                 <button class="btn btn-xs btn-success view-report-admin" 

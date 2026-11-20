@@ -1,13 +1,9 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
+@extends(($user_type == 'Admin' || $user_type == 'Staff') ? 'layouts.admin_corp' : 'layouts.teacher_corp')
+@section('title', 'Permissions - ShuleXpert')
+@section('page_title', 'Permissions')
+@section('page_breadcrumb', 'HR')
 
-<meta name="csrf-token" content="{{ csrf_token() }}">
-
+@push('styles')
 <style>
     body, .content, .card, .btn, .form-control, .form-select, .table, .list-group-item, .alert {
         font-family: "Century Gothic", Arial, sans-serif;
@@ -123,35 +119,257 @@
         #perm-list-view { display: none !important; }
         #perm-grid-view { display: block !important; }
     }
+
+    /* ===== Premium admin_corp shell ===== */
+    .sx-perm-page,
+    .sx-perm-page .btn,
+    .sx-perm-page .form-control,
+    .sx-perm-page .form-select,
+    .sx-perm-page .table,
+    .sx-perm-modal,
+    .sx-perm-modal .btn,
+    .sx-perm-modal .form-control,
+    .sx-perm-modal .form-select {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-perm-page .fa,
+    .sx-perm-modal .fa { font-family: FontAwesome !important; }
+    .sx-perm-page,
+    .sx-perm-page label,
+    .sx-perm-page p,
+    .sx-perm-page small,
+    .sx-perm-page .text-muted,
+    .sx-perm-page strong,
+    .sx-perm-page h2,
+    .sx-perm-page td,
+    .sx-perm-page th { color: #000; }
+    .sx-perm-page .btn,
+    .sx-perm-page .form-control,
+    .sx-perm-page .form-select,
+    .sx-perm-page .card,
+    .sx-perm-page .alert,
+    .sx-perm-page .badge,
+    .sx-perm-modal .btn,
+    .sx-perm-modal .form-control,
+    .sx-perm-modal .form-select,
+    .sx-perm-modal .modal-content { border-radius: 0 !important; }
+
+    .sx-perm-toolbar,
+    .sx-perm-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
+    }
+    .sx-perm-toolbar { padding: 1rem 1.15rem; }
+    .sx-perm-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-perm-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-perm-toolbar .section-hint { font-size: 0.82rem; margin: 0; color: #000 !important; }
+    .sx-perm-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .sx-perm-panel-body { padding: 1rem 1.15rem 1.25rem; }
+
+    .sx-perm-page .btn-primary-custom {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
+        border-radius: 0; font-weight: 700;
+    }
+    .sx-perm-page .form-control,
+    .sx-perm-page .form-select,
+    .sx-perm-modal .form-control,
+    .sx-perm-modal .form-select,
+    .sx-perm-modal textarea {
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+    }
+    .sx-perm-page .permission-tabs .nav-link {
+        border-radius: 0 !important;
+        font-weight: 800;
+        color: #333 !important;
+        border: 1px solid #e6e6e6 !important;
+        background: #fff !important;
+    }
+    .sx-perm-page .permission-tabs .nav-link.active {
+        background: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
+    }
+    .sx-perm-page .permission-tabs .nav-link.active .badge-count {
+        background: #fff !important;
+        color: #940000 !important;
+    }
+    .sx-perm-page .view-toggle-btn {
+        border-radius: 0 !important;
+        color: #000 !important;
+        border-color: #ddd !important;
+        background: #fff !important;
+    }
+    .sx-perm-page .view-toggle-btn.active {
+        background: #940000 !important;
+        color: #fff !important;
+        border-color: #940000 !important;
+    }
+    .sx-perm-page .table thead th,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-perm-page .table thead th,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-perm-page .table thead.text-white th {
+        background: #fcf7f7 !important;
+        color: #940000 !important;
+        -webkit-text-fill-color: #940000 !important;
+        font-weight: 800;
+        font-size: 0.72rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+    }
+    /* admin_corp forces .badge to white text — restore status badge contrast */
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-perm-page .badge.badge-warning,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-perm-page .badge.bg-warning,
+    .sx-perm-page .badge.badge-warning,
+    .sx-perm-page .badge.bg-warning {
+        background: #ffc107 !important;
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-perm-page .badge.badge-success,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-perm-page .badge.bg-success,
+    .sx-perm-page .badge.badge-success,
+    .sx-perm-page .badge.bg-success {
+        background: #198754 !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-perm-page .badge.badge-danger,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-perm-page .badge.bg-danger,
+    .sx-perm-page .badge.badge-danger,
+    .sx-perm-page .badge.bg-danger {
+        background: #dc3545 !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-perm-page .badge.badge-light,
+    .sx-perm-page .badge.badge-light {
+        background: #f8f9fa !important;
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+    }
+    .sx-perm-page .action-circle {
+        border-radius: 0 !important;
+    }
+
+    .swal2-container { z-index: 30000 !important; }
+    .sx-perm-modal { z-index: 1080 !important; overflow: visible !important; }
+    .sx-perm-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem);
+        margin: 0.75rem auto;
+        display: flex;
+        align-items: flex-start;
+    }
+    .sx-perm-modal .modal-content {
+        border: 0 !important;
+        border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem);
+        width: 100%;
+        display: flex !important;
+        flex-direction: column;
+        overflow: hidden;
+        background: #fff !important;
+        color: #000 !important;
+    }
+    .sx-perm-modal .modal-content > form {
+        display: flex !important;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+        margin: 0;
+    }
+    .sx-perm-modal .modal-header,
+    .sx-perm-modal .modal-header.bg-primary-custom {
+        background: #fff !important;
+        color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start;
+        padding: 1rem 1.25rem;
+        flex: 0 0 auto;
+    }
+    .sx-perm-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-perm-modal .modal-title {
+        background: transparent !important;
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+        font-weight: 700; font-size: 1.05rem; margin: 0;
+    }
+    .sx-perm-modal .modal-title i { color: #940000 !important; -webkit-text-fill-color: #940000 !important; }
+    .sx-perm-modal .modal-header .close,
+    .sx-perm-modal .btn-close { color: #000 !important; opacity: 1; margin-left: auto; }
+    .sx-perm-modal .modal-body {
+        flex: 1 1 auto;
+        overflow-y: auto !important;
+        min-height: 0;
+        max-height: calc(100vh - 11rem);
+        background: #fcfcfc !important;
+        color: #000 !important;
+        padding: 1.15rem 1.25rem;
+    }
+    .sx-perm-modal .modal-footer {
+        flex: 0 0 auto !important;
+        background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important;
+        gap: 0.5rem;
+        display: flex !important;
+        flex-wrap: wrap;
+        justify-content: flex-end;
+    }
+    .sx-perm-modal .btn-secondary,
+    .sx-perm-modal .btn-light {
+        background: #fff !important;
+        border: 1px solid #ddd !important;
+        color: #000 !important;
+        border-radius: 0 !important;
+        font-weight: 700;
+    }
+
 </style>
 
-<div class="breadcrumbs">
-    <div class="col-sm-6">
-        <div class="page-header float-left">
-            <div class="page-title">
-                <h1>Permissions</h1>
-            </div>
-        </div>
-    </div>
-</div>
+@endpush
 
-<div class="content mt-3">
-    <div class="card">
-        <div class="card-header bg-primary-custom text-white d-flex justify-content-between align-items-center">
-            <strong>Permission Requests</strong>
-            <div class="btn-group">
+@section('content')
+
+
+<div class="sx-perm-page">
+    <div class="sx-perm-toolbar">
+        <div class="sx-perm-toolbar-row">
+            <div>
+                <h2 class="section-title">Permission Requests</h2>
+                <p class="section-hint">Review teacher, staff, and student permission requests.</p>
+            </div>
+            <div class="sx-perm-btns">
                 @if($adminInChain ?? false)
-                <button type="button" class="btn btn-sm btn-light border-0" style="border-radius: 0;" onclick="openApprovalChainModal()">
+                <button type="button" class="btn btn-primary-custom btn-sm" onclick="openApprovalChainModal()">
                     <i class="fa fa-link"></i> Approval Chain
                 </button>
                 @endif
-                <button type="button" class="btn btn-sm btn-light border-0" style="border-radius: 0;" onclick="openStudentRequesterModal()">
+                <button type="button" class="btn btn-primary-custom btn-sm" onclick="openStudentRequesterModal()">
                     <i class="fa fa-user-plus"></i> Student Permission Requesters
                 </button>
             </div>
         </div>
-        <div class="card-body">
-            <div class="form-loading" id="permissionLoading">
+    </div>
+
+    <div class="sx-perm-panel">
+        <div class="sx-perm-panel-body">
+<div class="form-loading" id="permissionLoading">
                 <span><i class="fa fa-spinner fa-spin text-primary-custom"></i> Filtering...</span>
                 <div class="form-progress"></div>
             </div>
@@ -273,7 +491,7 @@
             <div id="perm-list-view">
                 <div class="table-responsive">
                     <table class="table table-bordered table-hover table-striped">
-                        <thead class="bg-primary-custom text-white">
+                        <thead>
                             <tr>
                                 <th>Requester</th>
                                 <th>Mode</th>
@@ -346,7 +564,7 @@
                                     </td>
                                     <td class="text-center">
                                         <div class="dropdown perm-action-dropdown">
-                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false">
+                                            <button class="btn btn-sm btn-outline-secondary dropdown-toggle" type="button" data-toggle="dropdown" data-bs-toggle="dropdown" data-display="static" aria-haspopup="true" aria-expanded="false">
                                                 <i class="bx bx-cog"></i>
                                             </button>
                                             <div class="dropdown-menu dropdown-menu-right shadow border">
@@ -385,10 +603,10 @@
                                                     @endphp
                                                     @if($canApprove)
                                                     <div class="dropdown-divider"></div>
-                                                    <a class="dropdown-item text-success" href="#" data-toggle="modal" data-target="#approveModal{{ $permissionModalKey }}">
+                                                    <a class="dropdown-item text-success" href="#" data-toggle="modal" data-bs-toggle="modal" data-target="#approveModal{{ $permissionModalKey }}" data-bs-target="#approveModal{{ $permissionModalKey }}">
                                                         <i class="fa fa-check"></i> Approve
                                                     </a>
-                                                    <a class="dropdown-item text-danger" href="#" data-toggle="modal" data-target="#rejectModal{{ $permissionModalKey }}">
+                                                    <a class="dropdown-item text-danger" href="#" data-toggle="modal" data-bs-toggle="modal" data-target="#rejectModal{{ $permissionModalKey }}" data-bs-target="#rejectModal{{ $permissionModalKey }}">
                                                         <i class="fa fa-times"></i> Reject
                                                     </a>
                                                     @endif
@@ -441,7 +659,7 @@
                                             <small class="text-muted">{{ ucfirst($activeTab) }}</small>
                                         </div>
                                         <div class="dropdown perm-action-dropdown">
-                                            <div class="action-circle" data-toggle="dropdown" data-display="static">
+                                            <div class="action-circle" data-toggle="dropdown" data-bs-toggle="dropdown" data-display="static">
                                                 <i class="fa fa-ellipsis-v"></i>
                                             </div>
                                             <div class="dropdown-menu dropdown-menu-right">
@@ -524,13 +742,16 @@
                             $canApprove = !($adminInChain ?? false) || ($permission->current_approval_order == $adminApprovalOrder);
                         @endphp
                         @if($canApprove)
-                        <div class="modal fade" id="approveModal{{ $permissionModalKey }}" tabindex="-1">
+                        <div class="modal fade sx-perm-modal" id="approveModal{{ $permissionModalKey }}" tabindex="-1">
                             <div class="modal-dialog modal-lg">
                                 <div class="modal-content">
-                                    <div class="modal-header bg-primary-custom text-white">
-                                        <h5 class="modal-title">Approve Permission</h5>
-                                        <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
-                                    </div>
+                                    <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">HR</div>
+                    <h5 class="modal-title">Approve Permission</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
                                     <form method="POST" action="{{ route('admin.permissions.approve') }}" enctype="multipart/form-data" class="permission-approve-form" data-permission-id="{{ $permission->permissionID }}">
                                         @csrf
                                         <input type="hidden" name="permissionID" value="{{ $permission->permissionID }}">
@@ -552,20 +773,23 @@
                                             </div>
                                         </div>
                                         <div class="modal-footer">
-                                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                            <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                                             <button type="submit" class="btn btn-primary-custom">Approve</button>
                                         </div>
                                     </form>
                                 </div>
                             </div>
                         </div>
-                        <div class="modal fade" id="rejectModal{{ $permissionModalKey }}" tabindex="-1">
+                        <div class="modal fade sx-perm-modal" id="rejectModal{{ $permissionModalKey }}" tabindex="-1">
                             <div class="modal-dialog modal-lg">
                                 <div class="modal-content">
-                                    <div class="modal-header bg-primary-custom text-white">
-                                        <h5 class="modal-title">Reject Permission</h5>
-                                        <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
-                                    </div>
+                                    <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">HR</div>
+                    <h5 class="modal-title">Reject Permission</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
                                     <form method="POST" action="{{ route('admin.permissions.reject') }}" class="permission-reject-form" data-permission-id="{{ $permission->permissionID }}">
                                         @csrf
                                         <input type="hidden" name="permissionID" value="{{ $permission->permissionID }}">
@@ -583,7 +807,7 @@
                                             </div>
                                         </div>
                                         <div class="modal-footer">
-                                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                            <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                                             <button type="submit" class="btn btn-danger">Reject</button>
                                         </div>
                                     </form>
@@ -598,12 +822,15 @@
     </div>
 </div>
 
-<div class="modal fade" id="approvalChainModal" tabindex="-1">
+<div class="modal fade sx-perm-modal" id="approvalChainModal" tabindex="-1">
     <div class="modal-dialog modal-xl">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title">Permission Approval Chain</h5>
-                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">HR</div>
+                    <h5 class="modal-title">Permission Approval Chain</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="approvalChainModalBody">
                 <div class="text-center p-5">
@@ -618,8 +845,105 @@
 @include('partials.permission_details_modal')
 @include('partials.permission_progress_modal')
 
-@include('includes.footer')
+<!-- Student Permission Requesters Modal -->
+<div class="modal fade sx-perm-modal" id="studentRequesterModal" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">HR</div>
+                    <h5 class="modal-title">Manage Student Permission Requesters</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3">
+                    <div class="col-md-12">
+                        <label class="font-weight-bold small">Assign Teachers/Staff to Request Student Permissions</label>
+                        <div class="teacher-list d-flex flex-wrap gap-1 mb-2 p-2 border bg-light" id="selectedRequesters" style="min-height: 40px; border-style: dashed !important; background-color: #fcfcfc;">
+                            <!-- Selected requesters badges go here -->
+                        </div>
+                        <div class="dropdown" style="position: relative;">
+                            <button class="btn btn-outline-secondary form-control text-left d-flex justify-content-between align-items-center" type="button" id="requesterDropdownBtn" data-toggle="dropdown" data-bs-toggle="dropdown" style="border-radius: 0;">
+                                <span id="requesterDropdownText">Choose Teacher/Staff...</span>
+                                <i class="fa fa-chevron-down"></i>
+                            </button>
+                            <div class="dropdown-menu w-100 p-2" style="max-height: 300px; overflow-y: auto; border-radius: 0;">
+                                <input type="text" class="form-control mb-2" id="requesterDropdownSearch" placeholder="Search teachers/staff..." onkeyup="filterDropdownOptions()">
+                                <div id="requesterDropdownOptions">
+                                    <!-- Options will be loaded via AJAX -->
+                                </div>
+                            </div>
+                        </div>
+                        <small class="text-muted">Click to select, search to filter teachers/staff</small>
+                    </div>
+                </div>
+                <div class="row">
+                    <div class="col-md-12">
+                        <label class="font-weight-bold small">Current Assigned Requesters</label>
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm" id="assignedRequestersTable">
+                                <thead>
+                                    <tr>
+                                        <th>Name</th>
+                                        <th>Type</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <!-- Assigned requesters will be loaded here -->
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary-custom" onclick="saveStudentRequesters()">Save Assignments</button>
+            </div>
+        </div>
+    </div>
+</div>
 
+@endsection
+
+@push('scripts')
+<script>
+(function () {
+    if (typeof jQuery === 'undefined' || typeof bootstrap === 'undefined') return;
+    var $ = jQuery;
+    if (!($.fn.modal && $.fn.modal._sxShim)) {
+        $.fn.modal = function (action) {
+            return this.each(function () {
+                var el = this;
+                var instance = bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el);
+                if (action && typeof action === 'object') {
+                    if (action.show !== false) instance.show();
+                } else if (action === 'show') instance.show();
+                else if (action === 'hide') instance.hide();
+                else if (action === 'toggle') instance.toggle();
+                else if (!action) instance.show();
+            });
+        };
+        $.fn.modal._sxShim = true;
+    }
+    if (!($.fn.dropdown && $.fn.dropdown._sxShim) && bootstrap.Dropdown) {
+        var origDd = $.fn.dropdown;
+        $.fn.dropdown = function (action) {
+            return this.each(function () {
+                var el = this;
+                var instance = bootstrap.Dropdown.getInstance(el) || new bootstrap.Dropdown(el);
+                if (action === 'toggle') instance.toggle();
+                else if (action === 'show') instance.show();
+                else if (action === 'hide') instance.hide();
+            });
+        };
+        $.fn.dropdown._sxShim = true;
+        if (origDd) $.fn.dropdown.Constructor = origDd.Constructor;
+    }
+})();
+</script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
     function permJquery() {
@@ -704,21 +1028,24 @@
             if (item.status === 'pending' && item.canApprove !== false) {
                 actionButtons = `
                     <div class="dropdown-divider"></div>
-                    <a class="dropdown-item text-success" href="#" data-toggle="modal" data-target="#approveModal${modalKey}">
+                    <a class="dropdown-item text-success" href="#" data-toggle="modal" data-bs-toggle="modal" data-target="#approveModal${modalKey}" data-bs-target="#approveModal${modalKey}">
                         <i class="fa fa-check"></i> Approve
                     </a>
-                    <a class="dropdown-item text-danger" href="#" data-toggle="modal" data-target="#rejectModal${modalKey}">
+                    <a class="dropdown-item text-danger" href="#" data-toggle="modal" data-bs-toggle="modal" data-target="#rejectModal${modalKey}" data-bs-target="#rejectModal${modalKey}">
                         <i class="fa fa-times"></i> Reject
                     </a>
                 `;
                 modalsHtml += `
-                    <div class="modal fade" id="approveModal${modalKey}" tabindex="-1">
+                    <div class="modal fade sx-perm-modal" id="approveModal${modalKey}" tabindex="-1">
                         <div class="modal-dialog modal-lg">
                             <div class="modal-content">
-                                <div class="modal-header bg-primary-custom text-white">
-                                    <h5 class="modal-title">Approve Permission</h5>
-                                    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
-                                </div>
+                                <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">HR</div>
+                    <h5 class="modal-title">Approve Permission</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
                                 <form method="POST" action="{{ route('admin.permissions.approve') }}" enctype="multipart/form-data" class="permission-approve-form" data-permission-id="${item.permissionID}">
                                     <input type="hidden" name="_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="permissionID" value="${item.permissionID}">
@@ -738,20 +1065,23 @@
                                         </div>
                                     </div>
                                     <div class="modal-footer">
-                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                        <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                                         <button type="submit" class="btn btn-primary-custom">Approve</button>
                                     </div>
                                 </form>
                             </div>
                         </div>
                     </div>
-                    <div class="modal fade" id="rejectModal${modalKey}" tabindex="-1">
+                    <div class="modal fade sx-perm-modal" id="rejectModal${modalKey}" tabindex="-1">
                         <div class="modal-dialog modal-lg">
                             <div class="modal-content">
-                                <div class="modal-header bg-primary-custom text-white">
-                                    <h5 class="modal-title">Reject Permission</h5>
-                                    <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
-                                </div>
+                                <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">HR</div>
+                    <h5 class="modal-title">Reject Permission</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
                                 <form method="POST" action="{{ route('admin.permissions.reject') }}" class="permission-reject-form" data-permission-id="${item.permissionID}">
                                     <input type="hidden" name="_token" value="{{ csrf_token() }}">
                                     <input type="hidden" name="permissionID" value="${item.permissionID}">
@@ -767,7 +1097,7 @@
                                         </div>
                                     </div>
                                     <div class="modal-footer">
-                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                        <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                                         <button type="submit" class="btn btn-danger">Reject</button>
                                     </div>
                                 </form>
@@ -803,7 +1133,7 @@
                     <td class="permission-status">${statusBadge}</td>
                     <td class="text-center">
                         <div class="dropdown perm-action-dropdown">
-                            <div class="action-circle" data-toggle="dropdown" data-display="static">
+                            <div class="action-circle" data-toggle="dropdown" data-bs-toggle="dropdown" data-display="static">
                                 <i class="fa fa-ellipsis-v"></i>
                             </div>
                             <div class="dropdown-menu dropdown-menu-right">
@@ -842,10 +1172,10 @@
             if (item.status === 'pending' && item.canApprove !== false) {
                 actionButtons = `
                     <div class="dropdown-divider"></div>
-                    <a class="dropdown-item text-success" href="#" data-toggle="modal" data-target="#approveModal${modalKey}">
+                    <a class="dropdown-item text-success" href="#" data-toggle="modal" data-bs-toggle="modal" data-target="#approveModal${modalKey}" data-bs-target="#approveModal${modalKey}">
                         <i class="fa fa-check"></i> Approve
                     </a>
-                    <a class="dropdown-item text-danger" href="#" data-toggle="modal" data-target="#rejectModal${modalKey}">
+                    <a class="dropdown-item text-danger" href="#" data-toggle="modal" data-bs-toggle="modal" data-target="#rejectModal${modalKey}" data-bs-target="#rejectModal${modalKey}">
                         <i class="fa fa-times"></i> Reject
                     </a>
                 `;
@@ -877,7 +1207,7 @@
                                     <small class="text-muted">${activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}</small>
                                 </div>
                                 <div class="dropdown perm-action-dropdown">
-                                    <div class="action-circle" data-toggle="dropdown" data-display="static">
+                                    <div class="action-circle" data-toggle="dropdown" data-bs-toggle="dropdown" data-display="static">
                                         <i class="fa fa-ellipsis-v"></i>
                                     </div>
                                     <div class="dropdown-menu dropdown-menu-right">
@@ -1539,7 +1869,7 @@
 
     function placePermActionMenu(dropdown) {
         const menu = dropdown.querySelector('.dropdown-menu');
-        const toggle = dropdown.querySelector('[data-toggle="dropdown"]');
+        const toggle = dropdown.querySelector('[data-toggle="dropdown"], [data-bs-toggle="dropdown"]');
         if (!menu || !toggle) return;
         const rect = toggle.getBoundingClientRect();
         menu.classList.add('perm-action-menu');
@@ -1585,7 +1915,7 @@
 
         jq(window).on('scroll resize', function () {
             jq('#perm-list-view .perm-action-dropdown.show, #perm-grid-view .perm-action-dropdown.show').each(function () {
-                jq(this).find('[data-toggle="dropdown"]').dropdown('toggle');
+                jq(this).find('[data-toggle="dropdown"], [data-bs-toggle="dropdown"]').dropdown('toggle');
             });
         });
 
@@ -1598,63 +1928,4 @@
         });
     }
 </script>
-
-<!-- Student Permission Requesters Modal -->
-<div class="modal fade" id="studentRequesterModal" tabindex="-1" role="dialog">
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title">Manage Student Permission Requesters</h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div class="row mb-3">
-                    <div class="col-md-12">
-                        <label class="font-weight-bold small">Assign Teachers/Staff to Request Student Permissions</label>
-                        <div class="teacher-list d-flex flex-wrap gap-1 mb-2 p-2 border bg-light" id="selectedRequesters" style="min-height: 40px; border-style: dashed !important; background-color: #fcfcfc;">
-                            <!-- Selected requesters badges go here -->
-                        </div>
-                        <div class="dropdown" style="position: relative;">
-                            <button class="btn btn-outline-secondary form-control text-left d-flex justify-content-between align-items-center" type="button" id="requesterDropdownBtn" data-toggle="dropdown" style="border-radius: 0;">
-                                <span id="requesterDropdownText">Choose Teacher/Staff...</span>
-                                <i class="fa fa-chevron-down"></i>
-                            </button>
-                            <div class="dropdown-menu w-100 p-2" style="max-height: 300px; overflow-y: auto; border-radius: 0;">
-                                <input type="text" class="form-control mb-2" id="requesterDropdownSearch" placeholder="Search teachers/staff..." onkeyup="filterDropdownOptions()">
-                                <div id="requesterDropdownOptions">
-                                    <!-- Options will be loaded via AJAX -->
-                                </div>
-                            </div>
-                        </div>
-                        <small class="text-muted">Click to select, search to filter teachers/staff</small>
-                    </div>
-                </div>
-                <div class="row">
-                    <div class="col-md-12">
-                        <label class="font-weight-bold small">Current Assigned Requesters</label>
-                        <div class="table-responsive">
-                            <table class="table table-bordered table-sm" id="assignedRequestersTable">
-                                <thead>
-                                    <tr>
-                                        <th>Name</th>
-                                        <th>Type</th>
-                                        <th>Action</th>
-                                    </tr>
-                                </thead>
-                                <tbody>
-                                    <!-- Assigned requesters will be loaded here -->
-                                </tbody>
-                            </table>
-                        </div>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
-                <button type="button" class="btn btn-primary-custom" onclick="saveStudentRequesters()">Save Assignments</button>
-            </div>
-        </div>
-    </div>
-</div>
+@endpush

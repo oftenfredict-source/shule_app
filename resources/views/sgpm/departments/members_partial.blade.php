@@ -11,8 +11,11 @@
 @endphp
 
 <div class="modal-header">
-    <h5 class="modal-title">Department Details: {{ $dept->department_name }} ({{ $dept->type }})</h5>
-    <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+    <div>
+        <div class="sx-reg-kicker">Departments</div>
+        <h5 class="modal-title"><i class="fas fa-users"></i> {{ $dept->department_name }} ({{ $dept->type }})</h5>
+    </div>
+    <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
 </div>
 <div class="modal-body">
     <div class="row">
@@ -277,8 +280,8 @@
 <style>
     .gap-2 { gap: 0.5rem; }
     .member-row .select2-container--default .select2-selection--single {
-        height: 38px;
-        border-radius: 5px;
-        line-height: 38px;
+        height: 40px;
+        border-radius: 0;
+        line-height: 40px;
     }
 </style>

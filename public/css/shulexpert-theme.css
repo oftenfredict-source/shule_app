@@ -4,36 +4,44 @@
    Public site uses its own soft dark in shulexpert-site.css
    ============================================================ */
 
-/* ---------- Theme toggle button ---------- */
+/* ---------- Theme toggle button (icon-only, like notification bell) ---------- */
 .sx-theme-toggle {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 38px;
-    height: 38px;
-    padding: 0;
-    border: 1px solid #e0e0e0;
-    border-radius: 50%;
-    background: #ffffff;
+    width: auto;
+    height: auto;
+    min-width: 0;
+    padding: 0.4rem 0.45rem;
+    border: none !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
     color: #333333;
     cursor: pointer;
-    transition: background 0.2s ease, border-color 0.2s ease, color 0.2s ease;
+    transition: color 0.2s ease, opacity 0.2s ease;
     flex-shrink: 0;
 }
-.sx-theme-toggle:hover {
-    border-color: #940000;
+.sx-theme-toggle:hover,
+.sx-theme-toggle:focus,
+.sx-theme-toggle:active {
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
     color: #940000;
+    outline: none;
 }
 .sx-theme-toggle .sx-theme-icon-sun { display: none; }
 .sx-theme-toggle.is-dark .sx-theme-icon-moon { display: none; }
 .sx-theme-toggle.is-dark .sx-theme-icon-sun { display: inline; }
 .sx-theme-toggle.is-dark {
-    background: #1f1418;
-    border-color: rgba(255, 180, 180, 0.35);
+    background: transparent !important;
+    border: none !important;
     color: #ffb4b4;
 }
 .sx-theme-toggle.is-dark:hover {
-    border-color: #ffb4b4;
+    border: none !important;
+    background: transparent !important;
     color: #fff;
 }
 .sx-theme-toggle-item { list-style: none; }
@@ -138,8 +146,9 @@ html[data-sx-theme="dark"]:not([data-sx-site="public"]) #header .sx-theme-toggle
 html[data-sx-theme="light"]:not([data-sx-site="public"]) #header .sx-theme-toggle,
 html[data-sx-theme="dark"]:not([data-sx-site="public"]) #header .sx-theme-toggle {
     background: transparent !important;
-    border: 1px solid rgba(255, 255, 255, 0.35) !important;
+    border: none !important;
     border-radius: 0 !important;
+    box-shadow: none !important;
 }
 
 html[data-sx-theme="light"]:not([data-sx-site="public"]) .sx-auth-stage {
@@ -321,19 +330,36 @@ html[data-sx-theme="dark"]:not([data-sx-site="public"]) a:not(.btn):not(.badge):
 }
 
 /* Forms */
-html[data-sx-theme="dark"]:not([data-sx-site="public"]) input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]),
+html[data-sx-theme="dark"]:not([data-sx-site="public"]) input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="file"]):not([type="hidden"]):not([type="image"]):not([type="range"]):not([type="color"]),
 html[data-sx-theme="dark"]:not([data-sx-site="public"]) textarea,
 html[data-sx-theme="dark"]:not([data-sx-site="public"]) select,
 html[data-sx-theme="dark"]:not([data-sx-site="public"]) .form-control,
 html[data-sx-theme="dark"]:not([data-sx-site="public"]) .form-select,
-html[data-sx-theme="dark"]:not([data-sx-site="public"]) .custom-select {
+html[data-sx-theme="dark"]:not([data-sx-site="public"]) .custom-select,
+html[data-sx-theme="dark"]:not([data-sx-site="public"]) .input-group-text {
     background-color: var(--sx-portal-elevated) !important;
     color: var(--sx-portal-text) !important;
+    -webkit-text-fill-color: var(--sx-portal-text) !important;
     border-color: var(--sx-portal-border) !important;
+    caret-color: #ffb4b4;
+}
+html[data-sx-theme="dark"]:not([data-sx-site="public"]) .form-select {
+    background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23d7c4c8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+    background-repeat: no-repeat !important;
+    background-position: right 0.75rem center !important;
+    background-size: 16px 12px !important;
 }
 html[data-sx-theme="dark"]:not([data-sx-site="public"]) input::placeholder,
-html[data-sx-theme="dark"]:not([data-sx-site="public"]) textarea::placeholder {
+html[data-sx-theme="dark"]:not([data-sx-site="public"]) textarea::placeholder,
+html[data-sx-theme="dark"]:not([data-sx-site="public"]) .form-control::placeholder {
     color: var(--sx-portal-muted) !important;
+    -webkit-text-fill-color: var(--sx-portal-muted) !important;
+    opacity: 1;
+}
+html[data-sx-theme="dark"]:not([data-sx-site="public"]) label,
+html[data-sx-theme="dark"]:not([data-sx-site="public"]) .form-label {
+    color: var(--sx-portal-muted) !important;
+    -webkit-text-fill-color: var(--sx-portal-muted) !important;
 }
 
 html[data-sx-theme="dark"]:not([data-sx-site="public"]) .table-striped tbody tr:nth-of-type(odd) {
@@ -486,8 +512,8 @@ html[data-sx-theme="dark"]:not([data-sx-site="public"]) #sx-splash .sx-splash-po
 }
 
 html[data-sx-theme="dark"]:not([data-sx-site="public"]) .sx-theme-toggle {
-    background: var(--sx-portal-elevated) !important;
-    border-color: rgba(255, 180, 180, 0.35) !important;
+    background: transparent !important;
+    border: none !important;
     color: #ffb4b4 !important;
 }
 

@@ -18,6 +18,8 @@
 <!-- Bootstrap Bundle JS (includes Popper) -->
     <link rel="stylesheet" href="{{ asset('assets/css/style.css') }}">
     <link href='https://fonts.googleapis.com/css?family=Open+Sans:400,600,700,800' rel='stylesheet' type='text/css'>
+    @include('includes.shulexpert_theme_css')
+    @include('includes.header_notification_bell_styles')
 
     <style>
 /* Badilisha rangi ya background ya sidebar */
@@ -340,24 +342,36 @@
                         </div>
 
                         <div class="dropdown for-notification">
-                            <button class="btn btn-secondary dropdown-toggle" type="button" id="notification" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="border: 2px solid #000; color: #940000;">
-                                <i class="fa fa-bell"></i>
-                                <span class="count bg-danger">{{ $unviewedResultNotifications > 0 ? $unviewedResultNotifications : 0 }}</span>
+                            @php $parentNotifCount = (int) ($unviewedResultNotifications ?? 0); @endphp
+                            <button class="btn btn-secondary dropdown-toggle position-relative header-notif-toggle" type="button" id="notification" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                <i class="fa fa-bell-o header-icon-muted"></i>
+                                @if($parentNotifCount > 0)
+                                    <span class="count bg-danger notification-count">{{ $parentNotifCount }}</span>
+                                @endif
                             </button>
-                            <div class="dropdown-menu" aria-labelledby="notification">
-                                <p class="red">You have 3 Notification</p>
-                                <a class="dropdown-item media bg-flat-color-1" href="#">
-                                <i class="fa fa-check"></i>
-                                <p>Server #1 overloaded.</p>
-                            </a>
-                                <a class="dropdown-item media bg-flat-color-4" href="#">
-                                <i class="fa fa-info"></i>
-                                <p>Server #2 overloaded.</p>
-                            </a>
-                                <a class="dropdown-item media bg-flat-color-5" href="#">
-                                <i class="fa fa-warning"></i>
-                                <p>Server #3 overloaded.</p>
-                            </a>
+                            <div class="dropdown-menu header-notif-menu" aria-labelledby="notification">
+                                <div class="perm-bell-head">
+                                    <p class="red">Notifications: {{ $parentNotifCount }}</p>
+                                </div>
+                                <div class="header-notif-list">
+                                    @if($parentNotifCount > 0)
+                                        <a class="bell-note is-unread" href="{{ \Illuminate\Support\Facades\Route::has('parent.header_notifications') ? route('parent.header_notifications') : '#' }}">
+                                            <div class="bell-note-icon"><i class="fa fa-bell"></i></div>
+                                            <div class="bell-note-main">
+                                                <div class="bell-note-top">
+                                                    <div class="bell-note-title">New results available</div>
+                                                </div>
+                                                <div class="bell-note-meta">You have {{ $parentNotifCount }} unviewed result notification{{ $parentNotifCount > 1 ? 's' : '' }}.</div>
+                                            </div>
+                                        </a>
+                                    @else
+                                        <div class="bell-note is-read">
+                                            <div class="bell-note-main">
+                                                <div class="bell-note-title">No notifications.</div>
+                                            </div>
+                                        </div>
+                                    @endif
+                                </div>
                             </div>
                         </div>
 

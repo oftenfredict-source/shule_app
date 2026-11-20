@@ -1,15 +1,59 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
+@extends(Session::get('user_type') === 'Admin' ? 'layouts.admin_corp' : (Session::get('user_type') === 'Staff' ? 'layouts.admin_corp' : 'layouts.teacher_corp'))
+@section('title', 'Classes - ShuleXpert')
+@section('page_title', 'Classes')
+@section('page_breadcrumb', 'Academic Management')
+@section('content')
 
 <style>
-    /* Font Family Global */
-    body, div, h1, h2, h3, h4, h5, h6, p, span, table, button, input, select, textarea {
-        font-family: 'Century Gothic', CenturyGothic, AppleGothic, sans-serif !important;
+    /* ===== Classes - premium shell (Century Gothic, black text, #940000 accents) ===== */
+    .sx-cls-page,
+    .sx-cls-page .card,
+    .sx-cls-page .btn,
+    .sx-cls-page .form-control,
+    .sx-cls-page .form-select,
+    .sx-cls-page .table,
+    .sx-cls-page .modal-content {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-cls-page,
+    .sx-cls-page .form-label,
+    .sx-cls-page .card-body,
+    .sx-cls-page .table,
+    .sx-cls-page .table th,
+    .sx-cls-page .table td,
+    .sx-cls-page .text-muted,
+    .sx-cls-page p,
+    .sx-cls-page label,
+    .sx-cls-page strong {
+        color: #000 !important;
+    }
+    .sx-cls-page .text-danger { color: #dc3545 !important; }
+    .sx-cls-page .text-white,
+    .sx-cls-page .bg-primary-custom,
+    .sx-cls-page .bg-primary-custom * { color: #fff !important; }
+    .sx-cls-page .btn,
+    .sx-cls-page .form-control,
+    .sx-cls-page .form-select {
+        border-radius: 0 !important;
+    }
+    .sx-cls-page .card .card {
+        border-top: none;
+        box-shadow: none;
+    }
+    /* Solid status badges */
+    .sx-cls-page .badge.bg-success,
+    .sx-cls-page .badge.bg-secondary,
+    .sx-cls-page .badge.bg-info,
+    .sx-cls-page .badge.bg-danger,
+    .sx-cls-page .badge.bg-warning,
+    .sx-cls-page .badge.bg-primary {
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+        border-radius: 0 !important;
+    }
+    .sx-cls-page .badge.bg-warning {
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
     }
 
     /* Corporate Color Scheme */
@@ -37,14 +81,177 @@
         background-color: #FFF5F5 !important;
     }
 
-    .class-card {
-        transition: 0.3s;
+    /* Toolbar */
+    .sx-cls-toolbar {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        padding: 1rem 1.15rem;
+        margin-bottom: 1.25rem;
+    }
+    .sx-cls-toolbar-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.85rem;
+    }
+    .sx-cls-toolbar .section-title {
+        font-weight: 700;
+        font-size: 1.05rem;
+        margin: 0 0 0.2rem;
+        color: #000 !important;
+    }
+    .sx-cls-toolbar .section-hint {
+        font-size: 0.82rem;
+        color: #000 !important;
+        margin: 0;
+    }
+    .sx-cls-toolbar .sx-cls-btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+    .sx-cls-toolbar .btn {
+        font-weight: 700;
+        font-size: 0.84rem;
+        min-height: 38px;
+        padding: 0.4rem 0.85rem;
         border-radius: 0 !important;
     }
-    .class-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 8px 15px rgba(148, 0, 0, 0.1) !important;
+    .sx-cls-toolbar .btn-outline-dark {
+        border-color: #ddd;
+        color: #000 !important;
+        background: #fff;
     }
+    .sx-cls-toolbar .btn-outline-dark:hover {
+        border-color: #940000;
+        color: #940000 !important;
+        background: #fff5f5;
+    }
+
+    /* Class cards */
+    .sx-cls-page .class-card {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        border-radius: 0 !important;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        transition: box-shadow 0.2s ease;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+    }
+    .sx-cls-page .class-card:hover {
+        box-shadow: 0 4px 14px rgba(148, 0, 0, 0.1);
+    }
+    .sx-cls-page .class-card .sx-cls-card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.95rem 1rem 0.55rem;
+        border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-cls-page .class-card .sx-cls-card-name {
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: #000 !important;
+        margin: 0 0 0.35rem;
+        letter-spacing: 0.02em;
+    }
+    .sx-cls-page .class-card .card-body {
+        padding: 0.85rem 1rem 1rem;
+        flex: 1 1 auto;
+    }
+    .sx-cls-page .class-card .card-footer {
+        background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        padding: 0.7rem 1rem !important;
+    }
+    .sx-cls-stat {
+        background: #fff8f8;
+        border: 1px solid #f0e4e4;
+        padding: 0.65rem 0.5rem;
+        text-align: center;
+        height: 100%;
+    }
+    .sx-cls-stat .stat-value {
+        font-size: 1.25rem;
+        font-weight: 800;
+        color: #940000 !important;
+        line-height: 1.2;
+        margin: 0;
+    }
+    .sx-cls-stat .stat-label {
+        display: block;
+        font-size: 0.7rem;
+        font-weight: 700;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #000 !important;
+        margin-top: 0.15rem;
+    }
+    .sx-cls-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        font-size: 0.82rem;
+        margin-bottom: 0.75rem;
+    }
+
+    /* ⋮ actions */
+    .sx-cls-action-dropdown { position: relative; flex-shrink: 0; }
+    .sx-cls-action-toggle {
+        width: 34px;
+        height: 34px;
+        border: 1px solid #ddd;
+        background: #fff;
+        color: #000;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        border-radius: 0;
+        padding: 0;
+    }
+    .sx-cls-action-toggle:hover,
+    .sx-cls-action-dropdown.show .sx-cls-action-toggle {
+        background: #f5f5f5;
+        border-color: #940000;
+        color: #940000;
+    }
+    .sx-cls-action-menu {
+        display: none;
+        position: fixed;
+        min-width: 200px;
+        background: #fff;
+        border: 1px solid #dee2e6;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        z-index: 1070;
+        padding: 4px 0;
+    }
+    .sx-cls-action-menu.show { display: block; }
+    .sx-cls-action-menu .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 10px 14px;
+        border: 0;
+        background: transparent;
+        color: #000 !important;
+        text-align: left;
+        font-weight: 600;
+        font-size: 0.88rem;
+        cursor: pointer;
+        border-radius: 0;
+    }
+    .sx-cls-action-menu .dropdown-item:hover { background: #f5f5f5; color: #940000 !important; }
+    .sx-cls-action-menu .dropdown-item i { color: #940000 !important; width: 16px; text-align: center; }
+    .sx-cls-action-menu .dropdown-item.text-danger,
+    .sx-cls-action-menu .dropdown-item.text-danger i { color: #dc3545 !important; }
     
     .setting-item {
         transition: all 0.3s ease;
@@ -94,9 +301,214 @@
         margin: 2px;
     }
 
-    .modal-content {
+    /* ===== Premium modals (white header, kicker, pure black, sticky footer) ===== */
+    .sx-cls-modal,
+    .sx-cls-modal .btn,
+    .sx-cls-modal .form-control,
+    .sx-cls-modal .form-select,
+    .sx-cls-modal .table,
+    .sx-cls-modal .modal-content {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-cls-modal { z-index: 1080 !important; pointer-events: auto !important; }
+    .sx-cls-modal .modal-dialog {
+        max-height: calc(100vh - 2rem);
+        margin: 1rem auto;
+        display: flex;
+        pointer-events: auto !important;
+    }
+    .sx-cls-modal .modal-content {
+        border: 0 !important;
         border-radius: 0 !important;
-        border: none !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        color: #000 !important;
+        max-height: calc(100vh - 2rem) !important;
+        display: flex !important;
+        flex-direction: column;
+        width: 100%;
+        overflow: hidden;
+        pointer-events: auto !important;
+        background: #fff !important;
+    }
+    .sx-cls-modal form.sx-cls-form {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+    }
+    .sx-cls-modal .modal-header {
+        background: #fff !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start;
+        padding: 1rem 1.25rem;
+        flex: 0 0 auto;
+    }
+    .sx-cls-modal .sx-reg-kicker {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #940000 !important;
+        margin-bottom: 0.2rem;
+    }
+    .sx-cls-modal .modal-title {
+        color: #000 !important;
+        font-weight: 700;
+        font-size: 1.15rem;
+        margin: 0;
+    }
+    .sx-cls-modal .modal-title i { color: #940000 !important; }
+    .sx-cls-modal .btn-close {
+        background-size: 0.75em;
+        opacity: 0.75;
+        box-shadow: none;
+    }
+    .sx-cls-modal .btn-close:hover { opacity: 1; }
+    .sx-cls-modal .modal-body {
+        flex: 1 1 auto;
+        overflow-y: auto !important;
+        min-height: 0;
+        max-height: none !important;
+        background: #fcfcfc !important;
+        color: #000 !important;
+        padding: 1.15rem 1.25rem;
+    }
+    .sx-cls-modal .modal-body,
+    .sx-cls-modal .modal-body label,
+    .sx-cls-modal .modal-body .form-label,
+    .sx-cls-modal .modal-body p,
+    .sx-cls-modal .modal-body .small,
+    .sx-cls-modal .modal-body small,
+    .sx-cls-modal .modal-body .text-muted,
+    .sx-cls-modal .modal-body strong,
+    .sx-cls-modal .modal-body h1,
+    .sx-cls-modal .modal-body h2,
+    .sx-cls-modal .modal-body h3,
+    .sx-cls-modal .modal-body h4,
+    .sx-cls-modal .modal-body h5,
+    .sx-cls-modal .modal-body h6,
+    .sx-cls-modal .modal-body th,
+    .sx-cls-modal .modal-body td,
+    .sx-cls-modal .modal-body .card-header,
+    .sx-cls-modal .modal-body .card-body,
+    .sx-cls-modal .modal-body .form-check-label {
+        color: #000 !important;
+    }
+    .sx-cls-modal .modal-body .text-danger { color: #dc3545 !important; }
+    .sx-cls-modal .modal-body .text-success { color: #198754 !important; }
+    .sx-cls-modal .modal-body .text-primary-custom { color: #940000 !important; }
+    .sx-cls-modal .form-control,
+    .sx-cls-modal .form-select,
+    .sx-cls-modal select.form-control {
+        border-radius: 0 !important;
+        border-color: #ddd;
+        color: #000 !important;
+        min-height: 40px;
+        background: #fff;
+    }
+    .sx-cls-modal .form-control:focus,
+    .sx-cls-modal .form-select:focus {
+        border-color: #940000;
+        box-shadow: 0 0 0 0.15rem rgba(148, 0, 0, 0.15);
+    }
+    .sx-cls-modal .form-label,
+    .sx-cls-modal label.form-label {
+        font-size: 0.84rem;
+        font-weight: 700;
+        margin-bottom: 0.35rem;
+        color: #000 !important;
+    }
+    .sx-cls-modal .btn { border-radius: 0 !important; font-weight: 700; }
+    .sx-cls-modal .btn-secondary {
+        background: #fff !important;
+        border: 1px solid #ddd !important;
+        color: #000 !important;
+    }
+    .sx-cls-modal .btn-secondary:hover {
+        border-color: #940000 !important;
+        color: #940000 !important;
+        background: #fff5f5 !important;
+    }
+    .sx-cls-modal .modal-footer {
+        flex: 0 0 auto !important;
+        position: relative;
+        z-index: 6;
+        background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important;
+        gap: 0.5rem;
+        flex-wrap: wrap;
+    }
+    .sx-cls-modal .modal-footer .btn-primary-custom,
+    .sx-cls-modal .btn-primary-custom {
+        background: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
+    }
+    .sx-cls-modal .sx-cls-sec-title {
+        font-weight: 700;
+        font-size: 0.95rem;
+        color: #000 !important;
+        padding-bottom: 0.4rem;
+        margin: 0.25rem 0 0.85rem;
+        border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-cls-modal .sx-cls-sec-title i { color: #940000 !important; margin-right: 4px; }
+    .sx-cls-modal .card {
+        border: 1px solid #f0e4e4 !important;
+        border-radius: 0 !important;
+        border-top: 3px solid #940000 !important;
+        box-shadow: none !important;
+        background: #fff !important;
+        margin-bottom: 1rem;
+    }
+    .sx-cls-modal .card-header {
+        background: #fff !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        color: #000 !important;
+        border-radius: 0 !important;
+    }
+    .sx-cls-modal .card-header h6,
+    .sx-cls-modal .card-header .mb-0 { color: #000 !important; font-weight: 700; }
+    .sx-cls-modal .card-body { background: #fff !important; color: #000 !important; }
+    .sx-cls-modal .table thead th,
+    .sx-cls-modal thead.bg-primary-custom th,
+    .sx-cls-modal .table thead.bg-primary-custom {
+        background: #fff5f5 !important;
+        color: #000 !important;
+        border-color: #f0dada !important;
+        font-weight: 800;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    .sx-cls-modal .alert {
+        border-radius: 0 !important;
+        background: #fff !important;
+        border: 1px solid #f0e4e4 !important;
+        border-left: 4px solid #940000 !important;
+        color: #000 !important;
+    }
+    .sx-cls-modal .badge.bg-success,
+    .sx-cls-modal .badge.bg-secondary,
+    .sx-cls-modal .badge.bg-info,
+    .sx-cls-modal .badge.bg-danger,
+    .sx-cls-modal .badge.bg-primary {
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+        border-radius: 0 !important;
+    }
+    .sx-cls-modal .select2-container--bootstrap-5 .select2-selection {
+        border-radius: 0 !important;
+        border-color: #ddd !important;
+        min-height: 40px;
+    }
+    .sx-cls-modal .select2-container--bootstrap-5 .select2-selection__rendered {
+        color: #000 !important;
+        line-height: 38px;
     }
 </style>
 
@@ -168,6 +580,7 @@
     $canCreateCombie = $isAdmin || $perms->intersect(['create_combie', 'classes_create'])->isNotEmpty();
 @endphp
 
+<div class="sx-cls-page">
 <div class="container-fluid mt-4">
     <!-- Success/Error Messages -->
     @if(session('success'))
@@ -206,80 +619,45 @@
     <button id="viewClassesBtn" style="display: none;"></button>
     <button id="viewClassGradingBtn" style="display: none;"></button>
 
-    <!-- Page Header (Expandable Pattern) -->
-    <div class="card border-0 shadow-sm mb-4" style="border-radius: 0; border-left: 5px solid #940000 !important; background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%);">
-        <div class="card-body">
-            <div class="d-flex justify-content-between align-items-center">
-                <div>
-                    <h4 class="mb-1" style="color: #940000; font-weight: 800; letter-spacing: 0.5px;">MANAGE CLASSES & SUBCLASSES</h4>
-                    <p class="text-muted mb-0 small" style="font-weight: 600;">Define institutional structure, streams, and academic grading models.</p>
-                    <p class="text-muted mb-0 small mt-1">
-                        <i class="bi bi-people"></i> Student counts = Active enrollments
-                        @if(!empty($academicYearLabel))
-                            ({{ $academicYearLabel }})
-                        @endif
-                    </p>
-                </div>
-                <button class="btn shadow-sm text-white" id="toggleClassesSettingsBtn" style="border-radius: 0; background: #940000; border: none; font-weight: 700; padding: 10px 20px;">
-                    <i class="bi bi-gear-fill"></i> SETTINGS
-                </button>
+    <div class="sx-cls-toolbar">
+        <div class="sx-cls-toolbar-row">
+            <div>
+                <h2 class="section-title">Classes &amp; streams</h2>
+                <p class="section-hint">
+                    Student counts = active enrollments
+                    @if(!empty($academicYearLabel))
+                        ({{ $academicYearLabel }})
+                    @endif
+                </p>
             </div>
-
-            <!-- Expanded Settings Section -->
-            <div id="expandedClassesSettings" style="display: none; margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(148, 0, 0, 0.1); position: relative;">
-                <button type="button" class="close" onclick="$('#expandedClassesSettings').slideUp(300);" style="position: absolute; right: 10px; top: 10px; color: #000000; opacity: 1;">&times;</button>
-                <div class="row text-center">
-                    @if($canViewClasses)
-                    <div class="col-md-2 border-right">
-                        <a href="#" class="text-decoration-none d-block py-3 setting-item" id="viewClassesBtn_Exp">
-                            <i class="bi bi-grid-3x3-gap fa-2x mb-2" style="color: #940000;"></i>
-                            <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">VIEW CLASSES</h6>
-                        </a>
-                    </div>
+            <div class="sx-cls-btns">
+                @if($canViewClassGrading)
+                <button type="button" class="btn btn-outline-dark" id="viewClassGradingBtn_Exp">
+                    <i class="bi bi-award"></i> Grading
+                </button>
+                @endif
+                @if(isset($school_details) && $school_details->school_type == 'Secondary')
+                    @if($canViewCombies)
+                    <button type="button" class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#viewCombiesModal" data-toggle="modal" data-target="#viewCombiesModal">
+                        <i class="bi bi-eye"></i> Combies
+                    </button>
                     @endif
-                    @if($canViewClassGrading)
-                    <div class="col-md-2 border-right">
-                        <a href="#" class="text-decoration-none d-block py-3 setting-item" id="viewClassGradingBtn_Exp">
-                            <i class="bi bi-award fa-2x mb-2" style="color: #940000;"></i>
-                            <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">GRADING</h6>
-                        </a>
-                    </div>
+                    @if($canCreateCombie)
+                    <button type="button" class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#addCombieModal" data-toggle="modal" data-target="#addCombieModal">
+                        <i class="bi bi-layers"></i> Add Combie
+                    </button>
                     @endif
-                    @if(isset($school_details) && $school_details->school_type == 'Secondary')
-                        @if($canViewCombies)
-                        <div class="col-md-2 border-right">
-                            <a href="#" class="text-decoration-none d-block py-3 setting-item" data-toggle="modal" data-target="#viewCombiesModal">
-                                <i class="bi bi-eye fa-2x mb-2" style="color: #940000;"></i>
-                                <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">VIEW COMBIES</h6>
-                            </a>
-                        </div>
-                        @endif
-                        @if($canCreateCombie)
-                        <div class="col-md-2 border-right">
-                            <a href="#" class="text-decoration-none d-block py-3 setting-item" data-toggle="modal" data-target="#addCombieModal">
-                                <i class="bi bi-layers fa-2x mb-2" style="color: #940000;"></i>
-                                <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">ADD COMBIES</h6>
-                            </a>
-                        </div>
-                        @endif
-                    @endif
-                    @if($canCreateSubclass)
-                    <div class="col-md-2 border-right">
-                        <a href="#" class="text-decoration-none d-block py-3 setting-item" data-toggle="modal" data-target="#addSubclassModal">
-                            <i class="bi bi-plus-circle fa-2x mb-2" style="color: #940000;"></i>
-                            <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">ADD SUBCLASS</h6>
-                        </a>
-                    </div>
-                    @endif
-                    @if($canCreateClass)
-                    <div class="col-md-2">
-                        <a href="#" class="text-decoration-none d-block py-3 setting-item" data-toggle="modal" data-target="#addClassModal">
-                            <i class="bi bi-plus-square fa-2x mb-2" style="color: #940000;"></i>
-                            <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">ADD CLASS</h6>
-                        </a>
-                    </div>
-                    @endif
-                </div>
+                @endif
+                @if($canCreateSubclass)
+                <button type="button" class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#addSubclassModal" data-toggle="modal" data-target="#addSubclassModal">
+                    <i class="bi bi-plus-circle"></i> Add Subclass
+                </button>
+                @endif
+                @if($canCreateClass)
+                <button type="button" class="btn btn-primary-custom text-white" data-bs-toggle="modal" data-bs-target="#addClassModal" data-toggle="modal" data-target="#addClassModal">
+                    <i class="bi bi-plus-square"></i> Add Class
+                </button>
+                @endif
             </div>
         </div>
     </div>
@@ -288,116 +666,93 @@
     <div class="row g-3 g-md-4">
         @if(count($classes) > 0)
             @foreach ($classes as $class)
+                @php $isActive = ($class['status'] ?? 'Inactive') == 'Active'; @endphp
                 <div class="col-12 col-sm-6 col-md-6 col-lg-4 col-xl-3">
-                    <div class="card border-0 shadow-sm h-100 class-card">
-                        <div class="card-header bg-primary-custom text-white text-center py-3">
-                            <div class="d-flex justify-content-center align-items-center mb-2">
-                                <i class="bi bi-mortarboard-fill" style="font-size: 2.5rem;"></i>
+                    <div class="class-card">
+                        <div class="sx-cls-card-head">
+                            <div>
+                                <h3 class="sx-cls-card-name">{{ $class['class_name'] }}</h3>
+                                <span class="badge {{ $isActive ? 'bg-success' : 'bg-secondary' }}">{{ $class['status'] ?? 'Inactive' }}</span>
                             </div>
-                            <h5 class="mb-1 fw-bold">{{ $class['class_name'] }}</h5>
-                            <div class="mt-2">
-                                <span class="badge {{ ($class['status'] ?? 'Inactive') == 'Active' ? 'bg-success' : 'bg-secondary' }}">
-                                    {{ $class['status'] ?? 'Inactive' }}
-                                </span>
-                            </div>
-                        </div>
-                        <div class="card-body p-3">
-                            <!-- Quick Stats Row -->
-                            <div class="row g-2 mb-3">
-                                <!-- Subclasses -->
-                                <div class="col-6">
-                                    <div class="text-center p-2 bg-light rounded">
-                                        <i class="bi bi-layers-fill text-primary-custom d-block mb-1" style="font-size: 1.5rem;"></i>
-                                        <div class="fw-bold text-dark">{{ $class['subclass_count'] ?? 0 }}</div>
-                                        <small class="text-muted">Subclasses</small>
-                                    </div>
-                                </div>
-                                <!-- Students -->
-                                <div class="col-6">
-                                    <div class="text-center p-2 bg-light rounded">
-                                        <i class="bi bi-people-fill text-success d-block mb-1" style="font-size: 1.5rem;"></i>
-                                        <div class="fw-bold text-dark">{{ $class['student_count'] ?? 0 }}</div>
-                                        <small class="text-muted">Active enrolled</small>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Coordinator - Compact -->
-                            @if($class['coordinator'])
-                            <div class="mb-3">
-                                <div class="d-flex align-items-center justify-content-between">
-                                    <span class="text-muted small"><i class="bi bi-person-badge"></i> Coordinator:</span>
-                                    <span class="badge bg-info text-white">{{ $class['coordinator'] }}</span>
-                                </div>
-                            </div>
-                            @else
-                            <div class="mb-3">
-                                <div class="d-flex align-items-center justify-content-between">
-                                    <span class="text-muted small"><i class="bi bi-person-badge"></i> Coordinator:</span>
-                                    <span class="badge bg-secondary">Not Assigned</span>
-                                </div>
-                            </div>
-                            @endif
-
-                            <!-- Description if available -->
-                            @if($class['description'])
-                            <div class="mb-2">
-                                <small class="text-muted">{{ Str::limit($class['description'], 50) }}</small>
-                            </div>
-                            @endif
-                        </div>
-                        <div class="card-footer bg-light p-2">
-                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                <!-- View Subclasses Button -->
-                                <button class="btn btn-sm btn-primary-custom text-white view-class-subclasses-btn" 
-                                        data-class-id="{{ $class['classID'] }}"
-                                        data-class-name="{{ $class['class_name'] }}">
-                                    <i class="bi bi-eye"></i> <span class="d-none d-sm-inline">View Subclasses</span><span class="d-sm-none">Subclasses</span>
+                            @if($canEditClass || $canActivateClass || $canDeleteClass)
+                            <div class="sx-cls-action-dropdown">
+                                <button type="button" class="sx-cls-action-toggle" title="Actions" aria-haspopup="true" aria-expanded="false">
+                                    <i class="bi bi-three-dots-vertical"></i>
                                 </button>
-
-                                <!-- Action Buttons -->
-                                <div class="d-flex flex-row gap-1 action-buttons-group">
+                                <div class="sx-cls-action-menu" role="menu">
                                     @if($canEditClass)
-                                    <button class="btn btn-sm btn-warning text-dark edit-class-btn action-btn-icon"
-                                            data-class-id="{{ $class['classID'] }}"
-                                            title="Edit Class">
-                                        <i class="bi bi-pencil-square"></i>
+                                    <button type="button" class="dropdown-item edit-class-btn" data-class-id="{{ $class['classID'] }}">
+                                        <i class="bi bi-pencil-square"></i> Edit class
                                     </button>
                                     @endif
                                     @if($canActivateClass)
-                                    <button class="btn btn-sm {{ ($class['status'] ?? 'Inactive') == 'Active' ? 'btn-secondary' : 'btn-success' }} text-white activate-class-btn action-btn-icon"
+                                    <button type="button" class="dropdown-item activate-class-btn"
                                             data-class-id="{{ $class['classID'] }}"
                                             data-class-name="{{ $class['class_name'] }}"
-                                            data-current-status="{{ $class['status'] ?? 'Inactive' }}"
-                                            title="{{ ($class['status'] ?? 'Inactive') == 'Active' ? 'Deactivate' : 'Activate' }}">
-                                        <i class="bi bi-{{ ($class['status'] ?? 'Inactive') == 'Active' ? 'x-circle' : 'check-circle' }}-fill"></i>
+                                            data-current-status="{{ $class['status'] ?? 'Inactive' }}">
+                                        <i class="bi bi-{{ $isActive ? 'x-circle' : 'check-circle' }}"></i>
+                                        {{ $isActive ? 'Deactivate' : 'Activate' }}
                                     </button>
                                     @endif
                                     @if($canDeleteClass)
-                                    <button class="btn btn-sm btn-danger text-white delete-class-btn action-btn-icon"
+                                    <button type="button" class="dropdown-item text-danger delete-class-btn"
                                             data-class-id="{{ $class['classID'] }}"
-                                            data-class-name="{{ $class['class_name'] }}"
-                                            title="Delete Class">
-                                        <i class="bi bi-trash-fill"></i>
+                                            data-class-name="{{ $class['class_name'] }}">
+                                        <i class="bi bi-trash"></i> Delete class
                                     </button>
                                     @endif
                                 </div>
                             </div>
+                            @endif
+                        </div>
+                        <div class="card-body">
+                            <div class="sx-cls-meta">
+                                <span><i class="bi bi-person-badge text-primary-custom"></i> Coordinator</span>
+                                @if($class['coordinator'])
+                                    <strong>{{ $class['coordinator'] }}</strong>
+                                @else
+                                    <span class="badge bg-secondary">Not Assigned</span>
+                                @endif
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <div class="sx-cls-stat">
+                                        <p class="stat-value">{{ $class['subclass_count'] ?? 0 }}</p>
+                                        <span class="stat-label">Subclasses</span>
+                                    </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="sx-cls-stat">
+                                        <p class="stat-value">{{ $class['student_count'] ?? 0 }}</p>
+                                        <span class="stat-label">Enrolled</span>
+                                    </div>
+                                </div>
+                            </div>
+                            @if($class['description'])
+                            <p class="small mt-2 mb-0">{{ Str::limit($class['description'], 60) }}</p>
+                            @endif
+                        </div>
+                        <div class="card-footer">
+                            <button type="button" class="btn btn-sm btn-primary-custom text-white view-class-subclasses-btn w-100"
+                                    data-class-id="{{ $class['classID'] }}"
+                                    data-class-name="{{ $class['class_name'] }}">
+                                <i class="bi bi-layers"></i> View subclasses
+                            </button>
                         </div>
                     </div>
                 </div>
             @endforeach
         @else
             <div class="col-12">
-                <div class="card border-0 shadow-sm">
-                    <div class="card-body text-center py-5">
-                        <i class="bi bi-inbox" style="font-size: 64px; color: #940000;"></i>
-                        <h5 class="mt-3 mb-2">No Classes Found</h5>
-                        <p class="text-muted mb-4">Start by adding a class with at least one subclass.</p>
-                        <button class="btn btn-primary-custom" data-toggle="modal" data-target="#addClassModal">
-                            <i class="bi bi-plus-square"></i> Add Your First Class
-                        </button>
-                    </div>
+                <div class="sx-cls-toolbar text-center py-5">
+                    <i class="bi bi-inbox" style="font-size: 48px; color: #940000;"></i>
+                    <h5 class="mt-3 mb-2">No classes found</h5>
+                    <p class="mb-4">Start by adding a class with at least one subclass.</p>
+                    @if($canCreateClass)
+                    <button type="button" class="btn btn-primary-custom text-white" data-bs-toggle="modal" data-bs-target="#addClassModal" data-toggle="modal" data-target="#addClassModal">
+                        <i class="bi bi-plus-square"></i> Add your first class
+                    </button>
+                    @endif
                 </div>
             </div>
         @endif
@@ -405,20 +760,19 @@
 </div>
 
 <!-- Add Class Modal -->
-<div class="modal fade" id="addClassModal" tabindex="-1" aria-labelledby="addClassModalLabel" aria-hidden="true">
+<div class="modal fade sx-cls-modal" id="addClassModal" tabindex="-1" aria-labelledby="addClassModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl" style="max-width: 95%; width: 95%;">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="addClassModalLabel">
-                    <i class="bi bi-plus-square"></i> Add New Class with Subclasses
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Classes</div>
+                    <h5 class="modal-title" id="addClassModalLabel"><i class="bi bi-plus-square"></i> Add New Class with Subclasses</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="addClassForm">
+            <form id="addClassForm" class="sx-cls-form">
                 @csrf
-                <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                <div class="modal-body">
                     <!-- Class Information Section -->
                     <div class="card mb-3 border-primary-custom">
                         <div class="card-header bg-light">
@@ -497,7 +851,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-primary-custom" id="saveClassBtn">
@@ -510,20 +864,19 @@
 </div>
 
 <!-- Add Subclass Modal -->
-<div class="modal fade" id="addSubclassModal" tabindex="-1" aria-labelledby="addSubclassModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-height: 90vh;">
-        <div class="modal-content" style="max-height: 90vh; display: flex; flex-direction: column;">
-            <div class="modal-header bg-primary-custom text-white" style="flex-shrink: 0;">
-                <h5 class="modal-title" id="addSubclassModalLabel">
-                    <i class="bi bi-plus-circle"></i> Add New Subclass
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+<div class="modal fade sx-cls-modal" id="addSubclassModal" tabindex="-1" aria-labelledby="addSubclassModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Classes</div>
+                    <h5 class="modal-title" id="addSubclassModalLabel"><i class="bi bi-plus-circle"></i> Add New Subclass</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="addSubclassForm" style="display: flex; flex-direction: column; height: 100%;">
+            <form id="addSubclassForm" class="sx-cls-form">
                 @csrf
-                <div class="modal-body" style="overflow-y: auto; flex: 1 1 auto; max-height: calc(90vh - 150px);">
+                <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label fw-bold">Select Class <span class="text-danger">*</span></label>
                         <select name="classID" id="subclass_class_select" class="form-select" required>
@@ -708,8 +1061,8 @@
                         <small class="text-muted d-block mt-2">Define grade range for automatic student placement. Students with grades within this range will be automatically assigned to this subclass.</small>
                     </div>
                 </div>
-                <div class="modal-footer" style="flex-shrink: 0; border-top: 1px solid #dee2e6;">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-primary-custom">
@@ -722,20 +1075,19 @@
 </div>
 
 <!-- Add Combies Modal -->
-<div class="modal fade" id="addCombieModal" tabindex="-1" aria-labelledby="addCombieModalLabel" aria-hidden="true">
+<div class="modal fade sx-cls-modal" id="addCombieModal" tabindex="-1" aria-labelledby="addCombieModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="addCombieModalLabel">
-                    <i class="bi bi-layers"></i> Add New Combination
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Classes</div>
+                    <h5 class="modal-title" id="addCombieModalLabel"><i class="bi bi-layers"></i> Add New Combination</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="addCombieForm">
+            <form id="addCombieForm" class="sx-cls-form">
                 @csrf
-                <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label fw-bold">Select Combination <span class="text-danger">*</span></label>
                         <select name="combie_name" id="combie_name_select" class="form-control" required>
@@ -810,7 +1162,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-primary-custom">
@@ -823,24 +1175,23 @@
 </div>
 
 <!-- View Combies Modal -->
-<div class="modal fade" id="viewCombiesModal" tabindex="-1" aria-labelledby="viewCombiesModalLabel" aria-hidden="true">
+<div class="modal fade sx-cls-modal" id="viewCombiesModal" tabindex="-1" aria-labelledby="viewCombiesModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 90%; width: 90%;">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="viewCombiesModalLabel">
-                    <i class="bi bi-layers"></i> All Combinations
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Classes</div>
+                    <h5 class="modal-title" id="viewCombiesModalLabel"><i class="bi bi-layers"></i> All Combinations</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+            <div class="modal-body">
                 @if(count($combies) > 0)
                     <div class="row g-4">
                         @foreach($combies as $combie)
                             <div class="col-md-6 col-lg-4 col-xl-3">
                                 <div class="card border-0 shadow-sm h-100">
-                                    <div class="card-header bg-primary-custom text-white text-center">
+                                    <div class="card-header text-center">
                                         <h5 class="mb-0">
                                             <i class="bi bi-bookmark-fill"></i> {{ $combie->combie_name }}
                                         </h5>
@@ -913,7 +1264,7 @@
                 @endif
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                     <i class="bi bi-x-circle"></i> Close
                 </button>
             </div>
@@ -922,21 +1273,20 @@
 </div>
 
 <!-- Edit Combie Modal -->
-<div class="modal fade" id="editCombieModal" tabindex="-1" aria-labelledby="editCombieModalLabel" aria-hidden="true">
+<div class="modal fade sx-cls-modal" id="editCombieModal" tabindex="-1" aria-labelledby="editCombieModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="editCombieModalLabel">
-                    <i class="bi bi-pencil-square"></i> Edit Combination
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Classes</div>
+                    <h5 class="modal-title" id="editCombieModalLabel"><i class="bi bi-pencil-square"></i> Edit Combination</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="editCombieForm">
+            <form id="editCombieForm" class="sx-cls-form">
                 @csrf
                 <input type="hidden" name="combieID" id="edit_combieID">
-                <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label fw-bold">Select Combination <span class="text-danger">*</span></label>
                         <select name="combie_name" id="edit_combie_name_select" class="form-control" required>
@@ -1011,7 +1361,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-primary-custom">
@@ -1024,21 +1374,20 @@
 </div>
 
 <!-- Edit Subclass Modal -->
-<div class="modal fade" id="editSubclassModal" tabindex="-1" aria-labelledby="editSubclassModalLabel" aria-hidden="true" data-backdrop="static" style="z-index: 1060;">
+<div class="modal fade sx-cls-modal" id="editSubclassModal" tabindex="-1" aria-labelledby="editSubclassModalLabel" aria-hidden="true" data-backdrop="static" data-bs-backdrop="static" style="z-index: 1060;">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl" style="max-width: 95%; width: 95%; z-index: 1061;">
-        <div class="modal-content" style="border-radius: 0;">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="editSubclassModalLabel">
-                    <i class="bi bi-pencil-square"></i> Edit Subclass
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Classes</div>
+                    <h5 class="modal-title" id="editSubclassModalLabel"><i class="bi bi-pencil-square"></i> Edit Subclass</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="editSubclassForm">
+            <form id="editSubclassForm" class="sx-cls-form">
                 @csrf
                 <input type="hidden" name="subclassID" id="edit_subclassID">
-                <div class="modal-body" style="max-height: 70vh; overflow-y: auto; scrollbar-width: none; -ms-overflow-style: none;">
+                <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label fw-bold">Class <span class="text-danger">*</span></label>
                         <input type="text" id="edit_subclass_class_display" class="form-control" readonly style="background-color: #e9ecef;">
@@ -1221,7 +1570,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-primary-custom">
@@ -1234,18 +1583,17 @@
 </div>
 
 <!-- View Classes Modal -->
-<div class="modal fade" id="viewClassesModal" tabindex="-1" aria-labelledby="viewClassesModalLabel" aria-hidden="true">
+<div class="modal fade sx-cls-modal" id="viewClassesModal" tabindex="-1" aria-labelledby="viewClassesModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 95%; width: 95%;">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="viewClassesModalLabel">
-                    <i class="bi bi-grid-3x3-gap"></i> All Classes
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Classes</div>
+                    <h5 class="modal-title" id="viewClassesModalLabel"><i class="bi bi-grid-3x3-gap"></i> All Classes</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+            <div class="modal-body">
                 <div id="classesContent">
                     <div class="text-center py-4">
                         <div class="spinner-border text-primary-custom" role="status">
@@ -1256,7 +1604,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                     <i class="bi bi-x-circle"></i> Close
                 </button>
             </div>
@@ -1265,21 +1613,20 @@
 </div>
 
 <!-- Edit Class Modal -->
-<div class="modal fade" id="editClassModal" tabindex="-1" aria-labelledby="editClassModalLabel" aria-hidden="true">
+<div class="modal fade sx-cls-modal" id="editClassModal" tabindex="-1" aria-labelledby="editClassModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="editClassModalLabel">
-                    <i class="bi bi-pencil-square"></i> Edit Class
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Classes</div>
+                    <h5 class="modal-title" id="editClassModalLabel"><i class="bi bi-pencil-square"></i> Edit Class</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="editClassForm">
+            <form id="editClassForm" class="sx-cls-form">
                 @csrf
                 <input type="hidden" name="classID" id="edit_classID">
-                <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label fw-bold">Class Name <span class="text-danger">*</span></label>
                         <select name="class_name" id="edit_class_name" class="form-control" required>
@@ -1324,7 +1671,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-primary-custom">
@@ -1337,18 +1684,17 @@
 </div>
 
 <!-- View Subjects Modal -->
-<div class="modal fade" id="viewSubjectsModal" tabindex="-1" aria-labelledby="viewSubjectsModalLabel" aria-hidden="true">
+<div class="modal fade sx-cls-modal" id="viewSubjectsModal" tabindex="-1" aria-labelledby="viewSubjectsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="viewSubjectsModalLabel">
-                    <i class="bi bi-book-fill"></i> Subjects in <span id="modalSubclassNameSubjects"></span>
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Classes</div>
+                    <h5 class="modal-title" id="viewSubjectsModalLabel"><i class="bi bi-book-fill"></i> Subjects in <span id="modalSubclassNameSubjects"></span></h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+            <div class="modal-body">
                 <div id="subjectsContent">
                     <div class="text-center py-4">
                         <div class="spinner-border text-primary-custom" role="status">
@@ -1359,7 +1705,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                     <i class="bi bi-x-circle"></i> Close
                 </button>
             </div>
@@ -1368,18 +1714,17 @@
 </div>
 
 <!-- View Class Grading Modal -->
-<div class="modal fade" id="viewClassGradingModal" tabindex="-1" aria-labelledby="viewClassGradingModalLabel" aria-hidden="true">
+<div class="modal fade sx-cls-modal" id="viewClassGradingModal" tabindex="-1" aria-labelledby="viewClassGradingModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl" style="max-width: 95%; width: 95%;">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="viewClassGradingModalLabel">
-                    <i class="bi bi-award"></i> Class Grading Requirements
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Classes</div>
+                    <h5 class="modal-title" id="viewClassGradingModalLabel"><i class="bi bi-award"></i> Class Grading Requirements</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+            <div class="modal-body">
                 <!-- Search Box -->
                 <div class="mb-3" id="classGradingSearchContainer" style="display: none;">
                     <div class="input-group">
@@ -1402,7 +1747,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                     <i class="bi bi-x-circle"></i> Close
                 </button>
             </div>
@@ -1411,21 +1756,20 @@
 </div>
 
 <!-- Edit Grade Range Modal -->
-<div class="modal fade" id="editGradeRangeModal" tabindex="-1" aria-labelledby="editGradeRangeModalLabel" aria-hidden="true">
+<div class="modal fade sx-cls-modal" id="editGradeRangeModal" tabindex="-1" aria-labelledby="editGradeRangeModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="editGradeRangeModalLabel">
-                    <i class="bi bi-pencil-square"></i> Edit Grade Range
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Classes</div>
+                    <h5 class="modal-title" id="editGradeRangeModalLabel"><i class="bi bi-pencil-square"></i> Edit Grade Range</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="editGradeRangeForm">
+            <form id="editGradeRangeForm" class="sx-cls-form">
                 @csrf
                 <input type="hidden" name="subclassID" id="edit_grade_subclassID">
-                <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label fw-bold">Subclass</label>
                         <input type="text" class="form-control" id="edit_grade_subclass_name" readonly style="background-color: #e9ecef;">
@@ -1576,7 +1920,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-primary-custom">
@@ -1589,16 +1933,15 @@
 </div>
 
 <!-- View Class Subclasses Modal -->
-<div class="modal fade" id="viewClassSubclassesModal" tabindex="-1" aria-labelledby="viewClassSubclassesModalLabel" aria-hidden="true">
+<div class="modal fade sx-cls-modal" id="viewClassSubclassesModal" tabindex="-1" aria-labelledby="viewClassSubclassesModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl" style="max-width: 95%; width: 95%;">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="viewClassSubclassesModalLabel">
-                    <i class="bi bi-layers"></i> Subclasses in <span id="modalClassName"></span>
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Classes</div>
+                    <h5 class="modal-title" id="viewClassSubclassesModalLabel"><i class="bi bi-layers"></i> Subclasses in <span id="modalClassName"></span></h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="classSubclassesContent">
                 <div class="text-center py-4">
@@ -1609,7 +1952,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                     <i class="bi bi-x-circle"></i> Close
                 </button>
                 <button type="button" class="btn btn-primary-custom" id="addNewSubclassToClassBtn" style="display: none;">
@@ -1621,16 +1964,15 @@
 </div>
 
 <!-- View Students Modal -->
-<div class="modal fade" id="viewStudentsModal" tabindex="-1" aria-labelledby="viewStudentsModalLabel" aria-hidden="true">
+<div class="modal fade sx-cls-modal" id="viewStudentsModal" tabindex="-1" aria-labelledby="viewStudentsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="viewStudentsModalLabel">
-                    <i class="bi bi-people-fill"></i> Students in <span id="modalSubclassName"></span>
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Classes</div>
+                    <h5 class="modal-title" id="viewStudentsModalLabel"><i class="bi bi-people-fill"></i> Students in <span id="modalSubclassName"></span></h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="studentsContent">
                 <div class="text-center py-4">
@@ -1641,22 +1983,85 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                     <i class="bi bi-x-circle"></i> Close
                 </button>
             </div>
         </div>
     </div>
 </div>
+</div>
+@endsection
 
-@include('includes.footer')
-
+@push('scripts')
 <!-- SweetAlert2 -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <!-- Select2 JS -->
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 
 <script>
+    // Move modals to body so backdrop/z-index work under admin_corp
+    [
+        'addClassModal', 'addSubclassModal', 'addCombieModal', 'viewCombiesModal',
+        'editCombieModal', 'editSubclassModal', 'viewClassesModal', 'editClassModal',
+        'viewSubjectsModal', 'viewClassGradingModal', 'editGradeRangeModal',
+        'viewClassSubclassesModal', 'viewStudentsModal'
+    ].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.parentElement !== document.body) {
+            document.body.appendChild(el);
+        }
+    });
+
+    // BS4 -> BS5 jQuery modal shim (.modal('show'|'hide'|'toggle'))
+    if (window.jQuery && typeof bootstrap !== 'undefined') {
+        var $sx = window.jQuery;
+        if (!$sx.fn.modal || !$sx.fn.modal._sxBs5) {
+            $sx.fn.modal = function (action) {
+                return this.each(function () {
+                    var opts = { backdrop: true, keyboard: true, focus: true };
+                    var cmd = action;
+                    if (action && typeof action === 'object') {
+                        if (action.backdrop !== undefined) opts.backdrop = action.backdrop;
+                        if (action.keyboard !== undefined) opts.keyboard = action.keyboard;
+                        if (action.focus !== undefined) opts.focus = action.focus;
+                        cmd = (action.show === false) ? null : 'show';
+                    }
+                    var existing = bootstrap.Modal.getInstance(this);
+                    if (existing && cmd === 'show' && action && typeof action === 'object') {
+                        try { existing.dispose(); } catch (e) {}
+                        existing = null;
+                    }
+                    var inst = existing || bootstrap.Modal.getOrCreateInstance(this, opts);
+                    if (cmd === 'show') inst.show();
+                    else if (cmd === 'hide') inst.hide();
+                    else if (cmd === 'toggle') inst.toggle();
+                    else if (cmd == null && (!action || typeof action !== 'object')) inst.show();
+                });
+            };
+            $sx.fn.modal._sxBs5 = true;
+        }
+    }
+
+    // Ensure X / Cancel always close (covers legacy class="close" + data-dismiss)
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('[data-bs-dismiss="modal"], .btn-close, [data-dismiss="modal"].close, .modal .close');
+        if (!btn || !btn.closest('.modal')) return;
+        var modalEl = btn.closest('.modal');
+        if (!modalEl || typeof bootstrap === 'undefined') return;
+        e.preventDefault();
+        var inst = bootstrap.Modal.getInstance(modalEl) || bootstrap.Modal.getOrCreateInstance(modalEl);
+        inst.hide();
+        setTimeout(function () {
+            if (!document.querySelector('.modal.show')) {
+                document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+                document.body.classList.remove('modal-open');
+                document.body.style.removeProperty('padding-right');
+                document.body.style.removeProperty('overflow');
+            }
+        }, 400);
+    });
+
     // Wait for jQuery and SweetAlert to be loaded
     (function($) {
         'use strict';
@@ -1769,23 +2174,48 @@
             // Initialize Select2 on all select elements with search
             initializeSelect2();
 
-            // Toggle logic for expanded settings
-            $('#toggleClassesSettingsBtn').on('click', function() {
-                $('#expandedClassesSettings').slideToggle(300);
-            });
-
-            // Re-link expanded buttons to the hidden trigger buttons
-            $('#viewClassesBtn_Exp').on('click', function(e) {
-                e.preventDefault();
-                $('#expandedClassesSettings').slideUp(300);
-                $('#viewClassesBtn').click();
-            });
-
             $('#viewClassGradingBtn_Exp').on('click', function(e) {
                 e.preventDefault();
-                $('#expandedClassesSettings').slideUp(300);
                 $('#viewClassGradingBtn').click();
             });
+
+            // ⋮ action menus (fixed position)
+            function closeClsActionMenus() {
+                document.querySelectorAll('.sx-cls-action-dropdown.show').forEach(function(dd) {
+                    dd.classList.remove('show');
+                    var m = dd.querySelector('.sx-cls-action-menu');
+                    if (m) m.classList.remove('show');
+                    var t = dd.querySelector('.sx-cls-action-toggle');
+                    if (t) t.setAttribute('aria-expanded', 'false');
+                });
+            }
+            document.addEventListener('click', function(e) {
+                var toggle = e.target.closest('.sx-cls-action-toggle');
+                if (toggle) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var dropdown = toggle.closest('.sx-cls-action-dropdown');
+                    var menu = dropdown.querySelector('.sx-cls-action-menu');
+                    var wasOpen = dropdown.classList.contains('show');
+                    closeClsActionMenus();
+                    if (!wasOpen && menu) {
+                        dropdown.classList.add('show');
+                        menu.classList.add('show');
+                        toggle.setAttribute('aria-expanded', 'true');
+                        var rect = toggle.getBoundingClientRect();
+                        menu.style.top = Math.min(rect.bottom + 4, window.innerHeight - menu.offsetHeight - 8) + 'px';
+                        menu.style.left = Math.max(8, Math.min(rect.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+                    }
+                    return;
+                }
+                if (e.target.closest('.sx-cls-action-menu .dropdown-item')) {
+                    closeClsActionMenus();
+                    return;
+                }
+                if (!e.target.closest('.sx-cls-action-menu')) closeClsActionMenus();
+            });
+            document.addEventListener('scroll', closeClsActionMenus, true);
+            window.addEventListener('resize', closeClsActionMenus);
 
             // Main Logic for View Classes
             $(document).on('click', '#viewClassesBtn', function(e) {
@@ -1798,35 +2228,32 @@
                     type: 'GET',
                     success: function(response) {
                         if (response.success && response.classes && response.classes.length > 0) {
-                            var html = '<div class="row g-4">';
+                            var html = '<div class="row g-3 g-md-4">';
                             response.classes.forEach(function(classItem) {
-                                html += '<div class="col-12 col-sm-6 col-md-6 col-lg-4 col-xl-3">';
-                                html += '<div class="card border-0 shadow-sm h-100 class-card">';
-                                html += '<div class="card-header bg-primary-custom text-white text-center py-3">';
-                                html += '<i class="bi bi-mortarboard-fill" style="font-size: 2.5rem;"></i>';
-                                html += '<h5 class="mb-1 fw-bold">' + classItem.class_name + '</h5>';
                                 var cs = classItem.status || 'Inactive';
-                                html += '<span class="badge ' + (cs === 'Active' ? 'bg-success' : 'bg-secondary') + '">' + cs + '</span>';
-                                html += '</div>';
-                                html += '<div class="card-body p-3">';
-                                html += '<div class="row g-2 mb-3">';
-                                html += '<div class="col-6"><div class="text-center p-2 bg-light rounded"><i class="bi bi-people-fill text-success d-block mb-1" style="font-size:1.5rem;"></i><div class="fw-bold">' + classItem.total_students + '</div><small class="text-muted">Active enrolled</small></div></div>';
-                                html += '<div class="col-6"><div class="text-center p-2 bg-light rounded"><i class="bi bi-layers-fill text-primary-custom d-block mb-1" style="font-size:1.5rem;"></i><div class="fw-bold">' + classItem.subclass_count + '</div><small class="text-muted">Subclasses</small></div></div>';
-                                html += '</div>';
-                                html += '<div class="mb-3"><div class="d-flex align-items-center justify-content-between"><span class="text-muted small"><i class="bi bi-person-badge"></i> Coordinator:</span>';
-                                html += (classItem.coordinator_name && classItem.coordinator_name !== 'Not Assigned') ? '<span class="badge bg-info text-white">' + classItem.coordinator_name + '</span>' : '<span class="badge bg-secondary">Not Assigned</span>';
-                                html += '</div></div>';
-                                html += '</div>';
-                                html += '<div class="card-footer bg-light p-2">';
-                                html += '<div class="d-flex gap-1 justify-content-end">';
+                                var isActive = cs === 'Active';
+                                html += '<div class="col-12 col-sm-6 col-md-6 col-lg-4 col-xl-3">';
+                                html += '<div class="class-card">';
+                                html += '<div class="sx-cls-card-head"><div>';
+                                html += '<h3 class="sx-cls-card-name">' + classItem.class_name + '</h3>';
+                                html += '<span class="badge ' + (isActive ? 'bg-success' : 'bg-secondary') + '">' + cs + '</span></div>';
+                                html += '<div class="sx-cls-action-dropdown">';
+                                html += '<button type="button" class="sx-cls-action-toggle" title="Actions"><i class="bi bi-three-dots-vertical"></i></button>';
+                                html += '<div class="sx-cls-action-menu" role="menu">';
                                 @if($canEditClass)
-                                    html += '<button class="btn btn-sm btn-warning text-dark edit-class-btn" data-class-id="' + classItem.classID + '" data-class-name="' + classItem.class_name + '" title="Edit"><i class="bi bi-pencil-square"></i></button>';
+                                html += '<button type="button" class="dropdown-item edit-class-btn" data-class-id="' + classItem.classID + '"><i class="bi bi-pencil-square"></i> Edit class</button>';
                                 @endif
                                 @if($canDeleteClass)
-                                    html += '<button class="btn btn-sm btn-danger delete-class-btn" data-class-id="' + classItem.classID + '" data-class-name="' + classItem.class_name + '" title="Delete"><i class="bi bi-trash-fill"></i></button>';
+                                html += '<button type="button" class="dropdown-item text-danger delete-class-btn" data-class-id="' + classItem.classID + '" data-class-name="' + classItem.class_name + '"><i class="bi bi-trash"></i> Delete class</button>';
                                 @endif
-                                html += '</div></div>';
-                                html += '</div></div>';
+                                html += '</div></div></div>';
+                                html += '<div class="card-body">';
+                                html += '<div class="sx-cls-meta"><span><i class="bi bi-person-badge text-primary-custom"></i> Coordinator</span>';
+                                html += (classItem.coordinator_name && classItem.coordinator_name !== 'Not Assigned') ? '<strong>' + classItem.coordinator_name + '</strong>' : '<span class="badge bg-secondary">Not Assigned</span>';
+                                html += '</div><div class="row g-2">';
+                                html += '<div class="col-6"><div class="sx-cls-stat"><p class="stat-value">' + classItem.subclass_count + '</p><span class="stat-label">Subclasses</span></div></div>';
+                                html += '<div class="col-6"><div class="sx-cls-stat"><p class="stat-value">' + classItem.total_students + '</p><span class="stat-label">Enrolled</span></div></div>';
+                                html += '</div></div></div></div>';
                             });
                             html += '</div>';
                             $('#classesContent').html(html);
@@ -3757,7 +4184,7 @@
                         response.subclasses.forEach(function(subclass) {
                             html += '<div class="col-12 col-sm-6 col-md-4 col-lg-3">';
                             html += '<div class="card border shadow-sm h-100">';
-                            html += '<div class="card-header bg-primary-custom text-white text-center py-2">';
+                            html += '<div class="card-header text-center py-2">';
                             html += '<h6 class="mb-0">' + (subclass.display_name || subclass.stream_code || (subclass.class_name + ' ' + subclass.subclass_name)) + '</h6>';
                             html += '</div>';
                             html += '<div class="card-body p-2">';
@@ -3878,128 +4305,43 @@
                         var html = '<div class="row g-4">';
 
                         response.classes.forEach(function(classItem) {
-                            var classId = 'class-' + classItem.classID;
+                            var classStatus = classItem.status || 'Inactive';
+                            var isActive = classStatus === 'Active';
 
                             html += '<div class="col-12 col-sm-6 col-md-6 col-lg-4 col-xl-3">';
-                            html += '<div class="card border-0 shadow-sm h-100 class-card">';
-
-                            // Card Header with Icon
-                            html += '<div class="card-header bg-primary-custom text-white text-center py-3">';
-                            html += '<div class="d-flex justify-content-center align-items-center mb-2">';
-                            html += '<i class="bi bi-mortarboard-fill" style="font-size: 2.5rem;"></i>';
-                            html += '</div>';
-                            html += '<h5 class="mb-1 fw-bold">' + classItem.class_name + '</h5>';
-                            var classStatus = classItem.status || 'Inactive';
-                            var statusBadgeClass = classStatus === 'Active' ? 'bg-success' : 'bg-secondary';
-                            html += '<div class="mt-2">';
-                            html += '<span class="badge ' + statusBadgeClass + '">' + classStatus + '</span>';
-                            html += '</div>';
-                            html += '</div>';
-
-                            // Card Body - Compact Layout
-                            html += '<div class="card-body p-3">';
-
-                            // Quick Stats Row
-                            html += '<div class="row g-2 mb-3">';
-                            // Students
-                            html += '<div class="col-6">';
-                            html += '<div class="text-center p-2 bg-light rounded">';
-                            html += '<i class="bi bi-people-fill text-success d-block mb-1" style="font-size: 1.5rem;"></i>';
-                            html += '<div class="fw-bold text-dark">' + classItem.total_students + '</div>';
-                            html += '<small class="text-muted">Active enrolled</small>';
-                            html += '</div>';
-                            html += '</div>';
-                            // Subclasses
-                            html += '<div class="col-6">';
-                            html += '<div class="text-center p-2 bg-light rounded">';
-                            html += '<i class="bi bi-layers-fill text-primary-custom d-block mb-1" style="font-size: 1.5rem;"></i>';
-                            html += '<div class="fw-bold text-dark">' + classItem.subclass_count + '</div>';
-                            html += '<small class="text-muted">Subclasses</small>';
-                            html += '</div>';
-                            html += '</div>';
-                            html += '</div>'; // End row
-
-                            // Coordinator - Compact
-                            html += '<div class="mb-3">';
-                            html += '<div class="d-flex align-items-center justify-content-between">';
-                            html += '<span class="text-muted small"><i class="bi bi-person-badge"></i> Coordinator:</span>';
+                            html += '<div class="class-card">';
+                            html += '<div class="sx-cls-card-head"><div>';
+                            html += '<h3 class="sx-cls-card-name">' + classItem.class_name + '</h3>';
+                            html += '<span class="badge ' + (isActive ? 'bg-success' : 'bg-secondary') + '">' + classStatus + '</span></div>';
+                            html += '<div class="sx-cls-action-dropdown">';
+                            html += '<button type="button" class="sx-cls-action-toggle" title="Actions"><i class="bi bi-three-dots-vertical"></i></button>';
+                            html += '<div class="sx-cls-action-menu" role="menu">';
+                            html += '<button type="button" class="dropdown-item edit-class-btn" data-class-id="' + classItem.classID + '"><i class="bi bi-pencil-square"></i> Edit class</button>';
+                            html += '<button type="button" class="dropdown-item activate-class-btn" data-class-id="' + classItem.classID + '" data-class-name="' + classItem.class_name + '" data-current-status="' + classStatus + '"><i class="bi bi-' + (isActive ? 'x-circle' : 'check-circle') + '"></i> ' + (isActive ? 'Deactivate' : 'Activate') + '</button>';
+                            html += '<button type="button" class="dropdown-item text-danger delete-class-btn" data-class-id="' + classItem.classID + '" data-class-name="' + classItem.class_name + '"><i class="bi bi-trash"></i> Delete class</button>';
+                            html += '</div></div></div>';
+                            html += '<div class="card-body">';
+                            html += '<div class="sx-cls-meta"><span><i class="bi bi-person-badge text-primary-custom"></i> Coordinator</span>';
                             if (classItem.coordinator_name && classItem.coordinator_name !== 'Not Assigned') {
-                                html += '<span class="badge bg-info text-white">' + classItem.coordinator_name + '</span>';
+                                html += '<strong>' + classItem.coordinator_name + '</strong>';
                             } else {
                                 html += '<span class="badge bg-secondary">Not Assigned</span>';
                             }
+                            html += '</div><div class="row g-2">';
+                            html += '<div class="col-6"><div class="sx-cls-stat"><p class="stat-value">' + classItem.subclass_count + '</p><span class="stat-label">Subclasses</span></div></div>';
+                            html += '<div class="col-6"><div class="sx-cls-stat"><p class="stat-value">' + classItem.total_students + '</p><span class="stat-label">Enrolled</span></div></div>';
                             html += '</div>';
-                            html += '</div>';
-
-                            // Hidden Details Section (View More)
-                            html += '<div class="class-details-' + classItem.classID + '" style="display: none;">';
-
-                            // Subclasses List
                             if (classItem.subclasses && classItem.subclasses.length > 0) {
-                                html += '<div class="mb-3">';
-                                html += '<div class="d-flex align-items-center mb-2">';
-                                html += '<i class="bi bi-list-ul text-primary-custom me-2"></i>';
-                                html += '<strong class="small">Subclass List:</strong>';
-                                html += '</div>';
-                                html += '<div class="ms-3">';
+                                html += '<div class="class-details-' + classItem.classID + ' mt-2" style="display:none;">';
                                 classItem.subclasses.forEach(function(subclass) {
-                                    html += '<div class="mb-1">';
-                                    html += '<span class="badge bg-light text-dark border small">';
-                                    html += '<i class="bi bi-mortarboard"></i> ' + (subclass.stream_code || subclass.subclass_name);
-                                    html += ' <small class="text-muted">(' + subclass.student_count + ')</small>';
-                                    html += '</span>';
-                                    html += '</div>';
+                                    html += '<span class="badge bg-secondary me-1 mb-1">' + (subclass.stream_code || subclass.subclass_name) + ' (' + subclass.student_count + ')</span>';
                                 });
                                 html += '</div>';
-                                html += '</div>';
                             }
-
-                            // Description if available
-                            if (classItem.description) {
-                                html += '<div class="mb-2">';
-                                html += '<div class="d-flex align-items-center mb-1">';
-                                html += '<i class="bi bi-info-circle text-primary-custom me-2"></i>';
-                                html += '<strong class="small">Description:</strong>';
-                                html += '</div>';
-                                html += '<small class="text-muted ms-4">' + classItem.description + '</small>';
-                                html += '</div>';
-                            }
-
-                            html += '</div>'; // End hidden details
-
-                            html += '</div>'; // End card-body
-
-                            // Card Footer with Actions
-                            html += '<div class="card-footer bg-light p-2">';
-                            html += '<div class="d-flex justify-content-between align-items-center">';
-
-                            // View More/Less Button
-                            html += '<button class="btn btn-sm btn-outline-primary view-more-btn" data-class-id="' + classItem.classID + '" data-expanded="false">';
-                            html += '<i class="bi bi-chevron-down"></i> View More';
-                            html += '</button>';
-
-                            // Action Buttons
-                            html += '<div class="d-flex gap-1">';
-                            var classStatus = classItem.status || 'Inactive';
-                            var activateBtnClass = classStatus === 'Active' ? 'btn-secondary' : 'btn-success';
-                            var activateIcon = classStatus === 'Active' ? 'x-circle' : 'check-circle';
-                            var activateTitle = classStatus === 'Active' ? 'Deactivate' : 'Activate';
-                            html += '<button class="btn btn-sm ' + activateBtnClass + ' text-white activate-class-btn" data-class-id="' + classItem.classID + '" data-class-name="' + classItem.class_name + '" data-current-status="' + classStatus + '" title="' + activateTitle + ' Class">';
-                            html += '<i class="bi bi-' + activateIcon + '-fill"></i>';
-                            html += '</button>';
-                            html += '<button class="btn btn-sm btn-warning text-dark edit-class-btn" data-class-id="' + classItem.classID + '" data-class-name="' + classItem.class_name + '" title="Edit Class">';
-                            html += '<i class="bi bi-pencil-square"></i>';
-                            html += '</button>';
-                            html += '<button class="btn btn-sm btn-danger text-white delete-class-btn" data-class-id="' + classItem.classID + '" data-class-name="' + classItem.class_name + '" title="Delete Class">';
-                            html += '<i class="bi bi-trash-fill"></i>';
-                            html += '</button>';
                             html += '</div>';
-
-                            html += '</div>'; // End flex
-                            html += '</div>'; // End card-footer
-
-                            html += '</div>'; // End card
-                            html += '</div>'; // End col
+                            html += '<div class="card-footer">';
+                            html += '<button type="button" class="btn btn-sm btn-outline-dark view-more-btn w-100" data-class-id="' + classItem.classID + '" data-expanded="false"><i class="bi bi-chevron-down"></i> View more</button>';
+                            html += '</div></div></div>';
                         });
 
                         html += '</div>'; // End row
@@ -4968,3 +5310,4 @@
         });
     })(jQuery);
 </script>
+@endpush

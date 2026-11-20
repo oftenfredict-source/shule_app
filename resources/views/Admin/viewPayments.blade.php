@@ -1,70 +1,318 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
+@extends(Session::get('user_type') === 'Admin' ? 'layouts.admin_corp' : (Session::get('user_type') === 'Staff' ? 'layouts.admin_corp' : 'layouts.teacher_corp'))
+@section('title', 'Payments - ShuleXpert')
+@section('page_title', 'Payments')
+@section('page_breadcrumb', 'Academic Management')
+@section('content')
 
 <style>
-    @import url('https://fonts.cdnfonts.com/css/century-gothic');
-
-    body {
-        font-family: 'Century Gothic', sans-serif !important;
-        background-color: #FFFFFF !important;
+    /* ===== Payments - premium shell (Century Gothic, black text, #940000 accents) ===== */
+    .sx-pay-page,
+    .sx-pay-page .card,
+    .sx-pay-page .btn,
+    .sx-pay-page .form-control,
+    .sx-pay-page .form-select,
+    .sx-pay-page .table,
+    .sx-pay-page .modal-content {
+        font-family: "Century Gothic", CenturyGothic, AppleGothic, sans-serif !important;
     }
-
-    * {
+    .sx-pay-page,
+    .sx-pay-page .section-title,
+    .sx-pay-page .form-label,
+    .sx-pay-page .card-body,
+    .sx-pay-page .table,
+    .sx-pay-page .table th,
+    .sx-pay-page .table td,
+    .sx-pay-page small,
+    .sx-pay-page .text-muted,
+    .sx-pay-page p,
+    .sx-pay-page label,
+    .sx-pay-page strong {
+        color: #000 !important;
+    }
+    .sx-pay-page .btn,
+    .sx-pay-page .form-control,
+    .sx-pay-page .form-select,
+    .sx-pay-page .modal-content {
         border-radius: 0 !important;
     }
-
-    .bg-primary-custom {
-        background-color: #940000 !important;
+    .sx-pay-page {
+        font-family: 'Century Gothic', CenturyGothic, AppleGothic, sans-serif !important;
+        background-color: #FFFFFF !important;
     }
-    .text-primary-custom {
-        color: #940000 !important;
-    }
+    .bg-primary-custom { background-color: #940000 !important; }
+    .text-primary-custom { color: #940000 !important; }
     .btn-primary-custom {
-        background-color: #940000;
-        border-color: #940000;
-        color: #ffffff;
-        font-weight: 600;
+        background-color: #940000; border-color: #940000; color: #fff; font-weight: 700;
     }
     .btn-primary-custom:hover {
-        background-color: #7a0000;
-        border-color: #7a0000;
-        color: #ffffff;
-        box-shadow: 0 4px 8px rgba(148, 0, 0, 0.2);
+        background-color: #7a0000; border-color: #7a0000; color: #fff;
     }
-    
-    .card {
-        border: 1px solid #FFF5F5 !important;
-        background-color: #FFFFFF !important;
-        box-shadow: 0 4px 6px -1px rgba(148, 0, 0, 0.05) !important;
+
+    .sx-pay-toolbar,
+    .sx-pay-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        margin-bottom: 1.25rem;
+    }
+    .sx-pay-toolbar { padding: 1rem 1.15rem; }
+    .sx-pay-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-pay-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-pay-toolbar .section-hint {
+        font-size: 0.82rem; margin: 0; color: #000 !important;
+    }
+    .sx-pay-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .sx-pay-toolbar .btn {
+        font-weight: 700; font-size: 0.84rem; min-height: 38px; border-radius: 0 !important;
+    }
+    .sx-pay-toolbar .btn-outline-dark {
+        border-color: #ddd; color: #000 !important; background: #fff;
+    }
+    .sx-pay-toolbar .btn-outline-dark:hover {
+        border-color: #940000; color: #940000 !important; background: #fff5f5;
+    }
+    .sx-pay-more { position: relative; }
+    .sx-pay-more-toggle {
+        width: 38px; height: 38px; border: 1px solid #ddd; background: #fff; color: #000;
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; border-radius: 0; padding: 0;
+    }
+    .sx-pay-more-toggle:hover,
+    .sx-pay-more.show .sx-pay-more-toggle {
+        border-color: #940000; color: #940000; background: #fff5f5;
+    }
+    .sx-pay-more-menu {
+        display: none; position: absolute; right: 0; top: calc(100% + 4px);
+        min-width: 220px; background: #fff; border: 1px solid #dee2e6;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 1060; padding: 4px 0;
+    }
+    .sx-pay-more.show .sx-pay-more-menu { display: block; }
+    .sx-pay-more-menu .dropdown-item {
+        display: flex; align-items: center; gap: 10px; width: 100%;
+        padding: 10px 14px; border: 0; background: transparent;
+        color: #000 !important; text-align: left; font-weight: 600;
+        font-size: 0.88rem; cursor: pointer; text-decoration: none;
+    }
+    .sx-pay-more-menu .dropdown-item:hover { background: #f5f5f5; color: #940000 !important; }
+    .sx-pay-more-menu .dropdown-item i { color: #940000 !important; width: 16px; text-align: center; }
+
+    .sx-pay-panel .card-body { padding: 1rem 1.15rem; }
+    .sx-pay-panel-head {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 0.75rem; padding: 0.85rem 1.15rem; border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-pay-panel-head strong { font-size: 0.95rem; font-weight: 700; }
+
+    /* One summary strip (not separate cards) — matches Fees/Subjects chrome */
+    .sx-pay-summary {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        background: #fff;
+        margin-bottom: 1.25rem;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .sx-pay-summary-item {
+        padding: 0.85rem 1rem;
+        border-right: 1px solid #f0e4e4;
+        border-bottom: 1px solid #f0e4e4;
+        min-width: 0;
+    }
+    .sx-pay-summary-item:nth-child(4n) { border-right: 0; }
+    .sx-pay-summary-item .lbl {
+        display: block; font-size: 0.72rem; font-weight: 700;
+        text-transform: uppercase; letter-spacing: 0.04em; color: #000 !important;
+        margin-bottom: 0.25rem;
+    }
+    .sx-pay-summary-item .val {
+        display: block; font-size: 1.05rem; font-weight: 800; color: #000 !important;
+        line-height: 1.2; word-break: break-word;
+    }
+    .sx-pay-summary-item .val.is-accent { color: #940000 !important; }
+    @media (max-width: 991.98px) {
+        .sx-pay-summary { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+        .sx-pay-summary-item:nth-child(4n) { border-right: 1px solid #f0e4e4; }
+        .sx-pay-summary-item:nth-child(2n) { border-right: 0; }
+    }
+    @media (max-width: 575.98px) {
+        .sx-pay-summary { grid-template-columns: 1fr 1fr; }
+    }
+
+    /* Dark mode: summary strip + shells (page styles load in content) */
+    html[data-sx-theme="dark"] .sx-pay-page,
+    html[data-bs-theme="dark"] .sx-pay-page {
+        background-color: transparent !important;
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-pay-page :is(.sx-pay-toolbar, .sx-pay-panel, .sx-pay-summary, .sx-pay-more-menu, .sx-pay-more-toggle, .card-header-gradient),
+    html[data-bs-theme="dark"] .sx-pay-page :is(.sx-pay-toolbar, .sx-pay-panel, .sx-pay-summary, .sx-pay-more-menu, .sx-pay-more-toggle, .card-header-gradient) {
+        background: #24181c !important;
+        background-color: #24181c !important;
+        border-color: rgba(255, 180, 180, 0.16) !important;
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-pay-page :is(.section-title, .section-hint, .form-label, .card-body, .table, .table th, .table td, small, .text-muted, p, label, strong, .lbl, .val),
+    html[data-bs-theme="dark"] .sx-pay-page :is(.section-title, .section-hint, .form-label, .card-body, .table, .table th, .table td, small, .text-muted, p, label, strong, .lbl, .val) {
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-pay-page .sx-pay-summary-item,
+    html[data-bs-theme="dark"] .sx-pay-page .sx-pay-summary-item {
+        border-color: rgba(255, 180, 180, 0.14) !important;
+    }
+    html[data-sx-theme="dark"] .sx-pay-page .val.is-accent,
+    html[data-bs-theme="dark"] .sx-pay-page .val.is-accent,
+    html[data-sx-theme="dark"] .sx-pay-page .text-primary-custom,
+    html[data-bs-theme="dark"] .sx-pay-page .text-primary-custom {
+        color: #ffb4b4 !important;
+        -webkit-text-fill-color: #ffb4b4 !important;
+    }
+    html[data-sx-theme="dark"] .sx-pay-page :is(.form-control, .form-select, select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])),
+    html[data-bs-theme="dark"] .sx-pay-page :is(.form-control, .form-select, select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"])) {
+        background-color: #1c1417 !important;
+        border-color: rgba(255, 180, 180, 0.22) !important;
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-pay-page :is(.btn-outline-dark, .btn-outline-secondary, .btn-light),
+    html[data-bs-theme="dark"] .sx-pay-page :is(.btn-outline-dark, .btn-outline-secondary, .btn-light) {
+        background: transparent !important;
+        border-color: rgba(255, 180, 180, 0.35) !important;
+        color: #ffb4b4 !important;
+        -webkit-text-fill-color: #ffb4b4 !important;
+    }
+    html[data-sx-theme="dark"] .sx-pay-modal .modal-content,
+    html[data-bs-theme="dark"] .sx-pay-modal .modal-content,
+    html[data-sx-theme="dark"] .sx-pay-modal .modal-header,
+    html[data-bs-theme="dark"] .sx-pay-modal .modal-header,
+    html[data-sx-theme="dark"] .sx-pay-modal .modal-footer,
+    html[data-bs-theme="dark"] .sx-pay-modal .modal-footer {
+        background: #24181c !important;
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+        border-color: rgba(255, 180, 180, 0.16) !important;
+    }
+    html[data-sx-theme="dark"] .sx-pay-modal .modal-body,
+    html[data-bs-theme="dark"] .sx-pay-modal .modal-body {
+        background: #1c1417 !important;
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-pay-modal .modal-title,
+    html[data-bs-theme="dark"] .sx-pay-modal .modal-title {
+        color: #ffb4b4 !important;
+        -webkit-text-fill-color: #ffb4b4 !important;
     }
 
     .card-header-gradient {
-        background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%) !important;
-        border-bottom: 2px solid #940000 !important;
-        color: #940000 !important;
-        font-weight: bold;
+        background: #fff !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        color: #000 !important;
+        font-weight: 700;
     }
 
-    /* Modal Styling */
-    .modal-header {
-        background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%) !important;
-        border-bottom: 3px solid #940000 !important;
-        color: #940000 !important;
+    /* Premium modals (Assign Condition style) */
+    .sx-pay-modal { z-index: 1080 !important; }
+    .sx-pay-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem);
+        margin: 0.75rem auto;
+        display: flex;
+        align-items: flex-start;
     }
-    .modal-title {
-        font-weight: bold !important;
-        color: #940000 !important;
-        font-family: 'Century Gothic', sans-serif !important;
+    .sx-pay-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem); width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important; color: #000 !important;
     }
-    .modal-content {
-        border-radius: 0 !important;
-        border: none !important;
-        overflow: hidden;
+    .sx-pay-modal .modal-content > form {
+        display: flex !important; flex-direction: column;
+        flex: 1 1 auto; min-height: 0; overflow: hidden;
+    }
+    .sx-pay-modal .modal-header {
+        background: #fff !important; border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
+    }
+    .sx-pay-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-pay-modal .modal-title {
+        color: #000 !important; font-weight: 700; font-size: 1.15rem; margin: 0;
+        font-family: "Century Gothic", CenturyGothic, AppleGothic, sans-serif !important;
+    }
+    .sx-pay-modal .modal-title i { color: #940000 !important; }
+    .sx-pay-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        background: #fcfcfc !important; color: #000 !important; padding: 1.15rem 1.25rem;
+    }
+    .sx-pay-modal .modal-footer {
+        flex: 0 0 auto !important; background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+        display: flex !important; flex-wrap: wrap; justify-content: flex-end;
+    }
+    .sx-pay-modal .btn { border-radius: 0 !important; font-weight: 700; }
+    .sx-pay-modal .btn-secondary,
+    .sx-pay-modal .btn-light {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+    }
+
+    /* Slim non-blocking loader */
+    .sx-pay-loading {
+        position: fixed; inset: auto 0 0 0; height: 0; background: transparent;
+        display: block; pointer-events: none; z-index: 20000;
+        opacity: 0; visibility: hidden;
+        transition: opacity 0.18s ease, visibility 0.18s ease;
+    }
+    .sx-pay-loading.show { opacity: 1; visibility: visible; }
+    .sx-pay-loading .sx-pay-load-bar {
+        position: fixed; top: 0; left: 0; right: 0; height: 3px;
+        background: #f0e4e4; overflow: hidden; z-index: 20001;
+    }
+    .sx-pay-loading .sx-pay-load-bar::after {
+        content: ""; position: absolute; top: 0; left: 0; height: 100%; width: 35%;
+        background: #940000; animation: sxPayLoadSlide 1s ease-in-out infinite;
+    }
+    @keyframes sxPayLoadSlide {
+        0% { left: -35%; width: 35%; }
+        50% { left: 30%; width: 45%; }
+        100% { left: 100%; width: 35%; }
+    }
+    .sx-pay-loading .sx-pay-load-box {
+        position: fixed; bottom: 1.25rem; left: 50%;
+        transform: translateX(-50%) translateY(8px);
+        display: inline-flex; align-items: center; gap: 0.65rem;
+        padding: 0.65rem 1rem; background: #fff;
+        border: 1px solid #f0e4e4; border-top: 3px solid #940000;
+        box-shadow: 0 8px 24px rgba(15,23,42,0.12);
+        max-width: min(420px, calc(100vw - 2rem));
+        transition: transform 0.18s ease;
+    }
+    .sx-pay-loading.show .sx-pay-load-box { transform: translateX(-50%) translateY(0); }
+    .sx-pay-loading .sx-pay-load-dot {
+        width: 10px; height: 10px; border-radius: 50%; background: #940000; flex-shrink: 0;
+        animation: sxPayLoadPulse 0.9s ease-in-out infinite;
+    }
+    @keyframes sxPayLoadPulse {
+        0%, 100% { opacity: 0.35; transform: scale(0.85); }
+        50% { opacity: 1; transform: scale(1); }
+    }
+    .sx-pay-loading .sx-pay-load-text {
+        margin: 0; font-weight: 700; font-size: 0.9rem; color: #000;
     }
 
     /* Tabs Styling */
@@ -85,34 +333,30 @@
         background-color: #FFF5F5 !important;
     }
 
-    /* Statistics Backgrounds, whitesmoke + #940000 like manage_student */
     .stat-card-accent {
-        background-color: whitesmoke !important;
-        border: 1px solid #ececec !important;
-        border-left: 4px solid #940000 !important;
-        transition: box-shadow 0.2s ease, border-color 0.2s ease;
-    }
-    .stat-card-accent:hover {
-        border-color: #d8d8d8 !important;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.06) !important;
+        background: #fff !important;
+        border: 1px solid #f0e4e4 !important;
+        border-top: 4px solid #940000 !important;
+        border-radius: 0 !important;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04) !important;
     }
     .stat-card-accent h4, .stat-card-accent h3 {
-        color: #940000 !important;
-        font-weight: 700;
+        color: #000 !important;
+        font-weight: 800;
     }
     .stat-card-accent h6 {
-        color: #666 !important;
-        font-weight: 600;
+        color: #000 !important;
+        font-weight: 700;
         text-transform: uppercase;
         letter-spacing: 0.03em;
+        font-size: 0.72rem;
     }
 
     .payment-section-title {
-        font-weight: 600;
+        font-weight: 700;
         margin-bottom: 0;
-        color: #940000;
+        color: #000 !important;
         font-size: 1.05rem;
-        font-family: "Century Gothic", Arial, sans-serif;
     }
 
     .student-photo {
@@ -140,17 +384,134 @@
         font-weight: 700;
         color: #940000;
     }
-    #paymentsTable th {
-        background-color: whitesmoke;
-        color: #940000;
-        font-weight: bold;
-        border-bottom: 2px solid #940000;
+    #paymentsTable {
+        margin-bottom: 0;
+        color: #000 !important;
+    }
+    #paymentsTable > :not(caption) > * > * {
+        padding: 0.75rem 0.85rem;
+        vertical-align: middle;
+        border-color: #f0e4e4;
+        color: #000 !important;
+        background: transparent;
+    }
+    #paymentsTable thead th {
+        background: #fff5f5 !important;
+        color: #000 !important;
+        font-weight: 800;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        border-bottom: 1px solid #f0dada !important;
+        white-space: nowrap;
     }
     #paymentsTable tbody tr:hover {
-        background-color: whitesmoke;
+        background: #fffafaf0;
+    }
+    #paymentsTable .sx-pay-stu-name {
+        font-weight: 800;
+        color: #000 !important;
+        line-height: 1.25;
+        margin-bottom: 0.15rem;
+    }
+    #paymentsTable .sx-pay-stu-meta {
+        font-size: 0.78rem;
+        color: #000 !important;
+        line-height: 1.35;
+    }
+    #paymentsTable .sx-pay-stu-meta .dot {
+        opacity: 0.45;
+        margin: 0 0.25rem;
+    }
+    #paymentsTable .sx-pay-type {
+        font-size: 0.82rem;
+        font-weight: 700;
+    }
+    #paymentsTable .sx-pay-type .sub {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 600;
+        margin-top: 0.15rem;
+    }
+    #paymentsTable .sx-pay-amt {
+        font-weight: 700;
+        white-space: nowrap;
+    }
+    #paymentsTable .sx-pay-amt.is-balance {
+        color: #940000 !important;
+        font-weight: 800;
+    }
+    #paymentsTable .sx-pay-status {
+        display: inline-block;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 0.2rem 0.45rem;
+        border: 1px solid #ddd;
+        background: #fafafa;
+        color: #000 !important;
+        white-space: nowrap;
+    }
+    #paymentsTable .sx-pay-status.is-paid { border-color: #c8e6c9; background: #f1f8f2; }
+    #paymentsTable .sx-pay-status.is-warn { border-color: #f0dada; background: #fff5f5; color: #940000 !important; }
+    #paymentsTable .sx-pay-fee-line {
+        font-size: 0.72rem;
+        margin-top: 0.2rem;
+    }
+    #paymentsTable .sx-pay-note {
+        display: block;
+        font-size: 0.72rem;
+        margin-top: 0.2rem;
+        color: #940000 !important;
+        font-weight: 700;
+    }
+    /* Soften DataTables chrome */
+    .payment-list-view .dataTables_wrapper .dt-buttons,
+    .payment-list-view .dataTables_wrapper .dt-button {
+        display: none !important;
+    }
+    .payment-list-view .dataTables_wrapper .dataTables_filter,
+    .payment-list-view .dataTables_wrapper .dataTables_length,
+    .payment-list-view .dataTables_wrapper .dataTables_info,
+    .payment-list-view .dataTables_wrapper .dataTables_paginate {
+        padding: 0.65rem 1rem;
+        font-size: 0.82rem;
+        color: #000 !important;
+    }
+    .payment-list-view .dataTables_wrapper .dataTables_filter input {
+        border: 1px solid #ddd;
+        border-radius: 0 !important;
+        min-height: 34px;
+        margin-left: 0.4rem;
+    }
+    .payment-list-view .dataTables_wrapper .dataTables_paginate .paginate_button {
+        border-radius: 0 !important;
+    }
+    .payment-list-view .dataTables_wrapper .dataTables_paginate .paginate_button.current {
+        background: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
+    }
+    .payment-actions-cell .payment-action-toggle {
+        border: 1px solid #ddd;
+        background: #fff;
+        color: #000;
+        min-width: 32px;
+        border-radius: 0 !important;
+    }
+    .payment-actions-cell .payment-action-toggle:hover {
+        border-color: #940000;
+        color: #940000;
+        background: #fff5f5;
     }
 
     /* Payments list / grid toggle */
+    .payment-view-toggle .btn {
+        border-radius: 0 !important;
+        font-weight: 700;
+        border-color: #ddd;
+        color: #000 !important;
+        background: #fff;
+    }
     .payment-view-toggle .btn.active {
         background-color: #940000 !important;
         border-color: #940000 !important;
@@ -186,45 +547,64 @@
         overflow: visible;
     }
     .payments-widget-grid > [class*="col-"] {
+        display: flex;
         padding-left: 8px;
         padding-right: 8px;
         margin-bottom: 16px;
         overflow: visible;
     }
 
+    /* Grid cards = same language as Subjects cards */
     .payment-student-widget {
         width: 100%;
-        background: #ffffff;
-        border: 1px solid #dee2e6;
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        border-radius: 0 !important;
         overflow: visible;
-        box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
         height: 100%;
+        min-height: 168px;
         display: flex;
         flex-direction: column;
         position: relative;
         z-index: 1;
+        transition: box-shadow 0.2s ease;
+    }
+    .payment-student-widget:hover {
+        box-shadow: 0 4px 14px rgba(148, 0, 0, 0.1);
     }
     .payment-student-widget:has(.payment-action-dropdown.show) {
         z-index: 20;
     }
     .payment-student-widget-header {
-        background: #940000;
-        padding: 16px;
-        text-align: center;
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.65rem;
+        background: #fff;
+        border-bottom: 1px solid #f0e4e4;
+        padding: 0.85rem 1rem 0.7rem;
+        text-align: left;
         position: relative;
         overflow: visible;
+        min-height: 88px;
+        flex: 0 0 auto;
+    }
+    .payment-student-widget-header .sx-pay-card-identity {
+        display: flex; align-items: flex-start; gap: 0.7rem; min-width: 0; flex: 1 1 auto;
     }
     .payment-grid-actions-top {
-        position: absolute;
-        top: 8px;
-        right: 8px;
+        position: static;
+        flex: 0 0 auto;
         z-index: 5;
     }
     .payment-grid-actions-top .payment-action-toggle {
-        background: rgba(255,255,255,0.95);
-        border-color: rgba(255,255,255,0.6);
-        color: #940000;
-        padding: 4px 10px;
+        background: #fff;
+        border: 1px solid #ddd;
+        color: #000;
+        padding: 4px 8px;
+        min-width: 32px;
     }
     .payment-grid-actions-top .payment-action-dropdown .dropdown-menu {
         right: 0;
@@ -232,41 +612,24 @@
         top: 100%;
     }
     .payment-view-toggle-bar {
-        position: sticky;
-        top: 0;
-        z-index: 40;
-        background: #fff;
-        border: 1px solid #ececec;
-        border-left: 4px solid #940000;
-        padding: 10px 14px;
-        margin-bottom: 12px;
-        display: flex;
-        justify-content: space-between;
-        align-items: center;
-        flex-wrap: wrap;
-        gap: 8px;
-    }
-    .payment-view-toggle-bar .payment-view-label {
-        font-weight: 700;
-        color: #940000;
-        margin: 0;
-        font-size: 0.95rem;
+        display: none; /* merged into panel head */
     }
     .payment-student-widget-header img,
     .payment-student-widget-header .payment-grid-photo-placeholder {
-        width: 84px;
-        height: 84px;
-        border-radius: 50%;
+        width: 44px;
+        height: 44px;
+        border-radius: 0;
         object-fit: cover;
-        border: 3px solid rgba(255,255,255,0.35);
-        background: #fff;
-        margin: 0 auto;
+        border: 1px solid #f0e4e4;
+        background: #940000;
+        margin: 0;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 28px;
+        font-size: 1rem;
         font-weight: 700;
         color: #fff;
+        flex-shrink: 0;
     }
     #smsTemplateModal {
         z-index: 1065 !important;
@@ -451,45 +814,64 @@
         box-shadow: inset 4px 0 0 #dc3545;
     }
     .payment-student-widget.payment-deadline-overdue {
-        border-color: #dc3545;
-        box-shadow: 0 0 0 1px rgba(220, 53, 69, 0.25);
+        border-top-color: #dc3545;
+        box-shadow: 0 1px 4px rgba(220, 53, 69, 0.12);
     }
     .payment-student-widget.payment-deadline-overdue .payment-student-widget-header {
-        background: #b30000;
+        background: #fff;
     }
     .payment-student-widget-body {
-        padding: 14px;
-        flex: 1;
+        padding: 0.75rem 1rem 1rem;
+        flex: 1 1 auto;
         display: flex;
         flex-direction: column;
+        min-height: 0;
     }
-    .payment-student-widget-body h3 {
-        font-size: 1rem;
+    .payment-student-widget-header h3 {
+        font-size: 0.95rem;
+        font-weight: 800;
+        margin: 0 0 0.25rem;
+        color: #000 !important;
+        line-height: 1.25;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+    }
+    .payment-student-widget-header .pay-class {
+        color: #940000 !important;
         font-weight: 700;
-        margin: 0 0 4px;
-        color: #222;
-        line-height: 1.3;
-    }
-    .payment-student-widget-body .pay-class {
-        color: #940000;
-        font-weight: 600;
-        font-size: 0.85rem;
-        margin-bottom: 8px;
+        font-size: 0.8rem;
+        margin: 0;
     }
     .payment-student-widget-body .pay-meta {
-        font-size: 0.84rem;
-        color: #555;
-        margin-bottom: 4px;
+        font-size: 0.82rem;
+        color: #000 !important;
+        margin-bottom: 0.25rem;
     }
     .payment-student-widget-body .pay-amounts {
-        margin-top: 8px;
-        padding-top: 10px;
-        border-top: 1px solid #f0f0f0;
-        font-size: 0.84rem;
+        margin-top: 0.55rem;
+        padding-top: 0.65rem;
+        border-top: 1px solid #f0e4e4;
+        font-size: 0.82rem;
     }
     .payment-student-widget-actions {
         margin-top: auto;
-        padding-top: 12px;
+        padding-top: 0.75rem;
+    }
+    .payment-student-widget-actions .btn {
+        border-radius: 0 !important;
+        font-weight: 700;
+        border: 1px solid #ddd;
+        background: #fff;
+        color: #000 !important;
+        width: 100%;
+    }
+    .payment-student-widget-actions .btn:hover {
+        border-color: #940000;
+        color: #940000 !important;
+        background: #fff5f5;
     }
     .payment-grid-empty {
         border: 1px dashed #dee2e6;
@@ -582,86 +964,51 @@
         box-shadow: 0 0 0 0.2rem rgba(148, 0, 0, 0.25);
     }
     
-    /* Mobile Responsive DataTables Cards */
+    /* Mobile list rows as simple stacked cards */
     @media screen and (max-width: 767px) {
-        #paymentsTable thead, #paymentsTable tfoot {
-            display: none;
-        }
+        #paymentsTable thead { display: none; }
         #paymentsTable, #paymentsTable tbody, #paymentsTable tr, #paymentsTable td {
             display: block;
             width: 100%;
         }
         #paymentsTable tr {
-            margin-bottom: 20px;
-            border: 1px solid #FFF5F5 !important;
-            border-left: 5px solid #940000 !important;
-            box-shadow: 0 4px 6px -1px rgba(148, 0, 0, 0.1) !important;
-            background-color: #ffffff;
-            border-radius: 4px;
+            margin: 0 0 0.75rem;
+            border: 1px solid #f0e4e4 !important;
+            border-top: 4px solid #940000 !important;
+            background: #fff;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.04);
         }
         #paymentsTable td {
-            text-align: right !important;
-            padding-left: 50% !important;
+            text-align: left !important;
+            padding: 0.55rem 0.85rem !important;
             position: relative;
-            border: none;
-            border-bottom: 1px solid #f9f9f9;
-            min-height: 40px;
+            border: none !important;
+            border-bottom: 1px solid #f5eeee !important;
+            min-height: 0;
         }
         #paymentsTable td:last-child {
-            border-bottom: 0;
-            text-align: center !important;
-            padding-left: 15px !important;
-            padding-bottom: 15px;
-            padding-top: 15px;
+            border-bottom: 0 !important;
+            text-align: right !important;
+            padding-top: 0.75rem !important;
+            padding-bottom: 0.85rem !important;
         }
         #paymentsTable td::before {
             content: attr(data-label);
-            position: absolute;
-            left: 15px;
-            width: 45%;
-            padding-right: 10px;
-            text-align: left;
-            font-weight: bold;
-            color: #940000;
-            top: 50%;
-            transform: translateY(-50%);
-            white-space: nowrap;
+            display: block;
+            font-size: 0.68rem;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #000 !important;
+            margin-bottom: 0.2rem;
         }
+        #paymentsTable td:first-child::before,
         #paymentsTable td:last-child::before {
             display: none;
         }
-        .dataTables_wrapper .row {
-            margin: 0 !important;
-        }
-        .dataTables_wrapper .col-sm-12 {
-            padding: 0 !important;
-        }
-        #paymentsTable .d-flex.align-items-center {
-            justify-content: flex-end;
-            text-align: right;
-        }
-        #paymentsTable .bill-container {
-            text-align: right;
-        }
-        body, html {
-            overflow-x: hidden;
-        }
-        .stat-card-accent h4, .stat-card-accent h3 {
-            font-size: 1.15rem !important;
-            word-wrap: break-word;
-            overflow-wrap: break-word;
-        }
-        .stat-card-accent h6 {
-            font-size: 0.75rem !important;
-        }
-        #statisticsCards > div, #amountSummary > div {
-            padding-left: 8px !important;
-            padding-right: 8px !important;
-        }
-        #statisticsCards.row, #amountSummary.row {
-            margin-left: -8px;
-            margin-right: -8px;
-        }
+        .dataTables_wrapper .row { margin: 0 !important; }
+        .dataTables_wrapper .col-sm-12 { padding: 0 !important; }
+        body, html { overflow-x: hidden; }
     }
 
     /* ── Theme overrides: remove Bootstrap blues, use whitesmoke/white/#940000 ── */
@@ -727,142 +1074,103 @@
 
 <!-- Bootstrap Icons -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-<!-- SweetAlert2 -->
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <!-- DataTables CSS -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap4.min.css">
 
 <meta name="csrf-token" content="{{ csrf_token() }}">
 
+<div class="sx-pay-page">
 <div class="container-fluid mt-4">
     <div class="row">
         <div class="col-12">
             @if(session('success'))
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
                     <i class="bi bi-check-circle"></i> {{ session('success') }}
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             @endif
 
             @if(session('error'))
                 <div class="alert alert-danger alert-dismissible fade show" role="alert">
                     <i class="bi bi-exclamation-triangle"></i> {{ session('error') }}
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             @endif
 
-            <!-- Page Header -->
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-body bg-primary-custom text-white rounded shadow" style="background: linear-gradient(135deg, #940000 0%, #7a0000 100%) !important;">
-                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center gap-3">
-                        <h4 class="mb-0 fw-bold text-center text-md-start mb-3 mb-md-0">
-                            <i class="bi bi-credit-card me-2"></i> Payments Management & Control Numbers
-                        </h4>
-                        <div class="d-flex flex-wrap justify-content-center gap-2">
-                            <button class="btn btn-warning text-dark fw-bold shadow-sm" type="button" id="quickRecordPaymentBtn">
-                                <i class="bi bi-cash-coin"></i> Record Payment
+            <div class="sx-pay-toolbar">
+                <div class="sx-pay-toolbar-row">
+                    <div>
+                        <h2 class="section-title">Payments</h2>
+                        <p class="section-hint">Control numbers · malipo · reminders</p>
+                    </div>
+                    <div class="sx-pay-btns">
+                        <button type="button" class="btn btn-primary-custom text-white" id="quickRecordPaymentBtn">
+                            <i class="bi bi-cash-coin"></i> Record payment
+                        </button>
+                        <a href="{{ route('manage_fees') }}" class="btn btn-outline-dark">Fees structure</a>
+                        <div class="sx-pay-more" id="sxPayMore">
+                            <button type="button" class="sx-pay-more-toggle" id="sxPayMoreToggle" title="More" aria-haspopup="true" aria-expanded="false">
+                                <i class="bi bi-three-dots-vertical"></i>
                             </button>
-                            <button class="btn btn-light text-primary-custom fw-bold shadow-sm" type="button" id="generateControlNumbersBtn">
-                                <i class="bi bi-key"></i> Generate CN
-                            </button>
-                            <button class="btn btn-light text-primary-custom fw-bold shadow-sm" type="button" id="sendSMSBtn">
-                                <i class="bi bi-send-check"></i> Send CN
-                            </button>
-                            <button class="btn btn-light text-primary-custom fw-bold shadow-sm" type="button" id="sendDebtRemindersBtn">
-                                <i class="bi bi-bell-fill"></i> Send Reminders
-                            </button>
-                            <button class="btn btn-light text-primary-custom fw-bold shadow-sm" type="button" id="exportFilteredPdfBtn">
-                                <i class="bi bi-file-earmark-pdf"></i> Export PDF
-                            </button>
+                            <div class="sx-pay-more-menu" role="menu">
+                                <button type="button" class="dropdown-item" id="generateControlNumbersBtn"><i class="bi bi-key"></i> Generate CN</button>
+                                <button type="button" class="dropdown-item" id="sendSMSBtn"><i class="bi bi-send-check"></i> Send CN</button>
+                                <button type="button" class="dropdown-item" id="sendDebtRemindersBtn"><i class="bi bi-bell"></i> Send reminders</button>
+                                <button type="button" class="dropdown-item" id="exportFilteredPdfBtn"><i class="bi bi-file-earmark-pdf"></i> Export PDF</button>
+                                <button type="button" class="dropdown-item" id="openReportBtn"><i class="bi bi-graph-up"></i> Report</button>
+                            </div>
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Statistics Cards -->
-            <div class="row mb-4" id="statisticsCards">
-                <div class="col-6 col-md-4 col-lg mb-3">
-                    <div class="card border-0 shadow-sm stat-card-accent h-100">
-                        <div class="card-body p-3">
-                            <h6 class="text-muted mb-2 small fw-bold">Pending</h6>
-                            <h4 class="mb-0 text-dark fw-bold" id="statPendingPayments">0</h4>
-                        </div>
-                    </div>
+            <div class="sx-pay-summary" id="statisticsCards">
+                <div class="sx-pay-summary-item">
+                    <span class="lbl">Pending</span>
+                    <span class="val" id="statPendingPayments">0</span>
                 </div>
-                <div class="col-6 col-md-4 col-lg mb-3">
-                    <div class="card border-0 shadow-sm stat-card-accent h-100">
-                        <div class="card-body p-3">
-                            <h6 class="text-muted mb-2 small fw-bold">Incomplete</h6>
-                            <h4 class="mb-0 text-dark fw-bold" id="statIncompletePayments">0</h4>
-                        </div>
-                    </div>
+                <div class="sx-pay-summary-item">
+                    <span class="lbl">Incomplete</span>
+                    <span class="val" id="statIncompletePayments">0</span>
                 </div>
-                <div class="col-6 col-md-4 col-lg mb-3">
-                    <div class="card border-0 shadow-sm stat-card-accent h-100">
-                        <div class="card-body p-3">
-                            <h6 class="text-muted mb-2 small fw-bold">Fully Paid</h6>
-                            <h4 class="mb-0 text-dark fw-bold" id="statPaidPayments">0</h4>
-                        </div>
-                    </div>
+                <div class="sx-pay-summary-item">
+                    <span class="lbl">Fully Paid</span>
+                    <span class="val" id="statPaidPayments">0</span>
                 </div>
-                <div class="col-6 col-md-6 col-lg mb-3">
-                    <div class="card border-0 shadow-sm stat-card-accent h-100">
-                        <div class="card-body p-3">
-                            <h6 class="text-muted mb-2 small fw-bold">Overpaid</h6>
-                            <h4 class="mb-0 text-dark fw-bold" id="statOverpaidPayments">0</h4>
-                        </div>
-                    </div>
+                <div class="sx-pay-summary-item">
+                    <span class="lbl">Overpaid</span>
+                    <span class="val" id="statOverpaidPayments">0</span>
                 </div>
-                <div class="col-12 col-md-6 col-lg mb-3">
-                    <div class="card border-0 shadow-sm stat-card-accent h-100">
-                        <div class="card-body p-3">
-                            <h6 class="text-muted mb-2 small fw-bold">Total Balance</h6>
-                            <h4 class="mb-0 text-primary-custom fw-bold" id="statTotalBalance">0</h4>
-                        </div>
-                    </div>
+                <div class="sx-pay-summary-item">
+                    <span class="lbl">Required</span>
+                    <span class="val" id="statTotalRequired">TZS 0.00</span>
+                </div>
+                <div class="sx-pay-summary-item">
+                    <span class="lbl">Paid</span>
+                    <span class="val" id="statTotalPaid">TZS 0.00</span>
+                </div>
+                <div class="sx-pay-summary-item">
+                    <span class="lbl">Outstanding</span>
+                    <span class="val is-accent" id="statOutstandingBalance">TZS 0.00</span>
+                </div>
+                <div class="sx-pay-summary-item">
+                    <span class="lbl">Total Balance</span>
+                    <span class="val" id="statTotalBalance">0</span>
                 </div>
             </div>
+            <div id="amountSummary" class="d-none" aria-hidden="true"></div>
 
-            <!-- Amount Summary -->
-            <div class="row mb-4" id="amountSummary">
-                <div class="col-12 col-md-4 mb-3 mb-md-0">
-                    <div class="card border-0 shadow-sm stat-card-accent h-100">
-                        <div class="card-body">
-                            <h6 class="text-muted mb-2 fw-bold">Total Amount Required</h6>
-                            <h3 class="mb-0 text-dark fw-bold" id="statTotalRequired">TZS 0.00</h3>
-                        </div>
-                    </div>
+            <div class="sx-pay-panel mb-3">
+                <div class="sx-pay-panel-head">
+                    <strong>Filters</strong>
+                    <button type="button" class="btn btn-sm btn-outline-dark" id="clearFiltersBtn" title="Clear Filters">
+                        <i class="bi bi-x-circle"></i> Clear
+                    </button>
                 </div>
-                <div class="col-12 col-md-4 mb-3 mb-md-0">
-                    <div class="card border-0 shadow-sm stat-card-accent h-100">
-                        <div class="card-body">
-                            <h6 class="text-muted mb-2 fw-bold">Total Amount Paid</h6>
-                            <h3 class="mb-0 text-dark fw-bold" id="statTotalPaid">TZS 0.00</h3>
-                        </div>
-                    </div>
-                </div>
-                <div class="col-12 col-md-4">
-                    <div class="card border-0 shadow-sm" style="background: linear-gradient(135deg, #940000 0%, #7a0000 100%) !important; color: white !important;">
-                        <div class="card-body">
-                            <h6 class="text-white-50 mb-2 fw-bold">Outstanding Balance</h6>
-                            <h3 class="mb-0 text-white fw-bold" id="statOutstandingBalance">TZS 0.00</h3>
-                        </div>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Search and Filter Section -->
-            <div class="card border-0 shadow-sm mb-3">
                 <div class="card-body">
                     <div class="row g-3">
                         <div class="col-md-2">
-                            <label class="form-label fw-bold mb-2">
-                                <i class="bi bi-book"></i> Class
-                            </label>
+                            <label class="form-label fw-bold mb-2">Class</label>
                             <select class="form-select" id="filterClass">
                                 <option value="">All Classes</option>
                             </select>
@@ -952,76 +1260,42 @@
                                 <option value="self">Self-paying</option>
                             </select>
                         </div>
-                        <div class="col-md-3">
-                            <label class="form-label fw-bold mb-2">
-                                <i class="bi bi-search"></i> Search Student Name
-                            </label>
-                            <input type="text" class="form-control" id="searchStudentName" placeholder="Enter student name...">
-                        </div>
-                        <div class="col-md-1">
-                            <label class="form-label fw-bold mb-2">
-                                <i class="bi bi-arrow-clockwise"></i> Actions
-                            </label>
-                            <div class="d-flex gap-2">
-                                <button type="button" class="btn btn-outline-secondary flex-fill" id="clearFiltersBtn" title="Clear Filters">
-                                    <i class="bi bi-x-circle"></i> Clear
-                                </button>
-                                <button type="button" class="btn btn-primary-custom flex-fill" id="openReportBtn" title="Open Payments Report">
-                                    <i class="bi bi-graph-up"></i> Report
-                                </button>
-                            </div>
+                        <div class="col-md-4">
+                            <label class="form-label fw-bold mb-2">Search student</label>
+                            <input type="text" class="form-control" id="searchStudentName" placeholder="Name or admission...">
                         </div>
                     </div>
                 </div>
             </div>
 
-            <!-- Payments Table -->
-            <div class="payment-view-toggle-bar">
-                <h5 class="payment-view-label mb-0">
-                    <i class="bi bi-credit-card-2-front"></i> Control Numbers &amp; Payments
-                </h5>
-                <div class="btn-group btn-group-sm payment-view-toggle" role="group" aria-label="View mode">
-                    <button type="button" class="btn btn-outline-secondary" data-view="list" title="List view">
-                        <i class="bi bi-list-ul"></i> <span class="d-none d-sm-inline">List</span>
-                    </button>
-                    <button type="button" class="btn btn-outline-secondary" data-view="grid" title="Grid view">
-                        <i class="bi bi-grid-3x3-gap"></i> <span class="d-none d-sm-inline">Grid</span>
-                    </button>
+            <div class="sx-pay-panel">
+                <div class="sx-pay-panel-head">
+                    <strong>Control numbers &amp; payments</strong>
+                    <div class="btn-group btn-group-sm payment-view-toggle" role="group" aria-label="View mode">
+                        <button type="button" class="btn btn-outline-dark" data-view="list" title="List view">
+                            <i class="bi bi-list-ul"></i> <span class="d-none d-sm-inline">List</span>
+                        </button>
+                        <button type="button" class="btn btn-outline-dark" data-view="grid" title="Grid view">
+                            <i class="bi bi-grid-3x3-gap"></i> <span class="d-none d-sm-inline">Grid</span>
+                        </button>
+                    </div>
                 </div>
-            </div>
-            <div class="card border-0 shadow-sm">
-                <div class="card-body p-0">
+                <div class="p-0">
                     <div class="payment-data-wrapper" id="paymentsDataWrapper" data-active-view="list">
                         <div class="payment-list-view">
-                            <div class="table-responsive" style="overflow-x: auto; max-width: 100%;">
-                                <table class="table table-hover table-sm mb-0" id="paymentsTable">
-                                    <thead class="table-light">
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0" id="paymentsTable">
+                                    <thead>
                                         <tr>
-                                            <th>Student Details</th>
-                                            <th>Payment Type</th>
-                                            <th>Bill Summary (TZS)</th>
-                                            <th>Balance & Status</th>
-                                            <th>Actions</th>
+                                            <th style="width:28%;">Student</th>
+                                            <th style="width:12%;">Type</th>
+                                            <th class="text-end" style="width:14%;">Required</th>
+                                            <th class="text-end" style="width:14%;">Paid</th>
+                                            <th class="text-end" style="width:14%;">Balance</th>
+                                            <th style="width:10%;">Status</th>
+                                            <th class="text-end" style="width:8%;">Actions</th>
                                         </tr>
                                     </thead>
-                                    <tfoot class="table-light">
-                                        <tr>
-                                            <th><input type="text" class="form-control form-control-sm column-filter" placeholder="Filter Student" data-column="0"></th>
-                                            <th><select class="form-control form-control-sm column-filter" data-column="1">
-                                                <option value="">All Types</option>
-                                                <option value="Sponsored">Sponsored</option>
-                                                <option value="Own Payment">Own Payment</option>
-                                            </select></th>
-                                            <th><input type="text" class="form-control form-control-sm column-filter" placeholder="Filter Bill" data-column="2"></th>
-                                            <th><select class="form-control form-control-sm column-filter" data-column="3">
-                                                <option value="">All Status</option>
-                                                <option value="Paid">Paid</option>
-                                                <option value="Pending">Pending</option>
-                                                <option value="Incomplete">Incomplete</option>
-                                            </select></th>
-                                            <th></th>
-                                        </tr>
-                                    </tfoot>
                                     <tbody id="paymentsTableBody">
                                         <!-- Data will be loaded via AJAX -->
                                     </tbody>
@@ -1047,17 +1321,24 @@
     </div>
 </div>
 
+<div class="sx-pay-loading" id="sxPayLoading" aria-live="polite" aria-busy="false" aria-hidden="true">
+    <div class="sx-pay-load-bar" aria-hidden="true"></div>
+    <div class="sx-pay-load-box">
+        <span class="sx-pay-load-dot" aria-hidden="true"></span>
+        <p class="sx-pay-load-text" id="sxPayLoadingText">Loading...</p>
+    </div>
+</div>
+
 <!-- View More Modal -->
-<div class="modal fade" id="viewMoreModal" tabindex="-1" aria-labelledby="viewMoreModalLabel" aria-hidden="true">
+<div class="modal fade sx-pay-modal" id="viewMoreModal" tabindex="-1" aria-labelledby="viewMoreModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable view-more-modal-dialog">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="viewMoreModalLabel">
-                    <i class="bi bi-eye me-2"></i> Student Payment Details
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                        <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Payments</div>
+                    <h5 class="modal-title" id="viewMoreModalLabel"><i class="bi bi-eye"></i> Student Payment Details</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <!-- Student Information -->
@@ -1144,10 +1425,10 @@
                         </div>
                     </div>
                     <div class="col-12 col-md">
-                        <div class="card border-0 bg-primary-custom text-white h-100 shadow-sm" style="background: linear-gradient(135deg, #940000 0%, #7a0000 100%) !important;">
+                        <div class="card border-0 h-100 stat-card-accent">
                             <div class="card-body p-2 text-center">
-                                <small class="d-block mb-1 text-white-50 font-weight-bold" style="font-size: 0.75rem;">Total Outstanding</small>
-                                <h6 class="mb-0 fw-bold text-white" id="view_total_outstanding">0.00</h6>
+                                <small class="d-block mb-1 fw-bold" style="font-size: 0.75rem;">Total Outstanding</small>
+                                <h6 class="mb-0 fw-bold" style="color:#940000 !important;" id="view_total_outstanding">0.00</h6>
                             </div>
                         </div>
                     </div>
@@ -1312,7 +1593,7 @@
                 <button type="button" class="btn btn-primary-custom" id="modalExportPdfBtn">
                     <i class="bi bi-file-earmark-pdf"></i> Export Details
                 </button>
-                <button type="button" class="btn btn-light text-primary-custom border" data-dismiss="modal">
+                <button type="button" class="btn btn-light text-primary-custom border" data-dismiss="modal" data-bs-dismiss="modal">
                     <i class="bi bi-x-circle"></i> Close
                 </button>
             </div>
@@ -1321,16 +1602,15 @@
 </div>
 
 <!-- Update Payment Modal -->
-<div class="modal fade" id="updatePaymentModal" tabindex="-1" aria-labelledby="updatePaymentModalLabel" aria-hidden="true">
+<div class="modal fade sx-pay-modal" id="updatePaymentModal" tabindex="-1" aria-labelledby="updatePaymentModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="updatePaymentModalLabel">
-                    <i class="bi bi-arrow-repeat me-2"></i> Update Balances
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                        <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Payments</div>
+                    <h5 class="modal-title" id="updatePaymentModalLabel"><i class="bi bi-arrow-repeat"></i> Update Balances</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="updatePaymentForm">
                 @csrf
@@ -1359,7 +1639,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-light text-primary-custom border" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-light text-primary-custom border" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom">Update Balances</button>
                 </div>
             </form>
@@ -1368,16 +1648,15 @@
 </div>
 
 <!-- Quick Record Payment (student + fee picker) -->
-<div class="modal fade" id="quickRecordPaymentModal" tabindex="-1" aria-labelledby="quickRecordPaymentModalLabel" aria-hidden="true">
+<div class="modal fade sx-pay-modal" id="quickRecordPaymentModal" tabindex="-1" aria-labelledby="quickRecordPaymentModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="quickRecordPaymentModalLabel">
-                    <i class="bi bi-lightning-charge me-2"></i> Quick Record Payment
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                        <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Payments</div>
+                    <h5 class="modal-title" id="quickRecordPaymentModalLabel"><i class="bi bi-cash-coin"></i> Record Payment</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="alert alert-light border mb-3" style="border-left:4px solid #940000 !important;">
@@ -1418,7 +1697,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-light text-primary-custom border" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-light text-primary-custom border" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-primary-custom" id="quickRecordContinueBtn" disabled>
                     Continue to record <i class="bi bi-arrow-right"></i>
                 </button>
@@ -1428,16 +1707,15 @@
 </div>
 
 <!-- Record Payment Modal -->
-<div class="modal fade" id="recordPaymentModal" tabindex="-1" aria-labelledby="recordPaymentModalLabel" aria-hidden="true">
+<div class="modal fade sx-pay-modal" id="recordPaymentModal" tabindex="-1" aria-labelledby="recordPaymentModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title" id="recordPaymentModalLabel">
-                    <i class="bi bi-cash-coin me-2"></i> Record Payment
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                        <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Payments</div>
+                    <h5 class="modal-title" id="recordPaymentModalLabel"><i class="bi bi-cash-coin"></i> Record Payment</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="recordPaymentForm">
                 @csrf
@@ -1533,7 +1811,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-light text-primary-custom border" data-dismiss="modal">
+                    <button type="button" class="btn btn-light text-primary-custom border" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-primary-custom">
@@ -1546,16 +1824,15 @@
 </div>
 
 <!-- View Payment Records Modal -->
-<div class="modal fade" id="viewPaymentRecordsModal" tabindex="-1" aria-labelledby="viewPaymentRecordsModalLabel" aria-hidden="true">
+<div class="modal fade sx-pay-modal" id="viewPaymentRecordsModal" tabindex="-1" aria-labelledby="viewPaymentRecordsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="viewPaymentRecordsModalLabel">
-                    <i class="bi bi-eye me-2"></i> Payment Records
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <div>
+                    <div class="sx-reg-kicker">Payments</div>
+                    <h5 class="modal-title" id="viewPaymentRecordsModalLabel"><i class="bi bi-receipt"></i> Payment Records</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-3">
@@ -1575,7 +1852,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-primary-custom" data-dismiss="modal">
+                <button type="button" class="btn btn-primary-custom" data-dismiss="modal" data-bs-dismiss="modal">
                     <i class="bi bi-x-circle"></i> Close
                 </button>
             </div>
@@ -1584,16 +1861,15 @@
 </div>
 
 <!-- Edit Payment Record Modal -->
-<div class="modal fade" id="editPaymentRecordModal" tabindex="-1" aria-labelledby="editPaymentRecordModalLabel" aria-hidden="true">
+<div class="modal fade sx-pay-modal" id="editPaymentRecordModal" tabindex="-1" aria-labelledby="editPaymentRecordModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="editPaymentRecordModalLabel">
-                    <i class="bi bi-pencil-square me-2"></i> Edit Record
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <div>
+                    <div class="sx-reg-kicker">Payments</div>
+                    <h5 class="modal-title" id="editPaymentRecordModalLabel"><i class="bi bi-pencil"></i> Edit Record</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editPaymentRecordForm">
                 @csrf
@@ -1629,8 +1905,8 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-warning">Update Record</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-custom">Update Record</button>
                 </div>
             </form>
         </div>
@@ -1639,35 +1915,213 @@
 
 <!-- Core dependencies wait and load -->
     <!-- ADDING DOWNLOAD PROGRESS MODAL -->
-    <div class="modal fade" id="downloadProgressModal" data-backdrop="static" tabindex="-1" style="z-index: 10000;">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg" style="border-radius: 0 !important;">
-                <div class="modal-body p-4 text-center">
-                    <div class="mb-4">
-                        <i class="bi bi-file-pdf text-danger animate-pulse" style="font-size: 3rem;"></i>
+    <div class="modal fade sx-pay-modal" id="downloadProgressModal" data-backdrop="static" data-bs-backdrop="static" data-keyboard="false" data-bs-keyboard="false" tabindex="-1" style="z-index: 10000;">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <div class="sx-reg-kicker">Payments</div>
+                        <h5 class="modal-title"><i class="bi bi-file-earmark-pdf"></i> Generating PDF</h5>
                     </div>
-                    <h5 class="mb-4" id="pdfProgressTitle" style="color: #940000; font-weight: bold; font-family: 'Century Gothic', sans-serif;">Generatig Payment Report</h5>
-                    <div class="progress mb-2" style="height: 12px; border-radius: 0 !important;">
-                        <div id="pdfProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-danger" 
-                            role="progressbar" style="width: 0%; border-radius: 0 !important;"></div>
+                </div>
+                <div class="modal-body">
+                    <div class="progress mb-2" style="height: 8px; border-radius: 0; background: #f0e4e4;">
+                        <div id="pdfProgressBar" class="progress-bar progress-bar-striped progress-bar-animated"
+                            role="progressbar" style="width: 0%; border-radius: 0; background: #940000;"></div>
                     </div>
-                    <div id="pdfProgressPercent" class="font-weight-bold text-muted" style="font-size: 14px;">0%</div>
-                    <p class="mt-3 text-muted small">Please wait while we prepare your official report.</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="small" id="pdfProgressTitle">Generating report…</span>
+                        <strong id="pdfProgressPercent" class="small" style="color:#940000 !important;">0%</strong>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <style>
-        .animate-pulse { animation: pulse 1.5s infinite; }
-        @keyframes pulse {
-            0% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.1); opacity: 0.7; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-    </style>
+<!-- ===== FEE SMS PROGRESS MODAL ===== -->
+<div class="modal fade sx-pay-modal" id="feeSmsProgressModal" tabindex="-1" role="dialog" aria-labelledby="feeSmsProgressModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Payments</div>
+                    <h5 class="modal-title" id="feeSmsProgressModalLabel"><i class="bi bi-send-check"></i> <span id="feeSmsModalTitle">Send SMS</span></h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info border-0 shadow-sm mb-3" id="feeSmsInfoAlert">
+                    <i class="bi bi-info-circle-fill"></i> <span id="feeSmsModalDesc">Select parents/sponsors to receive SMS.</span>
+                </div>
+
+                <!-- Recipient Tabs -->
+                <ul class="nav nav-pills nav-fill mb-3" id="feeSmsTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active fw-bold" id="parent-sms-tab" data-toggle="tab" data-target="#parent-sms" type="button" role="tab" data-type="parent">
+                            <i class="bi bi-people-fill"></i> Parents
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link fw-bold" id="sponsor-sms-tab" data-toggle="tab" data-target="#sponsor-sms" type="button" role="tab" data-type="sponsor">
+                            <i class="bi bi-award-fill"></i> Sponsors
+                        </button>
+                    </li>
+                </ul>
+
+                <!-- Loading state -->
+                <div id="feeSmsLoadingState" class="text-center py-4">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p class="mt-2 text-muted">Downloading recipient list...</p>
+                </div>
+
+                <!-- Recipients table (hidden until loaded) -->
+                <div id="feeSmsRecipientsSection" class="d-none">
+                    <div class="tab-content" id="feeSmsTabContent">
+                        <div class="tab-pane fade show active" id="parent-sms" role="tabpanel">
+                            <div class="d-flex justify-content-between align-items-center mb-2">
+                                <div class="custom-control custom-checkbox">
+                                    <input type="checkbox" class="custom-control-input" id="feeSelectAllParents">
+                                    <label class="custom-control-label font-weight-bold" for="feeSelectAllParents">Select All</label>
+                                </div>
+                                <span class="badge badge-primary-custom" id="feeSelectedCount" style="font-size: 0.95rem;">Recipients: 0</span>
+                            </div>
+
+                            <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
+                                <table class="table table-sm table-hover border" id="feeSmsTable">
+                                    <thead class="bg-light sticky-top">
+                                        <tr id="feeSmsTableHeader">
+                                            <th style="width:40px;"></th>
+                                            <th>Recipient</th>
+                                            <th>Phone</th>
+                                            <th class="text-center" style="width:110px;">Status</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody id="feeSmsRecipientsList">
+                                        <!-- Populated via JS -->
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Progress section (hidden until sending) -->
+                    <div id="feeSmsProgressArea" class="mt-3 d-none">
+                        <hr>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="font-weight-bold text-primary-custom">Sending Progress</span>
+                            <span id="feeSmsProgressText" class="small">0 / 0</span>
+                        </div>
+                        <div class="progress" style="height: 24px; border-radius: 0; border: 1px solid #ddd;">
+                            <div id="feeSmsProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-success"
+                                 role="progressbar" style="width: 0%; border-radius: 0;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>
+                        </div>
+                        <div id="feeSmsDeliverySummary" class="text-center small mt-2"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light text-primary-custom border" data-dismiss="modal" data-bs-dismiss="modal" id="feeBtnCancelSms">Cancel</button>
+                <button type="button" class="btn btn-primary-custom" id="feeStartSendingSms" disabled>
+                    <i class="bi bi-eye"></i> Review SMS & Send
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===== SMS TEMPLATE EDITOR MODAL (single modal for all SMS actions) ===== -->
+<div class="modal fade sx-pay-modal" id="smsTemplateModal" tabindex="-1" role="dialog" aria-labelledby="smsTemplateModalLabel" aria-hidden="true" data-backdrop="static" data-keyboard="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content border-0 shadow">
+                        <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Payments</div>
+                    <h5 class="modal-title" id="smsTemplateModalLabel"><i class="bi bi-chat-left-text"></i> SMS Templates</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="alert alert-info border-0 shadow-sm mb-3" id="smsTemplateModalDesc"></div>
+                <div id="smsTemplateEditorList"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light text-primary-custom border" id="smsTemplateCancelBtn">Cancel</button>
+                <button type="button" class="btn btn-primary-custom" id="smsTemplateConfirmBtn">
+                    <i class="bi bi-send"></i> Yes, Send SMS
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+</div>
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 <script>
 (function() {
+    [
+        'viewMoreModal', 'updatePaymentModal', 'quickRecordPaymentModal', 'recordPaymentModal',
+        'viewPaymentRecordsModal', 'editPaymentRecordModal', 'downloadProgressModal',
+        'feeSmsProgressModal', 'smsTemplateModal', 'sxPayLoading'
+    ].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.parentElement !== document.body) document.body.appendChild(el);
+    });
+    if (window.jQuery && typeof bootstrap !== 'undefined') {
+        var $sx = window.jQuery;
+        if (!$sx.fn.modal || !$sx.fn.modal._sxBs5) {
+            $sx.fn.modal = function (action) {
+                return this.each(function () {
+                    var inst = bootstrap.Modal.getOrCreateInstance(this);
+                    if (action === 'show') inst.show();
+                    else if (action === 'hide') inst.hide();
+                    else if (action === 'toggle') inst.toggle();
+                });
+            };
+            $sx.fn.modal._sxBs5 = true;
+        }
+    }
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.sx-pay-modal [data-bs-dismiss="modal"], .sx-pay-modal .btn-close');
+        if (!btn) return;
+        var modal = btn.closest('.modal');
+        if (!modal || typeof bootstrap === 'undefined') return;
+        e.preventDefault();
+        bootstrap.Modal.getOrCreateInstance(modal).hide();
+    });
+    (function () {
+        var more = document.getElementById('sxPayMore');
+        var toggle = document.getElementById('sxPayMoreToggle');
+        if (!more || !toggle) return;
+        toggle.addEventListener('click', function (e) {
+            e.preventDefault(); e.stopPropagation();
+            more.classList.toggle('show');
+            toggle.setAttribute('aria-expanded', more.classList.contains('show') ? 'true' : 'false');
+        });
+        document.addEventListener('click', function () { more.classList.remove('show'); });
+        more.querySelectorAll('.dropdown-item').forEach(function (item) {
+            item.addEventListener('click', function () { more.classList.remove('show'); });
+        });
+    })();
+    window.sxPayShowLoading = function (text) {
+        var ov = document.getElementById('sxPayLoading');
+        if (!ov) return;
+        var tx = document.getElementById('sxPayLoadingText');
+        if (tx) tx.textContent = text || 'Loading...';
+        ov.classList.add('show');
+        ov.setAttribute('aria-busy', 'true');
+        ov.setAttribute('aria-hidden', 'false');
+    };
+    window.sxPayHideLoading = function () {
+        var ov = document.getElementById('sxPayLoading');
+        if (!ov) return;
+        ov.classList.remove('show');
+        ov.setAttribute('aria-busy', 'false');
+        ov.setAttribute('aria-hidden', 'true');
+    };
+
+
     var scripts = [
         'https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js',
         'https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap4.min.js',
@@ -1716,7 +2170,8 @@
     // Show loading state in table immediately
     waitForJQuery(function() {
         var $ = window.jQuery;
-        $('#paymentsTableBody').html('<tr><td colspan="4" class="text-center py-4"><div class="spinner-border text-primary-custom" role="status"></div><p class="mt-2">Initializing assets...</p></td></tr>');
+        if (window.sxPayShowLoading) window.sxPayShowLoading('Loading payments...');
+        $('#paymentsTableBody').html('<tr><td colspan="7" class="text-center py-4 small">Loading…</td></tr>');
         
         loadScriptsSequentially(scripts, function() {
             console.log('All scripts loaded, initializing payments management...');
@@ -1727,6 +2182,7 @@
             }
             
             initPaymentsApp($);
+            if (window.sxPayHideLoading) window.sxPayHideLoading();
         });
     });
 
@@ -2120,23 +2576,6 @@
         function buildPaymentsListRow(item, isClosedYear) {
             var student = item.student || {};
             var totals = item.totals || {};
-            var firstName = student.first_name || '';
-            var firstLetter = firstName ? firstName.charAt(0).toUpperCase() : 'N';
-            var fullName = ((student.first_name || '') + ' ' + (student.last_name || '')).trim();
-            var placeholderColor = getPlaceholderColor(fullName);
-            var photoHtml = '';
-            if (student.photo) {
-                photoHtml = '<div class="photo-container me-2">' +
-                    '<img src="' + student.photo + '" alt="Photo" class="student-photo" ' +
-                    'onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';">' +
-                    '<div class="student-photo-placeholder d-none" style="background-color: ' + placeholderColor + ';">' + firstLetter + '</div>' +
-                    '</div>';
-            } else {
-                photoHtml = '<div class="photo-container me-2">' +
-                    '<div class="student-photo-placeholder" style="background-color: ' + placeholderColor + ';">' + firstLetter + '</div>' +
-                    '</div>';
-            }
-
             var studentFullName = ((student.first_name || '') + ' ' + (student.middle_name || '') + ' ' + (student.last_name || '')).replace(/\s+/g, ' ').trim();
             var studentClass = 'N/A';
             if (student.subclass) {
@@ -2144,66 +2583,44 @@
                 var subclass = student.subclass.subclass_name || '';
                 studentClass = (mainClass && subclass) ? mainClass + ' ' + subclass : (subclass || mainClass || 'N/A');
             }
-            var enrStatus = student.enrollment_status || '';
-            var enrBadgeClass = 'bg-secondary';
-            if (enrStatus === 'Active') enrBadgeClass = 'bg-success';
-            else if (enrStatus === 'Completed') enrBadgeClass = 'bg-primary';
-            else if (enrStatus === 'Transferred') enrBadgeClass = 'bg-info text-dark';
-            else if (enrStatus === 'Dropped' || enrStatus === 'Cancelled') enrBadgeClass = 'bg-warning text-dark';
-            var enrBadge = enrStatus
-                ? '<span class="badge ' + enrBadgeClass + ' ms-1" style="font-size:0.65rem;">' + enrStatus + '</span>'
-                : '';
 
-            var promoStatus = student.promotion_status || '';
-            var promoLabel = student.promotion_status_label || promoStatus;
-            var promoBadgeClass = 'bg-light text-dark border';
-            if (promoStatus === 'Promoted' || promoStatus === 'Graduated') promoBadgeClass = 'bg-success';
-            else if (promoStatus === 'Repeated') promoBadgeClass = 'bg-warning text-dark';
-            else if (promoStatus === 'Transferred') promoBadgeClass = 'bg-info text-dark';
-            else if (promoStatus === 'Truancy' || promoStatus === 'Dropout') promoBadgeClass = 'bg-danger';
-            else if (promoStatus === 'Pending') promoBadgeClass = 'bg-secondary';
-            var promoBadge = promoStatus
-                ? '<span class="badge ' + promoBadgeClass + ' ms-1" style="font-size:0.65rem;" title="Promotion status">' + promoLabel + '</span>'
-                : '';
+            var metaBits = [];
+            if (student.admission_number) metaBits.push(student.admission_number);
+            if (studentClass && studentClass !== 'N/A') metaBits.push(studentClass);
+            if (item.academic_year || headerAcademicYearLabel) metaBits.push(item.academic_year || headerAcademicYearLabel);
+            if (student.enrollment_status) metaBits.push(student.enrollment_status);
+            var promoLabel = student.promotion_status_label || student.promotion_status || '';
+            if (promoLabel) metaBits.push(promoLabel);
 
-            var col1 = '<div class="d-flex align-items-center">' +
-                photoHtml +
-                '<div>' +
-                '<div class="fw-bold text-dark">' + studentFullName + enrBadge + promoBadge + '</div>' +
-                '<div class="small text-muted">' + (student.admission_number || 'No Adm') + ' | ' + studentClass + '</div>' +
-                '<div class="small badge bg-light text-dark border">' + (item.academic_year || headerAcademicYearLabel || '') + '</div>' +
-                '</div></div>';
+            var feeLine = '';
+            if (item.focus_fee) {
+                feeLine = '<div class="sx-pay-fee-line">' + (item.focus_fee.fee_name || 'Fee');
+                if (item.focus_fee.control_number) feeLine += ' · CN ' + item.focus_fee.control_number;
+                feeLine += '</div>';
+            } else if (item.multi_accounts && item.multi_accounts.length) {
+                feeLine = '<div class="sx-pay-fee-line">' + item.multi_accounts.length + ' fee account(s)</div>';
+            }
+
+            var colStudent = '<div class="sx-pay-stu-name">' + (studentFullName || '—') + '</div>' +
+                '<div class="sx-pay-stu-meta">' + metaBits.join('<span class="dot">·</span>') + '</div>' +
+                feeLine;
 
             var colType = student.sponsor
-                ? '<div class="text-center"><span class="badge bg-primary-custom text-white mb-1" style="font-size: 0.7rem; padding: 4px 8px; display: inline-block; width: 100px;"><i class="bi bi-shield-check me-1"></i>Sponsored</span><br><small class="text-muted">' + student.sponsor.percentage + '% Cover</small><br><small class="text-muted" style="font-size: 0.65rem;">' + student.sponsor.sponsor_name + '</small></div>'
-                : '<div class="text-center"><span class="badge bg-secondary text-white" style="font-size: 0.7rem; padding: 4px 8px; display: inline-block; width: 100px;"><i class="bi bi-person me-1"></i>Own Payment</span></div>';
+                ? '<div class="sx-pay-type">Sponsored<span class="sub">' + (student.sponsor.percentage || 0) + '% · ' + (student.sponsor.sponsor_name || '') + '</span></div>'
+                : '<div class="sx-pay-type">Own payment</div>';
 
-            var col2 = '<div class="bill-container">';
-            if (item.focus_fee) {
-                col2 += '<div class="bill-item text-muted small mb-1"><span class="badge" style="background:#fff5f5;color:#940000;border:1px solid #940000;">' +
-                    (item.focus_fee.fee_name || 'Fee') + '</span></div>';
-                if (item.focus_fee.control_number) {
-                    col2 += '<div class="bill-item text-muted small">CN: <span class="fw-bold text-dark">' + item.focus_fee.control_number + '</span></div>';
-                }
-            } else if (item.multi_accounts && item.multi_accounts.length) {
-                col2 += '<div class="bill-item text-muted small mb-1">' + item.multi_accounts.length + ' fee account(s)</div>';
-            }
-            col2 += '<div class="bill-item text-muted small">Required: <span class="fw-bold text-dark">' + parseFloat(totals.total_required || 0).toLocaleString() + '</span></div>' +
-                '<div class="bill-item text-muted small">Paid: <span class="fw-bold text-success">' + parseFloat(totals.total_paid || 0).toLocaleString() + '</span></div>' +
-                '</div>';
-
+            var required = parseFloat(totals.total_required || 0);
+            var paid = parseFloat(totals.total_paid || 0);
+            var balance = parseFloat(totals.total_balance || 0);
             var overallStatus = totals.overall_status || 'Pending';
-            var statusClass = 'bg-secondary';
-            if (overallStatus === 'Paid') statusClass = 'bg-success';
-            else if (overallStatus === 'Overpaid') statusClass = 'bg-info';
-            else if ((overallStatus + '').includes('Incomplete') || overallStatus === 'Partial') statusClass = 'bg-warning text-dark';
+            var statusCls = 'sx-pay-status';
+            if (overallStatus === 'Paid' || overallStatus === 'Overpaid') statusCls += ' is-paid';
+            else if ((overallStatus + '').indexOf('Incomplete') !== -1 || overallStatus === 'Partial' || overallStatus === 'Pending') statusCls += ' is-warn';
 
-            var col3 = '<div class="text-end">' +
-                '<div class="fw-bold text-danger mb-1">' + parseFloat(totals.total_balance || 0).toLocaleString() + '/=</div>' +
-                '<span class="badge ' + statusClass + ' mb-1">' + overallStatus + '</span>';
+            var notes = '';
             var priorOwed = parseFloat(item.prior_years_owed || totals.prior_years_owed || 0);
             if (priorOwed > 0) {
-                col3 += '<div class="small text-warning mt-1" title="Outstanding from previous enrollments/years"><i class="bi bi-exclamation-triangle"></i> Prev years: ' + priorOwed.toLocaleString() + '/=</div>';
+                notes += '<span class="sx-pay-note">Prev years ' + priorOwed.toLocaleString() + '/=</span>';
             }
             var deadlineRequired = parseFloat(totals.required_amount || 0);
             var deadlinePaid = parseFloat(totals.required_paid || 0);
@@ -2219,16 +2636,8 @@
                 deadlineMet = true;
             }
             if (deadlineRequired > 0 && !deadlineMet) {
-                col3 += '<div class="small mt-1 text-danger" title="Deadline reached, not yet paid">' +
-                    '<i class="bi bi-clock-history"></i> Deadline: ' +
-                    deadlinePaid.toLocaleString() + ' / ' + deadlineRequired.toLocaleString() + '</div>';
+                notes += '<span class="sx-pay-note">Deadline ' + deadlinePaid.toLocaleString() + ' / ' + deadlineRequired.toLocaleString() + '</span>';
             }
-            if (totals.can_start_school) {
-                col3 += ' <i class="bi bi-check-circle-fill text-success" title="Can Start School"></i>';
-            }
-            col3 += '</div>';
-
-            var col4 = buildPaymentActionsDropdown(item, isClosedYear);
 
             var deadlineOverdue = item.focus_fee
                 ? !!item.focus_fee.deadline_overdue
@@ -2239,11 +2648,13 @@
             var rowClass = deadlineOverdue ? ' class="payment-deadline-overdue"' : '';
 
             return '<tr' + rowClass + '>' +
-                '<td data-label="Student">' + col1 + '</td>' +
-                '<td data-label="Payment Type" class="text-end">' + colType + '</td>' +
-                '<td data-label="Bill Summary" class="text-end">' + col2 + '</td>' +
-                '<td data-label="Status" class="text-end">' + col3 + '</td>' +
-                '<td data-label="Actions" class="text-center payment-actions-cell">' + col4 + '</td>' +
+                '<td data-label="Student">' + colStudent + '</td>' +
+                '<td data-label="Type">' + colType + '</td>' +
+                '<td data-label="Required" class="text-end"><span class="sx-pay-amt">' + required.toLocaleString() + '/=</span></td>' +
+                '<td data-label="Paid" class="text-end"><span class="sx-pay-amt">' + paid.toLocaleString() + '/=</span></td>' +
+                '<td data-label="Balance" class="text-end"><span class="sx-pay-amt is-balance">' + balance.toLocaleString() + '/=</span>' + notes + '</td>' +
+                '<td data-label="Status"><span class="' + statusCls + '">' + overallStatus + '</span></td>' +
+                '<td data-label="Actions" class="text-end payment-actions-cell">' + buildPaymentActionsDropdown(item, isClosedYear) + '</td>' +
                 '</tr>';
         }
 
@@ -2290,31 +2701,35 @@
             return '<div class="col-12 col-sm-6 col-xl-4">' +
                 '<div class="payment-student-widget' + widgetOverdueClass + '">' +
                     '<div class="payment-student-widget-header">' +
+                        '<div class="sx-pay-card-identity">' +
+                            photoBlock +
+                            '<div style="min-width:0;">' +
+                                '<h3>' + studentFullName + '</h3>' +
+                                '<div class="pay-class">' + studentClass + '</div>' +
+                                '<div class="mt-1">' + badges + '</div>' +
+                            '</div>' +
+                        '</div>' +
                         '<div class="payment-grid-actions-top">' + buildPaymentActionsDropdown(item, isClosedYear) + '</div>' +
-                        photoBlock +
                     '</div>' +
                     '<div class="payment-student-widget-body">' +
-                        '<h3>' + studentFullName + '</h3>' +
-                        '<div class="pay-class">' + studentClass + '</div>' +
-                        '<div class="mb-2">' + badges + '</div>' +
                         '<div class="pay-meta"><strong>Adm:</strong> ' + (student.admission_number || 'N/A') + '</div>' +
                         '<div class="pay-meta"><strong>Year:</strong> ' + (item.academic_year || headerAcademicYearLabel || '-') + '</div>' +
                         '<div class="pay-amounts">' +
                             (item.focus_fee ? ('<div class="small mb-1"><span class="badge" style="background:#fff5f5;color:#940000;border:1px solid #940000;">' + (item.focus_fee.fee_name || 'Fee') + '</span></div>') : '') +
                             (item.focus_fee && item.focus_fee.control_number ? ('<div class="pay-meta mb-1"><strong>CN:</strong> ' + item.focus_fee.control_number + '</div>') : '') +
                             '<div class="d-flex justify-content-between"><span>Required</span><strong>' + parseFloat(totals.total_required || 0).toLocaleString() + '/=</strong></div>' +
-                            '<div class="d-flex justify-content-between"><span>Paid</span><strong class="text-success">' + parseFloat(totals.total_paid || 0).toLocaleString() + '/=</strong></div>' +
-                            '<div class="d-flex justify-content-between"><span>Balance</span><strong class="text-danger">' + parseFloat(totals.total_balance || 0).toLocaleString() + '/=</strong></div>' +
+                            '<div class="d-flex justify-content-between"><span>Paid</span><strong>' + parseFloat(totals.total_paid || 0).toLocaleString() + '/=</strong></div>' +
+                            '<div class="d-flex justify-content-between"><span>Balance</span><strong style="color:#940000 !important;">' + parseFloat(totals.total_balance || 0).toLocaleString() + '/=</strong></div>' +
                             (function() {
                                 if (drCheck <= 0 || metCheck) return '';
-                                return '<div class="small mt-1 text-danger"><i class="bi bi-clock-history"></i> Deadline: ' +
+                                return '<div class="small mt-1" style="color:#dc3545 !important;"><i class="bi bi-clock-history"></i> Deadline: ' +
                                     dpCheck.toLocaleString() + ' / ' + drCheck.toLocaleString() + '</div>';
                             })() +
-                            (priorOwed > 0 ? '<div class="small text-warning mt-1"><i class="bi bi-exclamation-triangle"></i> Prev years: ' + priorOwed.toLocaleString() + '/=</div>' : '') +
-                            '<div class="mt-1"><span class="badge bg-secondary">' + overallStatus + '</span></div>' +
+                            (priorOwed > 0 ? '<div class="small mt-1"><i class="bi bi-exclamation-triangle"></i> Prev years: ' + priorOwed.toLocaleString() + '/=</div>' : '') +
+                            '<div class="mt-1"><span class="badge" style="background:#f5f5f5;color:#000;border:1px solid #ddd;">' + overallStatus + '</span></div>' +
                         '</div>' +
                         '<div class="payment-student-widget-actions">' +
-                            '<button ' + buildViewMoreBtnAttrs(item, isClosedYear) + ' style="width:100%;"><i class="bi bi-eye"></i> Details</button>' +
+                            '<button type="button" ' + buildViewMoreBtnAttrs(item, isClosedYear, 'btn btn-sm view-more-btn') + '><i class="bi bi-eye"></i> Details</button>' +
                         '</div>' +
                     '</div>' +
                 '</div>' +
@@ -2326,39 +2741,27 @@
             if ($.fn.DataTable.isDataTable('#paymentsTable')) {
                 $('#paymentsTable').DataTable().destroy();
             }
-            var table = $('#paymentsTable').DataTable({
+            $('#paymentsTable').DataTable({
                 destroy: true,
-                dom: 'Bfrtip',
+                dom: '<"d-flex flex-wrap justify-content-between align-items-center"lf>rtip',
                 deferRender: true,
-                processing: true,
-                buttons: [
-                    'copy', 'csv', 'excel',
-                    {
-                        text: 'PDF',
-                        action: function () {
-                            $('#exportFilteredPdfBtn').trigger('click');
-                        }
-                    },
-                    'print'
-                ],
-                pageLength: 10,
+                processing: false,
+                pageLength: 25,
                 displayStart: 0,
-                lengthMenu: [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]],
+                lengthMenu: [[25, 50, 100, -1], [25, 50, 100, "All"]],
                 order: [[0, 'asc']],
-                responsive: true,
-                scrollX: true,
                 autoWidth: false,
                 columnDefs: [
-                    { width: "30%", targets: 0 },
-                    { width: "15%", targets: 1 },
-                    { width: "20%", targets: 2 },
-                    { width: "20%", targets: 3 },
-                    { width: "15%", targets: 4, orderable: false }
-                ]
-            });
-            $('.column-filter').off('keyup change').on('keyup change', function() {
-                var columnIndex = $(this).data('column');
-                table.column(columnIndex).search($(this).val()).draw();
+                    { orderable: false, targets: 6 },
+                    { className: 'text-end', targets: [2, 3, 4, 6] }
+                ],
+                language: {
+                    search: 'Search',
+                    lengthMenu: 'Show _MENU_',
+                    info: '_START_–_END_ of _TOTAL_',
+                    infoEmpty: '0 records',
+                    zeroRecords: 'No payments found'
+                }
             });
         }
 
@@ -2472,7 +2875,7 @@
             }
 
             if (!currentPaymentsData.length) {
-                $('#paymentsTableBody').html('<tr><td colspan="5" class="text-center py-4 text-muted"><p class="mt-2">' + currentPaymentsEmptyMsg + '</p></td></tr>');
+                $('#paymentsTableBody').html('<tr><td colspan="7" class="text-center py-4 small">' + currentPaymentsEmptyMsg + '</td></tr>');
                 $('#paymentsWidgetGrid').html('<div class="col-12"><div class="payment-grid-empty">' + currentPaymentsEmptyMsg + '</div></div>');
                 return;
             }
@@ -2508,7 +2911,8 @@
                 $('#paymentsTable').DataTable().destroy();
             }
 
-            $('#paymentsTableBody').html('<tr><td colspan="5" class="text-center py-4"><div class="spinner-border text-primary-custom" role="status"></div><p class="mt-2">Loading payments...</p></td></tr>');
+            if (window.sxPayShowLoading) window.sxPayShowLoading('Loading payments...');
+            $('#paymentsTableBody').html('<tr><td colspan="7" class="text-center py-4 small">Loading…</td></tr>');
             $('#paymentsWidgetGrid').html('<div class="col-12"><div class="payment-grid-empty"><div class="spinner-border text-primary-custom" role="status"></div><p class="mt-2 mb-0">Loading...</p></div></div>');
 
             currentPaymentsAjax = $.ajax({
@@ -2561,8 +2965,12 @@
                 error: function(xhr, status) {
                     if (status === 'abort') return;
                     console.error('Error loading payments:', xhr);
-                    $('#paymentsTableBody').html('<tr><td colspan="5" class="text-center py-4 text-danger">Error loading payments. Please try again.</td></tr>');
+                    $('#paymentsTableBody').html('<tr><td colspan="7" class="text-center py-4 small" style="color:#dc3545 !important;">Error loading payments. Please try again.</td></tr>');
                     $('#paymentsWidgetGrid').html('<div class="col-12"><div class="payment-grid-empty text-danger">Error loading payments.</div></div>');
+                },
+                complete: function(xhr, status) {
+                    if (status === 'abort') return;
+                    if (window.sxPayHideLoading) window.sxPayHideLoading();
                 }
             });
         }
@@ -5012,123 +5420,4 @@
     // App is started via waitForJQuery at the top
 })();
 </script>
-
-<!-- ===== FEE SMS PROGRESS MODAL ===== -->
-<div class="modal fade" id="feeSmsProgressModal" tabindex="-1" role="dialog" aria-labelledby="feeSmsProgressModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl" role="document">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-                <h5 class="modal-title" id="feeSmsProgressModalLabel">
-                    <i class="bi bi-send-check me-2"></i> <span id="feeSmsModalTitle">Send SMS</span>
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div class="alert alert-info border-0 shadow-sm mb-3" id="feeSmsInfoAlert">
-                    <i class="bi bi-info-circle-fill"></i> <span id="feeSmsModalDesc">Select parents/sponsors to receive SMS.</span>
-                </div>
-
-                <!-- Recipient Tabs -->
-                <ul class="nav nav-pills nav-fill mb-3" id="feeSmsTabs" role="tablist">
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link active fw-bold" id="parent-sms-tab" data-toggle="tab" data-target="#parent-sms" type="button" role="tab" data-type="parent">
-                            <i class="bi bi-people-fill"></i> Parents
-                        </button>
-                    </li>
-                    <li class="nav-item" role="presentation">
-                        <button class="nav-link fw-bold" id="sponsor-sms-tab" data-toggle="tab" data-target="#sponsor-sms" type="button" role="tab" data-type="sponsor">
-                            <i class="bi bi-award-fill"></i> Sponsors
-                        </button>
-                    </li>
-                </ul>
-
-                <!-- Loading state -->
-                <div id="feeSmsLoadingState" class="text-center py-4">
-                    <div class="spinner-border text-primary" role="status"></div>
-                    <p class="mt-2 text-muted">Downloading recipient list...</p>
-                </div>
-
-                <!-- Recipients table (hidden until loaded) -->
-                <div id="feeSmsRecipientsSection" class="d-none">
-                    <div class="tab-content" id="feeSmsTabContent">
-                        <div class="tab-pane fade show active" id="parent-sms" role="tabpanel">
-                            <div class="d-flex justify-content-between align-items-center mb-2">
-                                <div class="custom-control custom-checkbox">
-                                    <input type="checkbox" class="custom-control-input" id="feeSelectAllParents">
-                                    <label class="custom-control-label font-weight-bold" for="feeSelectAllParents">Select All</label>
-                                </div>
-                                <span class="badge badge-primary-custom" id="feeSelectedCount" style="font-size: 0.95rem;">Recipients: 0</span>
-                            </div>
-
-                            <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
-                                <table class="table table-sm table-hover border" id="feeSmsTable">
-                                    <thead class="bg-light sticky-top">
-                                        <tr id="feeSmsTableHeader">
-                                            <th style="width:40px;"></th>
-                                            <th>Recipient</th>
-                                            <th>Phone</th>
-                                            <th class="text-center" style="width:110px;">Status</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="feeSmsRecipientsList">
-                                        <!-- Populated via JS -->
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
-
-                    <!-- Progress section (hidden until sending) -->
-                    <div id="feeSmsProgressArea" class="mt-3 d-none">
-                        <hr>
-                        <div class="d-flex justify-content-between mb-1">
-                            <span class="font-weight-bold text-primary-custom">Sending Progress</span>
-                            <span id="feeSmsProgressText" class="small">0 / 0</span>
-                        </div>
-                        <div class="progress" style="height: 24px; border-radius: 0; border: 1px solid #ddd;">
-                            <div id="feeSmsProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-success"
-                                 role="progressbar" style="width: 0%; border-radius: 0;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>
-                        </div>
-                        <div id="feeSmsDeliverySummary" class="text-center small mt-2"></div>
-                    </div>
-                </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-light text-primary-custom border" data-dismiss="modal" id="feeBtnCancelSms">Cancel</button>
-                <button type="button" class="btn btn-primary-custom" id="feeStartSendingSms" disabled>
-                    <i class="bi bi-eye"></i> Review SMS & Send
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-<!-- ===== SMS TEMPLATE EDITOR MODAL (single modal for all SMS actions) ===== -->
-<div class="modal fade" id="smsTemplateModal" tabindex="-1" role="dialog" aria-labelledby="smsTemplateModalLabel" aria-hidden="true" data-backdrop="static" data-keyboard="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-                <h5 class="modal-title" id="smsTemplateModalLabel">
-                    <i class="bi bi-chat-left-text me-2"></i> <span id="smsTemplateModalTitle">Confirm SMS</span>
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div class="alert alert-info border-0 shadow-sm mb-3" id="smsTemplateModalDesc"></div>
-                <div id="smsTemplateEditorList"></div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-light text-primary-custom border" id="smsTemplateCancelBtn">Cancel</button>
-                <button type="button" class="btn btn-primary-custom" id="smsTemplateConfirmBtn">
-                    <i class="bi bi-send"></i> Yes, Send SMS
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
-@include('includes.footer')
+@endpush

@@ -144,6 +144,36 @@ class StudentPortalController extends Controller
         return view('StudentPortal.quizzes', compact('student', 'school', 'classLabel', 'quizzes', 'attempts'));
     }
 
+    /**
+     * Interactive Mathematics Calculation Space for e-learning.
+     */
+    public function mathSpace()
+    {
+        [$student, $school, $classLabel] = $this->requireStudent();
+
+        $mathTopics = \App\Services\MathematicsSolverService::TOPICS;
+        $recentMathAttempts = \App\Models\StudentPortalMathAttempt::where('schoolID', $school->schoolID)
+            ->where('studentID', $student->studentID)
+            ->latest('id')
+            ->limit(8)
+            ->get([
+                'id',
+                'topic',
+                'question_text',
+                'status',
+                'result_summary',
+                'created_at',
+            ]);
+
+        return view('StudentPortal.math_space', compact(
+            'student',
+            'school',
+            'classLabel',
+            'mathTopics',
+            'recentMathAttempts'
+        ));
+    }
+
     public function quiz($id)
     {
         [$student, $school, $classLabel] = $this->requireStudent();

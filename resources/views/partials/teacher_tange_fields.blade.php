@@ -2,10 +2,12 @@
   Shared TANGE (Teachers Particular) fields.
   $prefix: '' for add form, 'edit_' for edit modal IDs.
   $teacher: optional model for prefill (profile page).
+  $includeDobAge: false when DOB/Age live in Personal Details (add wizard).
 --}}
 @php
     $p = $prefix ?? '';
     $t = $teacher ?? null;
+    $includeDobAge = $includeDobAge ?? true;
     $val = function ($field, $default = '') use ($t) {
         if (!$t) return $default;
         $v = $t->{$field} ?? null;
@@ -61,6 +63,7 @@
     <input type="text" name="work_station" id="{{ $p }}work_station" class="form-control" value="{{ $val('work_station') }}" placeholder="{{ __('teacher.prof.ph_duty_station') }}">
 </div>
 
+@if($includeDobAge)
 <div class="col-md-4">
     <label class="form-label fw-bold">{{ __('teacher.prof.date_of_birth') }}</label>
     <input type="date" name="date_of_birth" id="{{ $p }}date_of_birth" class="form-control tange-dob" value="{{ $val('date_of_birth') }}" data-age-target="{{ $p }}age_display">
@@ -69,6 +72,7 @@
     <label class="form-label fw-bold">{{ __('teacher.prof.age_auto') }}</label>
     <input type="text" id="{{ $p }}age_display" class="form-control" value="{{ $t && $t->age !== null ? __('teacher.prof.years_n', ['n' => $t->age]) : '' }}" readonly placeholder="{{ __('teacher.prof.age_ph') }}">
 </div>
+@endif
 <div class="col-md-4">
     <label class="form-label fw-bold">{{ __('teacher.prof.date_employment') }}</label>
     <input type="date" name="date_hired" id="{{ $p }}date_hired" class="form-control tange-hired" value="{{ $val('date_hired') }}" data-exp-target="{{ $p }}experience_display">

@@ -4,7 +4,9 @@ namespace App\Services;
 
 use App\Models\BlackBookActor;
 use App\Models\OtherStaff;
+use App\Models\StaffPermission;
 use App\Models\Teacher;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 
 class BlackBookAccessService
@@ -22,10 +24,14 @@ class BlackBookAccessService
             $access = $this->buildAdminAccess($schoolID);
         } else {
             $actor = $this->findActiveActor($schoolID, $userType);
-            if (!$actor) {
-                return null;
+            if ($actor) {
+                $access = $this->buildActorAccess($schoolID, $actor);
+            } else {
+                $access = $this->buildPermissionAccess($schoolID, $userType);
+                if (!$access) {
+                    return null;
+                }
             }
-            $access = $this->buildActorAccess($schoolID, $actor);
         }
 
         if ($requiredPrivilege && empty($access['privileges'][$requiredPrivilege])) {
@@ -67,12 +73,10 @@ class BlackBookAccessService
             return (int) Session::get('schoolID') === $schoolID;
         }
 
-        $actor = $this->findActiveActor($schoolID, Session::get('user_type'));
-        if (!$actor) {
+        $access = $this->resolve();
+        if (!$access || (int) ($access['schoolID'] ?? 0) !== $schoolID) {
             return false;
         }
-
-        $access = $this->buildActorAccess($schoolID, $actor);
 
         return $this->hasAnyManagePrivilege($access);
     }
@@ -173,6 +177,117 @@ class BlackBookAccessService
             'privileges' => $privileges,
             'can_manage_actors' => false,
         ];
+    }
+
+    /**
+     * Grant Black Book manage access from role/position module permissions
+     * (black_book_create / update / delete / read_only).
+     */
+    private function buildPermissionAccess(int $schoolID, ?string $userType): ?array
+    {
+        $permNames = $this->currentUserBlackBookPermissionNames($userType);
+        if (empty($permNames)) {
+            return null;
+        }
+
+        $privileges = $this->privilegesFromModulePermissions($permNames);
+        if (!collect($privileges)->contains(true)) {
+            return null;
+        }
+
+        $actorName = Session::get('user_name')
+            ?: Session::get('teacher_name')
+            ?: Session::get('staff_name')
+            ?: 'User';
+
+        return [
+            'schoolID' => $schoolID,
+            'role' => 'permission',
+            'actor_type' => $userType === 'Teacher' ? 'teacher' : ($userType === 'Staff' ? 'staff' : null),
+            'actor_ref_id' => $userType === 'Teacher'
+                ? (int) Session::get('teacherID')
+                : (int) Session::get('staffID'),
+            'actor_name' => $actorName,
+            'privileges' => $privileges,
+            'can_manage_actors' => false,
+        ];
+    }
+
+    private function privilegesFromModulePermissions(array $permNames): array
+    {
+        $has = fn (string $action) => in_array('black_book_' . $action, $permNames, true);
+        $privileges = BlackBookActor::defaultPrivileges();
+
+        if ($has('read_only') || $has('create') || $has('update') || $has('delete')) {
+            $privileges['view_dashboard'] = true;
+            $privileges['view_resolved'] = true;
+            $privileges['view_reports'] = true;
+        }
+
+        if ($has('create') || $has('update') || $has('delete')) {
+            $privileges['manage_pending'] = true;
+        }
+
+        if ($has('update') || $has('delete')) {
+            $privileges['manage_problem_categories'] = true;
+            $privileges['manage_punishment_categories'] = true;
+        }
+
+        if ($has('delete')) {
+            return BlackBookActor::adminPrivileges();
+        }
+
+        return $privileges;
+    }
+
+    private function currentUserBlackBookPermissionNames(?string $userType): array
+    {
+        if ($userType === 'Teacher') {
+            $teacherID = (int) Session::get('teacherID');
+            if (!$teacherID) {
+                return [];
+            }
+
+            $roleIds = DB::table('role_user')
+                ->where('teacher_id', $teacherID)
+                ->pluck('role_id')
+                ->all();
+
+            if (empty($roleIds)) {
+                return [];
+            }
+
+            return DB::table('permissions')
+                ->whereIn('role_id', $roleIds)
+                ->where('name', 'like', 'black_book_%')
+                ->pluck('name')
+                ->map(fn ($n) => strtolower((string) $n))
+                ->unique()
+                ->values()
+                ->all();
+        }
+
+        if ($userType === 'Staff') {
+            $staffID = (int) Session::get('staffID');
+            if (!$staffID) {
+                return [];
+            }
+
+            $staff = OtherStaff::find($staffID);
+            if (!$staff || !$staff->profession_id) {
+                return [];
+            }
+
+            return StaffPermission::where('profession_id', $staff->profession_id)
+                ->where('name', 'like', 'black_book_%')
+                ->pluck('name')
+                ->map(fn ($n) => strtolower((string) $n))
+                ->unique()
+                ->values()
+                ->all();
+        }
+
+        return [];
     }
 
     private function findActiveActor(int $schoolID, ?string $userType): ?BlackBookActor

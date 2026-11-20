@@ -16,24 +16,79 @@
     ];
     $subjectsRoute = $kind === 'past_paper' ? 'admin.past_papers.subjects' : 'admin.notes.subjects';
     $notesListBase = $kind === 'past_paper' ? url('adminPastPapers/subjects') : url('adminNotes/subjects');
+    $pageTitle = $kind === 'past_paper' ? 'Past Papers' : 'Notes';
 @endphp
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
-<meta name="csrf-token" content="{{ csrf_token() }}">
+@extends(Session::get('user_type') === 'Admin' ? 'layouts.admin_corp' : (Session::get('user_type') === 'Staff' ? 'layouts.admin_corp' : 'layouts.teacher_corp'))
+@section('title', $pageTitle . ' - ShuleXpert')
+@section('page_title', $pageTitle)
+@section('page_breadcrumb', 'Academic Management')
+@section('content')
 
 <style>
-    body, .content, .card, .btn, .table, .form-control, .modal-content {
-        font-family: 'Century Gothic', CenturyGothic, AppleGothic, sans-serif;
+    /* ===== Subject Notes / Past Papers - premium shell ===== */
+    .sx-sn-page,
+    .sx-sn-page .card,
+    .sx-sn-page .btn,
+    .sx-sn-page .form-control,
+    .sx-sn-page .table,
+    .sx-sn-modal,
+    .sx-sn-modal .btn,
+    .sx-sn-modal .form-control,
+    .sx-sn-modal .table {
+        font-family: "Century Gothic", Arial, sans-serif;
     }
-    .sn-admin-page {
+    .sx-sn-page,
+    .sx-sn-page .card-body,
+    .sx-sn-page .table,
+    .sx-sn-page .table th,
+    .sx-sn-page .table td,
+    .sx-sn-page label,
+    .sx-sn-page p,
+    .sx-sn-page small,
+    .sx-sn-page .text-muted,
+    .sx-sn-page strong {
+        color: #000 !important;
+    }
+    .sx-sn-page .btn,
+    .sx-sn-page .form-control,
+    .sx-sn-page .card,
+    .sx-sn-modal .btn,
+    .sx-sn-modal .form-control,
+    .sx-sn-modal .modal-content {
+        border-radius: 0 !important;
+    }
+    .sx-sn-page .form-control {
         width: 100%;
-        float: left;
+        display: block;
+        min-height: 40px;
+        border-color: #ddd;
+        color: #000 !important;
     }
+    .sx-sn-page .form-label,
+    .sx-sn-page label.font-weight-bold {
+        font-size: 0.84rem;
+        font-weight: 700;
+        margin-bottom: 0.35rem;
+        color: #000 !important;
+    }
+
+    .sx-sn-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
+    }
+    .sx-sn-panel .card-body { padding: 1rem 1.15rem 1.25rem; }
+    .sx-sn-panel .card-header {
+        background: #fff5f5;
+        border-bottom: 1px solid #f0e4e4;
+        border-radius: 0;
+        font-weight: 700;
+        color: #000;
+    }
+
     .bg-primary-custom {
         background: #940000 !important;
         color: #fff !important;
@@ -49,16 +104,37 @@
         border-color: #b30000;
         color: #fff;
     }
-    .sn-admin-page .card,
-    .sn-admin-page .form-control,
-    .sn-admin-page .btn,
-    .modal-content {
-        border-radius: 0 !important;
+
+    .sx-sn-hero {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        margin-bottom: 1.25rem;
+        padding: 1rem 1.15rem;
     }
-    .sn-admin-page .form-control {
-        width: 100%;
-        display: block;
+    .sx-sn-hero h4 {
+        color: #940000 !important;
+        font-weight: 800;
+        letter-spacing: 0.5px;
+        margin-bottom: 0.25rem;
     }
+    .sx-sn-hero p {
+        color: #000 !important;
+        font-weight: 600;
+        margin: 0;
+        opacity: 0.75;
+    }
+
+    .sx-sn-page .table thead th {
+        font-weight: 700;
+        border-bottom: 2px solid #f0e4e4;
+        color: #000 !important;
+        white-space: nowrap;
+    }
+    .sx-sn-page .table td {
+        vertical-align: middle;
+    }
+
     .sn-teacher {
         display: flex;
         align-items: center;
@@ -74,7 +150,7 @@
     }
     .sn-count {
         background: #fff5f5;
-        color: #940000;
+        color: #940000 !important;
         border: 1px solid #eadada;
         padding: 4px 10px;
         font-weight: 700;
@@ -90,20 +166,18 @@
     }
     .sn-note-row:last-child { border-bottom: 0; }
     .sn-note-body { flex: 1; min-width: 0; }
-    .sn-note-title { font-weight: 700; color: #222; }
-    .sn-note-meta { font-size: 12px; color: #777; }
+    .sn-note-title { font-weight: 700; color: #000; }
+    .sn-note-meta { font-size: 12px; color: #555; }
 </style>
 
-<div class="content mt-3 sn-admin-page">
-    <div class="card border-0 shadow-sm mb-4" style="border-left: 5px solid #940000 !important; background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%);">
-        <div class="card-body">
-            <h4 class="mb-1" style="color: #940000; font-weight: 800; letter-spacing: 0.5px;">{{ $labels['page'] }}</h4>
-            <p class="text-muted mb-0 small" style="font-weight: 600;">{{ $labels['hint'] }}: {{ $yearLabel }}</p>
-        </div>
+<div class="sx-sn-page">
+    <div class="sx-sn-hero">
+        <h4>{{ $labels['page'] }}</h4>
+        <p class="small">{{ $labels['hint'] }}: {{ $yearLabel }}</p>
     </div>
 
-    <div class="card mb-4">
-        <div class="card-header bg-primary-custom text-white">
+    <div class="sx-sn-panel card">
+        <div class="card-header">
             <strong><i class="fa fa-filter"></i> {{ $labels['filter'] }}</strong>
         </div>
         <div class="card-body">
@@ -142,8 +216,8 @@
         </div>
     </div>
 
-    <div class="card">
-        <div class="card-header bg-light">
+    <div class="sx-sn-panel card">
+        <div class="card-header">
             <strong><i class="fa {{ $labels['icon'] }}"></i> {{ $labels['table'] }}</strong>
         </div>
         <div class="card-body p-0">
@@ -168,45 +242,47 @@
             </div>
         </div>
     </div>
-</div>
 
-<div class="modal fade" id="snAdminNotesModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="snAdminNotesTitle">Notes</h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+    <div class="modal fade sx-sn-modal" id="snAdminNotesModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-primary-custom text-white">
+                    <h5 class="modal-title" id="snAdminNotesTitle">Notes</h5>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body" id="snAdminNotesBody">
+                    <div class="text-center text-muted py-4">Loading...</div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                </div>
             </div>
-            <div class="modal-body" id="snAdminNotesBody">
-                <div class="text-center text-muted py-4">Loading...</div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+        </div>
+    </div>
+
+    <div class="modal fade sx-sn-modal" id="snAdminViewModal" tabindex="-1" role="dialog" aria-hidden="true">
+        <div class="modal-dialog modal-xl" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-primary-custom text-white">
+                    <h5 class="modal-title" id="snAdminViewTitle">View Note</h5>
+                    <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+                </div>
+                <div class="modal-body p-0" style="height:75vh;">
+                    <iframe id="snAdminViewFrame" src="" style="width:100%;height:100%;border:0;"></iframe>
+                </div>
+                <div class="modal-footer">
+                    <a href="#" class="btn btn-outline-primary" id="snAdminViewDownload" target="_blank">Download</a>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                </div>
             </div>
         </div>
     </div>
 </div>
+@endsection
 
-<div class="modal fade" id="snAdminViewModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-xl" role="document">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="snAdminViewTitle">View Note</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
-            </div>
-            <div class="modal-body p-0" style="height:75vh;">
-                <iframe id="snAdminViewFrame" src="" style="width:100%;height:100%;border:0;"></iframe>
-            </div>
-            <div class="modal-footer">
-                <a href="#" class="btn btn-outline-primary" id="snAdminViewDownload" target="_blank">Download</a>
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
-            </div>
-        </div>
-    </div>
-</div>
-
+@push('scripts')
 <script>
 (function($) {
     const subjectsUrl = @json(route($subjectsRoute));
@@ -346,5 +422,4 @@
     });
 })(jQuery);
 </script>
-
-@include('includes.footer')
+@endpush

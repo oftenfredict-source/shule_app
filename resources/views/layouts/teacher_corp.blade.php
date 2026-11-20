@@ -316,6 +316,46 @@
         border-color: rgba(255, 255, 255, 0.22) !important;
         color: #fff !important;
       }
+      /* Notification: icon only — no outer circle (same as admin) */
+      .app-header #teacherNotifBtn.btn-icon,
+      .app-header #teacherNotifBtn.btn-action-gray {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        width: auto !important;
+        height: auto !important;
+        min-width: 0 !important;
+        padding: 0.4rem 0.55rem 0.35rem 0.3rem !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+      }
+      .app-header #teacherNotifBtn:hover,
+      .app-header #teacherNotifBtn:focus,
+      .app-header #teacherNotifBtn:active {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      .app-header #teacherNotifBtn .fi {
+        font-size: 1.35rem;
+        color: #fff !important;
+        line-height: 1;
+        display: block;
+      }
+      .app-header #teacherNotifBadge {
+        top: 0 !important;
+        right: 0 !important;
+        left: auto !important;
+        bottom: auto !important;
+        transform: translate(35%, -35%) !important;
+        font-size: 9px !important;
+        min-width: 16px !important;
+        height: 16px !important;
+        padding: 0 4px !important;
+        line-height: 16px !important;
+        font-weight: 700;
+        pointer-events: none;
+      }
       .app-header .avatar.bg-primary {
         background: rgba(255, 255, 255, 0.2) !important;
         color: #fff !important;
@@ -412,22 +452,30 @@
         color: #c9b4b8;
       }
 
-      /* Theme toggle on primary header — use Flaticon (visible) */
+      /* Theme toggle: icon-only like notification bell */
       .app-header .sx-theme-toggle {
-        width: 42px;
-        height: 42px;
-        border-radius: 50%;
-        border: 1px solid rgba(255, 255, 255, 0.45) !important;
-        background: rgba(255, 255, 255, 0.18) !important;
+        width: auto !important;
+        height: auto !important;
+        min-width: 0 !important;
+        border: none !important;
+        border-radius: 0 !important;
+        background: transparent !important;
+        box-shadow: none !important;
         color: #fff !important;
         display: inline-flex !important;
         align-items: center;
         justify-content: center;
-        padding: 0;
+        padding: 0.4rem 0.45rem !important;
         flex-shrink: 0;
       }
-      .app-header .sx-theme-toggle:hover {
-        background: rgba(255, 255, 255, 0.28) !important;
+      .app-header .sx-theme-toggle:hover,
+      .app-header .sx-theme-toggle:focus,
+      .app-header .sx-theme-toggle:active {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        color: #fff !important;
+        opacity: 0.85;
       }
       .app-header .sx-theme-toggle i {
         color: #fff !important;
@@ -438,8 +486,8 @@
       .app-header .sx-theme-toggle.is-dark .sx-theme-icon-moon { display: none !important; }
       .app-header .sx-theme-toggle.is-dark .sx-theme-icon-sun { display: inline-flex !important; }
       .app-header .sx-theme-toggle.is-dark {
-        background: rgba(0, 0, 0, 0.28) !important;
-        border-color: rgba(255, 255, 255, 0.5) !important;
+        background: transparent !important;
+        border: none !important;
         color: #fff !important;
       }
 
@@ -1475,8 +1523,22 @@
       .sx-menu-badge {
         font-size: 10px !important;
         min-width: 18px;
+        height: 18px;
+        line-height: 18px;
+        padding: 0 6px !important;
         margin-left: auto;
         flex-shrink: 0;
+        border-radius: 0 !important;
+        font-weight: 800 !important;
+        background: #940000 !important;
+        color: #fff !important;
+        border: none !important;
+      }
+      .sx-menu-badge.bg-danger,
+      .sx-menu-badge.bg-warning,
+      .sx-menu-badge.text-dark {
+        background: #940000 !important;
+        color: #fff !important;
       }
       .sx-duty-chip {
         display: flex;
@@ -1923,10 +1985,10 @@
             <div class="d-flex align-items-center gap-sm-2 gap-0 px-lg-4 px-sm-2 px-1">
               <div class="dropdown text-end" id="teacherNotifWrap">
                 <button type="button" id="teacherNotifBtn"
-                        class="btn btn-icon btn-action-gray rounded-circle waves-effect waves-light position-relative"
+                        class="btn btn-icon btn-action-gray position-relative"
                         data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="{{ __('teacher.notifications') }}">
                   <i class="fi fi-rr-bell"></i>
-                  <span id="teacherNotifBadge" class="position-absolute top-0 end-0 translate-middle badge rounded-pill bg-danger {{ $teacherNotificationCount > 0 ? '' : 'd-none' }}"
+                  <span id="teacherNotifBadge" class="position-absolute badge rounded-pill bg-danger {{ $teacherNotificationCount > 0 ? '' : 'd-none' }}"
                         style="font-size:10px;min-width:18px;">{{ $teacherNotificationCount > 99 ? '99+' : $teacherNotificationCount }}</span>
                 </button>
                 <div class="dropdown-menu dropdown-menu-end p-0 mt-2" style="width:min(380px,92vw);">
@@ -2060,6 +2122,9 @@
         </div>
       </main>
     </div>
+
+    {{-- AFTER page <style> in content so dark mode always beats white shells / black text --}}
+    <link rel="stylesheet" href="{{ asset('css/shulexpert-admin-dark-final.css') }}?v={{ @filemtime(public_path('css/shulexpert-admin-dark-final.css')) ?: '1' }}">
 
     <script src="{{ asset('gxon/libs/global/global.min.js') }}"></script>
     <script src="{{ asset('gxon/libs/simplebar/simplebar.min.js') }}"></script>

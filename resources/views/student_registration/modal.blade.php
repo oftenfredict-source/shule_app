@@ -1,30 +1,50 @@
 <!-- Student Registration Modal -->
-<div class="modal fade" id="registrationModal" tabindex="-1" aria-hidden="true" onclick="if(event.target===this){var m=document.getElementById('registrationModal');if(m){m.style.display='none';m.classList.remove('show');m.setAttribute('aria-hidden','true');}document.body.classList.remove('modal-open');document.body.style.removeProperty('padding-right');document.querySelectorAll('.modal-backdrop').forEach(function(b){b.remove();});var rb=document.getElementById('regBackdrop');if(rb)rb.remove();}">
+<div class="modal fade sx-reg-modal" id="registrationModal" tabindex="-1" aria-hidden="true" onclick="if(event.target===this){var m=document.getElementById('registrationModal');if(m){m.style.display='none';m.classList.remove('show');m.setAttribute('aria-hidden','true');}document.body.classList.remove('modal-open');document.body.style.removeProperty('padding-right');document.querySelectorAll('.modal-backdrop').forEach(function(b){b.remove();});var rb=document.getElementById('regBackdrop');if(rb)rb.remove();}">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 95vw; width: 95vw;">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header" style="background: white; border-bottom: 1px solid #e9ecef; color: #212529;">
-                <h5 class="modal-title fw-bold">
-                    <i class="bi bi-person-check"></i> Student Registration Form
-                </h5>
+        <div class="modal-content sx-reg-modal-content">
+            <div class="modal-header sx-reg-modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Registration</div>
+                    <h5 class="modal-title mb-0">
+                        <i class="bi bi-person-check me-1"></i> Student Registration Form
+                    </h5>
+                </div>
                 <button type="button" class="btn-close" id="registrationModalCloseBtn" data-bs-dismiss="modal" aria-label="Close"
                     onclick="var m=document.getElementById('registrationModal'); if(m){m.style.display='none';m.classList.remove('show');m.setAttribute('aria-hidden','true');} document.body.classList.remove('modal-open'); document.querySelectorAll('.modal-backdrop').forEach(b=>b.remove());"></button>
             </div>
 
-            <div class="modal-body p-4">
+            <div class="modal-body sx-reg-modal-body sx-reg-form-body">
                 <!-- Selected Class Display -->
-                <div class="alert alert-info mb-3">
-                    <strong>Selected Class:</strong> <span id="selectedSubclassName" class="fw-bold">Loading...</span>
+                <div class="sx-reg-class-banner mb-3">
+                    <span class="sx-reg-class-banner-label">Selected Class</span>
+                    <span id="selectedSubclassName" class="sx-reg-class-banner-value">Loading...</span>
                 </div>
 
-                <!-- Progress Indicator -->
-                <div class="mb-4">
-                    <div class="progress" style="height: 5px;">
-                        <div class="progress-bar" id="progressBar" role="progressbar" style="width: 20%; background-color: #940000;" aria-valuenow="20" aria-valuemin="0" aria-valuemax="100"></div>
+                <!-- Step wizard (like Add New Teacher) -->
+                <div class="sx-wizard-steps mb-3" role="list" id="studentRegWizardSteps">
+                    <div class="sx-wizard-step is-active" data-step-indicator="1" role="listitem">
+                        <span class="sx-wizard-num">1</span>
+                        <span class="sx-wizard-label">Student Particulars</span>
                     </div>
-                    <div class="mt-2 text-center text-muted small">
-                        <span id="stepIndicator">Step 1 of 5</span>
+                    <div class="sx-wizard-step" data-step-indicator="2" role="listitem">
+                        <span class="sx-wizard-num">2</span>
+                        <span class="sx-wizard-label">Parent / Guardian</span>
+                    </div>
+                    <div class="sx-wizard-step" data-step-indicator="3" role="listitem">
+                        <span class="sx-wizard-num">3</span>
+                        <span class="sx-wizard-label">Health</span>
+                    </div>
+                    <div class="sx-wizard-step" data-step-indicator="4" role="listitem">
+                        <span class="sx-wizard-num">4</span>
+                        <span class="sx-wizard-label">Emergency Contact</span>
+                    </div>
+                    <div class="sx-wizard-step" data-step-indicator="5" role="listitem">
+                        <span class="sx-wizard-num">5</span>
+                        <span class="sx-wizard-label">Review &amp; Register</span>
                     </div>
                 </div>
+                <span id="stepIndicator" class="d-none">Step 1 of 5</span>
+                <div id="progressBar" class="d-none" style="width:20%"></div>
 
                 <!-- Form Container -->
                 <form id="registrationForm" method="POST">
@@ -40,6 +60,13 @@
                             <i class="bi bi-person-lines-fill"></i> Student Particulars
                         </h6>
                         <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Stream <span class="text-danger">*</span></label>
+                                <select class="form-select" id="regStreamSelect" required>
+                                    <option value="">Select Stream</option>
+                                </select>
+                                <small class="text-danger d-none error-stream" id="error_regStreamSelect"></small>
+                            </div>
                             <div class="col-md-6">
                                 <label class="form-label fw-bold">Admission Number (Auto)</label>
                                 <input type="text" class="form-control" id="admissionNumber" name="admission_number" readonly style="background-color: #f8f9fa;">
@@ -426,17 +453,17 @@
             </div>
 
             <!-- Modal Footer with Navigation -->
-            <div class="modal-footer border-top pt-3">
-                <button type="button" class="btn btn-secondary" id="prevBtn" style="display:none;">
+            <div class="modal-footer sx-reg-modal-footer">
+                <button type="button" class="btn sx-reg-btn-primary" id="prevBtn" style="display:none;">
                     <i class="bi bi-chevron-left"></i> Previous
                 </button>
-                <button type="button" onclick="(function(){var m=document.getElementById('registrationModal');if(m){m.style.display='none';m.classList.remove('show');m.setAttribute('aria-hidden','true');}document.body.classList.remove('modal-open');document.body.style.removeProperty('padding-right');document.querySelectorAll('.modal-backdrop').forEach(function(b){b.remove();});var rb=document.getElementById('regBackdrop');if(rb)rb.remove();})();" class="btn btn-secondary" data-bs-dismiss="modal">
+                <button type="button" onclick="(function(){var m=document.getElementById('registrationModal');if(m){m.style.display='none';m.classList.remove('show');m.setAttribute('aria-hidden','true');}document.body.classList.remove('modal-open');document.body.style.removeProperty('padding-right');document.querySelectorAll('.modal-backdrop').forEach(function(b){b.remove();});var rb=document.getElementById('regBackdrop');if(rb)rb.remove();})();" class="btn sx-reg-btn-primary" data-bs-dismiss="modal">
                     <i class="bi bi-x-lg"></i> Cancel
                 </button>
-                <button type="button" class="btn" id="nextBtn" style="background-color: #f5f5f5; color: #212529; border: 1px solid #e9ecef;">
+                <button type="button" class="btn sx-reg-btn-primary" id="nextBtn">
                     Next <i class="bi bi-chevron-right"></i>
                 </button>
-                <button type="button" class="btn" id="submitBtn" style="background-color: #f5f5f5; color: #212529; border: 1px solid #e9ecef; display:none;">
+                <button type="button" class="btn sx-reg-btn-primary" id="submitBtn" style="display:none;">
                     <i class="bi bi-check-circle"></i> Submit Registration
                 </button>
             </div>
@@ -449,6 +476,174 @@
         color: #dc3545;
         font-size: 0.875rem;
         margin-top: 0.25rem;
+    }
+    #registrationModal.sx-reg-modal .sx-reg-modal-content {
+        border: 0;
+        border-radius: 0;
+        border-top: 4px solid #940000;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18);
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    #registrationModal .sx-reg-modal-header {
+        background: #fff;
+        border-bottom: 1px solid #f0e4e4;
+        padding: 1rem 1.25rem;
+        align-items: flex-start;
+    }
+    #registrationModal .sx-reg-kicker {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #940000;
+        margin-bottom: 0.2rem;
+    }
+    #registrationModal .modal-title {
+        color: #000;
+        font-weight: 700;
+        font-size: 1.15rem;
+    }
+    #registrationModal .sx-reg-form-body {
+        padding: 1.15rem 1.35rem 1.4rem;
+        background: #fcfcfc;
+        color: #000;
+    }
+    #registrationModal .sx-reg-class-banner {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: baseline;
+        gap: 0.45rem 0.75rem;
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-left: 4px solid #940000;
+        padding: 0.75rem 1rem;
+    }
+    #registrationModal .sx-reg-class-banner-label {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #888;
+    }
+    #registrationModal .sx-reg-class-banner-value {
+        font-size: 1rem;
+        font-weight: 800;
+        color: #940000;
+    }
+    #registrationModal .sx-wizard-steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-bottom: 1rem;
+        padding-bottom: 0.95rem;
+        border-bottom: 1px solid #f0e4e4;
+    }
+    #registrationModal .sx-wizard-step {
+        flex: 1 1 120px;
+        min-width: 110px;
+        border: 1px solid #eee;
+        background: #fff;
+        padding: 0.55rem 0.7rem;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        color: #666;
+    }
+    #registrationModal .sx-wizard-step .sx-wizard-num {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 1px solid #ddd;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.78rem;
+        font-weight: 800;
+        flex: 0 0 auto;
+        background: #fff;
+        color: #666;
+    }
+    #registrationModal .sx-wizard-step .sx-wizard-label {
+        font-size: 0.76rem;
+        font-weight: 700;
+        line-height: 1.25;
+        color: inherit;
+    }
+    #registrationModal .sx-wizard-step.is-active {
+        border-color: #f0dada;
+        background: #fff5f5;
+        color: #940000;
+    }
+    #registrationModal .sx-wizard-step.is-active .sx-wizard-num {
+        background: #940000;
+        border-color: #940000;
+        color: #fff;
+    }
+    #registrationModal .sx-wizard-step.is-done {
+        border-color: #d8efd8;
+        background: #f4fbf4;
+        color: #1f6b2e;
+    }
+    #registrationModal .sx-wizard-step.is-done .sx-wizard-num {
+        background: #198754;
+        border-color: #198754;
+        color: #fff;
+    }
+    #registrationModal .step-content > h6 {
+        color: #940000 !important;
+        font-size: 0.82rem;
+        font-weight: 800 !important;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        border-bottom: 1px solid #f0dada;
+        padding-bottom: 0.55rem;
+        margin-bottom: 1rem !important;
+    }
+    #registrationModal .form-label {
+        font-size: 0.84rem;
+        color: #000 !important;
+        margin-bottom: 0.35rem;
+    }
+    #registrationModal .form-control,
+    #registrationModal .form-select {
+        border-radius: 0 !important;
+        border-color: #ddd;
+        min-height: 40px;
+        color: #000;
+        background: #fff;
+    }
+    #registrationModal .form-control:focus,
+    #registrationModal .form-select:focus {
+        border-color: #940000;
+        box-shadow: 0 0 0 0.2rem rgba(148, 0, 0, 0.2);
+    }
+    #registrationModal .form-control[readonly] {
+        background: #f8f8f8 !important;
+    }
+    #registrationModal .sx-reg-modal-footer {
+        background: #fff;
+        border-top: 1px solid #f0e4e4;
+        padding: 0.85rem 1.25rem;
+        gap: 0.5rem;
+        justify-content: flex-end;
+    }
+    #registrationModal .sx-reg-btn-primary {
+        border-radius: 0 !important;
+        background: #940000 !important;
+        border: 1px solid #940000 !important;
+        color: #fff !important;
+        font-weight: 700;
+    }
+    #registrationModal .sx-reg-btn-primary:hover {
+        background: #b30000 !important;
+        border-color: #b30000 !important;
+        color: #fff !important;
+    }
+    #registrationModal .text-muted {
+        color: #666 !important;
+    }
+    #registrationModal .text-danger {
+        color: #dc3545 !important;
     }
 </style>
 
@@ -489,6 +684,7 @@ document.addEventListener('DOMContentLoaded', function() {
             console.log('Modal shown, resetting to Step 1');
             const subclassID = document.getElementById('selectedSubclassID').value;
             const subclassName = document.getElementById('selectedSubclassName').textContent;
+            const savedClass = window._regSelectedClass || null;
             
             currentStep = 1;
             showStep(1);
@@ -497,9 +693,32 @@ document.addEventListener('DOMContentLoaded', function() {
             const form = document.getElementById('registrationForm');
             if (form) form.reset();
             
-            // Restore subclass info
-            if (document.getElementById('selectedSubclassID')) document.getElementById('selectedSubclassID').value = subclassID;
-            if (document.getElementById('selectedSubclassName')) document.getElementById('selectedSubclassName').textContent = subclassName;
+            // Restore class banner
+            if (document.getElementById('selectedSubclassName')) {
+                document.getElementById('selectedSubclassName').textContent = subclassName;
+            }
+
+            // Rebuild stream options (form.reset does not remove options, but re-apply selection)
+            const streamSelect = document.getElementById('regStreamSelect');
+            if (streamSelect && savedClass && Array.isArray(savedClass.streams)) {
+                const list = savedClass.streams.slice().sort(function (a, b) {
+                    return String(a.subclass_name || '').localeCompare(String(b.subclass_name || ''));
+                });
+                streamSelect.innerHTML = '<option value="">Select Stream</option>';
+                list.forEach(function (s) {
+                    const opt = document.createElement('option');
+                    opt.value = s.subclassID;
+                    opt.textContent = s.subclass_name || ('Stream ' + s.subclassID);
+                    streamSelect.appendChild(opt);
+                });
+                const restoreId = subclassID || (list.length === 1 ? String(list[0].subclassID) : '');
+                streamSelect.value = restoreId ? String(restoreId) : '';
+                if (document.getElementById('selectedSubclassID')) {
+                    document.getElementById('selectedSubclassID').value = streamSelect.value || '';
+                }
+            } else if (document.getElementById('selectedSubclassID')) {
+                document.getElementById('selectedSubclassID').value = subclassID;
+            }
 
             // Regenerate admission number since reset() cleared it
             if (typeof generateAdmissionNumber === 'function') {
@@ -537,9 +756,14 @@ document.addEventListener('DOMContentLoaded', function() {
             data[key] = value;
         }
         
-        // Student Particulars
-        const subclassName = document.getElementById('selectedSubclassName').textContent;
-        document.getElementById('reviewClass').textContent = subclassName || 'Not selected';
+        // Student Particulars (class + selected stream)
+        const className = document.getElementById('selectedSubclassName').textContent;
+        const streamSelect = document.getElementById('regStreamSelect');
+        const streamLabel = streamSelect && streamSelect.value
+            ? (streamSelect.options[streamSelect.selectedIndex] || {}).text || ''
+            : '';
+        const reviewClassLabel = [className, streamLabel].filter(Boolean).join(' ').trim();
+        document.getElementById('reviewClass').textContent = reviewClassLabel || 'Not selected';
         document.getElementById('reviewAdmissionNumber').textContent = data.admission_number || 'Auto-generated';
         document.getElementById('reviewStudentName').textContent = 
             (data.first_name || '') + ' ' + (data.middle_name || '') + ' ' + (data.last_name || '');
@@ -699,12 +923,24 @@ document.addEventListener('DOMContentLoaded', function() {
             populateReviewSection();
         }
 
-        // Update progress bar
+        // Update legacy progress hooks (kept for compatibility)
         const progress = (step / totalSteps) * 100;
         const progressBar = document.getElementById('progressBar');
-        progressBar.style.width = progress + '%';
-        progressBar.style.backgroundColor = '#940000';
-        document.getElementById('stepIndicator').textContent = `Step ${step} of ${totalSteps}`;
+        if (progressBar) {
+            progressBar.style.width = progress + '%';
+            progressBar.style.backgroundColor = '#940000';
+        }
+        const stepIndicator = document.getElementById('stepIndicator');
+        if (stepIndicator) {
+            stepIndicator.textContent = `Step ${step} of ${totalSteps}`;
+        }
+
+        // Update wizard step indicators
+        document.querySelectorAll('#studentRegWizardSteps .sx-wizard-step').forEach(function (el) {
+            const n = parseInt(el.getAttribute('data-step-indicator'), 10);
+            el.classList.toggle('is-active', n === step);
+            el.classList.toggle('is-done', n < step);
+        });
 
         // Update buttons
         const prevBtn = document.getElementById('prevBtn');
@@ -1371,25 +1607,31 @@ document.addEventListener('DOMContentLoaded', function() {
             return true;
         }
 
-        // Special validation for Step 1 - check if subclassID is selected
+        // Special validation for Step 1 - stream (subclassID) must be selected
         if (currentStep === 1) {
-            const subclassID = document.getElementById('selectedSubclassID').value;
+            const streamSelect = document.getElementById('regStreamSelect');
+            const subclassIDEl = document.getElementById('selectedSubclassID');
+            if (streamSelect && streamSelect.value) {
+                if (subclassIDEl) subclassIDEl.value = streamSelect.value;
+            }
+            const subclassID = subclassIDEl ? subclassIDEl.value : '';
             if (!subclassID || subclassID.trim() === '') {
                 isValid = false;
                 failedFields.push('subclassID');
-                // Show error in the selected class display area
-                const selectedClassDisplay = document.getElementById('selectedSubclassName');
-                if (selectedClassDisplay) {
-                    selectedClassDisplay.parentElement.classList.add('alert-danger');
-                    selectedClassDisplay.parentElement.classList.remove('alert-info');
-                    selectedClassDisplay.textContent = 'Please select a class from the class selector above.';
+                if (streamSelect) {
+                    streamSelect.classList.add('is-invalid');
+                    const err = document.getElementById('error_regStreamSelect');
+                    if (err) {
+                        err.textContent = 'Please select a stream.';
+                        err.classList.remove('d-none');
+                    }
                 }
-            } else {
-                // Clear error if class is selected
-                const selectedClassDisplay = document.getElementById('selectedSubclassName');
-                if (selectedClassDisplay) {
-                    selectedClassDisplay.parentElement.classList.remove('alert-danger');
-                    selectedClassDisplay.parentElement.classList.add('alert-info');
+            } else if (streamSelect) {
+                streamSelect.classList.remove('is-invalid');
+                const err = document.getElementById('error_regStreamSelect');
+                if (err) {
+                    err.textContent = '';
+                    err.classList.add('d-none');
                 }
             }
         }
@@ -1649,8 +1891,13 @@ document.addEventListener('DOMContentLoaded', function() {
             data[key] = value;
         }
         
-        // Get selected subclass name
-        const subclassName = document.getElementById('selectedSubclassName').textContent;
+        // Get selected class + stream label
+        const classBanner = document.getElementById('selectedSubclassName').textContent;
+        const streamEl = document.getElementById('regStreamSelect');
+        const streamTxt = streamEl && streamEl.value
+            ? ((streamEl.options[streamEl.selectedIndex] || {}).text || '')
+            : '';
+        const subclassName = [classBanner, streamTxt].filter(Boolean).join(' ').trim();
         
         // Build confirmation summary
         let summary = '<div style="text-align: left; max-height: 400px; overflow-y: auto;">';
@@ -1767,12 +2014,17 @@ document.addEventListener('DOMContentLoaded', function() {
         const form = document.getElementById('registrationForm');
         const formData = new FormData(form);
 
-                // Ensure subclassID is set
-                const subclassID = document.getElementById('selectedSubclassID').value;
+                // Ensure stream (subclassID) is set from the Stream dropdown
+                const streamSelect = document.getElementById('regStreamSelect');
+                const subclassIDEl = document.getElementById('selectedSubclassID');
+                if (streamSelect && streamSelect.value && subclassIDEl) {
+                    subclassIDEl.value = streamSelect.value;
+                }
+                const subclassID = subclassIDEl ? subclassIDEl.value : '';
                 if (!subclassID || subclassID.trim() === '') {
                     Swal.fire({
                         title: 'Error!',
-                        text: 'Please select a class before submitting the registration.',
+                        text: 'Please select a stream before submitting the registration.',
                         icon: 'error',
                         confirmButtonColor: '#f5f5f5'
                     });
@@ -2044,6 +2296,23 @@ document.addEventListener('DOMContentLoaded', function() {
         
         return true;
     }
+
+    // Stream select → keep hidden subclassID in sync
+    (function bindRegStreamSelect() {
+        const streamSelect = document.getElementById('regStreamSelect');
+        if (!streamSelect || streamSelect.dataset.bound === '1') return;
+        streamSelect.dataset.bound = '1';
+        streamSelect.addEventListener('change', function () {
+            const subclassIDEl = document.getElementById('selectedSubclassID');
+            if (subclassIDEl) subclassIDEl.value = this.value || '';
+            this.classList.remove('is-invalid');
+            const err = document.getElementById('error_regStreamSelect');
+            if (err) {
+                err.textContent = '';
+                err.classList.add('d-none');
+            }
+        });
+    })();
 
     // Add real-time validation listeners for step 1
     setTimeout(function() {

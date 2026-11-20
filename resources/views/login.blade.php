@@ -16,16 +16,9 @@
 <section class="sx-login-unique" style="--sx-login-bg: url('{{ asset('images/login-school-night.jpg') }}')">
     <div class="sx-login-unique__shell">
         <div class="sx-login-unique__card">
-            <div class="sx-login-unique__brand">
-                <img src="{{ asset('shule.png') }}" alt="ShuleXpert">
-            </div>
-
-            <h1 class="sx-login-unique__title">{{ __('site.login_form_title') }}</h1>
-            <p class="sx-login-unique__desc">{{ __('site.login_form_desc') }}</p>
-
-            <div class="sx-login-switch">
-                <span class="sx-login-switch__current"><i class="fa fa-building-o" aria-hidden="true"></i> {{ __('site.login_staff') }}</span>
-                <a href="{{ route('student_portal.login') }}" class="sx-login-switch__alt">{{ __('site.login_student_portal') }} <i class="fa fa-angle-right" aria-hidden="true"></i></a>
+            <div class="sx-login-unique__head">
+                <i class="fa fa-user" aria-hidden="true"></i>
+                <h1>{{ strtoupper(__('site.login_button')) }}</h1>
             </div>
 
             <div id="loginAlert"></div>
@@ -47,34 +40,29 @@
 
             <form id="schoolForm" method="POST" action="{{ route('auth') }}" enctype="multipart/form-data">
                 @csrf
-                <label class="sx-login-label required" for="school_name">{{ __('site.login_username') }}</label>
-                <div class="sx-input-wrap">
-                    <i class="fa fa-user sx-field-icon"></i>
-                    <input type="text" id="school_name" name="username" class="form-control @error('username') is-invalid @enderror" placeholder="{{ __('site.login_username') }}" value="{{ old('username') }}" required autocomplete="username">
-                    @error('username')
-                        <div class="invalid-feedback d-block">{{ $message }}</div>
-                    @enderror
-                </div>
+                <label class="sx-login-label" for="school_name">{{ __('site.login_username') }}</label>
+                <input type="text" id="school_name" name="username" class="form-control sx-login-input @error('username') is-invalid @enderror" placeholder="{{ __('site.login_username') }}" value="{{ old('username') }}" required autocomplete="username">
+                @error('username')
+                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                @enderror
 
-                <div class="sx-login-pass-row">
-                    <label class="sx-login-label required mb-0" for="registration_number">{{ __('site.login_password') }}</label>
-                    <a href="{{ route('forgot_password') }}" class="sx-login-forgot">{{ __('site.login_forgot') }}</a>
+                <label class="sx-login-label" for="registration_number">{{ __('site.login_password') }}</label>
+                <div class="sx-login-pass-wrap">
+                    <input type="password" id="registration_number" name="password" class="form-control sx-login-input @error('password') is-invalid @enderror" placeholder="{{ __('site.login_password') }}" required autocomplete="current-password">
+                    <button type="button" class="sx-toggle-pass" id="togglePassword" title="Show password" aria-label="Show password">
+                        <i class="fa fa-eye-slash" aria-hidden="true"></i>
+                    </button>
                 </div>
-                <div class="sx-input-wrap">
-                    <i class="fa fa-key sx-field-icon"></i>
-                    <input type="password" id="registration_number" name="password" class="form-control @error('password') is-invalid @enderror" placeholder="{{ __('site.login_password') }}" required autocomplete="current-password">
-                    <i class="fa fa-eye-slash sx-toggle-pass" id="togglePassword" title="Show password" role="button" tabindex="0" aria-label="Show password"></i>
-                    @error('password')
-                        <div class="invalid-feedback d-block">{{ $message }}</div>
-                    @enderror
-                </div>
+                @error('password')
+                    <div class="invalid-feedback d-block">{{ $message }}</div>
+                @enderror
 
-                <div class="sx-auth-links">
-                    <label class="sx-login-remember mb-0" for="remember_me">
+                <div class="sx-login-remember-row">
+                    <label class="sx-login-remember" for="remember_me">
                         <input type="checkbox" name="remember_me" id="remember_me">
                         <span>{{ __('site.login_remember') }}</span>
                     </label>
-                    <a href="{{ route('site.contact') }}">{{ __('site.login_need_help') }}</a>
+                    <a href="{{ route('forgot_password') }}" class="sx-login-forgot" data-book-nav>{{ __('site.login_forgot') }}</a>
                 </div>
 
                 <input type="hidden" name="latitude" id="lat">
@@ -86,7 +74,8 @@
                 @endif
 
                 <button type="submit" class="btn btn-sx-auth">
-                    <i class="fa fa-sign-in" style="margin-right:8px;"></i>{{ __('site.login_button') }}
+                    <i class="fa fa-sign-in" aria-hidden="true"></i>
+                    <span>{{ __('site.login_button') }}</span>
                 </button>
             </form>
 
@@ -100,7 +89,7 @@
                         <div class="small mb-2" id="otpTitle" style="color:#2f2f2f;">{{ __('site.login_otp_enter') }}</div>
                         <input type="hidden" id="otpToken" value="">
                         <input type="hidden" id="otpMaskedPhone" value="">
-                        <label class="sx-login-label required" for="otpBox0">{{ __('site.login_otp_label') }}</label>
+                        <label class="sx-login-label" for="otpBox0">{{ __('site.login_otp_label') }}</label>
                         <div class="d-flex sx-otp-boxes mb-2" style="gap:10px;">
                             <input type="text" id="otpBox0" class="form-control" inputmode="numeric" maxlength="1" autocomplete="one-time-code">
                             <input type="text" id="otpBox1" class="form-control" inputmode="numeric" maxlength="1">
@@ -123,7 +112,8 @@
             </div>
 
             <div class="sx-login-unique__foot">
-                <p class="sx-login-secure mb-2"><i class="fa fa-lock" aria-hidden="true"></i> {{ __('site.login_secure') }}</p>
+                <a href="{{ route('student_portal.login') }}" data-book-nav>{{ __('site.login_student_portal') }}</a>
+                <span class="sx-login-dot">·</span>
                 <a href="{{ route('site.register_school') }}">{{ __('site.register_school') }}</a>
             </div>
         </div>
@@ -132,198 +122,11 @@
 @endsection
 
 @push('styles')
-<style>
-.sx-login-unique {
-    position: relative;
-    min-height: calc(100vh - 180px);
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 36px 16px 48px;
-    overflow: hidden;
-    background-color: #0b1220;
-    background-image: var(--sx-login-bg);
-    background-size: cover;
-    background-position: center;
-    background-repeat: no-repeat;
-}
-.sx-login-unique__shell {
-    position: relative;
-    z-index: 1;
-    width: 100%;
-    max-width: 460px;
-}
-.sx-login-unique__card {
-    background: #fff;
-    border: 1px solid #f0e4e4;
-    border-radius: 18px;
-    padding: 28px 26px 22px;
-    box-shadow: 0 18px 40px rgba(80,0,0,.08);
-}
-.sx-login-unique__brand {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 18px;
-}
-.sx-login-unique__brand img {
-    width: 72px;
-    height: 72px;
-    object-fit: contain;
-}
-.sx-login-unique__title {
-    color: #1a1a1a;
-    font-size: 26px;
-    font-weight: 800;
-    margin: 0 0 6px;
-    text-align: center;
-}
-.sx-login-unique__desc {
-    color: #666;
-    font-size: 14px;
-    line-height: 1.55;
-    margin-bottom: 0;
-    text-align: center;
-}
-.sx-login-switch {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin: 18px 0 14px;
-    padding: 10px 12px;
-    border: 1px solid #f0dada;
-    border-radius: 10px;
-    background: #fff8f8;
-}
-.sx-login-switch__current {
-    color: #940000;
-    font-weight: 800;
-    font-size: 13px;
-}
-.sx-login-switch__alt {
-    color: #555 !important;
-    font-weight: 700;
-    font-size: 13px;
-    text-decoration: none !important;
-}
-.sx-login-label {
-    display: block;
-    color: #333;
-    font-weight: 700;
-    font-size: 13px;
-    margin: 12px 0 6px;
-}
-.sx-input-wrap { position: relative; }
-.sx-input-wrap .form-control {
-    border-radius: 10px;
-    border-color: #e8d5d5;
-    min-height: 46px;
-    padding-left: 40px;
-    padding-right: 42px;
-}
-.sx-field-icon {
-    position: absolute;
-    left: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #940000;
-    z-index: 2;
-}
-.sx-toggle-pass {
-    position: absolute;
-    right: 14px;
-    top: 50%;
-    transform: translateY(-50%);
-    color: #777;
-    cursor: pointer;
-    z-index: 2;
-}
-.sx-login-pass-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin-top: 4px;
-}
-.sx-login-forgot {
-    color: #940000 !important;
-    font-size: 12.5px;
-    font-weight: 700;
-}
-.sx-auth-links {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 10px;
-    margin: 14px 0 18px;
-}
-.sx-login-remember {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    color: #555;
-    font-size: 13.5px;
-    font-weight: 600;
-}
-.sx-auth-links a {
-    color: #940000 !important;
-    font-weight: 700;
-    font-size: 13px;
-}
-.btn-sx-auth {
-    width: 100%;
-    background: #940000 !important;
-    color: #fff !important;
-    border: 0 !important;
-    border-radius: 10px !important;
-    font-weight: 800 !important;
-    min-height: 46px;
-}
-.sx-login-secure {
-    margin: 0;
-    color: #777;
-    font-size: 12.5px;
-}
-.sx-login-unique__foot {
-    margin-top: 16px;
-    padding-top: 14px;
-    border-top: 1px solid #f0e4e4;
-    text-align: center;
-}
-.sx-login-unique__foot a {
-    color: #940000 !important;
-    font-weight: 800;
-    font-size: 13px;
-}
-.sx-otp-panel {
-    border: 1px solid #f0dada;
-    border-radius: 12px;
-    overflow: hidden;
-    background: #fff8f8;
-}
-.sx-otp-head {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    background: #940000;
-    color: #fff;
-    padding: 10px 14px;
-}
-.sx-otp-head h6 { margin: 0; color: #fff; font-weight: 800; }
-.sx-otp-boxes .form-control {
-    text-align: center;
-    font-weight: 800;
-    border-radius: 8px;
-    min-height: 44px;
-}
-@media (max-width: 991.98px) {
-    .sx-login-unique { padding: 28px 14px 80px; min-height: auto; }
-}
-</style>
+@include('partials.auth_simple_styles')
 @endpush
 
 @push('scripts')
+@include('partials.auth_book_nav')
 <script>
 (function() {
     const form = document.getElementById('schoolForm');
@@ -368,14 +171,8 @@
     function showOtp(token, maskedPhone, expiresIn) {
         otpToken.value = token || '';
         otpMaskedPhone.value = maskedPhone || '';
-        form.classList.remove('book-open-in');
-        form.classList.add('book-open-out');
-        setTimeout(() => {
-            form.style.display = 'none';
-            otpWrap.style.display = 'block';
-            otpWrap.classList.remove('book-open-out');
-            otpWrap.classList.add('book-open-in');
-        }, 250);
+        form.style.display = 'none';
+        otpWrap.style.display = 'block';
         boxes.forEach(b => b.value = '');
         otpStatus.textContent = 'Waiting OTP...';
         otpHint.textContent = '';
@@ -388,14 +185,8 @@
     }
 
     function backToLogin() {
-        otpWrap.classList.remove('book-open-in');
-        otpWrap.classList.add('book-open-out');
-        setTimeout(() => {
-            otpWrap.style.display = 'none';
-            form.style.display = 'block';
-            form.classList.remove('book-open-out');
-            form.classList.add('book-open-in');
-        }, 250);
+        otpWrap.style.display = 'none';
+        form.style.display = 'block';
     }
 
     function setStatus(text, cls) {
@@ -415,7 +206,6 @@
             otpStatus.style.background = '#940000';
             otpStatus.style.color = '#ffffff';
             otpStatus.style.padding = '4px 10px';
-            otpStatus.style.borderRadius = '0';
         }
     }
 
@@ -602,8 +392,9 @@
         const btn = form.querySelector('button[type="submit"]');
         if (btn) {
             btn.disabled = true;
-            btn.innerHTML = '<i class="fa fa-spinner fa-spin" style="margin-right:8px;"></i>Logging in...';
+            btn.innerHTML = (typeof sxLogoBounceHtml === 'function' ? sxLogoBounceHtml() : '') + '<span>Logging in...</span>';
         }
+        if (typeof sxShowAuthLoader === 'function') sxShowAuthLoader('Logging in...');
 
         try {
             const res = await postAuth(fd, false);
@@ -624,9 +415,10 @@
         } catch (err) {
             showLoginError('Network error. Please try again.');
         } finally {
+            if (typeof sxHideAuthLoader === 'function') sxHideAuthLoader();
             if (btn) {
                 btn.disabled = false;
-                btn.innerHTML = '<i class="fa fa-sign-in" style="margin-right:8px;"></i>' + i18nLogin;
+                btn.innerHTML = '<i class="fa fa-sign-in" aria-hidden="true"></i><span>' + i18nLogin + '</span>';
             }
         }
     });
@@ -727,18 +519,15 @@
         const togglePass = function () {
             const type = passwordField.getAttribute('type') === 'password' ? 'text' : 'password';
             passwordField.setAttribute('type', type);
-            togglePassword.classList.toggle('fa-eye');
-            togglePassword.classList.toggle('fa-eye-slash');
+            const icon = togglePassword.querySelector('i');
+            if (icon) {
+                icon.classList.toggle('fa-eye');
+                icon.classList.toggle('fa-eye-slash');
+            }
             togglePassword.setAttribute('title', type === 'password' ? 'Show password' : 'Hide password');
             togglePassword.setAttribute('aria-label', type === 'password' ? 'Show password' : 'Hide password');
         };
         togglePassword.addEventListener('click', togglePass);
-        togglePassword.addEventListener('keydown', function (e) {
-            if (e.key === 'Enter' || e.key === ' ') {
-                e.preventDefault();
-                togglePass();
-            }
-        });
     }
 })();
 </script>

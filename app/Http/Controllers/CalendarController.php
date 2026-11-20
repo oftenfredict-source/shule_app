@@ -10,7 +10,7 @@ use App\Models\Event;
 use App\Models\School;
 use App\Models\AcademicYear;
 use App\Services\SelectedAcademicYearService;
-use App\Services\TanzaniaHolidaysService;
+use App\Services\PublicHolidaysService;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Illuminate\Database\Eloquent\Builder;
@@ -169,8 +169,9 @@ class CalendarController extends Controller
         $this->scopeByHeaderYears($eventsQuery, $yearIds);
         $events = $eventsQuery->orderBy('event_date')->get();
 
-        // Get auto-detected Tanzania holidays
-        $autoHolidays = TanzaniaHolidaysService::getHolidaysForYear($currentYear);
+        $holidayCountryCode = PublicHolidaysService::countryCodeForSchool((int) $schoolID);
+        $holidayCountryName = PublicHolidaysService::countryName($holidayCountryCode);
+        $autoHolidays = PublicHolidaysService::getHolidaysForSchool((int) $schoolID, (int) $currentYear);
 
         // Calculate statistics
         $stats = $this->calculateYearStatistics($schoolID, $currentYear, $yearIds);
@@ -178,7 +179,17 @@ class CalendarController extends Controller
         // Calculate monthly working days
         $monthlyStats = $this->calculateMonthlyStatistics($schoolID, $currentYear, $holidays, $events);
 
-        return view('Admin.calendar', compact('holidays', 'events', 'currentYear', 'stats', 'monthlyStats', 'autoHolidays', 'yearIds'));
+        return view('Admin.calendar', compact(
+            'holidays',
+            'events',
+            'currentYear',
+            'stats',
+            'monthlyStats',
+            'autoHolidays',
+            'yearIds',
+            'holidayCountryCode',
+            'holidayCountryName'
+        ));
     }
 
     /**
@@ -207,11 +218,23 @@ class CalendarController extends Controller
         $this->scopeByHeaderYears($eventsQuery, $yearIds);
         $events = $eventsQuery->orderBy('event_date')->get();
 
-        $autoHolidays = TanzaniaHolidaysService::getHolidaysForYear($currentYear);
+        $holidayCountryCode = PublicHolidaysService::countryCodeForSchool((int) $schoolID);
+        $holidayCountryName = PublicHolidaysService::countryName($holidayCountryCode);
+        $autoHolidays = PublicHolidaysService::getHolidaysForSchool((int) $schoolID, (int) $currentYear);
         $stats = $this->calculateYearStatistics($schoolID, $currentYear, $yearIds);
         $monthlyStats = $this->calculateMonthlyStatistics($schoolID, $currentYear, $holidays, $events);
 
-        return view('Teacher.calendar', compact('holidays', 'events', 'currentYear', 'stats', 'monthlyStats', 'autoHolidays', 'yearIds'));
+        return view('Teacher.calendar', compact(
+            'holidays',
+            'events',
+            'currentYear',
+            'stats',
+            'monthlyStats',
+            'autoHolidays',
+            'yearIds',
+            'holidayCountryCode',
+            'holidayCountryName'
+        ));
     }
 
     /**
@@ -624,8 +647,7 @@ class CalendarController extends Controller
         $this->scopeByHeaderYears($holidaysQuery, $yearIds);
         $holidays = $holidaysQuery->get();
 
-        // Get auto-detected Tanzania holidays
-        $autoHolidays = TanzaniaHolidaysService::getHolidaysForYear($year);
+        $autoHolidays = PublicHolidaysService::getHolidaysForSchool((int) $schoolID, (int) $year);
 
         // Get all non-working events
         $nonWorkingEventsQuery = Event::where('schoolID', $schoolID)
@@ -714,8 +736,8 @@ class CalendarController extends Controller
         $holidayDates = $dateSets['holiday_dates'];
         $holidayWorkingDates = $dateSets['holiday_working_dates'];
 
-        // Add auto-detected holidays
-        $autoHolidays = TanzaniaHolidaysService::getHolidaysForYear($year);
+        // Add auto-detected public holidays for the school's country
+        $autoHolidays = PublicHolidaysService::getHolidaysForSchool((int) $schoolID, (int) $year);
         foreach ($autoHolidays as $autoHoliday) {
             $holidayDates[] = $autoHoliday['date']->format('Y-m-d');
         }
@@ -835,8 +857,9 @@ class CalendarController extends Controller
         $this->scopeByHeaderYears($eventsQuery, $yearIds);
         $events = $eventsQuery->orderBy('event_date')->get();
 
-        // Get auto-detected Tanzania holidays
-        $autoHolidays = TanzaniaHolidaysService::getHolidaysForYear($currentYear);
+        $holidayCountryCode = PublicHolidaysService::countryCodeForSchool((int) $schoolID);
+        $holidayCountryName = PublicHolidaysService::countryName($holidayCountryCode);
+        $autoHolidays = PublicHolidaysService::getHolidaysForSchool((int) $schoolID, (int) $currentYear);
 
         // Calculate statistics
         $stats = $this->calculateYearStatistics($schoolID, $currentYear, $yearIds);
@@ -850,6 +873,8 @@ class CalendarController extends Controller
             'holidays' => $holidays,
             'events' => $events,
             'autoHolidays' => $autoHolidays,
+            'holidayCountryCode' => $holidayCountryCode,
+            'holidayCountryName' => $holidayCountryName,
             'stats' => $stats,
             'monthlyStats' => $monthlyStats,
             'title' => 'School Calendar - ' . $currentYear

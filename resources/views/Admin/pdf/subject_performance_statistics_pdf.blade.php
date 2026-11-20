@@ -230,10 +230,10 @@
                     <th colspan="3">{{ $grade }}</th>
                 @endforeach
                 <th rowspan="2" style="width:4%;">GPA</th>
-                <th rowspan="2" style="width:5%;">RANKS</th>
+                <th rowspan="2" style="width:5%;">RANK</th>
                 <th rowspan="2" style="width:10%;">COMPETENCY LEVEL</th>
                 <th rowspan="2" style="width:4%;">GRADE</th>
-                <th rowspan="2" style="width:8%;">REMARK</th>
+                <th rowspan="2" style="width:8%;">REMARKS</th>
             </tr>
             <tr>
                 @foreach($gradeHeaders as $grade)

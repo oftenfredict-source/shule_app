@@ -52,9 +52,7 @@
                 <p class="text-white link-nav">
                     <a href="{{ route('site.home') }}">Home</a>
                     <span class="lnr lnr-arrow-right"></span>
-                    <a href="{{ route('online_application') }}">Online Application</a>
-                    <span class="lnr lnr-arrow-right"></span>
-                    <a href="{{ $schoolUrl }}">{{ $schoolName }}</a>
+                    <a href="{{ $schoolUrl }}">{{ $schoolName }} · Online Application</a>
                 </p>
             </div>
         </div>
@@ -81,9 +79,7 @@
         @endif
 
         <div class="sx-school-landing__toolbar">
-            <a href="{{ auth('online_application')->check() ? route('online_application.portal.apply') : route('online_application') }}" class="sx-apply-btn-outline">
-                <i class="fa fa-arrow-left"></i> All schools
-            </a>
+            {{-- School-share links stay on this school only (no directory of other schools). --}}
             <a href="#sx-school-fees" class="sx-apply-btn-outline">
                 <i class="fa fa-money"></i> Fees
             </a>
@@ -449,13 +445,7 @@ document.addEventListener('DOMContentLoaded', function () {
             [
                 '@type' => 'ListItem',
                 'position' => 2,
-                'name' => 'Online Application',
-                'item' => route('online_application'),
-            ],
-            [
-                '@type' => 'ListItem',
-                'position' => 3,
-                'name' => $schoolName,
+                'name' => $schoolName . ' Online Application',
                 'item' => $schoolUrl,
             ],
         ],

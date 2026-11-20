@@ -1,570 +1,412 @@
-
-@extends('layouts.vali')
-
-@section('title', 'Fingerprint Device Settings')
-
+@extends(($user_type == 'Admin' || $user_type == 'Staff') ? 'layouts.admin_corp' : 'layouts.teacher_corp')
+@section('title', 'Fingerprint Device Settings - ShuleXpert')
+@section('page_title', 'Fingerprint Devices')
+@section('page_breadcrumb', 'Settings')
 @section('content')
 
 <style>
-    .fp-settings {
-        --fp-white: #FFFFFF;
-        --fp-red: #940000;
-        --fp-soft: #FFF5F5;
-        --fp-header-gradient: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%);
-        font-family: 'Century Gothic', CenturyGothic, AppleGothic, sans-serif !important;
+    .sx-fp-page,
+    .sx-fp-page .btn,
+    .sx-fp-page .form-control,
+    .sx-fp-page .form-select,
+    .sx-fp-page .table,
+    .sx-fp-modal,
+    .sx-fp-modal .btn,
+    .sx-fp-modal .form-control,
+    .sx-fp-modal .form-select {
+        font-family: "Century Gothic", Arial, sans-serif;
     }
-    .fp-settings *:not(.fa) {
-        font-family: 'Century Gothic', CenturyGothic, AppleGothic, sans-serif !important;
+    .sx-fp-page .fa,
+    .sx-fp-modal .fa { font-family: FontAwesome !important; }
+    .sx-fp-page,
+    .sx-fp-page label,
+    .sx-fp-page p,
+    .sx-fp-page small,
+    .sx-fp-page .text-muted,
+    .sx-fp-page strong,
+    .sx-fp-page h2,
+    .sx-fp-page h3,
+    .sx-fp-page h5,
+    .sx-fp-page td,
+    .sx-fp-page th { color: #000; }
+    .sx-fp-page .btn,
+    .sx-fp-page .form-control,
+    .sx-fp-page .form-select,
+    .sx-fp-page .card,
+    .sx-fp-page .alert,
+    .sx-fp-page .badge,
+    .sx-fp-page .nav-tabs .nav-link,
+    .sx-fp-modal .btn,
+    .sx-fp-modal .form-control,
+    .sx-fp-modal .form-select,
+    .sx-fp-modal .modal-content,
+    .sx-fp-modal .badge { border-radius: 0 !important; }
+
+    .sx-fp-toolbar,
+    .sx-fp-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
     }
-    .fp-settings .fa {
-        font-family: FontAwesome !important;
+    .sx-fp-toolbar { padding: 1rem 1.15rem; }
+    .sx-fp-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
     }
-    .fp-settings .card {
-        background: var(--fp-white);
-        border: 1px solid #f0e0e0;
+    .sx-fp-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
     }
-    .fp-settings .card-header {
-        background: var(--fp-header-gradient);
-        border-bottom: 1px solid #f0e0e0;
+    .sx-fp-toolbar .section-hint { font-size: 0.82rem; margin: 0; color: #000 !important; }
+    .sx-fp-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .sx-fp-panel-head {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 0.75rem; padding: 0.85rem 1.15rem; border-bottom: 1px solid #f0e4e4;
     }
-    .fp-settings .card-title {
-        color: var(--fp-red);
-        font-weight: 600;
+    .sx-fp-panel-head strong { font-size: 0.95rem; font-weight: 700; color: #000 !important; }
+    .sx-fp-panel-head > strong > i { color: #940000; }
+    .sx-fp-panel-body { padding: 1rem 1.15rem 1.25rem; }
+
+    .bg-primary-custom { background-color: #940000 !important; color: #fff !important; }
+    .text-primary-custom { color: #940000 !important; }
+    .btn-primary-custom, .sx-fp-page .btn-primary {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
+        border-radius: 0; font-weight: 700;
     }
-    .fp-settings .tab-content {
-        padding: 20px;
-        background: var(--fp-white);
-        border-radius: 0 0 5px 5px;
-        margin-top: 0;
-        border: 1px solid #f0e0e0;
-        border-top: none;
-        width: 100%;
+    .btn-primary-custom:hover, .sx-fp-page .btn-primary:hover {
+        background: #7a0000 !important; border-color: #7a0000 !important; color: #fff !important;
     }
-    .fp-settings .nav-tabs {
-        border-bottom: 1px solid #f0e0e0;
-        display: flex;
-        width: 100%;
+    .sx-fp-page .btn-secondary,
+    .sx-fp-modal .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+        border-radius: 0 !important; font-weight: 700;
     }
-    .fp-settings .fp-tabs-two .nav-item {
-        flex: 1;
+    .sx-fp-page .btn-secondary:hover,
+    .sx-fp-modal .btn-secondary:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
     }
-    .fp-settings .fp-tabs-two .nav-link {
-        width: 100%;
-        text-align: center;
+    .sx-fp-page .form-control:focus,
+    .sx-fp-page .form-select:focus,
+    .sx-fp-modal .form-control:focus,
+    .sx-fp-modal .form-select:focus {
+        border-color: #940000;
+        box-shadow: 0 0 0 0.2rem rgba(148, 0, 0, 0.18);
     }
-    .fp-settings .nav-tabs .nav-link {
-        color: var(--fp-red);
-        border-color: transparent;
-        background: var(--fp-white);
+    .sx-fp-page .table thead th {
+        background: #fafafa !important; color: #000 !important; border-color: #eee !important;
+        font-weight: 700; white-space: nowrap;
     }
-    .fp-settings .nav-tabs .nav-link:hover {
-        background: var(--fp-soft);
-        color: var(--fp-red);
-        border-color: #f0e0e0 #f0e0e0 transparent;
+    .sx-fp-page .table td { vertical-align: middle; border-color: #eee; }
+    .sx-fp-page .alert {
+        border: 1px solid #f0e4e4 !important;
+        background: #fff5f5 !important;
+        color: #000 !important;
+        border-radius: 0 !important;
     }
-    .fp-settings .nav-tabs .nav-link.active {
-        background: var(--fp-header-gradient);
-        color: var(--fp-red);
-        border-color: #f0e0e0 #f0e0e0 var(--fp-white);
-        font-weight: 600;
+
+    .sx-fp-page .nav-tabs { border-bottom: 1px solid #f0e4e4; gap: 0.25rem; display: flex; width: 100%; }
+    .sx-fp-page .fp-tabs-two .nav-item { flex: 1; }
+    .sx-fp-page .fp-tabs-two .nav-link { width: 100%; text-align: center; }
+    .sx-fp-page .nav-tabs .nav-link {
+        border: 1px solid #ddd !important; background: #fff !important; color: #000 !important;
+        font-weight: 700; margin-bottom: -1px;
     }
-    .fp-settings .btn-primary,
-    .fp-settings .device-view-toggle .btn.active {
-        background-color: var(--fp-red);
-        border-color: var(--fp-red);
-        color: var(--fp-white);
+    .sx-fp-page .nav-tabs .nav-link:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
     }
-    .fp-settings .btn-primary:hover,
-    .fp-settings .device-view-toggle .btn.active:hover {
-        background-color: #7a0000;
-        border-color: #7a0000;
-        color: var(--fp-white);
+    .sx-fp-page .nav-tabs .nav-link.active {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
     }
-    .fp-settings .device-view-toggle .btn-outline-secondary {
-        color: var(--fp-red);
-        border-color: #e8d4d4;
+
+    .device-view-toggle .btn {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important; min-width: 64px;
     }
-    .fp-settings .device-view-toggle .btn-outline-secondary:hover {
-        background: var(--fp-soft);
-        color: var(--fp-red);
-        border-color: var(--fp-red);
+    .device-view-toggle .btn:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
     }
-    .fp-settings .fp-section-title {
-        color: var(--fp-red);
-        font-weight: 600;
+    .device-view-toggle .btn.active {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
     }
-    .fp-settings .fp-devices-table {
-        background: var(--fp-white);
-        margin-bottom: 0;
-    }
-    .fp-settings .fp-devices-table thead th {
-        background: var(--fp-header-gradient);
-        color: var(--fp-red);
-        border-color: #f0e0e0;
-        font-weight: 600;
-        vertical-align: middle;
-    }
-    .fp-settings .fp-devices-table tbody tr:hover {
-        background: var(--fp-soft);
-    }
-    .fp-settings .fp-devices-table td {
-        vertical-align: middle;
-        border-color: #f0e0e0;
-    }
-    .fp-settings .device-dots-btn {
-        background: transparent;
-        border: none;
-        padding: 4px 8px;
-        line-height: 1;
-        color: var(--fp-red);
-    }
-    .fp-settings .device-dots-btn:hover,
-    .fp-settings .device-dots-btn:focus {
-        background: var(--fp-soft);
-        outline: none;
-        box-shadow: none;
-    }
-    .fp-settings .device-dots {
-        display: inline-flex;
-        flex-direction: column;
-        gap: 3px;
-        align-items: center;
-        justify-content: center;
-        width: 18px;
-    }
-    .fp-settings .device-dots span {
-        display: block;
-        width: 4px;
-        height: 4px;
-        border-radius: 50%;
-        background: var(--fp-red);
-    }
-    .fp-settings .device-actions-menu {
-        display: none;
-        position: absolute;
-        right: 0;
-        top: calc(100% + 4px);
-        z-index: 1050;
-        background: #FFFFFF;
-        border: 1px solid #f0e0e0;
-        box-shadow: 0 4px 12px rgba(148, 0, 0, 0.08);
-        min-width: 140px;
-        border-radius: 4px;
-        padding: 4px 0;
-    }
-    .fp-settings .device-actions-menu.show {
-        display: block;
-    }
-    .fp-settings #deviceModal .modal-body {
-        position: relative;
-    }
-    .fp-settings .device-form-ajax-loading {
-        position: absolute;
-        inset: 0;
-        z-index: 10;
-        background: rgba(255, 255, 255, 0.88);
-        display: none;
-        align-items: center;
-        justify-content: center;
-    }
-    .fp-settings .device-form-ajax-loading-inner {
-        text-align: center;
-        color: var(--fp-red);
-        font-weight: 600;
-    }
-    .fp-settings .device-form-ajax-loading .spinner-border {
-        color: var(--fp-red) !important;
-        border-color: var(--fp-red);
-        border-right-color: transparent;
-    }
-    .fp-settings .device-actions-menu .dropdown-item {
-        display: block;
-        width: 100%;
-        text-align: left;
-        border: none;
-        background: transparent;
-        padding: 8px 16px;
-        cursor: pointer;
-        color: #333;
-        font-size: 14px;
-    }
-    .fp-settings .device-actions-menu .dropdown-item:hover {
-        background: var(--fp-soft);
-        color: var(--fp-red);
-    }
-    .fp-settings .device-actions-menu .dropdown-item.text-danger {
-        color: #b30000 !important;
-    }
-    .fp-settings .device-actions-menu .dropdown-item.text-danger:hover {
-        background: var(--fp-soft);
-        color: #940000 !important;
-    }
-    .fp-settings .device-actions-menu .dropdown-item i {
-        width: 18px;
-        margin-right: 8px;
-        color: var(--fp-red);
-        text-align: center;
-    }
-    .fp-settings .device-actions-menu .dropdown-item.text-danger i {
-        color: #b30000;
-    }
-    .fp-settings .device-row-actions {
-        position: relative;
-        text-align: center;
-    }
-    .step {
-        background: var(--fp-white);
-        border-left: 4px solid #940000;
-        padding: 20px;
-        margin: 20px 0;
-        border-radius: 5px;
-        border: 1px solid #f0e0e0;
-        border-left: 4px solid #940000;
-    }
-    .step h3 {
-        color: #940000;
-        margin-bottom: 15px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-    }
-    .step-number {
-        background: #940000;
-        color: white;
-        width: 30px;
-        height: 30px;
-        border-radius: 50%;
-        display: inline-flex;
-        align-items: center;
-        justify-content: center;
-        font-weight: bold;
-    }
-    .info-box {
-        background: #FFF5F5;
-        border-left: 4px solid #940000;
-        padding: 15px;
-        margin: 15px 0;
-        border-radius: 4px;
-    }
-    .config-box {
-        background: #FFF5F5;
-        border: 1px solid #f0e0e0;
-        padding: 20px;
-        margin: 20px 0;
-        border-radius: 5px;
-    }
-    .config-item {
-        display: flex;
-        justify-content: space-between;
-        padding: 10px;
-        background: white;
-        margin: 5px 0;
-        border-radius: 3px;
-        border: 1px solid #f0e0e0;
-    }
-    .config-label {
-        font-weight: bold;
-        color: #333;
-    }
-    .config-value {
-        font-family: 'Courier New', monospace;
-        color: #940000;
-        font-weight: bold;
-    }
-    .copy-btn {
-        background: #940000;
-        color: white;
-        border: none;
-        padding: 5px 10px;
-        border-radius: 3px;
-        cursor: pointer;
-        font-size: 12px;
-        margin-left: 10px;
-    }
-    .copy-btn:hover {
-        background: #7a0000;
-    }
-    .endpoint {
-        background: #FFF5F5;
-        padding: 15px;
-        margin: 15px 0;
-        border-radius: 5px;
-        border-left: 4px solid #940000;
-    }
-    .result {
-        margin-top: 20px;
-        padding: 15px;
-        border-radius: 5px;
-        display: none;
-    }
-    .result.show {
-        display: block;
-    }
-    .result.success {
-        background: #f6fff8;
-        border: 1px solid #d4edda;
-        color: #155724;
-    }
-    .result.error {
-        background: #FFF5F5;
-        border: 1px solid #f0e0e0;
-        color: #940000;
-    }
-    .result.info {
-        background: #FFF5F5;
-        border: 1px solid #f0e0e0;
-        color: #333;
-    }
+
     .device-grid {
         display: grid;
         grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
-        gap: 16px;
-        margin-top: 16px;
+        gap: 0.85rem;
+        margin-top: 1rem;
     }
     .device-card {
-        border: 1px solid #f0e0e0;
-        border-radius: 6px;
-        padding: 16px;
-        background: #FFFFFF;
-        position: relative;
-        transition: background 0.2s ease;
+        border: 1px solid #f0e4e4; border-top: 4px solid #940000;
+        padding: 1rem; background: #fff; position: relative;
     }
-    .device-card:hover {
-        background: #FFF5F5;
-    }
+    .device-card:hover { background: #fff5f5; }
     .device-card-header {
-        display: flex;
-        justify-content: space-between;
-        align-items: flex-start;
-        gap: 8px;
-        margin-bottom: 8px;
+        display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; margin-bottom: 8px;
     }
-    .device-card h5 {
-        margin-bottom: 0;
-        color: #940000;
-        font-weight: 600;
-        flex: 1;
+    .device-card h5 { margin: 0; color: #000; font-weight: 800; flex: 1; }
+    .device-card .meta { font-size: 13px; color: #000; margin-bottom: 4px; }
+    .device-card .meta strong { color: #940000; }
+    .device-status-active { color: #940000; font-weight: 800; }
+    .device-status-inactive { color: #666; font-weight: 700; }
+
+    .device-dots-btn {
+        background: transparent; border: none; padding: 4px 8px; line-height: 1; color: #940000;
     }
-    .device-card .meta {
-        font-size: 13px;
-        color: #555;
-        margin-bottom: 4px;
+    .device-dots-btn:hover, .device-dots-btn:focus { background: #fff5f5; outline: none; box-shadow: none; }
+    .device-dots {
+        display: inline-flex; flex-direction: column; gap: 3px; align-items: center; justify-content: center; width: 18px;
     }
-    .device-card .meta strong {
-        color: #940000;
+    .device-dots span {
+        display: block; width: 4px; height: 4px; border-radius: 50%; background: #940000;
     }
-    .device-status-active {
-        color: #940000;
-        font-weight: 600;
+    .device-actions-menu {
+        display: none; position: absolute; right: 0; top: calc(100% + 4px); z-index: 1050;
+        background: #fff; border: 1px solid #f0e4e4; box-shadow: 0 4px 12px rgba(148,0,0,0.08);
+        min-width: 140px; padding: 4px 0;
     }
-    .device-status-inactive {
-        color: #999;
-        font-weight: 600;
+    .device-actions-menu.show { display: block; }
+    .device-actions-menu .dropdown-item {
+        display: block; width: 100%; text-align: left; border: none; background: transparent;
+        padding: 8px 16px; cursor: pointer; color: #000; font-size: 14px; font-weight: 600;
     }
-    .fp-settings #devicesEmptyState {
-        background: #FFF5F5;
-        border: 1px solid #f0e0e0;
-        color: #333;
+    .device-actions-menu .dropdown-item:hover { background: #fff5f5; color: #940000; }
+    .device-actions-menu .dropdown-item.text-danger { color: #940000 !important; }
+    .device-actions-menu .dropdown-item i { width: 18px; margin-right: 8px; color: #940000; text-align: center; }
+    .device-row-actions { position: relative; text-align: center; }
+
+    #deviceModal .modal-body { position: relative; }
+    .device-form-ajax-loading {
+        position: absolute; inset: 0; z-index: 10; background: rgba(255,255,255,0.88);
+        display: none; align-items: center; justify-content: center;
     }
-    #testerDeviceSelect {
-        width: 100%;
+    .device-form-ajax-loading-inner { text-align: center; color: #940000; font-weight: 700; }
+    .device-form-ajax-loading .spinner-border {
+        color: #940000 !important; border-color: #940000; border-right-color: transparent;
     }
-    .select2-container {
-        width: 100% !important;
+
+    .result { margin-top: 20px; padding: 15px; display: none; border: 1px solid #f0e4e4; }
+    .result.show { display: block; }
+    .result.success { background: #fff5f5; border-color: #f0e4e4; color: #000; }
+    .result.error { background: #fff5f5; border-color: #f0e4e4; color: #940000; }
+    .result.info { background: #fff5f5; border-color: #f0e4e4; color: #000; }
+    #testerDeviceSelect, .select2-container { width: 100% !important; }
+
+    .swal2-container { z-index: 30000 !important; }
+    .sx-fp-modal { z-index: 1080 !important; }
+    .sx-fp-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem); margin: 0.75rem auto;
+        display: flex; align-items: flex-start;
+    }
+    .sx-fp-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem); width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-fp-modal .modal-header {
+        background: #fff !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
+    }
+    .sx-fp-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-fp-modal .modal-title { color: #000 !important; font-weight: 700; font-size: 1.05rem; margin: 0; }
+    .sx-fp-modal .btn-close { color: #000 !important; opacity: 1; }
+    .sx-fp-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        background: #fcfcfc !important; color: #000 !important; padding: 1.15rem 1.25rem;
+    }
+    .sx-fp-modal .modal-footer {
+        flex: 0 0 auto !important; background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+        display: flex !important; flex-wrap: wrap; justify-content: flex-end;
     }
 </style>
 
-<div class="container-fluid fp-settings">
-    <div class="row">
-        <div class="col-12">
-            <div class="card">
-                <div class="card-header d-flex justify-content-between align-items-center flex-wrap" style="gap:10px;">
-                    <h3 class="card-title mb-0">Fingerprint Device Settings</h3>
-                    <a href="{{ route('zkteco.devices.school_sync_guide_pdf') }}" class="btn btn-outline-danger btn-sm" target="_blank">
-                        <i class="fa fa-file-pdf text-danger"></i> Pakua Mwongozo UF200-S (PDF)
-                    </a>
+<div class="sx-fp-page fp-settings">
+    <div class="sx-fp-toolbar">
+        <div class="sx-fp-toolbar-row">
+            <div>
+                <h2 class="section-title">Fingerprint Device Settings</h2>
+                <p class="section-hint">Register and manage school biometric devices.</p>
+            </div>
+            <div class="sx-fp-btns">
+                <a href="{{ route('zkteco.devices.school_sync_guide_pdf') }}" class="btn btn-secondary btn-sm" target="_blank">
+                    <i class="fa fa-file-pdf"></i> Pakua Mwongozo UF200-S (PDF)
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <ul class="nav nav-tabs fp-tabs-two" role="tablist">
+        <li class="nav-item" role="presentation">
+            <a class="nav-link active" data-toggle="tab" data-bs-toggle="tab" href="#schoolDevices" data-bs-target="#schoolDevices" role="tab">Devices</a>
+        </li>
+        <li class="nav-item" role="presentation">
+            <a class="nav-link" data-toggle="tab" data-bs-toggle="tab" href="#deviceTester" data-bs-target="#deviceTester" role="tab">Device Tester</a>
+        </li>
+    </ul>
+
+    <div class="tab-content mt-3">
+        <div class="tab-pane fade show active" id="schoolDevices" role="tabpanel">
+            <div class="sx-fp-panel">
+                <div class="sx-fp-panel-head">
+                    <strong><i class="fa fa-server"></i> School Fingerprint Devices</strong>
+                    <button type="button" class="btn btn-primary-custom btn-sm" onclick="openDeviceModal()">Register New Device</button>
                 </div>
-                <div class="card-body">
-                    <!-- Nav tabs -->
-                    <ul class="nav nav-tabs fp-tabs-two" role="tablist">
-                        <li class="nav-item">
-                            <a class="nav-link active" data-toggle="tab" href="#schoolDevices" role="tab">
-                                Devices
-                            </a>
-                        </li>
-                        <li class="nav-item">
-                            <a class="nav-link" data-toggle="tab" href="#deviceTester" role="tab">
-                                Device Tester
-                            </a>
-                        </li>
-                    </ul>
-
-                    <!-- Tab panes -->
-                    <div class="tab-content">
-                        <!-- School Devices Tab -->
-                        <div class="tab-pane fade show active" id="schoolDevices" role="tabpanel">
-                            <div class="d-flex justify-content-between align-items-center flex-wrap mb-3" style="gap:10px;">
-                                <div>
-                                    <h3 class="mb-1 fp-section-title">School Fingerprint Devices</h3>
-                                    <p class="text-muted mb-0">Register and manage biometric devices for this school.</p>
-                                </div>
-                                <button type="button" class="btn btn-primary" onclick="openDeviceModal()">Register New Device</button>
-                            </div>
-
-                            <div class="d-flex justify-content-between align-items-center flex-wrap mb-2" style="gap:10px;">
-                                <input type="text" id="deviceSearchInput" class="form-control flex-grow-1" style="min-width:200px;" placeholder="Search devices by label, IP, brand...">
-                                <div class="btn-group device-view-toggle" role="group">
-                                    <button type="button" class="btn btn-outline-secondary active" id="deviceListViewBtn" onclick="setDeviceView('list')">List</button>
-                                    <button type="button" class="btn btn-outline-secondary" id="deviceGridViewBtn" onclick="setDeviceView('grid')">Grid</button>
-                                </div>
-                            </div>
-
-                            <div id="devicesListView">
-                                <div class="table-responsive">
-                                    <table class="table table-bordered table-sm mb-0 fp-devices-table">
-                                        <thead>
-                                            <tr>
-                                                <th>Label</th>
-                                                <th>Brand</th>
-                                                <th>IP Address</th>
-                                                <th>Status</th>
-                                                <th style="width:70px;text-align:center;">Actions</th>
-                                            </tr>
-                                        </thead>
-                                        <tbody id="devicesTableBody">
-                                            <tr><td colspan="5" class="text-center text-muted">Loading devices...</td></tr>
-                                        </tbody>
-                                    </table>
-                                </div>
-                            </div>
-
-                            <div id="devicesGridView" class="device-grid" style="display:none;"></div>
-                            <div id="devicesEmptyState" class="alert alert-info mt-3" style="display:none;">
-                                No devices registered yet. Click <strong>Register New Device</strong> to add one.
-                            </div>
+                <div class="sx-fp-panel-body">
+                    <div class="d-flex justify-content-between align-items-center flex-wrap mb-3" style="gap:10px;">
+                        <input type="text" id="deviceSearchInput" class="form-control flex-grow-1" style="min-width:200px;" placeholder="Search devices by label, IP, brand...">
+                        <div class="btn-group device-view-toggle" role="group">
+                            <button type="button" class="btn active" id="deviceListViewBtn" onclick="setDeviceView('list')">List</button>
+                            <button type="button" class="btn" id="deviceGridViewBtn" onclick="setDeviceView('grid')">Grid</button>
                         </div>
+                    </div>
 
-                        <!-- Device Tester Tab -->
-                        <div class="tab-pane fade" id="deviceTester" role="tabpanel">
-                            <div class="tile">
-                                <h3 class="tile-title">Device Tester</h3>
-                                <div class="alert alert-info">
-                                    <strong>Note:</strong> Select a registered school device below. Connection details are loaded from the database for this school.
-                                    <br><br>
-                                    <strong>ShuleXpert server</strong> (this website): <code>{{ request()->getSchemeAndHttpHost() }}</code>
-                                    <br>
-                                    <strong>Fingerprint device</strong> (ZKTeco machine): IP/port shown after you select a device, usually port <code>4370</code>, not <code>8002</code>.
-                                    <br><br>
-                                    <strong class="text-warning">Live hosting (cPanel / test.shulexpert.com):</strong>
-                                    <strong>Test Connection</strong> haifanyi kazi kwa device yenye IP ya ndani (mf. <code>192.168.x.x</code>)
-                                    kwa sababu server ya mtandao wa internet haiwezi kufikia LAN ya shule.
-                                    <strong>UF200-S</strong> haina ADMS/Push, tumia <strong>PC ya shule (Laragon)</strong> kusoma device na kusync data.
-                                    <a href="{{ route('zkteco.devices.school_sync_guide_pdf') }}" target="_blank" class="alert-link"><strong>Pakua mwongozo kamili (PDF)</strong></a>.
-                                    Device Tester inafanya kazi pale PHP iko kwenye network ile ile na device (mf. Laragon shuleni).
-                                </div>
-
-                                <form id="deviceForm">
-                                    <div class="form-group">
-                                        <label for="testerDeviceSelect">Select Device</label>
-                                        <select id="testerDeviceSelect" class="form-control">
-                                            <option value="">-- Select a registered device --</option>
-                                        </select>
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="ip">Device IP Address</label>
-                                        <input type="text" id="ip" name="ip" class="form-control" readonly>
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="port">Port</label>
-                                        <input type="number" id="port" name="port" class="form-control" readonly>
-                                    </div>
-                                    <div class="form-group">
-                                        <label for="password">Comm Key (Password)</label>
-                                        <input type="text" id="password" name="password" class="form-control" readonly>
-                                        <small class="form-text text-muted">Loaded from the selected registered device</small>
-                                    </div>
-                                    <div class="btn-group btn-group-justified" role="group" style="margin-top: 15px;">
-                                        <button type="button" class="btn btn-primary" onclick="testConnection()">Test Connection</button>
-                                        <button type="button" class="btn btn-success" onclick="getDeviceInfo()">Get Device Info</button>
-                                        <button type="button" class="btn btn-info" onclick="getAttendance()">Get Attendance</button>
-                                    </div>
-                                </form>
-
-                                <div id="loading" class="text-center" style="display:none; margin-top: 20px;">
-                                    <p>Connecting to device...</p>
-                                </div>
-
-                                <div id="result" style="margin-top: 20px; display:none;"></div>
-                            </div>
+                    <div id="devicesListView">
+                        <div class="table-responsive">
+                            <table class="table table-bordered table-sm mb-0 fp-devices-table">
+                                <thead>
+                                    <tr>
+                                        <th>Label</th>
+                                        <th>Brand</th>
+                                        <th>IP Address</th>
+                                        <th>Status</th>
+                                        <th style="width:70px;text-align:center;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="devicesTableBody">
+                                    <tr><td colspan="5" class="text-center">Loading devices...</td></tr>
+                                </tbody>
+                            </table>
                         </div>
+                    </div>
 
-                            </div>
-                            </div>
-                                        </div>
-                                        </div>
-                                        </div>
-                                    </div>
-                                    
-<!-- Device Register / Edit Modal -->
-<div class="modal fade" id="deviceModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
+                    <div id="devicesGridView" class="device-grid" style="display:none;"></div>
+                    <div id="devicesEmptyState" class="alert alert-info mt-3 mb-0" style="display:none;">
+                        No devices registered yet. Click <strong>Register New Device</strong> to add one.
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-pane fade" id="deviceTester" role="tabpanel">
+            <div class="sx-fp-panel">
+                <div class="sx-fp-panel-head">
+                    <strong><i class="fa fa-plug"></i> Device Tester</strong>
+                </div>
+                <div class="sx-fp-panel-body">
+                    <div class="alert alert-info">
+                        Select a registered school device. Connection details load from the database.
+                        <br>ShuleXpert server: <code>{{ request()->getSchemeAndHttpHost() }}</code>
+                        <br>Fingerprint device port is usually <code>4370</code>.
+                        <br><strong>Live hosting:</strong> Test Connection will not reach LAN IPs (e.g. <code>192.168.x.x</code>). Use school PC (Laragon) for UF200-S sync.
+                        <a href="{{ route('zkteco.devices.school_sync_guide_pdf') }}" target="_blank" class="alert-link"><strong>PDF guide</strong></a>
+                    </div>
+
+                    <form id="deviceForm">
+                        <div class="form-group">
+                            <label for="testerDeviceSelect"><strong>Select Device</strong></label>
+                            <select id="testerDeviceSelect" class="form-control">
+                                <option value="">-- Select a registered device --</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label for="ip"><strong>Device IP Address</strong></label>
+                            <input type="text" id="ip" name="ip" class="form-control" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label for="port"><strong>Port</strong></label>
+                            <input type="number" id="port" name="port" class="form-control" readonly>
+                        </div>
+                        <div class="form-group">
+                            <label for="password"><strong>Comm Key (Password)</strong></label>
+                            <input type="text" id="password" name="password" class="form-control" readonly>
+                        </div>
+                        <div class="sx-fp-btns mt-3">
+                            <button type="button" class="btn btn-primary-custom" onclick="testConnection()">Test Connection</button>
+                            <button type="button" class="btn btn-secondary" onclick="getDeviceInfo()">Get Device Info</button>
+                            <button type="button" class="btn btn-secondary" onclick="getAttendance()">Get Attendance</button>
+                        </div>
+                    </form>
+
+                    <div id="loading" class="text-center" style="display:none; margin-top: 20px;">
+                        <p class="mb-0">Connecting to device...</p>
+                    </div>
+                    <div id="result" style="margin-top: 20px; display:none;"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade sx-fp-modal" id="deviceModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="deviceModalTitle">Register New Device</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-                                    </div>
+                <div>
+                    <div class="sx-reg-kicker">Fingerprint</div>
+                    <h5 class="modal-title" id="deviceModalTitle">Register New Device</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
             <div class="modal-body" id="deviceModalBody">
                 <div id="deviceFormAjaxLoading" class="device-form-ajax-loading" aria-hidden="true">
                     <div class="device-form-ajax-loading-inner">
                         <div class="spinner-border" role="status">
-                            <span class="sr-only">Loading...</span>
-                                </div>
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
                         <p class="mb-0 mt-2" id="deviceFormLoadingText">Saving device...</p>
-                            </div>
-                            </div>
+                    </div>
+                </div>
                 <form id="deviceRegisterForm">
                     <input type="hidden" id="deviceFormId" value="">
-                    <div class="row">
+                    <div class="row g-3">
                         <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="deviceLabel">Device Label <span class="text-danger">*</span></label>
+                            <div class="form-group mb-0">
+                                <label for="deviceLabel"><strong>Device Label</strong> <span class="text-danger">*</span></label>
                                 <input type="text" id="deviceLabel" class="form-control" maxlength="120" placeholder="e.g. Students Gate, DEV A" required>
-                                </div>
                             </div>
+                        </div>
                         <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="deviceBrand">Brand <span class="text-danger">*</span></label>
+                            <div class="form-group mb-0">
+                                <label for="deviceBrand"><strong>Brand</strong> <span class="text-danger">*</span></label>
                                 <select id="deviceBrand" class="form-control" required>
                                     <option value="ZKTeco" selected>ZKTeco</option>
                                     <option value="Anviz">Anviz</option>
                                     <option value="Suprema">Suprema</option>
                                     <option value="Other">Other</option>
                                 </select>
-                                </div>
                             </div>
+                        </div>
                         <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="deviceIp">IP Address <span class="text-danger">*</span></label>
+                            <div class="form-group mb-0">
+                                <label for="deviceIp"><strong>IP Address</strong> <span class="text-danger">*</span></label>
                                 <input type="text" id="deviceIp" class="form-control" placeholder="192.168.100.108" required>
                             </div>
                         </div>
                         <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="devicePort">Port <span class="text-danger">*</span></label>
+                            <div class="form-group mb-0">
+                                <label for="devicePort"><strong>Port</strong> <span class="text-danger">*</span></label>
                                 <input type="number" id="devicePort" class="form-control" value="4370" min="1" max="65535" required>
                             </div>
-                            </div>
+                        </div>
                         <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="deviceCommKey">Comm Key</label>
+                            <div class="form-group mb-0">
+                                <label for="deviceCommKey"><strong>Comm Key</strong></label>
                                 <input type="text" id="deviceCommKey" class="form-control" value="0" maxlength="16">
                             </div>
-                            </div>
+                        </div>
                         <div class="col-md-6">
-                            <div class="form-group">
-                                <label for="deviceUsageType">Usage / Category</label>
+                            <div class="form-group mb-0">
+                                <label for="deviceUsageType"><strong>Usage / Category</strong></label>
                                 <select id="deviceUsageType" class="form-control">
                                     <option value="">General</option>
                                     <option value="students">Students</option>
@@ -573,69 +415,88 @@
                                     <option value="classroom">Classroom</option>
                                     <option value="other">Other</option>
                                 </select>
-                        </div>
                             </div>
+                        </div>
                         <div class="col-md-6">
-                                <div class="form-group">
-                                <label for="deviceLocation">Location</label>
+                            <div class="form-group mb-0">
+                                <label for="deviceLocation"><strong>Location</strong></label>
                                 <input type="text" id="deviceLocation" class="form-control" maxlength="150" placeholder="e.g. Main Gate, Block A">
-                                </div>
-                                </div>
+                            </div>
+                        </div>
                         <div class="col-md-6">
-                                <div class="form-group">
-                                <label for="deviceSerial">Serial Number</label>
+                            <div class="form-group mb-0">
+                                <label for="deviceSerial"><strong>Serial Number</strong></label>
                                 <input type="text" id="deviceSerial" class="form-control" maxlength="80">
-                                </div>
-                                </div>
+                            </div>
+                        </div>
                         <div class="col-md-6">
-                                <div class="form-group">
-                                <label for="deviceStatus">Status</label>
+                            <div class="form-group mb-0">
+                                <label for="deviceStatus"><strong>Status</strong></label>
                                 <select id="deviceStatus" class="form-control">
                                     <option value="active" selected>Active</option>
                                     <option value="inactive">Inactive</option>
                                 </select>
-                                </div>
                             </div>
+                        </div>
                         <div class="col-12">
                             <div class="form-group mb-0">
-                                <label for="deviceNotes">Notes</label>
+                                <label for="deviceNotes"><strong>Notes</strong></label>
                                 <textarea id="deviceNotes" class="form-control" rows="2" maxlength="2000"></textarea>
                             </div>
                         </div>
-                            </div>
+                    </div>
                 </form>
-                            </div>
+            </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" id="cancelDeviceBtn" data-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-primary" id="saveDeviceBtn" onclick="saveDevice()">Save Device</button>
-                            </div>
-                                </div>
-                                </div>
-                            </div>
-
-<!-- Device View Modal -->
-<div class="modal fade" id="deviceViewModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Device Details</h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                                    </button>
-                                </div>
-            <div class="modal-body" id="deviceViewBody"></div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
-                                </div>
-                            </div>
+                <button type="button" class="btn btn-secondary" id="cancelDeviceBtn" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary-custom" id="saveDeviceBtn" onclick="saveDevice()">Save Device</button>
+            </div>
+        </div>
     </div>
 </div>
 
-@include('includes.footer')
+<div class="modal fade sx-fp-modal" id="deviceViewModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Fingerprint</div>
+                    <h5 class="modal-title">Device Details</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="deviceViewBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
 
 @endsection
 
 @push('scripts')
+
+<script>
+(function () {
+    if (typeof jQuery === 'undefined' || typeof bootstrap === 'undefined') return;
+    var $ = jQuery;
+    if ($.fn.modal && $.fn.modal._sxShim) return;
+    var orig = $.fn.modal;
+    $.fn.modal = function (action) {
+        return this.each(function () {
+            var el = this;
+            var instance = bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el);
+            if (action === 'show') instance.show();
+            else if (action === 'hide') instance.hide();
+            else if (action === 'toggle') instance.toggle();
+            else if (!action) instance.show();
+        });
+    };
+    $.fn.modal._sxShim = true;
+    if (orig) $.fn.modal.Constructor = orig.Constructor;
+})();
+</script>
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>

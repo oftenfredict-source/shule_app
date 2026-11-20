@@ -89,15 +89,51 @@
 <body class="tm-container-1340px has-side-panel side-panel-right sx-public-site">
 @php $sp = asset('studypresshtml-62/studypresshtml-62/studypress-client-files-v6.2/studypress-bootstrap5-new-version'); @endphp
 
-{{-- preloader (layout2) --}}
+{{-- preloader: bouncing ShuleXpert logo --}}
 <div id="preloader">
   <div id="spinner">
-    <div class="preloader-dot-loading">
-      <div class="cssload-loading"><i></i><i></i><i></i><i></i></div>
+    <div class="sx-preloader-logo" aria-hidden="true">
+      <img src="{{ asset('shule.png') }}" alt="ShuleXpert" width="88" height="88">
     </div>
   </div>
   <div id="disable-preloader" class="btn btn-default btn-sm bg-white-f5">Disable Preloader</div>
 </div>
+<style>
+  #preloader #spinner {
+    left: 50% !important;
+    top: 50% !important;
+    width: 120px !important;
+    height: 120px !important;
+    margin: -60px 0 0 -60px !important;
+    display: flex !important;
+    align-items: center;
+    justify-content: center;
+    transform: none !important;
+    perspective: none !important;
+  }
+  #preloader .sx-preloader-logo {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100px;
+    height: 120px;
+    transform: none !important;
+  }
+  #preloader .sx-preloader-logo img {
+    width: 88px !important;
+    height: 88px !important;
+    object-fit: contain;
+    display: block;
+    position: relative;
+    /* vertical only via top — avoids scale/rotate looking like front-back */
+    animation: sxPreloaderBounceY .7s ease-in-out infinite !important;
+    transform: none !important;
+  }
+  @keyframes sxPreloaderBounceY {
+    0%, 100% { top: 0; }
+    50% { top: -22px; }
+  }
+</style>
 
 <div class="side-panel-body-overlay"></div>
 <div id="side-panel-container" class="sx-side-panel dark">

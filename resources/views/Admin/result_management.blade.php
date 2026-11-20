@@ -1,12 +1,8 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
-
-<meta name="csrf-token" content="{{ csrf_token() }}">
+@extends(Session::get('user_type') === 'Admin' ? 'layouts.admin_corp' : (Session::get('user_type') === 'Staff' ? 'layouts.admin_corp' : 'layouts.teacher_corp'))
+@section('title', 'Results - ShuleXpert')
+@section('page_title', 'Results')
+@section('page_breadcrumb', 'Academic Management')
+@section('content')
 
 @php
     if (!function_exists('sxNormalizeDivision')) {
@@ -30,31 +26,499 @@
 @endphp
 
 <style>
+    /* Results - premium shell (structural) */
+    .sx-rm-page,
+    .sx-rm-page .card,
+    .sx-rm-page .btn,
+    .sx-rm-page .form-control,
+    .sx-rm-page .form-select,
+    .sx-rm-page .table {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-rm-page,
+    .sx-rm-page .form-label,
+    .sx-rm-page .card-body,
+    .sx-rm-page .table,
+    .sx-rm-page .table th,
+    .sx-rm-page .table td,
+    .sx-rm-page .text-muted {
+        color: #000 !important;
+    }
+    .sx-rm-page .btn,
+    .sx-rm-page .form-control,
+    .sx-rm-page .form-select {
+        border-radius: 0 !important;
+    }
+    .sx-rm-page > .card,
+    .sx-rm-page .row > .col-12 > .card {
+        border: 1px solid #e6e6e6;
+        border-top: 4px solid #940000;
+        border-radius: 0;
+        background: #fff;
+    }
+
     /* 1. Global Font and Base Rule */
     body, .card, .modal-content, .table, h1, h2, h3, h4, h5, h6, p, div, span, button, input, select {
         font-family: 'Century Gothic', Muli, sans-serif !important;
     }
 
-    /* 2. No Box Shadows ANYWHERE */
-    * {
-        box-shadow: none !important;
-    }
-
-    /* 3. Primary Background: #FFFFFF */
-    body, .card, .card-body, .modal-content, .main-panel, select option {
-        background-color: #FFFFFF !important;
-    }
-
-    /* 4. Corporate Red: #940000 */
-    .bg-primary-custom, .btn-primary-custom, .bg-primary, .bg-info, .bg-success, .bg-warning, .btn-primary, .btn-info, .btn-success, .btn-warning, .btn-dark, .badge-primary, .badge-info, .badge-success {
+    .sx-rm-page .bg-primary-custom,
+    .sx-rm-page .btn-primary-custom {
         background-color: #940000 !important;
         border-color: #940000 !important;
         color: #FFFFFF !important;
     }
-
-    .text-primary-custom, .text-primary, .text-info, h1, h2, h3, h4, h5, h6, .text-success, .text-muted, .text-dark, .text-danger {
-        color: #940000 !important;
+    .sx-rm-page .text-primary-custom { color: #940000 !important; }
+    .sx-rm-page h1, .sx-rm-page h2, .sx-rm-page h3, .sx-rm-page h4, .sx-rm-page h5, .sx-rm-page h6,
+    .sx-rm-page .text-dark, .sx-rm-page .text-muted, .sx-rm-page strong, .sx-rm-page p, .sx-rm-page label {
+        color: #000 !important;
     }
+    .sx-rm-page .text-danger { color: #dc3545 !important; }
+    .sx-rm-page .text-success { color: #198754 !important; }
+
+    /* BS4 badge-* aliases on BS5/GXON: restore bg + readable text (avoid white-on-white) */
+    .sx-rm-page .badge.badge-warning,
+    .sx-rm-modal .badge.badge-warning {
+        background-color: #ffc107 !important;
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+    }
+    .sx-rm-page .badge.badge-info,
+    .sx-rm-modal .badge.badge-info {
+        background-color: #0dcaf0 !important;
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+    }
+    .sx-rm-page .badge.badge-success,
+    .sx-rm-modal .badge.badge-success {
+        background-color: #198754 !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    .sx-rm-page .badge.badge-danger,
+    .sx-rm-modal .badge.badge-danger {
+        background-color: #dc3545 !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    .sx-rm-page .badge.badge-primary,
+    .sx-rm-modal .badge.badge-primary {
+        background-color: #940000 !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    .sx-rm-page .badge.badge-secondary,
+    .sx-rm-modal .badge.badge-secondary {
+        background-color: #6c757d !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    .sx-rm-page .badge.badge-light,
+    .sx-rm-modal .badge.badge-light {
+        background-color: #f8f9fa !important;
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+    }
+
+    .sx-rm-toolbar,
+    .sx-rm-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        margin-bottom: 1.25rem;
+    }
+    .sx-rm-toolbar { padding: 1rem 1.15rem; }
+    .sx-rm-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-rm-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-rm-toolbar .section-hint {
+        font-size: 0.82rem; margin: 0; color: #000 !important;
+    }
+    .sx-rm-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .sx-rm-toolbar .btn,
+    .sx-rm-panel .btn {
+        font-weight: 700; font-size: 0.84rem; min-height: 38px; border-radius: 0 !important;
+    }
+    .sx-rm-toolbar .btn-outline-dark,
+    .sx-rm-panel .btn-outline-dark {
+        border-color: #ddd; color: #000 !important; background: #fff;
+    }
+    .sx-rm-toolbar .btn-outline-dark:hover,
+    .sx-rm-panel .btn-outline-dark:hover {
+        border-color: #940000; color: #940000 !important; background: #fff5f5;
+    }
+    .sx-rm-more { position: relative; }
+    .sx-rm-more-toggle {
+        width: 38px; height: 38px; border: 1px solid #ddd; background: #fff; color: #000;
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; border-radius: 0; padding: 0;
+    }
+    .sx-rm-more-toggle:hover,
+    .sx-rm-more.show .sx-rm-more-toggle {
+        border-color: #940000; color: #940000; background: #fff5f5;
+    }
+    .sx-rm-more-menu {
+        display: none; position: absolute; right: 0; top: calc(100% + 4px);
+        min-width: 220px; background: #fff; border: 1px solid #dee2e6;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 1060; padding: 4px 0;
+    }
+    .sx-rm-more.show .sx-rm-more-menu { display: block; }
+    .sx-rm-more-menu .dropdown-item {
+        display: flex; align-items: center; gap: 10px; width: 100%;
+        padding: 10px 14px; border: 0; background: transparent;
+        color: #000 !important; text-align: left; font-weight: 600;
+        font-size: 0.88rem; cursor: pointer; text-decoration: none;
+    }
+    .sx-rm-more-menu .dropdown-item:hover { background: #f5f5f5; color: #940000 !important; }
+    .sx-rm-more-menu .dropdown-item i { color: #940000 !important; width: 16px; text-align: center; }
+    .sx-rm-panel-head {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 0.75rem; padding: 0.85rem 1.15rem; border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-rm-panel-head strong { font-size: 0.95rem; font-weight: 700; color: #000 !important; }
+    .sx-rm-panel .card-body { padding: 1rem 1.15rem; }
+    .sx-rm-filter-note {
+        font-size: 0.82rem; font-weight: 600; color: #000 !important;
+        margin: 0 0 1rem; padding: 0.7rem 0.85rem;
+        background: #fff8f8; border-left: 3px solid #940000;
+    }
+    .sx-rm-filter-note .badge { margin-top: 0.35rem; }
+    .sx-rm-filters-grid {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.85rem 1rem;
+        align-items: start;
+    }
+    .sx-rm-filter-field { min-width: 0; }
+    .sx-rm-filter-field .form-label {
+        display: block;
+        font-size: 0.76rem;
+        font-weight: 700;
+        letter-spacing: 0.01em;
+        margin-bottom: 0.35rem;
+        color: #000 !important;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .sx-rm-filter-field .form-label i {
+        color: #940000 !important;
+        margin-right: 0.2rem;
+    }
+    .sx-rm-filter-field .form-control,
+    .sx-rm-filter-field select.form-control,
+    .sx-rm-filter-field .form-select {
+        width: 100%;
+        min-height: 40px;
+        border-radius: 0 !important;
+        border-color: #ddd;
+        font-size: 0.88rem;
+        color: #000 !important;
+        background-color: #fff;
+    }
+    /* Keep native OS dropdown arrow for easier class/subject selection */
+    .sx-rm-filter-field select.form-control,
+    .sx-rm-filter-field select.form-select {
+        appearance: auto;
+        -webkit-appearance: menulist;
+        -moz-appearance: menulist;
+        padding-right: 1.75rem;
+        cursor: pointer;
+        background-image: none;
+    }
+    .sx-rm-filter-field .form-control:focus,
+    .sx-rm-filter-field select.form-control:focus,
+    .sx-rm-filter-field .form-select:focus {
+        border-color: #940000;
+        box-shadow: 0 0 0 0.15rem rgba(148, 0, 0, 0.12);
+    }
+    .sx-rm-filter-field .form-control[readonly] {
+        background: #f5f5f5 !important;
+        color: #555 !important;
+        cursor: not-allowed;
+        opacity: 1;
+    }
+    .sx-rm-filter-field .form-hint {
+        display: block;
+        margin-top: 0.28rem;
+        font-size: 0.72rem;
+        line-height: 1.25;
+        color: #666 !important;
+    }
+    .sx-rm-filter-actions {
+        grid-column: 1 / -1;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.5rem;
+        margin-top: 0.25rem;
+        padding-top: 0.85rem;
+        border-top: 1px solid #f0e4e4;
+    }
+    .sx-rm-filter-actions .btn { min-width: 140px; }
+    @media (max-width: 1199.98px) {
+        .sx-rm-filters-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    }
+    @media (max-width: 991.98px) {
+        .sx-rm-filters-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 575.98px) {
+        .sx-rm-filters-grid { grid-template-columns: 1fr; }
+        .sx-rm-filter-actions .btn { width: 100%; min-width: 0; }
+    }
+    .sx-rm-results-tools {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 0.75rem; margin-bottom: 1rem;
+    }
+    .sx-rm-results-tools .input-group-text {
+        border-radius: 0 !important; background: #fff; border-color: #ddd; color: #000;
+    }
+    .sx-rm-count {
+        display: inline-flex; align-items: center; gap: 0.35rem;
+        font-size: 0.82rem; font-weight: 700; line-height: 1.2;
+        padding: 0.4rem 0.7rem; border: 1px solid #ddd; background: #fff;
+        color: #000 !important; border-radius: 0;
+    }
+    .sx-rm-count.is-empty {
+        border-color: #f0e4e4; background: #fafafa; color: #555 !important;
+    }
+    .sx-rm-count #resultCountNumber,
+    .sx-rm-count .sx-rm-count-num {
+        display: inline-flex; align-items: center; justify-content: center;
+        min-width: 1.5rem; padding: 0.1rem 0.4rem;
+        background: #940000; color: #fff !important;
+        font-weight: 800; font-size: 0.8rem;
+    }
+    .sx-rm-count.is-empty #resultCountNumber,
+    .sx-rm-count.is-empty .sx-rm-count-num {
+        background: #bbb; color: #fff !important;
+    }
+    .sx-rm-count.is-warn {
+        border-color: #940000; background: #fff5f5; color: #000 !important;
+    }
+    .sx-rm-count.is-warn #resultCountNumber,
+    .sx-rm-count.is-warn .sx-rm-count-num {
+        background: #940000; color: #fff !important;
+    }
+
+    /* Primary CTA — keep white text on maroon (incl. hover) */
+    .sx-rm-page .btn-primary-custom,
+    .sx-rm-modal .btn-primary-custom,
+    .sx-rm-page .btn-primary-custom.text-white,
+    .sx-rm-modal .btn-primary-custom.text-white {
+        background-color: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
+    }
+    .sx-rm-page .btn-primary-custom:hover,
+    .sx-rm-page .btn-primary-custom:focus,
+    .sx-rm-page .btn-primary-custom:active,
+    .sx-rm-modal .btn-primary-custom:hover,
+    .sx-rm-modal .btn-primary-custom:focus,
+    .sx-rm-modal .btn-primary-custom:active {
+        background-color: #7a0000 !important;
+        border-color: #7a0000 !important;
+        color: #fff !important;
+    }
+
+    /* Premium modals (Fees standard) */
+    .sx-rm-modal { z-index: 1080 !important; }
+    .sx-rm-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem);
+        margin: 0.75rem auto;
+        display: flex; align-items: flex-start;
+    }
+    .sx-rm-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem); width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important; color: #000 !important;
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-rm-modal .modal-content > form {
+        display: flex !important; flex-direction: column;
+        flex: 1 1 auto; min-height: 0; overflow: hidden;
+    }
+    .sx-rm-modal .modal-header {
+        background: #fff !important; border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
+        color: #000 !important;
+    }
+    .sx-rm-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-rm-modal .modal-title {
+        color: #000 !important; font-weight: 700; font-size: 1.15rem; margin: 0;
+    }
+    .sx-rm-modal .modal-title i { color: #940000 !important; }
+    .sx-rm-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        max-height: none !important; background: #fcfcfc !important;
+        color: #000 !important; padding: 1.15rem 1.25rem;
+    }
+    .sx-rm-modal .modal-body,
+    .sx-rm-modal .modal-body label,
+    .sx-rm-modal .modal-body p,
+    .sx-rm-modal .modal-body small,
+    .sx-rm-modal .modal-body .text-muted,
+    .sx-rm-modal .modal-body strong,
+    .sx-rm-modal .modal-body h6,
+    .sx-rm-modal .modal-body .form-label { color: #000 !important; }
+    .sx-rm-modal .modal-body .text-danger { color: #dc3545 !important; }
+    .sx-rm-modal .modal-body .text-info,
+    .sx-rm-modal .modal-body .text-warning { color: #000 !important; }
+    .sx-rm-modal .form-control,
+    .sx-rm-modal .form-select {
+        border-radius: 0 !important; border-color: #ddd !important;
+        color: #000 !important; min-height: 40px; background: #fff !important;
+    }
+    .sx-rm-modal .form-control:focus,
+    .sx-rm-modal .form-select:focus {
+        border-color: #940000 !important; box-shadow: none !important;
+    }
+    .sx-rm-modal .modal-footer {
+        flex: 0 0 auto !important; position: relative; z-index: 2;
+        background: #fff !important; border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+        display: flex !important; flex-wrap: wrap; justify-content: flex-end;
+        align-items: center;
+    }
+    .sx-rm-modal .modal-footer.bg-light { background: #fff !important; }
+    .sx-rm-modal .modal-footer .btn { min-height: 40px; padding: 0.45rem 1rem; }
+    .sx-rm-modal .btn { border-radius: 0 !important; font-weight: 700; }
+    .sx-rm-modal .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+    }
+    .sx-rm-modal .btn-secondary:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
+    }
+    .sx-rm-modal .btn-warning,
+    .sx-rm-modal .btn-info,
+    .sx-rm-modal .btn-success {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
+    }
+    .sx-rm-modal .btn-warning:hover,
+    .sx-rm-modal .btn-info:hover,
+    .sx-rm-modal .btn-success:hover {
+        background: #7a0000 !important; border-color: #7a0000 !important; color: #fff !important;
+    }
+    .sx-rm-modal .btn-outline-dark:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
+    }
+    .sx-rm-modal .alert {
+        border-radius: 0 !important; border: 1px solid #f0e4e4 !important;
+        background: #fff5f5 !important; color: #000 !important; box-shadow: none !important;
+    }
+    .sx-rm-modal .alert strong { color: #000 !important; }
+    .sx-rm-modal .nav-tabs {
+        border-bottom: 1px solid #f0e4e4 !important;
+    }
+    .sx-rm-modal .nav-tabs .nav-link {
+        border-radius: 0 !important; color: #000 !important; font-weight: 700;
+        border: 1px solid transparent; background: transparent !important;
+    }
+    .sx-rm-modal .nav-tabs .nav-link:hover {
+        color: #940000 !important; border-color: transparent; background: #fff5f5 !important;
+    }
+    .sx-rm-modal .nav-tabs .nav-link.active {
+        color: #940000 !important; background: #fff !important;
+        border-color: #f0e4e4 #f0e4e4 #fff !important;
+        border-bottom: 2px solid #940000 !important;
+    }
+    .sx-rm-modal .card {
+        border: 1px solid #f0e4e4 !important; border-radius: 0 !important;
+        border-top: 3px solid #940000 !important; box-shadow: none !important;
+        background: #fff !important;
+    }
+    .sx-rm-modal .card.border-warning,
+    .sx-rm-modal .card.border-info { border-color: #f0e4e4 !important; }
+    .sx-rm-modal .card-header {
+        background: #fff !important; border-bottom: 1px solid #f0e4e4 !important;
+        color: #000 !important; border-radius: 0 !important;
+    }
+    .sx-rm-modal .card-header h6,
+    .sx-rm-modal .card-header .text-info,
+    .sx-rm-modal .card-header .text-dark { color: #000 !important; }
+    .sx-rm-modal table thead,
+    .sx-rm-modal table thead th,
+    .sx-rm-modal thead.bg-primary-custom,
+    .sx-rm-modal thead.bg-light {
+        background: #fff5f5 !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+    }
+    .sx-rm-modal thead.bg-primary-custom th,
+    .sx-rm-modal thead.bg-primary-custom.text-white th { color: #000 !important; }
+    .sx-rm-modal .modal-header .text-white { color: #000 !important; }
+    .sx-rm-modal .bg-light,
+    .sx-rm-modal .bg-warning-light,
+    .sx-rm-modal .bg-info-light {
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-rm-modal .badge { border-radius: 0 !important; }
+    .sx-rm-modal .modal-header.bg-primary-custom,
+    .sx-rm-modal .modal-header.bg-primary,
+    .sx-rm-modal .modal-header.bg-warning,
+    .sx-rm-modal .modal-header.bg-info,
+    .sx-rm-modal .modal-header.text-white {
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-rm-modal .close.text-white { color: #000 !important; opacity: 1; }
+    .sx-rm-modal .exam-checkbox-item:hover {
+        border-color: #940000; background: #fff5f5; color: #000;
+    }
+
+    .sx-rm-loading {
+        position: fixed; inset: auto 0 0 0; height: 0; background: transparent;
+        display: block; pointer-events: none; z-index: 20000;
+        opacity: 0; visibility: hidden;
+        transition: opacity 0.18s ease, visibility 0.18s ease;
+    }
+    .sx-rm-loading.show { opacity: 1; visibility: visible; }
+    .sx-rm-loading .sx-rm-load-bar {
+        position: fixed; top: 0; left: 0; right: 0; height: 3px;
+        background: #f0e4e4; overflow: hidden; z-index: 20001;
+    }
+    .sx-rm-loading .sx-rm-load-bar::after {
+        content: ""; position: absolute; top: 0; left: 0; height: 100%; width: 35%;
+        background: #940000; animation: sxRmLoadSlide 1s ease-in-out infinite;
+    }
+    @keyframes sxRmLoadSlide {
+        0% { left: -35%; width: 35%; }
+        50% { left: 30%; width: 45%; }
+        100% { left: 100%; width: 35%; }
+    }
+    .sx-rm-loading .sx-rm-load-box {
+        position: fixed; bottom: 1.25rem; left: 50%;
+        transform: translateX(-50%) translateY(8px);
+        display: inline-flex; align-items: center; gap: 0.65rem;
+        padding: 0.65rem 1rem; background: #fff;
+        border: 1px solid #f0e4e4; border-top: 3px solid #940000;
+        box-shadow: 0 8px 24px rgba(15,23,42,0.12);
+        max-width: min(420px, calc(100vw - 2rem));
+        transition: transform 0.18s ease;
+    }
+    .sx-rm-loading.show .sx-rm-load-box { transform: translateX(-50%) translateY(0); }
+    .sx-rm-loading .sx-rm-load-dot {
+        width: 10px; height: 10px; border-radius: 50%; background: #940000; flex-shrink: 0;
+        animation: sxRmLoadPulse 0.9s ease-in-out infinite;
+    }
+    @keyframes sxRmLoadPulse {
+        0%, 100% { opacity: 0.35; transform: scale(0.85); }
+        50% { opacity: 1; transform: scale(1); }
+    }
+    .sx-rm-loading .sx-rm-load-text {
+        margin: 0; font-weight: 700; font-size: 0.9rem; color: #000;
+    }
+
 
     /* Student details modal, wider so subject tables fit */
     #studentDetailsModal .modal-dialog {
@@ -80,76 +544,99 @@
 
     .enrollment-status-pill {
         display: inline-block;
-        padding: 0.25rem 0.55rem;
-        border-radius: 999px;
+        padding: 0.2rem 0.45rem;
+        border-radius: 0;
         font-size: 0.72rem;
         font-weight: 700;
-        color: #fff !important;
         letter-spacing: 0.02em;
+        border: 1px solid #ddd;
+        background: #fafafa !important;
+        color: #000 !important;
     }
-    .enrollment-badge-active { background: #28a745 !important; }
-    .enrollment-badge-completed { background: #6c757d !important; }
-    .enrollment-badge-repeated { background: #fd7e14 !important; }
-    .enrollment-badge-graduated { background: #17a2b8 !important; }
-    .enrollment-badge-transferred { background: #0d6efd !important; }
-    .enrollment-badge-dropped { background: #dc3545 !important; }
-    .enrollment-badge-cancelled { background: #495057 !important; }
-    .enrollment-badge-other { background: #940000 !important; }
+    .enrollment-badge-active { background: #28a745 !important; color: #fff !important; border-color: #28a745; }
+    .enrollment-badge-completed { background: #6c757d !important; color: #fff !important; border-color: #6c757d; }
+    .enrollment-badge-repeated { background: #fd7e14 !important; color: #fff !important; border-color: #fd7e14; }
+    .enrollment-badge-graduated { background: #17a2b8 !important; color: #fff !important; border-color: #17a2b8; }
+    .enrollment-badge-transferred { background: #0d6efd !important; color: #fff !important; border-color: #0d6efd; }
+    .enrollment-badge-dropped { background: #dc3545 !important; color: #fff !important; border-color: #dc3545; }
+    .enrollment-badge-cancelled { background: #495057 !important; color: #fff !important; border-color: #495057; }
+    .enrollment-badge-other { background: #940000 !important; color: #fff !important; border-color: #940000; }
 
-    /* Border assignments */
-    .border, .border-bottom, .border-top, .border-right, .border-left, .card, .table-bordered th, .table-bordered td, .form-control, .form-select {
-        border-color: rgba(148, 0, 0, 0.2) !important;
+    /* Soft borders — page only (do not paint modal chrome) */
+    .sx-rm-page .border,
+    .sx-rm-page .card,
+    .sx-rm-page .table-bordered th,
+    .sx-rm-page .table-bordered td,
+    .sx-rm-page .form-control,
+    .sx-rm-page .form-select {
+        border-color: #e6e6e6 !important;
     }
 
-    /* 5. Secondary Pale Gradient: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%) */
-    .card-header, .modal-header, table thead, table thead th, .nav-tabs .nav-link.active, .bg-light {
-        background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%) !important;
-        background-color: transparent !important;
+    .sx-rm-page .card-header:not(.bg-primary-custom):not(.bg-success):not(.bg-danger):not(.text-white) {
+        background: #fff !important;
+        color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+    }
+    .sx-rm-page .bg-info-light,
+    .sx-rm-page .bg-warning-light,
+    .sx-rm-page .bg-success-light,
+    .sx-rm-page .bg-danger-light {
+        background: #fff5f5 !important;
+        color: #000 !important;
+        border: 1px solid #f0e4e4 !important;
+    }
+
+    /* Row hover: keep readable black text (never force red-on-red / white-on-pink) */
+    .sx-rm-page tbody tr:hover > td {
+        background-color: #fff5f5 !important;
+        color: #000 !important;
+    }
+
+    .sx-rm-page .btn-outline-primary,
+    .sx-rm-page .btn-outline-info,
+    .sx-rm-page .btn-outline-danger {
         color: #940000 !important;
-        border-bottom: 2px solid #940000 !important;
+        background-color: #fff !important;
+        border-color: #940000 !important;
     }
-
-    /* 6. Accent Soft Red: #FFF5F5 */
-    /* Hover effects and stat cards */
-    .bg-info-light, .bg-warning-light, .bg-success-light, .bg-danger-light, .alert, .list-group-item, .card-body.bg-light {
-        background: #FFF5F5 !important;
-        background-color: #FFF5F5 !important;
-        color: #940000 !important;
-        border: 1px solid rgba(148, 0, 0, 0.2) !important;
-    }
-
-    tbody tr:hover, table.table-hover tbody tr:hover td {
-        background-color: #FFF5F5 !important;
+    .sx-rm-page .btn-outline-primary:hover,
+    .sx-rm-page .btn-outline-info:hover,
+    .sx-rm-page .btn-outline-danger:hover {
+        background-color: #fff5f5 !important;
         color: #940000 !important;
     }
-
-    /* Buttons Hover */
-    .btn:hover {
-        background-color: #FFF5F5 !important;
+    .sx-rm-page .btn-success:hover,
+    .sx-rm-page .btn-info:hover,
+    .sx-rm-page .btn-danger:hover,
+    .sx-rm-page .btn-warning:hover {
+        color: #fff !important;
+        filter: brightness(0.92);
+    }
+    .sx-rm-page .btn-success.text-white:hover,
+    .sx-rm-page .btn-info.text-white:hover,
+    .sx-rm-page .btn-danger.text-white:hover,
+    .sx-rm-page .btn-light:hover {
+        color: inherit;
+    }
+    .sx-rm-page .btn-light:hover {
+        background: #fff5f5 !important;
         color: #940000 !important;
         border-color: #940000 !important;
     }
 
-    /* Outline Buttons */
-    .btn-outline-primary, .btn-outline-info, .btn-outline-danger {
-        color: #940000 !important;
-        background-color: #FFFFFF !important;
-        border-color: #940000 !important;
+    .sx-rm-page .nav-tabs .nav-link {
+        color: #000 !important;
+        opacity: 0.75;
     }
-
-    .btn-outline-primary:hover, .btn-outline-info:hover, .btn-outline-danger:hover {
-        background-color: #FFF5F5 !important;
+    .sx-rm-page .nav-tabs .nav-link:hover {
         color: #940000 !important;
+        opacity: 1;
+        background: #fff5f5 !important;
     }
-
-    /* Inactive Tabs */
-    .nav-tabs .nav-link {
-        color: #940000 !important;
-        opacity: 0.7;
-    }
-    .nav-tabs .nav-link.active {
+    .sx-rm-page .nav-tabs .nav-link.active {
         opacity: 1;
         font-weight: bold;
+        color: #940000 !important;
     }
 
     /* Overrides for specific UI elements */
@@ -184,15 +671,16 @@
     }
     
     /* Dropdown Menus */
-    .dropdown-menu {
-        background-color: #FFFFFF !important;
-        border: 1px solid rgba(148, 0, 0, 0.2) !important;
+    .sx-rm-page .dropdown-menu {
+        background-color: #fff !important;
+        border: 1px solid #dee2e6 !important;
     }
-    .dropdown-item {
+    .sx-rm-page .dropdown-item {
+        color: #000 !important;
+    }
+    .sx-rm-page .dropdown-item:hover {
+        background-color: #f5f5f5 !important;
         color: #940000 !important;
-    }
-    .dropdown-item:hover {
-        background-color: #FFF5F5 !important;
     }
     /* Glassmorphism Widgets */
     .glass-widget {
@@ -234,10 +722,15 @@
         background: #940000 !important;
         color: #fff !important;
         border: 1px solid #940000 !important;
-        border-radius: 4px !important;
+        border-radius: 0 !important;
+    }
+    .dataTables_wrapper .dataTables_paginate .paginate_button.current:hover {
+        background: #7a0000 !important;
+        color: #fff !important;
+        border: 1px solid #7a0000 !important;
     }
     .dataTables_wrapper .dataTables_paginate .paginate_button:hover {
-        background: #FFF5F5 !important;
+        background: #fff5f5 !important;
         color: #940000 !important;
         border: 1px solid #940000 !important;
     }
@@ -338,6 +831,40 @@
     .colored-remark.bg-danger,
     .colored-remark.bg-info,
     .colored-remark.bg-orange-bootstrap { color: #fff !important; font-weight: 700; }
+    .sx-rm-view-tabs {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin: 0 0 1rem;
+        padding: 0.55rem;
+        background: #fff5f5;
+        border: 1px solid #f0e4e4;
+    }
+    .sx-rm-view-tabs .sx-rm-view-tab {
+        border: 1px solid #ddd;
+        background: #fff;
+        color: #000 !important;
+        font-weight: 700;
+        border-radius: 0;
+        padding: 0.55rem 0.95rem;
+        cursor: pointer;
+    }
+    .sx-rm-view-tabs .sx-rm-view-tab:hover {
+        border-color: #940000;
+        color: #940000 !important;
+        background: #fff;
+    }
+    .sx-rm-view-tabs .sx-rm-view-tab.active {
+        background: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
+    }
+    .sx-rm-view-pane { display: none; }
+    .sx-rm-view-pane.active { display: block; }
+    .sx-subject-stats-panel .colored-remark {
+        font-weight: 700;
+    }
+
     #subjectStatsTable, #subjectStatsTable th, #subjectStatsTable td,
     #reportSubjectStatsTable, #reportSubjectStatsTable th, #reportSubjectStatsTable td {
         border: 1px solid rgba(148, 0, 0, 0.25) !important;
@@ -416,62 +943,69 @@
 <!-- SheetJS for Excel export -->
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
-<div class="container-fluid mt-4">
+<div class="container-fluid mt-4 sx-rm-page">
     <div class="row">
         <div class="col-12">
             @if(session('success'))
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
                     <i class="bi bi-check-circle"></i> {{ session('success') }}
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             @endif
 
             @if(session('error'))
                 <div class="alert alert-danger alert-dismissible fade show" role="alert" id="sessionErrorAlert" style="display: none;">
                     <i class="bi bi-exclamation-triangle"></i> {{ session('error') }}
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             @endif
 
             @if(isset($error) && $error)
                 <div class="alert alert-danger alert-dismissible fade show" role="alert" id="errorAlert" style="display: none;">
                     <i class="bi bi-exclamation-triangle"></i> {{ $error }}
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             @endif
 
-            <!-- Page Header -->
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-body bg-primary-custom text-white rounded">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h4 class="mb-0">
-                            <i class="bi bi-trophy"></i> Result Management
-                        </h4>
+            <div class="sx-rm-toolbar">
+                <div class="sx-rm-toolbar-row">
+                    <div>
+                        <h2 class="section-title">Results</h2>
+                        <p class="section-hint">Exam results · term reports · academic year from header</p>
+                    </div>
+                    <div class="sx-rm-btns">
                         @if(!isset($isTeacherView) || !$isTeacherView)
-                        <div class="d-flex btn-group flex-wrap">
-                            <button type="button" class="btn btn-light btn-sm mr-2" data-toggle="modal" data-target="#gradeDefinitionModal">
-                                <i class="bi bi-bookmark-star"></i> Define Grades
+                        <button type="button" class="btn btn-primary-custom text-white" data-toggle="modal" data-bs-toggle="modal" data-target="#gradeDefinitionModal" data-bs-target="#gradeDefinitionModal">
+                            <i class="bi bi-bookmark-star"></i> Define grades
+                        </button>
+                        <button type="button" class="btn btn-outline-dark" data-toggle="modal" data-bs-toggle="modal" data-target="#reportDefinitionModal" data-bs-target="#reportDefinitionModal" id="btnDefineReport">
+                            <i class="bi bi-file-earmark-ruled"></i> Define report
+                        </button>
+                        <div class="sx-rm-more" id="sxRmMore">
+                            <button type="button" class="sx-rm-more-toggle" id="sxRmMoreToggle" title="More" aria-haspopup="true" aria-expanded="false">
+                                <i class="bi bi-three-dots-vertical"></i>
                             </button>
-                            <button type="button" class="btn btn-outline-primary btn-sm font-weight-bold mr-2" data-toggle="modal" data-target="#reportDefinitionModal" id="btnDefineReport">
-                                <i class="bi bi-file-earmark-ruled"></i> Define Report
-                            </button>
-                            <button type="button" class="btn btn-info btn-sm font-weight-bold" data-toggle="modal" data-target="#caDefinitionModal" id="btnDefineCA">
-                                <i class="bi bi-calculator"></i> Define CA
-                            </button>
+                            <div class="sx-rm-more-menu" role="menu">
+                                <button type="button" class="dropdown-item" data-toggle="modal" data-bs-toggle="modal" data-target="#caDefinitionModal" data-bs-target="#caDefinitionModal" id="btnDefineCA">
+                                    <i class="bi bi-calculator"></i> Define CA
+                                </button>
+                                <button type="button" class="dropdown-item" id="exportAllPdfMenu"><i class="bi bi-file-earmark-pdf"></i> Export all PDF</button>
+                                <button type="button" class="dropdown-item" id="exportAllExcelMenu"><i class="bi bi-file-earmark-excel"></i> Export all Excel</button>
+                                <button type="button" class="dropdown-item" id="sendSmsAllMenu"><i class="bi bi-chat-dots"></i> Send SMS</button>
+                            </div>
                         </div>
                         @endif
                     </div>
                 </div>
             </div>
 
-            <!-- Filter Section -->
-            <div class="card border-0 shadow-sm mb-4">
+            <div class="sx-rm-panel mb-3">
+                <div class="sx-rm-panel-head">
+                    <strong>Filters</strong>
+                    <button type="button" class="btn btn-sm btn-outline-dark" id="clearFiltersBtnTop" onclick="document.getElementById('clearFiltersBtn') && document.getElementById('clearFiltersBtn').click();">
+                        <i class="bi bi-x-circle"></i> Clear
+                    </button>
+                </div>
                 <div class="card-body">
                     <form id="filterForm" method="GET" action="{{ route('manageResults') }}">
                         @if(isset($isCoordinatorResultsView) && $isCoordinatorResultsView)
@@ -479,7 +1013,7 @@
                             <input type="hidden" name="classID" value="{{ $filters['class'] ?? '' }}">
                         @endif
                         <!-- Filtering Description Display -->
-                        <div id="filteringText" class="mb-3 text-dark font-weight-bold border-bottom pb-2">
+                        <div id="filteringText" class="sx-rm-filter-note">
                             @if(isset($filteringDescription))
                                 {!! $filteringDescription !!}
                             @else
@@ -510,19 +1044,25 @@
                             <i class="bi bi-info-circle"></i> <strong>Filtering:</strong> <span id="filteringText"></span>
                         </div>
                         <!-- Loading Indicator -->
-                        <div class="alert alert-info mb-3" id="loadingIndicator" style="display: none;">
-                            <i class="bi bi-hourglass-split"></i> <strong>Loading...</strong> Please wait while we filter the results.
-                        </div>
+                        <div id="loadingIndicator" style="display:none;" aria-hidden="true"></div>
                         <!-- Error Message -->
                         <div class="alert alert-danger mb-3" id="errorMessage" style="display: none;">
                             <i class="bi bi-exclamation-triangle"></i> <span id="errorText"></span>
                         </div>
-                        <div class="row">
-                            <!-- Term Filter -->
-                            <div class="col-md-3 mb-3">
-                                <label for="term" class="form-label">
-                                    <i class="bi bi-calendar-week"></i> Term
-                                </label>
+                        @php
+                            $resultFormatFilter = $filters['result_format'] ?? 'both';
+                            if (!in_array($resultFormatFilter, ['average', 'division', 'both'], true)) {
+                                $resultFormatFilter = 'both';
+                            }
+                            if (($schoolType ?? 'Secondary') !== 'Secondary') {
+                                $resultFormatFilter = 'average';
+                            }
+                            $rankByFilter = $filters['rank_by'] ?? 'average';
+                            $st = $filters['status'] ?? 'Active';
+                        @endphp
+                        <div class="sx-rm-filters-grid">
+                            <div class="sx-rm-filter-field">
+                                <label for="term" class="form-label"><i class="bi bi-calendar-week"></i> Term</label>
                                 <select class="form-control" id="term" name="term">
                                     <option value="">All Terms</option>
                                     <option value="first_term" {{ ($filters['term'] ?? '') == 'first_term' ? 'selected' : '' }}>First Term</option>
@@ -530,35 +1070,25 @@
                                 </select>
                             </div>
 
-                            <!-- Academic Year (from header, not pickable here) -->
-                            <div class="col-md-2 mb-3">
-                                <label class="form-label">
-                                    <i class="bi bi-calendar"></i> Academic Year
-                                </label>
-                                <input type="text" class="form-control" value="{{ $academicYearLabel ?? ($filters['year'] ?? date('Y')) }}" readonly
-                                    style="background-color: #e9ecef; cursor: not-allowed;" title="Change academic year from the header selector">
+                            <div class="sx-rm-filter-field">
+                                <label class="form-label"><i class="bi bi-calendar"></i> Academic Year</label>
+                                <input type="text" class="form-control" value="{{ $academicYearLabel ?? ($filters['year'] ?? date('Y')) }}" readonly title="Change academic year from the header selector">
                                 <input type="hidden" id="year" name="year" value="{{ $filters['year'] ?? date('Y') }}">
                                 <input type="hidden" id="academic_yearID" name="academic_yearID" value="{{ $filters['academic_yearID'] ?? '' }}">
+                                <span class="form-hint">From header selector</span>
                             </div>
 
-                            <!-- Type Filter -->
-                            <div class="col-md-2 mb-3">
-                                <label for="type" class="form-label">
-                                    <i class="bi bi-file-text"></i> Type
-                                </label>
+                            <div class="sx-rm-filter-field">
+                                <label for="type" class="form-label"><i class="bi bi-file-text"></i> Type</label>
                                 <select class="form-control" id="type" name="type">
                                     <option value="exam" {{ ($filters['type'] ?? 'exam') == 'exam' ? 'selected' : '' }}>Exam Results</option>
                                     <option value="report" {{ ($filters['type'] ?? '') == 'report' ? 'selected' : '' }}>Term Report</option>
                                 </select>
                             </div>
 
-                            <!-- Enrollment Status Filter -->
-                            <div class="col-md-2 mb-3">
-                                <label for="status" class="form-label">
-                                    <i class="bi bi-person-check"></i> Student Status
-                                </label>
+                            <div class="sx-rm-filter-field">
+                                <label for="status" class="form-label"><i class="bi bi-person-check"></i> Student Status</label>
                                 <select class="form-control" id="status" name="status">
-                                    @php $st = $filters['status'] ?? 'Active'; @endphp
                                     <option value="Active" {{ $st == 'Active' || $st == 'active' ? 'selected' : '' }}>Active</option>
                                     <option value="Completed" {{ $st == 'Completed' ? 'selected' : '' }}>Completed</option>
                                     <option value="Transferred" {{ $st == 'Transferred' || $st == 'history' ? 'selected' : '' }}>Transferred</option>
@@ -568,46 +1098,34 @@
                                 </select>
                             </div>
 
-                            <!-- Class Filter -->
-                            <div class="col-md-3 mb-3">
-                                <label for="class" class="form-label">
-                                    <i class="bi bi-columns"></i> Main Class
-                                </label>
+                            <div class="sx-rm-filter-field">
+                                <label for="class" class="form-label"><i class="bi bi-columns"></i> Main Class</label>
                                 @if((isset($isTeacherView) && $isTeacherView) || (isset($isCoordinatorResultsView) && $isCoordinatorResultsView))
-                                    @php
-                                        $selectedClass = $classes->firstWhere('classID', $filters['class'] ?? '');
-                                    @endphp
-                                    <input type="text" class="form-control" id="lockedClassDisplay" value="{{ $selectedClass ? $selectedClass->class_name : 'N/A' }}" readonly style="background-color: #e9ecef !important; color: #6c757d !important; cursor: not-allowed; opacity: 0.7;">
+                                    @php $selectedClass = $classes->firstWhere('classID', $filters['class'] ?? ''); @endphp
+                                    <input type="text" class="form-control" id="lockedClassDisplay" value="{{ $selectedClass ? $selectedClass->class_name : 'N/A' }}" readonly>
                                     <input type="hidden" name="class" value="{{ $filters['class'] ?? '' }}" id="lockedClassID">
-                                    <small class="text-muted"><i class="bi bi-lock"></i> Locked - {{ isset($isCoordinatorResultsView) && $isCoordinatorResultsView ? 'Coordinator assigned class' : 'Your assigned class' }}</small>
+                                    <span class="form-hint"><i class="bi bi-lock"></i> {{ isset($isCoordinatorResultsView) && $isCoordinatorResultsView ? 'Coordinator class' : 'Assigned class' }}</span>
                                 @else
-                                    <select class="form-control" id="class" name="class">
+                                    <select class="form-select" id="class" name="class">
                                         <option value="">All Classes</option>
                                         @foreach($classes as $class)
-                                            <option value="{{ $class->classID }}" {{ ($filters['class'] ?? '') == $class->classID ? 'selected' : '' }}>
-                                                {{ $class->class_name }}
-                                            </option>
+                                            <option value="{{ $class->classID }}" {{ ($filters['class'] ?? '') == $class->classID ? 'selected' : '' }}>{{ $class->class_name }}</option>
                                         @endforeach
                                     </select>
+                                    <span class="form-hint">Standard dropdown — pick a class</span>
                                 @endif
                             </div>
 
-                            <!-- Subclass Filter -->
-                            <div class="col-md-3 mb-3">
-                                <label for="subclass" class="form-label">
-                                    <i class="bi bi-list-ul"></i> Subclass
-                                </label>
+                            <div class="sx-rm-filter-field">
+                                <label for="subclass" class="form-label"><i class="bi bi-list-ul"></i> Subclass</label>
                                 @if(isset($isTeacherView) && $isTeacherView)
-                                    @php
-                                        $selectedSubclass = $subclasses->firstWhere('subclassID', $filters['subclass'] ?? '');
-                                    @endphp
-                                    <input type="text" class="form-control" id="lockedSubclassDisplay" value="{{ $selectedSubclass ? ($selectedSubclass->display_name ?? ($selectedSubclass->class_name . ' ' . $selectedSubclass->subclass_name)) : 'N/A' }}" readonly style="background-color: #e9ecef !important; color: #6c757d !important; cursor: not-allowed; opacity: 0.7;">
+                                    @php $selectedSubclass = $subclasses->firstWhere('subclassID', $filters['subclass'] ?? ''); @endphp
+                                    <input type="text" class="form-control" id="lockedSubclassDisplay" value="{{ $selectedSubclass ? ($selectedSubclass->display_name ?? ($selectedSubclass->class_name . ' ' . $selectedSubclass->subclass_name)) : 'N/A' }}" readonly>
                                     <input type="hidden" name="subclass" value="{{ $filters['subclass'] ?? '' }}" id="lockedSubclassID">
                                     <input type="hidden" name="subclassID" value="{{ $filters['subclass'] ?? '' }}">
-                                    <small class="text-muted"><i class="bi bi-lock"></i> Locked - Your assigned subclass</small>
+                                    <span class="form-hint"><i class="bi bi-lock"></i> Assigned subclass</span>
                                 @elseif(isset($isCoordinatorResultsView) && $isCoordinatorResultsView)
-                                    <!-- Coordinator can select subclass, but main class is locked -->
-                                    <select class="form-control" id="subclass" name="subclass">
+                                    <select class="form-select" id="subclass" name="subclass">
                                         <option value="">All Subclasses</option>
                                         @foreach($subclasses as $subclass)
                                             <option value="{{ $subclass->subclassID }}" {{ ($filters['subclass'] ?? '') == $subclass->subclassID ? 'selected' : '' }}>
@@ -615,9 +1133,9 @@
                                             </option>
                                         @endforeach
                                     </select>
-                                    <small class="text-muted"><i class="bi bi-info-circle"></i> All streams of this class, or pick one subclass</small>
+                                    <span class="form-hint">All streams, or pick one</span>
                                 @else
-                                    <select class="form-control" id="subclass" name="subclass">
+                                    <select class="form-select" id="subclass" name="subclass">
                                         <option value="">All Subclasses</option>
                                         @foreach($subclasses as $subclass)
                                             <option value="{{ $subclass->subclassID }}" {{ ($filters['subclass'] ?? '') == $subclass->subclassID ? 'selected' : '' }}>
@@ -628,11 +1146,8 @@
                                 @endif
                             </div>
 
-                            <!-- Exam Filter (only show when type is 'exam') -->
-                            <div class="col-md-3 mb-3" id="examFilterContainer" style="display: {{ ($filters['type'] ?? 'exam') == 'exam' ? 'block' : 'none' }};">
-                                <label for="examID" class="form-label">
-                                    <i class="bi bi-file-earmark-text"></i> Select Exam
-                                </label>
+                            <div class="sx-rm-filter-field" id="examFilterContainer" style="display: {{ ($filters['type'] ?? 'exam') == 'exam' ? 'block' : 'none' }};">
+                                <label for="examID" class="form-label"><i class="bi bi-file-earmark-text"></i> Exam</label>
                                 <select class="form-control" id="examID" name="examID">
                                     <option value="">All Exams</option>
                                     @foreach($availableExams as $exam)
@@ -643,58 +1158,54 @@
                                 </select>
                             </div>
 
-                            <!-- Week Filter (only show when available) -->
-                            <div class="col-md-3 mb-3" id="weekFilterContainer" style="display: {{ (isset($availableWeeks) && count($availableWeeks) > 0) ? 'block' : 'none' }};">
-                                <label for="week" class="form-label">
-                                    <i class="bi bi-calendar-event"></i> Select Week
-                                </label>
+                            <div class="sx-rm-filter-field" id="weekFilterContainer" style="display: {{ (isset($availableWeeks) && count($availableWeeks) > 0) ? 'block' : 'none' }};">
+                                <label for="week" class="form-label"><i class="bi bi-calendar-event"></i> Week</label>
                                 <select class="form-control" id="week" name="week">
                                     <option value="all" {{ ($filters['week'] ?? 'all') == 'all' ? 'selected' : '' }}>All Weeks</option>
                                     @foreach($availableWeeks as $weekData)
-                                        <option value="{{ $weekData['week'] }}" {{ ($filters['week'] ?? '') == $weekData['week'] ? 'selected' : '' }}>
-                                            {{ $weekData['display'] }}
-                                        </option>
+                                        <option value="{{ $weekData['week'] }}" {{ ($filters['week'] ?? '') == $weekData['week'] ? 'selected' : '' }}>{{ $weekData['display'] }}</option>
                                     @endforeach
                                 </select>
                             </div>
 
-                            <!-- Subject Filter -->
-                            <div class="col-md-3 mb-3">
-                                <label for="subjectID" class="form-label">
-                                    <i class="bi bi-book"></i> Subject
-                                </label>
-                                <select class="form-control" id="subjectID" name="subjectID">
+                            <div class="sx-rm-filter-field">
+                                <label for="subjectID" class="form-label"><i class="bi bi-book"></i> Subject</label>
+                                <select class="form-select" id="subjectID" name="subjectID"
+                                        data-selected="{{ $filters['subjectID'] ?? '' }}"
+                                        data-all-subjects='@json(($schoolSubjects ?? collect())->map(function ($s) { return ["subjectID" => $s->subjectID, "subject_name" => $s->subject_name]; })->values())'>
                                     <option value="">All Subjects</option>
                                     @foreach($schoolSubjects as $subject)
-                                        <option value="{{ $subject->subjectID }}" {{ ($filters['subjectID'] ?? '') == $subject->subjectID ? 'selected' : '' }}>
-                                            {{ $subject->subject_name }}
-                                        </option>
+                                        <option value="{{ $subject->subjectID }}" {{ ($filters['subjectID'] ?? '') == $subject->subjectID ? 'selected' : '' }}>{{ $subject->subject_name }}</option>
                                     @endforeach
                                 </select>
+                                <span class="form-hint">Filtered by selected class / subclass</span>
                             </div>
 
-                            <!-- Rank / Position measure -->
-                            <div class="col-md-3 mb-3">
-                                <label for="rank_by" class="form-label">
-                                    <i class="bi bi-sort-numeric-down"></i> Rank / Position measure
-                                </label>
-                                @php $rankByFilter = $filters['rank_by'] ?? 'average'; @endphp
-                                <select class="form-control" id="rank_by" name="rank_by">
-                                    <option value="average" {{ $rankByFilter === 'average' ? 'selected' : '' }}>Average (highest average first)</option>
-                                    @if(($schoolType ?? 'Secondary') === 'Secondary')
-                                        <option value="division" {{ $rankByFilter === 'division' ? 'selected' : '' }}>Division (O-Level best 7 / A-Level 3 subjects)</option>
-                                    @endif
-                                </select>
-                                <small class="text-muted">Default is average. Change if you want ranking by division.</small>
+                            <div class="sx-rm-filter-field">
+                                @if(($schoolType ?? 'Secondary') === 'Secondary')
+                                    <label for="result_format" class="form-label"><i class="bi bi-sliders"></i> Result format</label>
+                                    <select class="form-control" id="result_format" name="result_format">
+                                        <option value="average" {{ $resultFormatFilter === 'average' ? 'selected' : '' }}>Average format</option>
+                                        <option value="division" {{ $resultFormatFilter === 'division' ? 'selected' : '' }}>Division format</option>
+                                        <option value="both" {{ $resultFormatFilter === 'both' ? 'selected' : '' }}>Both average and division</option>
+                                    </select>
+                                    <span class="form-hint">Board columns & ranking</span>
+                                    <input type="hidden" id="rank_by" name="rank_by" value="{{ $rankByFilter === 'division' ? 'division' : 'average' }}">
+                                @else
+                                    <label for="rank_by" class="form-label"><i class="bi bi-sort-numeric-down"></i> Rank by</label>
+                                    <select class="form-control" id="rank_by" name="rank_by">
+                                        <option value="average" selected>Average</option>
+                                    </select>
+                                    <input type="hidden" id="result_format" name="result_format" value="average">
+                                @endif
                             </div>
 
-                            <!-- Submit Button -->
-                            <div class="col-md-12 mb-3">
-                                <button type="submit" class="btn btn-primary-custom" id="filterSubmitBtn">
-                                    <i class="bi bi-search"></i> Filter Results
+                            <div class="sx-rm-filter-actions">
+                                <button type="submit" class="btn btn-primary-custom text-white" id="filterSubmitBtn">
+                                    <i class="bi bi-search"></i> Filter results
                                 </button>
-                                <button type="button" class="btn btn-secondary" id="clearFiltersBtn">
-                                    <i class="bi bi-x-circle"></i> Clear Filters
+                                <button type="button" class="btn btn-outline-dark" id="clearFiltersBtn">
+                                    <i class="bi bi-x-circle"></i> Clear filters
                                 </button>
                             </div>
                         </div>
@@ -721,30 +1232,26 @@
                     }
                 }
             @endphp
-            <div class="card border-0 shadow-sm">
+            <div class="sx-rm-panel mb-0">
+                <div class="sx-rm-panel-head">
+                    <strong>Results</strong>
+                    <span class="sx-rm-count is-empty" id="resultCount">Showing <span id="resultCountNumber" class="sx-rm-count-num">0</span> results</span>
+                </div>
                 <div class="card-body" id="resultsContainer">
-                    <!-- Search Box for Students and Export All -->
-                    <div class="row mb-3">
-                        <div class="col-md-4">
-                            <div class="input-group">
-                                <span class="input-group-text">
-                                    <i class="bi bi-search"></i>
-                                </span>
-                                <input type="text" class="form-control" id="studentSearch" placeholder="Search student by name or admission number...">
-                            </div>
+                    <div class="sx-rm-results-tools">
+                        <div class="input-group" style="max-width: 360px; flex: 1 1 240px;">
+                            <span class="input-group-text"><i class="bi bi-search"></i></span>
+                            <input type="text" class="form-control" id="studentSearch" placeholder="Search student name or admission...">
                         </div>
-                        <div class="col-md-4 text-center">
-                            <span class="badge badge-info" id="resultCount">Showing <span id="resultCountNumber">0</span> results</span>
-                        </div>
-                        <div class="col-md-4 text-right">
-                            <button type="button" class="btn btn-danger btn-sm" id="exportAllPdf" title="Export All Students to PDF">
-                                <i class="bi bi-file-pdf"></i> Export All PDF
+                        <div class="d-flex flex-wrap gap-2" style="gap:0.45rem;">
+                            <button type="button" class="btn btn-outline-dark btn-sm" id="exportAllPdf" title="Export All Students to PDF">
+                                <i class="bi bi-file-earmark-pdf"></i> PDF
                             </button>
-                            <button type="button" class="btn btn-success btn-sm" id="exportAllExcel" title="Export All Students to Excel">
-                                <i class="bi bi-file-excel"></i> Export All Excel
+                            <button type="button" class="btn btn-outline-dark btn-sm" id="exportAllExcel" title="Export All Students to Excel">
+                                <i class="bi bi-file-earmark-excel"></i> Excel
                             </button>
                             <button type="button" class="btn btn-primary-custom btn-sm" id="sendSmsAll" title="Send Results to Parents via SMS">
-                                <i class="bi bi-chat-dots"></i> Send SMS
+                                <i class="bi bi-chat-dots"></i> SMS
                             </button>
                         </div>
                     </div>
@@ -753,15 +1260,14 @@
                     <div class="row mb-4" id="incompleteResultsContainer" style="display: none;">
                         <div class="col-12">
                             <div class="card border-0 shadow-sm glass-widget overflow-hidden">
-                                <div class="card-header bg-warning-custom text-white d-flex justify-content-between align-items-center cursor-pointer py-3" data-toggle="collapse" data-target="#incompleteResultsCollapse" style="background: linear-gradient(135deg, #f39c12 0%, #e67e22 100%);">
-                                    <h5 class="mb-0 font-weight-bold">
-                                        <i class="bi bi-exclamation-triangle-fill mr-2 pulse-animation"></i> 
-                                        Incomplete Result Subjects for <span id="incompleteExamName">Current Exam</span>
-                                        <span class="badge badge-white ml-2 text-warning" id="incompleteCount">0</span>
+                                <div class="card-header d-flex justify-content-between align-items-center cursor-pointer py-3" data-toggle="collapse" data-bs-toggle="collapse" data-target="#incompleteResultsCollapse" data-bs-target="#incompleteResultsCollapse" style="background:#fff;border-bottom:1px solid #f0e4e4;border-left:4px solid #940000;">
+                                    <h5 class="mb-0" style="font-weight:800;color:#000 !important;font-size:0.95rem;">
+                                        Incomplete subjects — <span id="incompleteExamName">Current Exam</span>
+                                        <span class="sx-rm-count ms-2" id="incompleteCount">0</span>
                                     </h5>
-                                    <div class="d-flex align-items-center">
-                                        <button class="btn btn-dark btn-sm font-weight-bold mr-3 rounded-pill px-3 shadow" id="sendSmsToAllIncomplete">
-                                            <i class="bi bi-chat-left-dots-fill mr-1"></i> Remind All Teachers
+                                    <div class="d-flex align-items-center" style="gap:0.45rem;">
+                                        <button type="button" class="btn btn-outline-dark btn-sm" id="sendSmsToAllIncomplete">
+                                            <i class="bi bi-chat-dots"></i> Remind teachers
                                         </button>
                                         <i class="bi bi-chevron-down accordion-icon transition-icon"></i>
                                     </div>
@@ -897,10 +1403,15 @@
                                             <th>Enrollment</th>
                                             <th>Status</th>
                                             <th>Class</th>
+                                            @php
+                                                $showAvgSimple = (bool) ($filters['show_average'] ?? true);
+                                                $showDivSimple = ($schoolType === 'Secondary') && (bool) ($filters['show_division'] ?? true);
+                                            @endphp
                                             @if($schoolType === 'Primary')
                                                 <th>Grade</th>
                                             @else
-                                                <th>Division</th>
+                                                @if($showAvgSimple)<th>Average</th>@endif
+                                                @if($showDivSimple)<th>Division</th>@endif
                                             @endif
                                             <th>Position</th>
                                             <th>Actions</th>
@@ -915,7 +1426,21 @@
                                                     $enrBadge = strtolower((string) ($enrStatus ?: 'other'));
                                                     $enrBadgeClass = 'enrollment-badge-' . (in_array($enrBadge, ['active','completed','repeated','graduated','transferred','dropped','cancelled'], true) ? $enrBadge : 'other');
                                                 @endphp
-                                                <tr class="student-row" data-student-name="{{ strtolower($student->first_name . ' ' . ($student->middle_name ?? '') . ' ' . $student->last_name) }}" data-admission="{{ strtolower($student->admission_number ?? '') }}" data-student-id="{{ $student->studentID }}" data-main-class="@if($student->subclass && $student->subclass->class){{ $student->subclass->class->class_name }}@elseif($student->oldSubclass && $student->oldSubclass->class){{ $student->oldSubclass->class->class_name }}@else N/A @endif">
+                                                @php
+                                                    $sxRowAvg = number_format((float) ($result['average_marks'] ?? $result['total_marks'] ?? 0), 2);
+                                                    $sxRowDiv = sxNormalizeDivision($result['division'] ?? '', $result['total_points'] ?? null);
+                                                    $sxRowGrade = $result['grade'] ?? 'N/A';
+                                                    $sxRowPos = $result['position'] ?? 'N/A';
+                                                @endphp
+                                                <tr class="student-row"
+                                                    data-student-name="{{ strtolower($student->first_name . ' ' . ($student->middle_name ?? '') . ' ' . $student->last_name) }}"
+                                                    data-admission="{{ strtolower($student->admission_number ?? '') }}"
+                                                    data-student-id="{{ $student->studentID }}"
+                                                    data-main-class="@if($student->subclass && $student->subclass->class){{ $student->subclass->class->class_name }}@elseif($student->oldSubclass && $student->oldSubclass->class){{ $student->oldSubclass->class->class_name }}@else N/A @endif"
+                                                    data-average="{{ $sxRowAvg }}"
+                                                    data-division="{{ $sxRowDiv }}"
+                                                    data-grade="{{ $sxRowGrade }}"
+                                                    data-position="{{ $sxRowPos }}">
                                                     <td>{{ $index + 1 }}</td>
                                                     <td>
                                                         {{ $student->first_name }} 
@@ -947,15 +1472,20 @@
                                                     </td>
                                                     @if($schoolType === 'Primary')
                                                         <td>
-                                                            <span class="badge badge-info">{{ $result['grade'] ?? 'N/A' }}</span>
+                                                            <span class="badge badge-info">{{ $sxRowGrade }}</span>
                                                         </td>
                                                     @else
-                                                        <td>
-                                                            <span class="badge badge-warning">{{ sxNormalizeDivision($result['division'] ?? '', $result['total_points'] ?? null) }}</span>
-                                                        </td>
+                                                        @if($showAvgSimple)
+                                                            <td><span class="badge badge-info">{{ $sxRowAvg }}</span></td>
+                                                        @endif
+                                                        @if($showDivSimple)
+                                                            <td>
+                                                                <span class="badge badge-warning">{{ $sxRowDiv }}</span>
+                                                            </td>
+                                                        @endif
                                                     @endif
                                                     <td>
-                                                        <span class="badge badge-success">{{ $result['position'] ?? 'N/A' }}</span>
+                                                        <span class="badge badge-success">{{ $sxRowPos }}</span>
                                                     </td>
                                                     <td>
                                                         <button class="btn btn-sm btn-danger download-student-btn" 
@@ -1778,6 +2308,27 @@
                                 </script>
 
                                 @if($totalStudents > 0)
+                                    <div class="sx-rm-view-tabs" data-sx-tabs="examDetailed">
+                                        <button type="button" class="sx-rm-view-tab active" data-pane="sxExamResultsPane">
+                                            <i class="bi bi-table"></i> Results Board
+                                        </button>
+                                        <button type="button" class="sx-rm-view-tab" data-pane="sxExamSubjectStatsPane">
+                                            <i class="bi bi-graph-up-arrow"></i> Subject Performance Statistics
+                                        </button>
+                                    </div>
+
+                                    <div id="sxExamSubjectStatsPane" class="sx-rm-view-pane mb-4" data-tabs="examDetailed">
+                                        @include('Admin.partials.subject_performance_stats_panel', [
+                                            'subjectStats' => $subjectStats ?? [],
+                                            'schoolType' => $schoolType ?? 'Secondary',
+                                            'isALevelView' => $isALevelView ?? false,
+                                            'filters' => $filters ?? [],
+                                            'tableId' => 'subjectStatsTable',
+                                            'panelTitle' => 'Subject Performance Statistics',
+                                        ])
+                                    </div>
+
+                                    <div id="sxExamResultsPane" class="sx-rm-view-pane active" data-tabs="examDetailed">
                                     <!-- Overview Statistics Table -->
                                     <div class="card mb-4 border-0 shadow-sm">
                                         <div class="card-header bg-primary-custom text-white">
@@ -1870,7 +2421,7 @@
                                                     </div>
                                                 </div>
                                             @else
-                                                @if(!(isset($filters['week']) && $filters['week'] !== 'all'))
+                                                @if(!(isset($filters['week']) && $filters['week'] !== 'all') && !empty($filters['show_division']))
                                                 <!-- Division Statistics for Secondary -->
                                                 <div class="mt-3">
                                                     <h6 class="mb-2"><i class="bi bi-trophy"></i> Division Distribution</h6>
@@ -2078,168 +2629,7 @@
                                                 @endif
                                             </div>
                                             
-                                            <!-- Subject Performance Statistics -->
-                                            @if(!empty($subjectStats))
-                                                @php
-                                                    // Sort subjects alphabetically
-                                                    ksort($subjectStats);
-                                                @endphp
-                                                <div class="mt-4">
-                                                    <div class="d-flex justify-content-between align-items-center mb-2">
-                                                        <h6 class="mb-0"><i class="bi bi-book"></i> Subject Performance Statistics</h6>
-                                                        <button type="button" class="btn btn-sm btn-outline-danger btn-export-subject-stats-pdf" data-table-id="subjectStatsTable" data-title="Subject Performance Statistics">
-                                                            <i class="bi bi-file-pdf"></i> Download PDF
-                                                        </button>
-                                                    </div>
-                                                    <div class="result-color-def-container">
-                                                        <div class="result-color-def-title">Remark Color Definition</div>
-                                                        <div class="result-color-blocks">
-                                                            @if($schoolType === 'Secondary')
-                                                                <div class="result-color-block result-color-excellent">A - Excellent</div>
-                                                                <div class="result-color-block result-color-pass">B - Very Good</div>
-                                                                <div class="result-color-block bg-warning text-dark">C - Good</div>
-                                                                <div class="result-color-block bg-orange-bootstrap text-white">D - {{ ($isALevelView ?? false) ? 'Average' : 'Satisfactory' }}</div>
-                                                                @if($isALevelView ?? false)
-                                                                    <div class="result-color-block bg-orange-bootstrap text-white">E - Satisfactory</div>
-                                                                    <div class="result-color-block bg-orange-bootstrap text-white">S - Subsidiary</div>
-                                                                @endif
-                                                                <div class="result-color-block result-color-fail">F - Fail</div>
-                                                                <div class="result-color-block result-color-inc">Incomplete</div>
-                                                            @else
-                                                                <div class="result-color-block result-color-pass">Pass</div>
-                                                                <div class="result-color-block result-color-fail">Failed</div>
-                                                                <div class="result-color-block result-color-inc">Incomplete</div>
-                                                            @endif
-                                                        </div>
-                                                    </div>
-                                                    <div class="table-responsive">
-                                                        <table class="table table-bordered table-striped table-sm" id="subjectStatsTable">
-                                                            <thead class="bg-primary-custom text-white">
-                                                                <tr>
-                                                                    <th>Subject</th>
-                                                                    <th>A</th>
-                                                                    <th>B</th>
-                                                                    <th>C</th>
-                                                                    <th>D</th>
-                                                                    @if($schoolType === 'Primary')
-                                                                        <th>E</th>
-                                                                    @elseif($isALevelView ?? false)
-                                                                        <th>E</th>
-                                                                        <th>S</th>
-                                                                    @endif
-                                                                    <th>F</th>
-                                                                    <th>GPA</th>
-                                                                    <th>Grade</th>
-                                                                    <th>Remark</th>
-                                                                </tr>
-                                                            </thead>
-                                                            <tbody>
-                                                                @foreach($subjectStats as $subjectName => $grades)
-                                                                    <tr>
-                                                                        <td><strong>{{ $subjectName }}</strong></td>
-                                                                        @php
-                                                                            $gradesToLoop = ($schoolType === 'Primary')
-                                                                            ? ['A', 'B', 'C', 'D', 'E', 'F']
-                                                                            : (($isALevelView ?? false)
-                                                                                ? ['A', 'B', 'C', 'D', 'E', 'S', 'F']
-                                                                                : ['A', 'B', 'C', 'D', 'F']);
-                                                                        @endphp
-                                                                        @foreach($gradesToLoop as $grade)
-                                                                            @php
-                                                                                $maleCount = $grades[$grade]['male'] ?? 0;
-                                                                                $femaleCount = $grades[$grade]['female'] ?? 0;
-                                                                                $total = $grades[$grade]['total'] ?? 0;
-                                                                                $genderFilter = !empty($filters['gender']) && $filters['gender'] != '' ? ucfirst(strtolower($filters['gender'])) : null;
-                                                                            @endphp
-                                                                            <td>
-                                                                                <div class="text-center">
-                                                                                    @if($genderFilter)
-                                                                                        <strong>{{ $genderFilter === 'Male' ? $maleCount : $femaleCount }}</strong>
-                                                                                    @else
-                                                                                        <strong>{{ $total }}</strong>
-                                                                                        <br>
-                                                                                        <small class="text-muted">
-                                                                                            M: {{ $maleCount }}, F: {{ $femaleCount }}
-                                                                                        </small>
-                                                                                    @endif
-                                                                                </div>
-                                                                            </td>
-                                                                        @endforeach
-
-                                                                        @php
-                                                                            // Calculate Subject GPA
-                                                                            $sTotal = 0;
-                                                                            $sPoints = 0;
-                                                                            $sGrades = ($schoolType === 'Primary')
-                                                                            ? ['A', 'B', 'C', 'D', 'E', 'F']
-                                                                            : (($isALevelView ?? false)
-                                                                                ? ['A', 'B', 'C', 'D', 'E', 'S', 'F']
-                                                                                : ['A', 'B', 'C', 'D', 'F']);
-                                                                            foreach($sGrades as $sg) {
-                                                                                $c = $grades[$sg]['total'] ?? 0;
-                                                                                $sTotal += $c;
-                                                                                if ($schoolType === 'Primary') {
-                                                                                    $ptMap = ['A'=>5,'B'=>4,'C'=>3,'D'=>2,'E'=>1,'F'=>0];
-                                                                                } else {
-                                                                                    // Secondary: Lower is better (NECTA GPA)
-                                                                                    $ptMap = ($isALevelView ?? false)
-                                                                                        ? ['A' => 1, 'B' => 2, 'C' => 3, 'D' => 4, 'E' => 5, 'S' => 6, 'F' => 7]
-                                                                                        : ['A' => 1, 'B' => 2, 'C' => 3, 'D' => 4, 'F' => 5];
-                                                                                }
-                                                                                $sPoints += ($c * ($ptMap[$sg] ?? 0));
-                                                                            }
-                                                                            $sGPA = ($sTotal > 0) ? number_format($sPoints / $sTotal, 2) : '0.00';
-                                                                            if ($schoolType === 'Primary') {
-                                                                                if ($sTotal === 0) $subjectGrade = 'Incomplete';
-                                                                                elseif ($sGPA >= 4.5) $subjectGrade = 'A';
-                                                                                elseif ($sGPA >= 3.5) $subjectGrade = 'B';
-                                                                                elseif ($sGPA >= 2.5) $subjectGrade = 'C';
-                                                                                elseif ($sGPA >= 1.5) $subjectGrade = 'D';
-                                                                                elseif ($sGPA >= 0.5) $subjectGrade = 'E';
-                                                                                else $subjectGrade = 'F';
-                                                                            } else {
-                                                                                if ($sTotal === 0) $subjectGrade = 'Incomplete';
-                                                                                elseif ($sGPA <= 1.5) $subjectGrade = 'A';
-                                                                                elseif ($sGPA <= 2.5) $subjectGrade = 'B';
-                                                                                elseif ($sGPA <= 3.5) $subjectGrade = 'C';
-                                                                                elseif ($sGPA <= 4.5) $subjectGrade = 'D';
-                                                                                elseif (($isALevelView ?? false) && $sGPA <= 5.5) $subjectGrade = 'E';
-                                                                                elseif (($isALevelView ?? false) && $sGPA <= 6.5) $subjectGrade = 'S';
-                                                                                else $subjectGrade = 'F';
-                                                                            }
-                                                                            if ($schoolType === 'Secondary') {
-                                                                                if ($subjectGrade === 'A') { $remarkClass = 'bg-grade-a'; $remarkText = 'Excellent'; }
-                                                                                elseif ($subjectGrade === 'B') { $remarkClass = 'bg-pass'; $remarkText = 'Very Good'; }
-                                                                                elseif ($subjectGrade === 'C') { $remarkClass = 'bg-warning'; $remarkText = 'Good'; }
-                                                                                elseif ($subjectGrade === 'D') { $remarkClass = 'bg-orange-bootstrap'; $remarkText = ($isALevelView ?? false) ? 'Average' : 'Satisfactory'; }
-                                                                                elseif (($isALevelView ?? false) && $subjectGrade === 'E') { $remarkClass = 'bg-orange-bootstrap'; $remarkText = 'Satisfactory'; }
-                                                                                elseif (($isALevelView ?? false) && $subjectGrade === 'S') { $remarkClass = 'bg-orange-bootstrap'; $remarkText = 'Subsidiary'; }
-                                                                                elseif ($subjectGrade === 'F') { $remarkClass = 'bg-fail'; $remarkText = 'Fail'; }
-                                                                                else { $remarkClass = 'bg-inc'; $remarkText = 'Incomplete'; }
-                                                                            } else {
-                                                                                $remarkClass = 'bg-danger';
-                                                                                $remarkText = 'Failed';
-                                                                                if ($subjectGrade === 'Incomplete') {
-                                                                                    $remarkClass = 'bg-info';
-                                                                                    $remarkText = 'Incomplete';
-                                                                                } elseif (in_array($subjectGrade, ['A', 'B', 'C', 'D'])) {
-                                                                                    $remarkClass = 'bg-success';
-                                                                                    $remarkText = 'Pass';
-                                                                                }
-                                                                            }
-                                                                        @endphp
-                                                                        <td class="tc font-weight-bold" style="background-color: #f8f9fa;">
-                                                                            {{ $sGPA }}
-                                                                        </td>
-                                                                        <td class="tc font-weight-bold">{{ $subjectGrade }}</td>
-                                                                        <td class="tc colored-remark {{ $remarkClass }}">{{ $remarkText }}</td>
-                                                                    </tr>
-                                                                @endforeach
-                                                            </tbody>
-                                                        </table>
-                                                    </div>
-                                                </div>
-                                            @endif
+                                            
                                         </div>
                                     </div>
 
@@ -2508,10 +2898,15 @@
                                                             <th>Position</th>
                                                             <th>Student Number</th>
                                                             <th>Student Name</th>
+                                                            @php
+                                                                $showAvgCol = (bool) ($filters['show_average'] ?? true);
+                                                                $showDivCol = ($schoolType === 'Secondary') && (bool) ($filters['show_division'] ?? true);
+                                                            @endphp
                                                             @if($schoolType === 'Primary')
-                                                                <th>{{ $schoolType === 'Secondary' ? 'Division' : 'Grade' }}</th>
+                                                                <th>Grade</th>
                                                             @else
-                                                                <th>Division</th>
+                                                                @if($showAvgCol)<th>Average</th>@endif
+                                                                @if($showDivCol)<th>Division</th>@endif
                                                             @endif
                                                         </tr>
                                                     </thead>
@@ -2527,12 +2922,15 @@
                                                                 </td>
                                                                 @if($schoolType === 'Primary')
                                                                     <td>
-                                                                        <span class="badge badge-info">
-                                                                            {{ $schoolType === 'Secondary' ? ($topStudent['division'] ?? 'N/A') : ($topStudent['grade'] ?? 'N/A') }}
-                                                                        </span>
+                                                                        <span class="badge badge-info">{{ $topStudent['grade'] ?? 'N/A' }}</span>
                                                                     </td>
                                                                 @else
-                                                                    <td><span class="badge badge-warning">{{ sxNormalizeDivision($topStudent['division'] ?? '', $topStudent['total_points'] ?? null) }}</span></td>
+                                                                    @if($showAvgCol)
+                                                                        <td><span class="badge badge-info">{{ number_format((float) ($topStudent['average_marks'] ?? $topStudent['total_marks'] ?? 0), 2) }}</span></td>
+                                                                    @endif
+                                                                    @if($showDivCol)
+                                                                        <td><span class="badge badge-warning">{{ sxNormalizeDivision($topStudent['division'] ?? '', $topStudent['total_points'] ?? null) }}</span></td>
+                                                                    @endif
                                                                 @endif
                                                             </tr>
                                                         @endforeach
@@ -2592,10 +2990,15 @@
                                                             <th>Enrollment</th>
                                                             <th>Status</th>
                                                             <th>Class</th>
+                                                            @php
+                                                                $showAvgColAll = (bool) ($filters['show_average'] ?? true);
+                                                                $showDivColAll = ($schoolType === 'Secondary') && (bool) ($filters['show_division'] ?? true);
+                                                            @endphp
                                                             @if($schoolType === 'Primary')
                                                                 <th>Grade</th>
                                                             @else
-                                                                <th>Division</th>
+                                                                @if($showAvgColAll)<th>Average</th>@endif
+                                                                @if($showDivColAll)<th>Division</th>@endif
                                                             @endif
                                                             <th>Actions</th>
                                                         </tr>
@@ -2634,7 +3037,12 @@
                                                                 @if($schoolType === 'Primary')
                                                                     <td><span class="badge badge-info">{{ $examStudent['grade'] ?? 'N/A' }}</span></td>
                                                                 @else
-                                                                    <td><span class="badge badge-warning">{{ sxNormalizeDivision($examStudent['division'] ?? '', $examStudent['total_points'] ?? null) }}</span></td>
+                                                                    @if($showAvgColAll)
+                                                                        <td><span class="badge badge-info">{{ number_format((float) ($examStudent['average_marks'] ?? $examStudent['total_marks'] ?? 0), 2) }}</span></td>
+                                                                    @endif
+                                                                    @if($showDivColAll)
+                                                                        <td><span class="badge badge-warning">{{ sxNormalizeDivision($examStudent['division'] ?? '', $examStudent['total_points'] ?? null) }}</span></td>
+                                                                    @endif
                                                                 @endif
                                                                 <td>
                                                                     <button class="btn btn-sm btn-primary view-student-details"
@@ -2657,6 +3065,7 @@
                                         </div>
                                     </div>
                                     @endif
+                                    </div>{{-- /#sxExamResultsPane --}}
                                 @else
                                     <div class="alert alert-info text-center">
                                         <i class="bi bi-info-circle"></i> No results found for the selected exam and class.
@@ -3272,6 +3681,27 @@
                                 </h4>
                                 
                                 @if(count($reportStudents) > 0)
+                                    <div class="sx-rm-view-tabs" data-sx-tabs="reportDetailed">
+                                        <button type="button" class="sx-rm-view-tab active" data-pane="sxReportResultsPane">
+                                            <i class="bi bi-table"></i> Results Board
+                                        </button>
+                                        <button type="button" class="sx-rm-view-tab" data-pane="sxReportSubjectStatsPane">
+                                            <i class="bi bi-graph-up-arrow"></i> Subject Performance Statistics
+                                        </button>
+                                    </div>
+
+                                    <div id="sxReportSubjectStatsPane" class="sx-rm-view-pane mb-4" data-tabs="reportDetailed">
+                                        @include('Admin.partials.subject_performance_stats_panel', [
+                                            'subjectStats' => $subjectStats ?? [],
+                                            'schoolType' => $schoolType ?? 'Secondary',
+                                            'isALevelView' => $isALevelView ?? false,
+                                            'filters' => $filters ?? [],
+                                            'tableId' => 'reportSubjectStatsTable',
+                                            'panelTitle' => 'Term Report Subject Performance Statistics',
+                                        ])
+                                    </div>
+
+                                    <div id="sxReportResultsPane" class="sx-rm-view-pane active" data-tabs="reportDetailed">
                                     <!-- Overview Statistics -->
                                     <div class="row mb-4">
                                         <div class="col-md-3 mb-3">
@@ -3368,7 +3798,7 @@
                                                     </table>
                                                 </div>
                                             </div>
-                                        @else
+                                        @elseif(!empty($filters['show_division']))
                                             <!-- Division Distribution (Secondary: exam + term report) -->
                                             <div class="col-12 mt-3">
                                                 <h6 class="mb-2"><i class="bi bi-trophy"></i> Division Distribution</h6>
@@ -3464,166 +3894,7 @@
                                             </div>
                                         </div>
                                         
-                                        <!-- Subject Performance Statistics -->
-                                        @if(!empty($subjectStats))
-                                            @php
-                                                // Sort subjects alphabetically
-                                                ksort($subjectStats);
-                                            @endphp
-                                            <div class="col-12 mt-4">
-                                                <div class="d-flex justify-content-between align-items-center mb-2">
-                                                    <h6 class="mb-0"><i class="bi bi-book"></i> Subject Performance Statistics</h6>
-                                                    <button type="button" class="btn btn-sm btn-outline-danger btn-export-subject-stats-pdf" data-table-id="reportSubjectStatsTable" data-title="Term Report Subject Performance Statistics">
-                                                        <i class="bi bi-file-pdf"></i> Download PDF
-                                                    </button>
-                                                </div>
-                                                <div class="result-color-def-container">
-                                                    <div class="result-color-def-title">Remark Color Definition</div>
-                                                    <div class="result-color-blocks">
-                                                        @if($schoolType === 'Secondary')
-                                                            <div class="result-color-block result-color-excellent">A - Excellent</div>
-                                                            <div class="result-color-block result-color-pass">B - Very Good</div>
-                                                            <div class="result-color-block bg-warning text-dark">C - Good</div>
-                                                            <div class="result-color-block bg-orange-bootstrap text-white">D - {{ ($isALevelView ?? false) ? 'Average' : 'Satisfactory' }}</div>
-                                                            @if($isALevelView ?? false)
-                                                                <div class="result-color-block bg-orange-bootstrap text-white">E - Satisfactory</div>
-                                                                <div class="result-color-block bg-orange-bootstrap text-white">S - Subsidiary</div>
-                                                            @endif
-                                                            <div class="result-color-block result-color-fail">F - Fail</div>
-                                                            <div class="result-color-block result-color-inc">Incomplete</div>
-                                                        @else
-                                                            <div class="result-color-block result-color-pass">Pass</div>
-                                                            <div class="result-color-block result-color-fail">Failed</div>
-                                                            <div class="result-color-block result-color-inc">Incomplete</div>
-                                                        @endif
-                                                    </div>
-                                                </div>
-                                                <div class="table-responsive">
-                                                    <table class="table table-bordered table-striped table-sm" id="reportSubjectStatsTable">
-                                                        <thead class="bg-primary-custom text-white">
-                                                            <tr>
-                                                                <th>Subject</th>
-                                                                <th>A</th>
-                                                                <th>B</th>
-                                                                <th>C</th>
-                                                                <th>D</th>
-                                                                @if($schoolType === 'Primary')
-                                                                    <th>E</th>
-                                                                @elseif($isALevelView ?? false)
-                                                                    <th>E</th>
-                                                                    <th>S</th>
-                                                                @endif
-                                                                <th>F</th>
-                                                                <th>GPA</th>
-                                                                <th>Grade</th>
-                                                                <th>Remark</th>
-                                                            </tr>
-                                                        </thead>
-                                                        <tbody>
-                                                            @foreach($subjectStats as $subjectName => $grades)
-                                                                <tr>
-                                                                    <td><strong>{{ $subjectName }}</strong></td>
-                                                                    @php
-                                                                        $gradesToLoop = ($schoolType === 'Primary')
-                                                                            ? ['A', 'B', 'C', 'D', 'E', 'F']
-                                                                            : (($isALevelView ?? false)
-                                                                                ? ['A', 'B', 'C', 'D', 'E', 'S', 'F']
-                                                                                : ['A', 'B', 'C', 'D', 'F']);
-                                                                    @endphp
-                                                                    @foreach($gradesToLoop as $grade)
-                                                                        @php
-                                                                            $maleCount = $grades[$grade]['male'] ?? 0;
-                                                                            $femaleCount = $grades[$grade]['female'] ?? 0;
-                                                                            $total = $grades[$grade]['total'] ?? 0;
-                                                                        @endphp
-                                                                        <td>
-                                                                            <div class="text-center">
-                                                                                <strong>{{ $total }}</strong>
-                                                                                <br>
-                                                                                <small class="text-muted">
-                                                                                    @if(empty($filters['gender']) || ucfirst(strtolower($filters['gender'])) === 'Male')
-                                                                                        M: {{ $maleCount }}
-                                                                                    @endif
-                                                                                    @if(empty($filters['gender']) || ucfirst(strtolower($filters['gender'])) === 'Female')
-                                                                                        @if(!empty($filters['gender']) && ucfirst(strtolower($filters['gender'])) === 'Male') , @endif F: {{ $femaleCount }}
-                                                                                    @endif
-                                                                                </small>
-                                                                            </div>
-                                                                        </td>
-                                                                    @endforeach
-                                                                    @php
-                                                                        // Calculate Subject GPA
-                                                                        $sTotal = 0;
-                                                                        $sPoints = 0;
-                                                                        $sGrades = ($schoolType === 'Primary')
-                                                                            ? ['A', 'B', 'C', 'D', 'E', 'F']
-                                                                            : (($isALevelView ?? false)
-                                                                                ? ['A', 'B', 'C', 'D', 'E', 'S', 'F']
-                                                                                : ['A', 'B', 'C', 'D', 'F']);
-                                                                        foreach($sGrades as $sg) {
-                                                                            $c = $grades[$sg]['total'] ?? 0;
-                                                                            $sTotal += $c;
-                                                                            if ($schoolType === 'Primary') {
-                                                                                $ptMap = ['A'=>5,'B'=>4,'C'=>3,'D'=>2,'E'=>1,'F'=>0];
-                                                                            } else {
-                                                                                $ptMap = ($isALevelView ?? false)
-                                                                                    ? ['A' => 1, 'B' => 2, 'C' => 3, 'D' => 4, 'E' => 5, 'S' => 6, 'F' => 7]
-                                                                                    : ['A' => 1, 'B' => 2, 'C' => 3, 'D' => 4, 'F' => 5];
-                                                                            }
-                                                                            $sPoints += ($c * ($ptMap[$sg] ?? 0));
-                                                                        }
-                                                                        $sGPA = ($sTotal > 0) ? number_format($sPoints / $sTotal, 2) : '0.00';
-                                                                        if ($schoolType === 'Primary') {
-                                                                            if ($sTotal === 0) $subjectGrade = 'Incomplete';
-                                                                            elseif ($sGPA >= 4.5) $subjectGrade = 'A';
-                                                                            elseif ($sGPA >= 3.5) $subjectGrade = 'B';
-                                                                            elseif ($sGPA >= 2.5) $subjectGrade = 'C';
-                                                                            elseif ($sGPA >= 1.5) $subjectGrade = 'D';
-                                                                            elseif ($sGPA >= 0.5) $subjectGrade = 'E';
-                                                                            else $subjectGrade = 'F';
-                                                                        } else {
-                                                                            if ($sTotal === 0) $subjectGrade = 'Incomplete';
-                                                                            elseif ($sGPA <= 1.5) $subjectGrade = 'A';
-                                                                            elseif ($sGPA <= 2.5) $subjectGrade = 'B';
-                                                                            elseif ($sGPA <= 3.5) $subjectGrade = 'C';
-                                                                            elseif ($sGPA <= 4.5) $subjectGrade = 'D';
-                                                                            elseif (($isALevelView ?? false) && $sGPA <= 5.5) $subjectGrade = 'E';
-                                                                            elseif (($isALevelView ?? false) && $sGPA <= 6.5) $subjectGrade = 'S';
-                                                                            else $subjectGrade = 'F';
-                                                                        }
-                                                                        if ($schoolType === 'Secondary') {
-                                                                            if ($subjectGrade === 'A') { $remarkClass = 'bg-grade-a'; $remarkText = 'Excellent'; }
-                                                                            elseif ($subjectGrade === 'B') { $remarkClass = 'bg-pass'; $remarkText = 'Very Good'; }
-                                                                            elseif ($subjectGrade === 'C') { $remarkClass = 'bg-warning'; $remarkText = 'Good'; }
-                                                                            elseif ($subjectGrade === 'D') { $remarkClass = 'bg-orange-bootstrap'; $remarkText = ($isALevelView ?? false) ? 'Average' : 'Satisfactory'; }
-                                                                            elseif (($isALevelView ?? false) && $subjectGrade === 'E') { $remarkClass = 'bg-orange-bootstrap'; $remarkText = 'Satisfactory'; }
-                                                                            elseif (($isALevelView ?? false) && $subjectGrade === 'S') { $remarkClass = 'bg-orange-bootstrap'; $remarkText = 'Subsidiary'; }
-                                                                            elseif ($subjectGrade === 'F') { $remarkClass = 'bg-fail'; $remarkText = 'Fail'; }
-                                                                            else { $remarkClass = 'bg-inc'; $remarkText = 'Incomplete'; }
-                                                                        } else {
-                                                                            $remarkClass = 'bg-danger';
-                                                                            $remarkText = 'Failed';
-                                                                            if ($subjectGrade === 'Incomplete') {
-                                                                                $remarkClass = 'bg-info';
-                                                                                $remarkText = 'Incomplete';
-                                                                            } elseif (in_array($subjectGrade, ['A', 'B', 'C', 'D'])) {
-                                                                                $remarkClass = 'bg-success';
-                                                                                $remarkText = 'Pass';
-                                                                            }
-                                                                        }
-                                                                    @endphp
-                                                                    <td class="tc font-weight-bold" style="background-color: #f8f9fa;">
-                                                                        {{ $sGPA }}
-                                                                    </td>
-                                                                    <td class="tc font-weight-bold">{{ $subjectGrade }}</td>
-                                                                    <td class="tc colored-remark {{ $remarkClass }}">{{ $remarkText }}</td>
-                                                                </tr>
-                                                            @endforeach
-                                                        </tbody>
-                                                    </table>
-                                                </div>
-                                            </div>
-                                        @endif
+                                        
                                     </div>
                                     
                                     <!-- Top 5 Students Table -->
@@ -3759,6 +4030,7 @@
                                             </div>
                                         </div>
                                     </div>
+                                    </div>{{-- /#sxReportResultsPane --}}
                                 @else
                                     <div class="alert alert-info text-center">
                                         <i class="bi bi-info-circle"></i> No results found for the selected term and class.
@@ -3769,6 +4041,96 @@
                         
                         @if(!$showDetailedView)
                             <!-- Exam Results Display (Original View) -->
+                        @php
+                            // Build subject performance stats from card/simple results (All Exams or no detailed board)
+                            $simpleSubjectStats = [];
+                            $simpleGradesInit = ($schoolType === 'Primary')
+                                ? ['A', 'B', 'C', 'D', 'E', 'F', 'Incomplete']
+                                : (($isALevelView ?? false)
+                                    ? ['A', 'B', 'C', 'D', 'E', 'S', 'F', 'Incomplete']
+                                    : ['A', 'B', 'C', 'D', 'F', 'Incomplete']);
+                            if (!empty($resultsData) && ($filters['type'] ?? 'exam') === 'exam') {
+                                foreach ($students as $sxStu) {
+                                    if (!isset($resultsData[$sxStu->studentID])) {
+                                        continue;
+                                    }
+                                    $sxGender = $sxStu->gender ?? '';
+                                    $examRows = $resultsData[$sxStu->studentID];
+                                    // Prefer a single exam snapshot per student (latest by start_date) to avoid double-counting
+                                    $pick = null;
+                                    if (is_array($examRows)) {
+                                        foreach ($examRows as $er) {
+                                            if ($pick === null) {
+                                                $pick = $er;
+                                                continue;
+                                            }
+                                            $dNew = strtotime((string) ($er['exam']->start_date ?? '')) ?: 0;
+                                            $dOld = strtotime((string) ($pick['exam']->start_date ?? '')) ?: 0;
+                                            if ($dNew >= $dOld) {
+                                                $pick = $er;
+                                            }
+                                        }
+                                    }
+                                    if (!$pick) {
+                                        continue;
+                                    }
+                                    foreach (($pick['subjects'] ?? []) as $subj) {
+                                        $subjectName = trim((string) ($subj['subject_name'] ?? 'N/A'));
+                                        if ($subjectName === '') {
+                                            $subjectName = 'N/A';
+                                        }
+                                        $subjectGrade = strtoupper(trim((string) ($subj['grade'] ?? '')));
+                                        if ($subjectGrade === '' || $subjectGrade === 'N/A' || $subjectGrade === '-' || $subjectGrade === 'INCOMPLETE') {
+                                            $subjectGrade = 'Incomplete';
+                                        }
+                                        if (!isset($simpleSubjectStats[$subjectName])) {
+                                            $simpleSubjectStats[$subjectName] = [];
+                                            foreach ($simpleGradesInit as $gInit) {
+                                                $simpleSubjectStats[$subjectName][$gInit] = ['male' => 0, 'female' => 0, 'total' => 0];
+                                            }
+                                        }
+                                        if (!isset($simpleSubjectStats[$subjectName][$subjectGrade])) {
+                                            $simpleSubjectStats[$subjectName][$subjectGrade] = ['male' => 0, 'female' => 0, 'total' => 0];
+                                        }
+                                        if ($sxGender === 'Male') {
+                                            $simpleSubjectStats[$subjectName][$subjectGrade]['male']++;
+                                        } elseif ($sxGender === 'Female') {
+                                            $simpleSubjectStats[$subjectName][$subjectGrade]['female']++;
+                                        }
+                                        $simpleSubjectStats[$subjectName][$subjectGrade]['total']++;
+                                    }
+                                }
+                            }
+                        @endphp
+
+                        <div class="sx-rm-view-tabs" data-sx-tabs="simpleExam">
+                            <button type="button" class="sx-rm-view-tab active" data-pane="sxSimpleResultsPane">
+                                <i class="bi bi-table"></i> Results Board
+                            </button>
+                            <button type="button" class="sx-rm-view-tab" data-pane="sxSimpleSubjectStatsPane">
+                                <i class="bi bi-graph-up-arrow"></i> Subject Performance Statistics
+                            </button>
+                        </div>
+
+                        <div id="sxSimpleSubjectStatsPane" class="sx-rm-view-pane mb-4" data-tabs="simpleExam">
+                            @if(empty($filters['examID']))
+                                <div class="alert alert-warning border-0 mb-3" style="border-left:4px solid #940000 !important;">
+                                    <strong><i class="bi bi-info-circle"></i> Tip:</strong>
+                                    Unaweza kuona stats hapa kutoka mitihani iliyopo.
+                                    Kwa board kamili zaidi, chagua <strong>Exam</strong> moja (si All Exams) kisha bofya <strong>Filter results</strong>.
+                                </div>
+                            @endif
+                            @include('Admin.partials.subject_performance_stats_panel', [
+                                'subjectStats' => $simpleSubjectStats,
+                                'schoolType' => $schoolType ?? 'Secondary',
+                                'isALevelView' => $isALevelView ?? false,
+                                'filters' => $filters ?? [],
+                                'tableId' => 'simpleSubjectStatsTable',
+                                'panelTitle' => 'Subject Performance Statistics',
+                            ])
+                        </div>
+
+                        <div id="sxSimpleResultsPane" class="sx-rm-view-pane active" data-tabs="simpleExam">
                         <h5 class="mb-3">
                             <i class="bi bi-clipboard-check"></i> Exam Results
                             @if($filters['term'])
@@ -3814,6 +4176,17 @@
                                                 </button>
                                             </div>
                                             <div class="table-responsive">
+                                                @php
+                                                    $showAvgCard = $schoolType === 'Primary'
+                                                        ? true
+                                                        : (bool) ($filters['show_average'] ?? true);
+                                                    $showDivCard = $schoolType === 'Secondary'
+                                                        && (bool) ($filters['show_division'] ?? true);
+                                                    $examCardColspan = 3
+                                                        + ($schoolType === 'Primary' ? 2 : 0)
+                                                        + ($showAvgCard && $schoolType === 'Secondary' ? 1 : 0)
+                                                        + ($showDivCard ? 1 : 0);
+                                                @endphp
                                                 <table class="table table-sm table-bordered">
                                                     <thead class="bg-primary-custom text-white">
                                                         <tr>
@@ -3823,35 +4196,63 @@
                                                                 <th>Total Marks</th>
                                                                 <th>Grade</th>
                                                             @else
-                                                                <th>Division</th>
+                                                                @if($showAvgCard)<th>Average</th>@endif
+                                                                @if($showDivCard)<th>Division</th>@endif
                                                             @endif
                                                             <th>Subjects</th>
                                                         </tr>
                                                     </thead>
                                                     <tbody>
                                                         @foreach($resultsData[$student->studentID] as $examResult)
-                                                            <tr>
+                                                            @php
+                                                                $sxExamId = $examResult['exam']->examID ?? ($examResult['examID'] ?? '');
+                                                                $sxExamAvg = number_format((float) ($examResult['average_marks'] ?? 0), 2);
+                                                                $sxExamDiv = sxNormalizeDivision($examResult['division'] ?? '', $examResult['total_points'] ?? null);
+                                                                $sxExamGrade = $examResult['grade'] ?? 'N/A';
+                                                                $sxExamTotal = is_numeric($examResult['total_marks'] ?? null)
+                                                                    ? number_format((float) $examResult['total_marks'], 0)
+                                                                    : ($examResult['total_marks'] ?? 'N/A');
+                                                            @endphp
+                                                            <tr class="sx-exam-summary-row"
+                                                                data-exam-id="{{ $sxExamId }}"
+                                                                data-average="{{ $sxExamAvg }}"
+                                                                data-division="{{ $sxExamDiv }}"
+                                                                data-grade="{{ $sxExamGrade }}"
+                                                                data-total-marks="{{ $sxExamTotal }}">
                                                                 <td>{{ $examResult['exam_label'] ?? ($examResult['exam']->exam_name ?? 'N/A') }}</td>
                                                                 <td>{{ $examResult['exam']->start_date ?? 'N/A' }}</td>
                                                                 @if($schoolType === 'Primary')
-                                                                    <td><strong>{{ is_numeric($examResult['total_marks']) ? number_format($examResult['total_marks'], 0) : $examResult['total_marks'] }}</strong></td>
+                                                                    <td><strong>{{ $sxExamTotal }}</strong></td>
                                                                     <td>
-                                                                        <span class="badge badge-info">{{ $examResult['grade'] ?? 'N/A' }}</span>
+                                                                        <span class="badge badge-info">{{ $sxExamGrade }}</span>
                                                                     </td>
                                                                 @else
-                                                                    <td>
-                                                                        <span class="badge badge-warning">{{ sxNormalizeDivision($examResult['division'] ?? '', $examResult['total_points'] ?? null) }}</span>
-                                                                    </td>
+                                                                    @if($showAvgCard)
+                                                                        <td>
+                                                                            <span class="badge badge-info text-dark">{{ $sxExamAvg }}</span>
+                                                                        </td>
+                                                                    @endif
+                                                                    @if($showDivCard)
+                                                                        <td>
+                                                                            <span class="badge badge-warning text-dark">{{ $sxExamDiv }}</span>
+                                                                        </td>
+                                                                    @endif
                                                                 @endif
                                                                 <td>
-                                                                    <button class="btn btn-sm btn-outline-primary" type="button" data-toggle="collapse" data-target="#subjects-{{ $student->studentID }}-{{ $examResult['exam']->examID }}">
+                                                                    @php
+                                                                        $sxSubjectsCollapseId = 'subjects-' . $student->studentID . '-' . ($examResult['exam']->examID ?? ($examResult['examID'] ?? '0'));
+                                                                    @endphp
+                                                                    <button class="btn btn-sm btn-outline-primary sx-view-subjects-btn" type="button"
+                                                                            data-toggle="collapse" data-target="#{{ $sxSubjectsCollapseId }}"
+                                                                            data-bs-toggle="collapse" data-bs-target="#{{ $sxSubjectsCollapseId }}"
+                                                                            aria-expanded="false" aria-controls="{{ $sxSubjectsCollapseId }}">
                                                                         View Subjects ({{ $examResult['subject_count'] }})
                                                                     </button>
                                                                 </td>
                                                             </tr>
                                                             <tr>
-                                                                <td colspan="{{ $schoolType === 'Primary' ? '5' : '4' }}" class="p-0">
-                                                                    <div class="collapse" id="subjects-{{ $student->studentID }}-{{ $examResult['exam']->examID }}">
+                                                                <td colspan="{{ $examCardColspan }}" class="p-0">
+                                                                    <div class="collapse" id="{{ $sxSubjectsCollapseId }}">
                                                                                                         <div class="card card-body">
                                                                             @php $isSecondaryInline = strtolower($schoolType ?? 'Secondary') === 'secondary'; @endphp
                                                                             <table class="table table-sm mb-0 report-subject-table">
@@ -3912,6 +4313,7 @@
                                         <i class="bi bi-info-circle"></i> No results found for the selected term and class.
                                     </div>
                                 @endif
+                        </div>{{-- /#sxSimpleResultsPane --}}
                             </div>
                     @endif
                 </div>
@@ -3921,27 +4323,30 @@
 </div>
 
 <!-- Modal for Student Details -->
-<div class="modal fade" id="studentDetailsModal" tabindex="-1" role="dialog" aria-labelledby="studentDetailsModalLabel" aria-hidden="true">
+
+<div class="sx-rm-loading" id="sxRmLoading" aria-live="polite" aria-busy="false" aria-hidden="true">
+    <div class="sx-rm-load-bar" aria-hidden="true"></div>
+    <div class="sx-rm-load-box">
+        <span class="sx-rm-load-dot" aria-hidden="true"></span>
+        <p class="sx-rm-load-text" id="sxRmLoadingText">Loading...</p>
+    </div>
+</div>
+
+<div class="modal fade sx-rm-modal" id="studentDetailsModal" tabindex="-1" role="dialog" aria-labelledby="studentDetailsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered modal-dialog-scrollable" role="document">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="studentDetailsModalLabel">
-                    <i class="bi bi-person"></i> Student Detailed Results
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Results</div>
+                    <h5 class="modal-title" id="studentDetailsModalLabel"><i class="bi bi-person"></i> Student details</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="studentDetailsContent">
-                <div class="text-center">
-                    <div class="spinner-border text-primary-custom" role="status">
-                        <span class="sr-only">Loading...</span>
-                    </div>
-                    <p class="mt-2">Loading student details...</p>
-                </div>
+                <div class="text-center small py-4">Loading student details…</div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -3970,7 +4375,12 @@
         if (gradeOrDivision === null || gradeOrDivision === undefined || gradeOrDivision === '') {
             return 'Progress is satisfactory. Continue working hard.';
         }
-        let val = gradeOrDivision.toString().toUpperCase();
+        let val = gradeOrDivision.toString().toUpperCase().trim();
+        // Prefer Roman / fail token from values like "I.17", "0.34"
+        const divMatch = val.match(/^([0IVX]+)(?:\.|$)/);
+        if (divMatch) {
+            val = divMatch[1];
+        }
         
         // Check if it's a division (I, II, III, IV, 0, FAIL)
         if (val === 'I') return 'Excellent performance, keep it up!';
@@ -4006,9 +4416,105 @@
         else if (classVal) option = 'class';
         return { classVal: classVal, subclassVal: subclassVal, option: option };
     }
+    function sxGetResultFormatFlags() {
+        var schoolType = '{{ $schoolType ?? "Secondary" }}';
+        var fmt = String($('#result_format').val() || 'both').toLowerCase();
+        if ((schoolType || '').toLowerCase() !== 'secondary') {
+            return { format: 'average', showAverage: true, showDivision: false, schoolType: schoolType };
+        }
+        if (fmt === 'average') {
+            return { format: 'average', showAverage: true, showDivision: false, schoolType: schoolType };
+        }
+        if (fmt === 'division') {
+            return { format: 'division', showAverage: false, showDivision: true, schoolType: schoolType };
+        }
+        return { format: 'both', showAverage: true, showDivision: true, schoolType: schoolType };
+    }
+    function sxHeaderIndexMap($table) {
+        var map = {};
+        $table.find('thead th').each(function(i) {
+            var key = String($(this).text() || '').replace(/\s+/g, ' ').trim().toLowerCase();
+            if (key) map[key] = i;
+        });
+        return map;
+    }
+    function sxCellByHeader($row, headerMap, headerName) {
+        var idx = headerMap[String(headerName || '').toLowerCase()];
+        if (idx === undefined || idx === null) return '';
+        return $row.children('td').eq(idx).text().replace(/\s+/g, ' ').trim();
+    }
+    function sxAttrOrCell($el, attrName, $row, headerMap, headerName) {
+        var fromAttr = $el.attr(attrName);
+        if (fromAttr !== undefined && fromAttr !== null && String(fromAttr).trim() !== '') {
+            return String(fromAttr).trim();
+        }
+        return sxCellByHeader($row, headerMap, headerName);
+    }
+    function sxReadExamCardMetrics($examRow) {
+        var $table = $examRow.closest('table');
+        var map = sxHeaderIndexMap($table);
+        return {
+            examName: sxCellByHeader($examRow, map, 'exam name') || $examRow.children('td').eq(0).text().trim(),
+            examDate: sxCellByHeader($examRow, map, 'date') || $examRow.children('td').eq(1).text().trim(),
+            average: sxAttrOrCell($examRow, 'data-average', $examRow, map, 'average'),
+            division: sxAttrOrCell($examRow, 'data-division', $examRow, map, 'division'),
+            grade: sxAttrOrCell($examRow, 'data-grade', $examRow, map, 'grade'),
+            totalMarks: sxAttrOrCell($examRow, 'data-total-marks', $examRow, map, 'total marks'),
+            examID: $examRow.attr('data-exam-id') || ''
+        };
+    }
+    function sxReadResultsTableMetrics($row) {
+        var map = sxHeaderIndexMap($row.closest('table'));
+        return {
+            name: sxCellByHeader($row, map, 'student name'),
+            className: sxCellByHeader($row, map, 'class') || $row.attr('data-main-class') || '',
+            average: sxAttrOrCell($row, 'data-average', $row, map, 'average'),
+            division: sxAttrOrCell($row, 'data-division', $row, map, 'division'),
+            grade: sxAttrOrCell($row, 'data-grade', $row, map, 'grade'),
+            position: sxAttrOrCell($row, 'data-position', $row, map, 'position')
+        };
+    }
+    function sxBuildAvgDivSummaryRows(metrics, flags) {
+        var rows = [];
+        flags = flags || sxGetResultFormatFlags();
+        if ((flags.schoolType || '').toLowerCase() === 'primary') {
+            rows.push(['Grade', metrics.grade || 'N/A']);
+            return rows;
+        }
+        if (flags.showAverage) {
+            rows.push(['Average', metrics.average || 'N/A']);
+        }
+        if (flags.showDivision) {
+            rows.push(['Division', sxKeepDivision(metrics.division, 'N/A')]);
+        }
+        return rows;
+    }
 
 $(document).ready(function() {
     console.log('Result Management page loaded');
+
+    // Results Board / Subject Performance Statistics tabs
+    $(document).on('click', '.sx-rm-view-tab', function(e) {
+        e.preventDefault();
+        var $btn = $(this);
+        var paneId = $btn.data('pane');
+        var group = $btn.closest('.sx-rm-view-tabs').data('sx-tabs');
+        if (!paneId) return;
+        $btn.closest('.sx-rm-view-tabs').find('.sx-rm-view-tab').removeClass('active');
+        $btn.addClass('active');
+        $('.sx-rm-view-pane[data-tabs="' + group + '"]').removeClass('active');
+        $('#' + paneId).addClass('active');
+        if (paneId === 'sxExamSubjectStatsPane' || paneId === 'sxReportSubjectStatsPane' || paneId === 'sxSimpleSubjectStatsPane') {
+            try {
+                if (typeof initializeSubjectStatsDataTable === 'function') {
+                    initializeSubjectStatsDataTable();
+                }
+            } catch (err) {}
+            try {
+                $('#' + paneId)[0].scrollIntoView({ behavior: 'smooth', block: 'start' });
+            } catch (err2) {}
+        }
+    });
     
     // Check if export buttons exist
     const exportPdfBtn = $('#exportAllPdf');
@@ -4027,6 +4533,24 @@ $(document).ready(function() {
     $.ajaxSetup({
         headers: {
             'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
+        }
+    });
+
+    // View Subjects: Bootstrap 5 needs data-bs-*; keep jQuery toggle as reliable fallback
+    $(document).on('click', '.sx-view-subjects-btn', function(e) {
+        e.preventDefault();
+        var targetSel = $(this).attr('data-bs-target') || $(this).attr('data-target');
+        if (!targetSel) return;
+        var $panel = $(targetSel);
+        if (!$panel.length) return;
+        var willShow = !$panel.hasClass('show');
+        $panel.toggleClass('show', willShow);
+        $(this).attr('aria-expanded', willShow ? 'true' : 'false');
+        if (window.bootstrap && bootstrap.Collapse) {
+            try {
+                var inst = bootstrap.Collapse.getOrCreateInstance($panel[0], { toggle: false });
+                if (willShow) inst.show(); else inst.hide();
+            } catch (err) {}
         }
     });
     
@@ -4075,14 +4599,12 @@ $(document).ready(function() {
     
     // Initialize DataTable for Subject Performance Statistics table
     function initializeSubjectStatsDataTable() {
-        // Destroy existing DataTable if it exists
-        if ($.fn.DataTable.isDataTable('#subjectStatsTable')) {
-            $('#subjectStatsTable').DataTable().destroy();
-        }
-        
-        // Initialize DataTable
-        if ($('#subjectStatsTable').length > 0) {
-            $('#subjectStatsTable').DataTable({
+        ['#subjectStatsTable', '#reportSubjectStatsTable', '#simpleSubjectStatsTable'].forEach(function(sel) {
+            if (!$(sel).length) return;
+            if ($.fn.DataTable.isDataTable(sel)) {
+                $(sel).DataTable().destroy();
+            }
+            $(sel).DataTable({
                 'paging': true,
                 'lengthChange': true,
                 'searching': true,
@@ -4104,12 +4626,12 @@ $(document).ready(function() {
                         'previous': 'Previous'
                     }
                 },
-                'order': [[0, 'asc']], // Sort by Subject name ascending
+                'order': [[0, 'asc']],
                 'columnDefs': [
-                    { 'orderable': true, 'targets': '_all' } // All columns sortable
+                    { 'orderable': true, 'targets': '_all' }
                 ]
             });
-        }
+        });
     }
     
     // Initialize DataTable for Report Students Results table
@@ -4461,7 +4983,8 @@ $(document).ready(function() {
                 class: getResultsClassFilter(),
                 subclass: getResultsSubclassFilter(),
                 getSubjectDetails: true,
-                rank_by: $('#rank_by').val() || 'average'
+                rank_by: $('#rank_by').val() || 'average',
+                result_format: $('#result_format').val() || 'both'
             },
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
@@ -4716,7 +5239,8 @@ $(document).ready(function() {
                         </div>
                         <div class="col-md-6">
                             <p><strong>Exam:</strong> ${examName}</p>
-                            <p><strong>${schoolType === 'Primary' ? 'Grade' : 'Division'}:</strong> ${gradeOrDivision}</p>
+                            <p class="sx-modal-avg-line" style="display:none;"><strong>Average:</strong> <span class="sx-modal-avg-val">-</span></p>
+                            <p class="sx-modal-div-line"><strong>${schoolType === 'Primary' ? 'Grade' : 'Division'}:</strong> <span class="sx-modal-div-val">${gradeOrDivision || 'N/A'}</span></p>
                         </div>
                     </div>
                 </div>
@@ -4727,11 +5251,12 @@ $(document).ready(function() {
                             <h6 class="mb-0"><strong>Results Summary</strong></h6>
                         </div>
                         <div class="card-body p-0">
-                            <table class="table table-sm mb-0">
+                            <table class="table table-sm mb-0" id="sxModalResultsSummary">
                                 <tbody>
                                     <tr><td><strong>Exam</strong></td><td>${examName}</td></tr>
                                     <tr><td><strong>Position</strong></td><td>${position}</td></tr>
-                                    <tr><td><strong>${schoolType === 'Primary' ? 'Grade' : 'Division'}</strong></td><td>${gradeOrDivision || 'N/A'}</td></tr>
+                                    <tr class="sx-summary-avg-row" style="display:none;"><td><strong>Average</strong></td><td class="sx-summary-avg-val">-</td></tr>
+                                    <tr class="sx-summary-div-row"><td><strong>${schoolType === 'Primary' ? 'Grade' : 'Division'}</strong></td><td class="sx-summary-div-val">${gradeOrDivision || 'N/A'}</td></tr>
                                 </tbody>
                             </table>
                         </div>
@@ -4751,7 +5276,8 @@ $(document).ready(function() {
                 subclass: getResultsSubclassFilter(),
                 studentID: studentID,
                 getSubjectDetails: true,
-                rank_by: $('#rank_by').val() || 'average'
+                rank_by: $('#rank_by').val() || 'average',
+                result_format: $('#result_format').val() || 'both'
             },
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
@@ -4796,22 +5322,27 @@ $(document).ready(function() {
                         teacher: response.teacher || null
                     };
                     
-                    // Update Position and Division in content if response has them
+                    // Update Position / Average / Division from API + Result format
                     const displayGradeOrDivision = sxKeepDivision(response.division, response.grade || gradeOrDivision);
+                    const fmtFlagsModal = sxGetResultFormatFlags();
+                    const avgText = (response.averageMarks != null && response.averageMarks !== '')
+                        ? Number(response.averageMarks).toFixed(2)
+                        : 'N/A';
                     content = content.replace(
                         `<p><strong>Position:</strong> <span class="badge badge-success">${position}</span></p>`,
                         `<p><strong>Position:</strong> <span class="badge badge-success">${positionText}</span></p>`
                     ).replace(
                         `<tr><td><strong>Position</strong></td><td>${position}</td></tr>`,
                         `<tr><td><strong>Position</strong></td><td>${positionText}</td></tr>`
-                    ).replace(
-                        `<p><strong>${schoolType === 'Primary' ? 'Grade' : 'Division'}:</strong> ${gradeOrDivision}</p>`,
-                        `<p><strong>${schoolType === 'Primary' ? 'Grade' : 'Division'}:</strong> ${displayGradeOrDivision}</p>`
-                    ).replace(
-                        `<tr><td><strong>${schoolType === 'Primary' ? 'Grade' : 'Division'}</strong></td><td>${gradeOrDivision || 'N/A'}</td></tr>`,
-                        `<tr><td><strong>${schoolType === 'Primary' ? 'Grade' : 'Division'}</strong></td><td>${displayGradeOrDivision || 'N/A'}</td></tr>`
                     );
                     content += renderCharacterAssessmentHtml(response.characterAssessment);
+                    // Apply after HTML is injected below via post-render tweak
+                    window._sxModalSummaryPatch = {
+                        showAverage: fmtFlagsModal.showAverage,
+                        showDivision: schoolType === 'Primary' ? true : fmtFlagsModal.showDivision,
+                        average: avgText,
+                        division: schoolType === 'Primary' ? (response.grade || gradeOrDivision || 'N/A') : (displayGradeOrDivision || 'N/A')
+                    };
                     
                     if (response.subjects && response.subjects.length > 0) {
                         const isTermReport = response.subjects[0].is_term_report;
@@ -5073,6 +5604,23 @@ $(document).ready(function() {
                 `;
 
                 $('#studentDetailsContent').html(content);
+                if (window._sxModalSummaryPatch) {
+                    var p = window._sxModalSummaryPatch;
+                    var $wrap = $('#studentDetailsContent');
+                    if (p.showAverage) {
+                        $wrap.find('.sx-modal-avg-line, .sx-summary-avg-row').show();
+                        $wrap.find('.sx-modal-avg-val, .sx-summary-avg-val').text(p.average || 'N/A');
+                    } else {
+                        $wrap.find('.sx-modal-avg-line, .sx-summary-avg-row').hide();
+                    }
+                    if (p.showDivision) {
+                        $wrap.find('.sx-modal-div-line, .sx-summary-div-row').show();
+                        $wrap.find('.sx-modal-div-val, .sx-summary-div-val').text(p.division || 'N/A');
+                    } else {
+                        $wrap.find('.sx-modal-div-line, .sx-summary-div-row').hide();
+                    }
+                    window._sxModalSummaryPatch = null;
+                }
                 }, 400); // end of setTimeout
             },
             error: function(xhr, status, error) {
@@ -5087,6 +5635,61 @@ $(document).ready(function() {
             }
         });
     });
+
+    function sxFillSubjectDropdown(subjects, selectedId) {
+        const $subject = $('#subjectID');
+        if (!$subject.length) return;
+        const keep = selectedId != null ? String(selectedId) : String($subject.attr('data-selected') || $subject.val() || '');
+        $subject.empty().append($('<option></option>').attr('value', '').text('All Subjects'));
+        (subjects || []).forEach(function(subject) {
+            const id = subject.subjectID != null ? subject.subjectID : subject.id;
+            const name = subject.subject_name || subject.name || '';
+            if (id == null || name === '') return;
+            const $opt = $('<option></option>').attr('value', id).text(name);
+            if (String(id) === keep) $opt.prop('selected', true);
+            $subject.append($opt);
+        });
+        if (keep && $subject.find('option[value="' + keep + '"]').length) {
+            $subject.val(keep);
+        }
+        $subject.attr('data-selected', $subject.val() || '');
+    }
+
+    function sxLoadSubjectsForFilters(preserveSelected) {
+        const classID = getResultsClassFilter();
+        const subclassID = getResultsSubclassFilter();
+        const $subject = $('#subjectID');
+        if (!$subject.length) return;
+        const selectedId = preserveSelected ? ($subject.attr('data-selected') || $subject.val() || '') : '';
+
+        if (!classID) {
+            let allSubjects = [];
+            try {
+                allSubjects = JSON.parse($subject.attr('data-all-subjects') || '[]');
+            } catch (e) {
+                allSubjects = [];
+            }
+            sxFillSubjectDropdown(allSubjects, selectedId);
+            return;
+        }
+
+        $.ajax({
+            url: '{{ route("admin.get_class_subjects_for_analysis") }}',
+            method: 'GET',
+            data: {
+                classID: classID,
+                subclassID: subclassID || ''
+            },
+            success: function(response) {
+                if (response && response.success && Array.isArray(response.subjects)) {
+                    sxFillSubjectDropdown(response.subjects, selectedId);
+                }
+            },
+            error: function() {
+                console.error('Failed to load subjects for class filter');
+            }
+        });
+    }
 
     // Load subclasses when class is selected
     $('#class').on('change', function() {
@@ -5113,20 +5716,30 @@ $(document).ready(function() {
                             subclassSelect.append(
                                 $('<option></option>')
                                     .attr('value', subclass.subclassID)
-                                    .attr('selected', selected)
+                                    .prop('selected', !!selected)
                                     .text(displayName)
                             );
                         });
                     }
+                    sxLoadSubjectsForFilters(false);
                 },
                 error: function() {
                     console.error('Failed to load subclasses');
+                    sxLoadSubjectsForFilters(false);
                 }
             });
         } else {
             $('#subclass').html('<option value="">All Subclasses</option>');
+            sxLoadSubjectsForFilters(false);
         }
     });
+
+    $('#subclass').on('change', function() {
+        sxLoadSubjectsForFilters(false);
+    });
+
+    // Initial subject list for current class/subclass
+    sxLoadSubjectsForFilters(true);
 
     // Show/hide exam filter based on type selection
     $('#type').on('change', function() {
@@ -5152,7 +5765,8 @@ $(document).ready(function() {
             grade: $('#grade').val() || '',
             gender: $('#gender').val() || '',
             week: $('#week').val() || 'all',
-            rank_by: $('#rank_by').val() || 'average'
+            rank_by: $('#rank_by').val() || 'average',
+                result_format: $('#result_format').val() || 'both'
         };
 
         let description = '';
@@ -5601,7 +6215,24 @@ $(document).ready(function() {
     });
 
     // Update filtering description on filter change
-    $('#term, #year, #type, #status, #class, #subclass, #examID, #grade, #gender, #week, #subjectID, #rank_by').on('change', function() {
+    function sxSyncRankByFromResultFormat() {
+        var fmt = $('#result_format').val() || 'both';
+        var $rank = $('#rank_by');
+        if (!$rank.length) return;
+        if (fmt === 'division') {
+            $rank.val('division');
+        } else if (fmt === 'average') {
+            $rank.val('average');
+        } else if (!$rank.val()) {
+            $rank.val('average');
+        }
+    }
+    sxSyncRankByFromResultFormat();
+    $('#result_format').on('change', function() {
+        sxSyncRankByFromResultFormat();
+    });
+
+    $('#term, #year, #type, #status, #class, #subclass, #examID, #grade, #gender, #week, #subjectID, #rank_by, #result_format').on('change', function() {
         updateFilteringDescription();
         
         // Auto-filter when term or year or type changes to reload exams
@@ -5654,7 +6285,7 @@ $(document).ready(function() {
         @endif
         
         // Show loading indicator
-        $('#loadingIndicator').show();
+        if (window.sxRmShowLoading) window.sxRmShowLoading('Filtering results...');
         $('#errorMessage').hide();
         $('#filterSubmitBtn').prop('disabled', true).html('<i class="bi bi-hourglass-split"></i> Filtering...');
 
@@ -5679,7 +6310,8 @@ $(document).ready(function() {
                 gender: $('#gender').val() || '',
                 week: $('#week').val() || 'all',
                 subjectID: $('#subjectID').val() || '',
-                rank_by: $('#rank_by').val() || 'average'
+                rank_by: $('#rank_by').val() || 'average',
+                result_format: $('#result_format').val() || 'both'
             };
         @elseif(isset($isCoordinatorResultsView) && $isCoordinatorResultsView)
             // Coordinator view: main class is locked, subclass can be selected
@@ -5697,7 +6329,8 @@ $(document).ready(function() {
                 gender: $('#gender').val() || '',
                 week: $('#week').val() || 'all',
                 subjectID: $('#subjectID').val() || '',
-                rank_by: $('#rank_by').val() || 'average'
+                rank_by: $('#rank_by').val() || 'average',
+                result_format: $('#result_format').val() || 'both'
             };
         @else
             const formData = {
@@ -5712,7 +6345,8 @@ $(document).ready(function() {
                 gender: $('#gender').val() || '',
                 week: $('#week').val() || 'all',
                 subjectID: $('#subjectID').val() || '',
-                rank_by: $('#rank_by').val() || 'average'
+                rank_by: $('#rank_by').val() || 'average',
+                result_format: $('#result_format').val() || 'both'
             };
         @endif
 
@@ -5729,7 +6363,7 @@ $(document).ready(function() {
             },
             success: function(response) {
                 // Hide loading indicator
-                $('#loadingIndicator').hide();
+                if (window.sxRmHideLoading) window.sxRmHideLoading();
                 $('#filterSubmitBtn').prop('disabled', false).html('<i class="bi bi-search"></i> Filter Results');
 
                 // Update URL without reloading page
@@ -5852,8 +6486,15 @@ $(document).ready(function() {
                                 });
                             }
 
-                            $('#resultCountNumber').text(visibleCount);
+                            if (typeof sxRmSetResultCount === 'function') {
+                                sxRmSetResultCount(visibleCount, $('.student-row').length);
+                            } else {
+                                $('#resultCountNumber').text(visibleCount);
+                            }
                         });
+                    }
+                    if (typeof updateResultCount === 'function') {
+                        updateResultCount();
                     }
                 } else {
                     // Fallback: try to find the results card
@@ -5905,7 +6546,7 @@ $(document).ready(function() {
             },
             error: function(xhr, status, error) {
                 // Hide loading indicator
-                $('#loadingIndicator').hide();
+                if (window.sxRmHideLoading) window.sxRmHideLoading();
                 $('#filterSubmitBtn').prop('disabled', false).html('<i class="bi bi-search"></i> Filter Results');
 
                 // Extract error message and type
@@ -6188,18 +6829,29 @@ $(document).ready(function() {
             });
         }
 
-        $('#resultCountNumber').text(visibleCount);
+        sxRmSetResultCount(visibleCount, $('.student-row').length);
     });
+
+    function sxRmSetResultCount(visibleRows, totalRows) {
+        totalRows = (typeof totalRows === 'number') ? totalRows : $('.student-row').length;
+        var $el = $('#resultCount');
+        if (!$el.length) return;
+        if (visibleRows === 0 && totalRows > 0) {
+            $el.attr('class', 'sx-rm-count is-warn')
+               .html('No match <span id="resultCountNumber" class="sx-rm-count-num">0</span>');
+        } else if (visibleRows === 0) {
+            $el.attr('class', 'sx-rm-count is-empty')
+               .html('Showing <span id="resultCountNumber" class="sx-rm-count-num">0</span> results');
+        } else {
+            $el.attr('class', 'sx-rm-count')
+               .html('Showing <span id="resultCountNumber" class="sx-rm-count-num">' + visibleRows + '</span> results');
+        }
+    }
 
     function updateResultCount() {
         const visibleRows = $('.student-row:visible').length;
         const totalRows = $('.student-row').length;
-        $('#resultCountNumber').text(visibleRows);
-        if (visibleRows === 0 && totalRows > 0) {
-            $('#resultCount').html('<span class="badge badge-warning">No results match your search</span>');
-        } else {
-            $('#resultCount').html('<span class="badge badge-info">Showing <span id="resultCountNumber">' + visibleRows + '</span> results</span>');
-        }
+        sxRmSetResultCount(visibleRows, totalRows);
     }
 
     // Ensure jsPDF is available globally
@@ -6250,23 +6902,36 @@ $(document).ready(function() {
         }
         var rankByHtml = '';
         if (showRankBy) {
-            rankByHtml =
-                '<div class="mt-3 pt-2" style="border-top:1px solid #eee;">' +
-                    '<div class="font-weight-bold mb-2" style="font-size:0.95rem;">Rank / Position measure</div>' +
-                    '<div class="form-check">' +
-                        '<input class="form-check-input" type="radio" name="sxPdfRankBy" id="sxPdfRankAverage" value="average" checked style="cursor:pointer;">' +
-                        '<label class="form-check-label" for="sxPdfRankAverage" style="cursor:pointer;">Average (highest average first)</label>' +
-                    '</div>';
+            var currentFmt = $('#result_format').val() || 'both';
             if (isSecondarySchool) {
-                rankByHtml +=
-                    '<div class="form-check">' +
-                        '<input class="form-check-input" type="radio" name="sxPdfRankBy" id="sxPdfRankDivision" value="division" style="cursor:pointer;">' +
-                        '<label class="form-check-label" for="sxPdfRankDivision" style="cursor:pointer;">Division (O-Level best 7 / A-Level 3 subjects)</label>' +
+                rankByHtml =
+                    '<div class="mt-3 pt-2" style="border-top:1px solid #eee;">' +
+                        '<div class="font-weight-bold mb-2" style="font-size:0.95rem;">Result Processing Options</div>' +
+                        '<div class="form-check">' +
+                            '<input class="form-check-input" type="radio" name="sxPdfResultFormat" id="sxPdfFmtAverage" value="average"' + (currentFmt === 'average' ? ' checked' : '') + ' style="cursor:pointer;">' +
+                            '<label class="form-check-label" for="sxPdfFmtAverage" style="cursor:pointer;">(a) Average format</label>' +
+                        '</div>' +
+                        '<div class="form-check">' +
+                            '<input class="form-check-input" type="radio" name="sxPdfResultFormat" id="sxPdfFmtDivision" value="division"' + (currentFmt === 'division' ? ' checked' : '') + ' style="cursor:pointer;">' +
+                            '<label class="form-check-label" for="sxPdfFmtDivision" style="cursor:pointer;">(b) Division format</label>' +
+                        '</div>' +
+                        '<div class="form-check">' +
+                            '<input class="form-check-input" type="radio" name="sxPdfResultFormat" id="sxPdfFmtBoth" value="both"' + (currentFmt === 'both' || !currentFmt ? ' checked' : '') + ' style="cursor:pointer;">' +
+                            '<label class="form-check-label" for="sxPdfFmtBoth" style="cursor:pointer;">(c) Both average and division</label>' +
+                        '</div>' +
+                        '<p class="text-muted small mt-2 mb-0">Average ranks by average; Division ranks by division; Both shows all columns.</p>' +
+                    '</div>';
+            } else {
+                rankByHtml =
+                    '<div class="mt-3 pt-2" style="border-top:1px solid #eee;">' +
+                        '<div class="font-weight-bold mb-2" style="font-size:0.95rem;">Rank / Position measure</div>' +
+                        '<div class="form-check">' +
+                            '<input class="form-check-input" type="radio" name="sxPdfRankBy" id="sxPdfRankAverage" value="average" checked style="cursor:pointer;">' +
+                            '<label class="form-check-label" for="sxPdfRankAverage" style="cursor:pointer;">Average (highest average first)</label>' +
+                        '</div>' +
+                        '<p class="text-muted small mt-2 mb-0">Default ranking is by average.</p>' +
                     '</div>';
             }
-            rankByHtml +=
-                    '<p class="text-muted small mt-2 mb-0">Default ranking is by average.</p>' +
-                '</div>';
         }
         var scaleHtml = '';
         if (showScale) {
@@ -6409,9 +7074,17 @@ $(document).ready(function() {
                     mode = checked ? checked.value : 'both';
                 }
                 var rankBy = 'average';
+                var resultFormat = $('#result_format').val() || 'both';
                 if (showRankBy) {
-                    var rankEl = document.querySelector('input[name="sxPdfRankBy"]:checked');
-                    rankBy = rankEl ? rankEl.value : 'average';
+                    var fmtEl = document.querySelector('input[name="sxPdfResultFormat"]:checked');
+                    if (fmtEl) {
+                        resultFormat = fmtEl.value || 'both';
+                        rankBy = resultFormat === 'division' ? 'division' : 'average';
+                    } else {
+                        var rankEl = document.querySelector('input[name="sxPdfRankBy"]:checked');
+                        rankBy = rankEl ? rankEl.value : 'average';
+                        resultFormat = 'average';
+                    }
                 }
                 var pdfScale = '1';
                 if (showScale) {
@@ -6426,6 +7099,7 @@ $(document).ready(function() {
                     watermark: el && el.checked ? '1' : '0',
                     name_mode: mode,
                     rank_by: rankBy,
+                    result_format: resultFormat,
                     pdf_scale: pdfScale,
                     header_repeat: (showNameMode && headerRepeatEl && headerRepeatEl.checked) ? '1' : '0'
                 };
@@ -6487,8 +7161,14 @@ $(document).ready(function() {
             }
             if (downloadOpts.showRankBy) {
                 cleanParams.rank_by = optVal.rank_by || 'average';
-            } else if (!cleanParams.rank_by) {
-                cleanParams.rank_by = $('#rank_by').val() || 'average';
+                cleanParams.result_format = optVal.result_format || $('#result_format').val() || 'both';
+            } else {
+                if (!cleanParams.rank_by) {
+                    cleanParams.rank_by = $('#rank_by').val() || 'average';
+                }
+                if (!cleanParams.result_format) {
+                    cleanParams.result_format = $('#result_format').val() || 'both';
+                }
             }
             if (downloadOpts.showScale) {
                 cleanParams.pdf_scale = optVal.pdf_scale != null ? optVal.pdf_scale : '1';
@@ -6591,23 +7271,34 @@ $(document).ready(function() {
         if (!showRankBy) {
             return Promise.resolve({ isConfirmed: true, value: { rank_by: 'average' } });
         }
-        var rankByHtml =
-            '<div class="text-left px-1">' +
+        var currentFmt = $('#result_format').val() || 'both';
+        var rankByHtml = '<div class="text-left px-1">';
+        if (isSecondarySchool) {
+            rankByHtml +=
+                '<div class="font-weight-bold mb-2" style="font-size:0.95rem;">Result Processing Options</div>' +
+                '<div class="form-check">' +
+                    '<input class="form-check-input" type="radio" name="sxExcelResultFormat" id="sxExcelFmtAverage" value="average"' + (currentFmt === 'average' ? ' checked' : '') + ' style="cursor:pointer;">' +
+                    '<label class="form-check-label" for="sxExcelFmtAverage" style="cursor:pointer;">(a) Average format</label>' +
+                '</div>' +
+                '<div class="form-check">' +
+                    '<input class="form-check-input" type="radio" name="sxExcelResultFormat" id="sxExcelFmtDivision" value="division"' + (currentFmt === 'division' ? ' checked' : '') + ' style="cursor:pointer;">' +
+                    '<label class="form-check-label" for="sxExcelFmtDivision" style="cursor:pointer;">(b) Division format</label>' +
+                '</div>' +
+                '<div class="form-check">' +
+                    '<input class="form-check-input" type="radio" name="sxExcelResultFormat" id="sxExcelFmtBoth" value="both"' + (currentFmt === 'both' || !currentFmt ? ' checked' : '') + ' style="cursor:pointer;">' +
+                    '<label class="form-check-label" for="sxExcelFmtBoth" style="cursor:pointer;">(c) Both average and division</label>' +
+                '</div>' +
+                '<p class="text-muted small mt-2 mb-0">Controls columns and ranking on the Excel board.</p>';
+        } else {
+            rankByHtml +=
                 '<div class="font-weight-bold mb-2" style="font-size:0.95rem;">Rank / Position measure</div>' +
                 '<div class="form-check">' +
                     '<input class="form-check-input" type="radio" name="sxExcelRankBy" id="sxExcelRankAverage" value="average" checked style="cursor:pointer;">' +
                     '<label class="form-check-label" for="sxExcelRankAverage" style="cursor:pointer;">Average (highest average first)</label>' +
-                '</div>';
-        if (isSecondarySchool) {
-            rankByHtml +=
-                '<div class="form-check">' +
-                    '<input class="form-check-input" type="radio" name="sxExcelRankBy" id="sxExcelRankDivision" value="division" style="cursor:pointer;">' +
-                    '<label class="form-check-label" for="sxExcelRankDivision" style="cursor:pointer;">Division (O-Level best 7 / A-Level 3 subjects)</label>' +
-                '</div>';
+                '</div>' +
+                '<p class="text-muted small mt-2 mb-0">Default ranking is by average.</p>';
         }
-        rankByHtml +=
-                '<p class="text-muted small mt-2 mb-0">Default ranking is by average.</p>' +
-            '</div>';
+        rankByHtml += '</div>';
         return Swal.fire({
             title: 'Download Excel',
             html: rankByHtml,
@@ -6618,8 +7309,16 @@ $(document).ready(function() {
             confirmButtonColor: '#198754',
             focusConfirm: false,
             preConfirm: function() {
+                if (isSecondarySchool) {
+                    var fmtEl = document.querySelector('input[name="sxExcelResultFormat"]:checked');
+                    var fmt = fmtEl ? fmtEl.value : 'both';
+                    return {
+                        result_format: fmt,
+                        rank_by: fmt === 'division' ? 'division' : 'average'
+                    };
+                }
                 var rankEl = document.querySelector('input[name="sxExcelRankBy"]:checked');
-                return { rank_by: rankEl ? rankEl.value : 'average' };
+                return { rank_by: rankEl ? rankEl.value : 'average', result_format: 'average' };
             }
         });
     }
@@ -6650,8 +7349,14 @@ $(document).ready(function() {
             var optVal = result.value || {};
             if (downloadOpts.showRankBy) {
                 cleanParams.rank_by = optVal.rank_by || 'average';
-            } else if (!cleanParams.rank_by) {
-                cleanParams.rank_by = $('#rank_by').val() || 'average';
+                cleanParams.result_format = optVal.result_format || $('#result_format').val() || 'both';
+            } else {
+                if (!cleanParams.rank_by) {
+                    cleanParams.rank_by = $('#rank_by').val() || 'average';
+                }
+                if (!cleanParams.result_format) {
+                    cleanParams.result_format = $('#result_format').val() || 'both';
+                }
             }
 
             const queryString = new URLSearchParams(cleanParams).toString();
@@ -6748,6 +7453,7 @@ $(document).ready(function() {
             classID: getResultsClassFilter(),
             subclassID: getResultsSubclassFilter(),
             rank_by: $('#rank_by').val() || 'average',
+                result_format: $('#result_format').val() || 'both',
             _btn: $btn
         };
 
@@ -6793,6 +7499,7 @@ $(document).ready(function() {
             classID: getResultsClassFilter(),
             subclassID: getResultsSubclassFilter(),
             rank_by: $('#rank_by').val() || 'average',
+                result_format: $('#result_format').val() || 'both',
             _btn: $btn
         };
 
@@ -6823,6 +7530,7 @@ $(document).ready(function() {
         const studentID = $(this).data('student-id');
         const teacherName = $(this).data('teacher-name');
         const teacherSignature = $(this).data('teacher-sign');
+        const $btn = $(this);
         
         // Find student row/card
         let studentRow = null;
@@ -6832,10 +7540,11 @@ $(document).ready(function() {
                 return $(this).find('.download-student-btn[data-student-id="' + studentID + '"]').length > 0;
             });
         } else {
-            // Exam results cards
+            // Exam results cards / simple table
             studentRow = $('.student-row').filter(function() {
-                return $(this).find('.download-student-btn[data-student-id="' + studentID + '"]').length > 0;
-            });
+                return $(this).find('.download-student-btn[data-student-id="' + studentID + '"]').length > 0
+                    || String($(this).data('student-id')) === String(studentID);
+            }).first();
         }
 
         if (studentRow.length === 0) {
@@ -6865,7 +7574,40 @@ $(document).ready(function() {
         const schoolSignature = '{{ $school->school_signature ? asset($school->school_signature) : "" }}';
 
         if (type === 'pdf') {
-            downloadStudentPDF(studentRow, studentID, filters, schoolName, schoolLogo, schoolStamp, schoolSignature, teacherName, teacherSignature, orgLogo, orgName);
+            // Prefer server DomPDF: correct Division/Average + single portrait page
+            let examID = filters.examID || '';
+            if (!examID) {
+                const $examTr = studentRow.find('tr.sx-exam-summary-row[data-exam-id], tr[data-exam-id]').first();
+                if ($examTr.length) {
+                    examID = String($examTr.attr('data-exam-id') || '').trim();
+                }
+            }
+            let studentName = '';
+            if ($('#resultsTable').length > 0 && studentRow.is('tr')) {
+                studentName = studentRow.find('td').eq(1).text().replace(/\s+/g, ' ').trim();
+            } else {
+                studentName = studentRow.find('.card-header h6 strong').first().text().replace(/\s+/g, ' ').trim();
+            }
+            if (!studentName) studentName = 'Student_' + studentID;
+
+            serverDownloadPDF({
+                option: 'single',
+                studentID: studentID,
+                term: filters.term,
+                year: filters.year,
+                type: filters.type || 'exam',
+                status: filters.status || 'Active',
+                examID: examID,
+                class: filters.class,
+                subclass: filters.subclass,
+                classID: filters.class,
+                subclassID: filters.subclass,
+                grade: filters.grade,
+                gender: filters.gender,
+                rank_by: $('#rank_by').val() || 'average',
+                result_format: $('#result_format').val() || 'both',
+                _btn: $btn
+            }, studentName.replace(/\s+/g, '_') + '_Result.pdf');
         } else {
             downloadStudentExcel(studentRow, studentID, filters, schoolName);
         }
@@ -7016,23 +7758,16 @@ $(document).ready(function() {
         
         if ($('#resultsTable').length > 0) {
             // Term Report - show summary table
-            let grade, division;
+            const fmtFlags = sxGetResultFormatFlags();
+            const metrics = sxReadResultsTableMetrics(studentRow);
             if (schoolType === 'Primary') {
-                grade = studentRow.find('td').eq(3).text().trim();
-                finalGradeForComment = grade;
+                finalGradeForComment = metrics.grade;
             } else {
-                division = studentRow.find('td').eq(3).text().trim();
-                finalGradeForComment = division;
+                finalGradeForComment = metrics.division || metrics.average;
             }
-            const position = studentRow.find('td').eq(4).text().trim();
 
-            const summaryData = [];
-            if (schoolType === 'Primary') {
-                summaryData.push(['Grade', grade]);
-            } else {
-                summaryData.push(['Division', division]);
-            }
-            summaryData.push(['Position', position]);
+            const summaryData = sxBuildAvgDivSummaryRows(metrics, fmtFlags);
+            summaryData.push(['Position', metrics.position || 'N/A']);
 
             doc.autoTable({
                 startY: yPos,
@@ -7060,31 +7795,28 @@ $(document).ready(function() {
             doc.text('Headmaster\'s Sign', pageWidth - 30, yPos + 5, { align: 'center' });
         } else {
             // Exam Results - show only first exam (single exam per PDF)
-            const examRows = studentRow.find('table tbody tr').filter(function() {
-                return $(this).find('td').length > 0 && !$(this).find('.collapse').length;
-            });
+            let examRows = studentRow.find('tr.sx-exam-summary-row');
+            if (!examRows.length) {
+                examRows = studentRow.find('table.table-bordered > tbody > tr').filter(function() {
+                    return $(this).children('td').length > 0 && !$(this).find('> td .collapse').length;
+                });
+            }
             
             // Get first exam only
             if (examRows.length > 0) {
                 const firstExamRow = examRows.first();
-                const examName = firstExamRow.find('td').eq(0).text().trim();
-                const examDate = firstExamRow.find('td').eq(1).text().trim();
-                let grade, division;
+                const fmtFlags = sxGetResultFormatFlags();
+                const metrics = sxReadExamCardMetrics(firstExamRow);
+                const examName = metrics.examName;
+                const examDate = metrics.examDate;
                 if (schoolType === 'Primary') {
-                    grade = firstExamRow.find('td').eq(3).text().trim();
-                    finalGradeForComment = grade;
+                    finalGradeForComment = metrics.grade;
                 } else {
-                    division = firstExamRow.find('td').eq(2).text().trim();
-                    finalGradeForComment = division;
+                    finalGradeForComment = metrics.division || metrics.average;
                 }
 
-                // Summary table FIRST (before subjects)
-                const summaryData = [];
-                if (schoolType === 'Primary') {
-                    summaryData.push(['Grade', grade || 'N/A']);
-                } else {
-                    summaryData.push(['Division', sxKeepDivision(division, 'N/A')]);
-                }
+                // Summary table FIRST (before subjects) — respect Average / Division / Both
+                const summaryData = sxBuildAvgDivSummaryRows(metrics, fmtFlags);
 
                 doc.autoTable({
                     startY: yPos,
@@ -7092,27 +7824,28 @@ $(document).ready(function() {
                     body: summaryData,
                     theme: 'grid',
                     headStyles: { fillColor: [148, 0, 0], textColor: 255, fontStyle: 'bold' },
-                    styles: { fontSize: 10 },
-                    margin: { left: 14 },
+                    styles: { fontSize: 9 },
+                    margin: { left: 14, right: 14, bottom: 28 },
                     columnStyles: {
                         0: { cellWidth: 80, fontStyle: 'bold' },
                         1: { cellWidth: 80, halign: 'center' }
                     },
-                    tableWidth: 'auto'
+                    tableWidth: 'auto',
+                    pageBreak: 'avoid'
                 });
 
-                yPos = doc.lastAutoTable.finalY + 10;
+                yPos = doc.lastAutoTable.finalY + 6;
 
                 // Exam name and date
-                doc.setFontSize(11);
+                doc.setFontSize(10);
                 doc.setFont('helvetica', 'bold');
                 doc.text(examName + ' - ' + examDate, 14, yPos);
-                yPos += 8;
+                yPos += 5;
                 yPos = drawRemarkColorLegendPdf(doc, yPos, 14, pageWidth, (schoolType || '').toLowerCase() === 'secondary', {{ !empty($isALevelView) ? 'true' : 'false' }});
 
                 // Get subjects from collapsed section
-                const collapseButton = firstExamRow.find('button[data-toggle="collapse"]');
-                const collapseId = collapseButton.attr('data-target');
+                const collapseButton = firstExamRow.find('button.sx-view-subjects-btn, button[data-bs-toggle="collapse"], button[data-toggle="collapse"]').first();
+                const collapseId = collapseButton.attr('data-bs-target') || collapseButton.attr('data-target');
                 if (collapseId) {
                     // Open the collapse section to access data
                     const collapseSection = $(collapseId);
@@ -7156,8 +7889,8 @@ $(document).ready(function() {
                                 body: subjectData,
                                 theme: 'striped',
                                 headStyles: { fillColor: [148, 0, 0], textColor: 255, fontStyle: 'bold' },
-                                styles: { fontSize: 10 },
-                                margin: { left: 14 },
+                                styles: { fontSize: 8, cellPadding: 1.2 },
+                                margin: { left: 14, right: 14, bottom: 36 },
                                 columnStyles: {
                                     0: { cellWidth: 90 },
                                     1: { cellWidth: 35, halign: 'right' },
@@ -7165,6 +7898,7 @@ $(document).ready(function() {
                                     3: { cellWidth: 35, halign: 'center', fontStyle: 'bold' }
                                 },
                                 tableWidth: 'auto',
+                                pageBreak: 'avoid',
                                 didParseCell: function(data) {
                                     if (data.section === 'body' && data.column.index === 3) {
                                         const style = remarkCellStyles[data.row.index];
@@ -7176,94 +7910,64 @@ $(document).ready(function() {
                                 }
                             });
                             
-                            yPos = doc.lastAutoTable.finalY + 15;
-                            
-                            // Class Teacher Comment Section
-                            if (yPos + 40 > pageHeight - 60) {
-                                doc.addPage();
-                                yPos = 20;
-                            }
+                            // Keep Maoni + signatures on the SAME page (no addPage)
+                            yPos = Math.min(doc.lastAutoTable.finalY + 8, pageHeight - 55);
 
-                            doc.setFontSize(11);
+                            doc.setFontSize(9);
                             doc.setTextColor(0, 0, 0);
                             doc.setFont('helvetica', 'bold');
                             doc.text('Maoni ya Mwalimu wa Darasa (Class Teacher\'s Comment):', 14, yPos);
-                            yPos += 7;
+                            yPos += 5;
                             
                             doc.setFont('helvetica', 'italic');
-                            doc.setFontSize(10);
+                            doc.setFontSize(8);
                             const comment = getAutomaticComment(finalGradeForComment);
-                            doc.text(comment, 14, yPos);
-                            yPos += 10;
+                            doc.text(comment, 14, yPos, { maxWidth: pageWidth - 28 });
+                            yPos += 8;
                             
-                            // Left signature block (Headmaster)
+                            // Compact dual signature row (same page)
                             doc.setDrawColor(0, 0, 0);
                             doc.setLineWidth(0.3);
-                            doc.line(14, yPos + 10, 70, yPos + 10);
-                            
+                            doc.line(14, yPos + 8, 70, yPos + 8);
                             doc.setFont('helvetica', 'bold');
-                            doc.text('Headmaster:', 14, yPos + 15);
-                            
-                            // Draw Headmaster Signature Image (swapped from right to left)
+                            doc.setFontSize(8);
+                            doc.text('Headmaster:', 14, yPos + 12);
                             if (signImg) {
-                                const tsW = 35;
+                                const tsW = 28;
                                 const tsH = (signImg.height * tsW) / signImg.width;
-                                doc.addImage(signImg, 'PNG', 20, yPos - 5, tsW, tsH);
+                                doc.addImage(signImg, 'PNG', 20, yPos - 4, tsW, Math.min(tsH, 12));
                             }
 
-                            // Right signature block (Class Teacher) - swapped to right
-                            yPos += 20;
-                            doc.setDrawColor(0, 0, 255); // Blue color
-                            doc.setLineWidth(0.5);
-                            doc.line(pageWidth - 50, yPos, pageWidth - 10, yPos); // Signature line
+                            doc.setDrawColor(0, 0, 255);
+                            doc.setLineWidth(0.4);
+                            doc.line(pageWidth - 50, yPos + 8, pageWidth - 10, yPos + 8);
                             if (teacherSignImg) {
-                                const ctW = 34;
+                                const ctW = 28;
                                 const ctH = (teacherSignImg.height * ctW) / teacherSignImg.width;
-                                doc.addImage(teacherSignImg, 'PNG', pageWidth - 48, yPos - 14, ctW, ctH);
+                                doc.addImage(teacherSignImg, 'PNG', pageWidth - 48, yPos - 4, ctW, Math.min(ctH, 12));
                             }
-                            doc.setFontSize(10);
-                            doc.setTextColor(0, 0, 255); // Blue text
-                            doc.setFont('helvetica', 'bold');
-                            doc.text('Class Teacher\'s Sign', pageWidth - 30, yPos + 5, { align: 'center' });
+                            doc.setTextColor(0, 0, 255);
+                            doc.text('Class Teacher\'s Sign', pageWidth - 30, yPos + 12, { align: 'center' });
                         }
                     }
                 }
             }
         }
 
-        // Page Footer and Official Stamping
-        const pageCount = doc.internal.getNumberOfPages();
-        for (let i = 1; i <= pageCount; i++) {
-            doc.setPage(i);
-            
-            // Signature Line (Higher up to allow image)
-            doc.setDrawColor(0, 0, 255);
-            doc.setLineWidth(0.5);
-            doc.line(pageWidth - 70, pageHeight - 30, pageWidth - 14, pageHeight - 30);
-            
-            doc.setFontSize(10);
-            doc.setTextColor(0, 0, 255);
-            doc.setFont('helvetica', 'bold');
-            doc.text('Headmaster\'s Signature', pageWidth - 42, pageHeight - 25, { align: 'center' });
+        // Keep ONLY page 1 (force single-page student PDF)
+        while (doc.internal.getNumberOfPages() > 1) {
+            doc.deletePage(doc.internal.getNumberOfPages());
+        }
 
-            // DRAW SIGNATURE IMAGE OVER LINE
-            if (signImg) {
-                const sW = 40;
-                const sH = (signImg.height * sW) / signImg.width;
-                doc.addImage(signImg, 'PNG', pageWidth - 55, pageHeight - 48, sW, sH);
-            }
-
-            // DRAW STAMP IMAGE
-            if (stampImg) {
-                const stW = 50;
-                const stH = (stampImg.height * stW) / stampImg.width;
-                doc.addImage(stampImg, 'PNG', pageWidth - 120, pageHeight - 70, stW, stH, undefined, 'FAST');
-            }
-
-            // Standard Footer Brand
-            doc.setFontSize(8);
-            doc.setTextColor(150, 150, 150);
-            doc.text('Generated: ' + new Date().toLocaleString() + ' | Powered by EmCa Technologies', pageWidth / 2, pageHeight - 10, { align: 'center' });
+        // Compact footer on page 1 only
+        doc.setPage(1);
+        doc.setFontSize(7);
+        doc.setTextColor(150, 150, 150);
+        doc.text('Generated: ' + new Date().toLocaleString() + ' | Powered by EmCa Technologies', pageWidth / 2, pageHeight - 8, { align: 'center' });
+        if (stampImg) {
+            const stW = 28;
+            const stH = Math.min((stampImg.height * stW) / stampImg.width, 18);
+            doc.addImage(stampImg, 'PNG', pageWidth - 70, pageHeight - 30, stW, stH, undefined, 'FAST');
         }
 
         // Generate filename from filtering description
@@ -7325,23 +8029,15 @@ $(document).ready(function() {
             
             // Student info
             const schoolTypeExcel = '{{ $schoolType ?? "Secondary" }}';
-            const className = studentRow.find('td').eq(2).text().trim();
-            let grade, division;
-            if (schoolTypeExcel === 'Primary') {
-                grade = studentRow.find('td').eq(3).text().trim();
-            } else {
-                division = studentRow.find('td').eq(3).text().trim();
-            }
-            const position = studentRow.find('td').eq(4).text().trim();
+            const fmtFlagsExcel = sxGetResultFormatFlags();
+            const metricsExcel = sxReadResultsTableMetrics(studentRow);
 
             data.push(['Field', 'Value']);
-            data.push(['Class', className]);
-            if (schoolTypeExcel === 'Primary') {
-                data.push(['Grade', grade]);
-            } else {
-                data.push(['Division', division]);
-            }
-            data.push(['Position', position]);
+            data.push(['Class', metricsExcel.className || 'N/A']);
+            sxBuildAvgDivSummaryRows(metricsExcel, fmtFlagsExcel).forEach(function(row) {
+                data.push(row);
+            });
+            data.push(['Position', metricsExcel.position || 'N/A']);
 
             const ws = XLSX.utils.aoa_to_sheet(data);
             
@@ -7360,25 +8056,29 @@ $(document).ready(function() {
             data.push([schoolName]);
             data.push([studentName + ' - ' + title]);
             data.push([]);
+            const fmtFlagsExamExcel = sxGetResultFormatFlags();
+            const examHeader = ['Exam Name', 'Date'];
             if (schoolTypeExcel === 'Primary') {
-                data.push(['Exam Name', 'Date', 'Grade']);
+                examHeader.push('Grade');
             } else {
-                data.push(['Exam Name', 'Date', 'Division']);
+                if (fmtFlagsExamExcel.showAverage) examHeader.push('Average');
+                if (fmtFlagsExamExcel.showDivision) examHeader.push('Division');
             }
+            data.push(examHeader);
 
             const examRows = studentRow.find('table tbody tr').filter(function() {
                 return $(this).find('td').length > 0 && !$(this).find('.collapse').length;
             });
             examRows.each(function() {
-                const examName = $(this).find('td').eq(0).text().trim();
-                const examDate = $(this).find('td').eq(1).text().trim();
+                const m = sxReadExamCardMetrics($(this));
+                const rowOut = [m.examName, m.examDate];
                 if (schoolTypeExcel === 'Primary') {
-                    const grade = $(this).find('td').eq(3).text().trim();
-                    data.push([examName, examDate, grade]);
+                    rowOut.push(m.grade || 'N/A');
                 } else {
-                    const division = $(this).find('td').eq(2).text().trim();
-                    data.push([examName, examDate, division]);
+                    if (fmtFlagsExamExcel.showAverage) rowOut.push(m.average || 'N/A');
+                    if (fmtFlagsExamExcel.showDivision) rowOut.push(sxKeepDivision(m.division, 'N/A'));
                 }
+                data.push(rowOut);
             });
 
             const ws = XLSX.utils.aoa_to_sheet(data);
@@ -7435,6 +8135,7 @@ $(document).ready(function() {
             grade:  $('#grade').val() || '',
             gender: $('#gender').val() || '',
             rank_by: $('#rank_by').val() || 'average',
+            result_format: $('#result_format').val() || 'both',
             _btn: $btn
         };
 
@@ -7443,7 +8144,11 @@ $(document).ready(function() {
         const typeName = params.type === 'report' ? 'Term_Report' : 'Exam_Results';
         const filename = 'Students_' + typeName + '_' + (term ? term + '_' : '') + year + '.pdf';
 
-        serverDownloadPDF(params, filename, { showNameMode: true, showRankBy: false, schoolType: @json($schoolType ?? 'Secondary') });
+        serverDownloadPDF(params, filename, {
+            showNameMode: true,
+            showRankBy: @json(($schoolType ?? 'Secondary') === 'Secondary'),
+            schoolType: @json($schoolType ?? 'Secondary')
+        });
     });
 
     // Function to export detailed view PDF
@@ -7758,26 +8463,24 @@ $(document).ready(function() {
                 const gradesToInclude = isPrimary
                     ? ['A', 'B', 'C', 'D', 'E', 'F']
                     : (isALevelView ? ['A', 'B', 'C', 'D', 'E', 'S', 'F'] : ['A', 'B', 'C', 'D', 'F']);
-                const header = ['Subject', ...gradesToInclude, 'GPA'];
+                const header = ['Subject', ...gradesToInclude, 'GPA', 'Rank', 'Competency Level', 'Grade', 'Remarks'];
 
-                const subjectStatsData = [];
+                const subjectStatsBuilt = [];
                 subjectNames.forEach(function(subjectName) {
                     const grades = data.subjectStats[subjectName];
-                    const row = [subjectName];
+                    const gradeCells = [];
 
                     let sTotal = 0;
                     let sPointsCount = 0;
 
-                    // Add grade counts
                     gradesToInclude.forEach(function(grade) {
                         const gradeData = grades[grade] || { male: 0, female: 0, total: 0 };
                         const total = gradeData.total || 0;
                         const male = gradeData.male || 0;
                         const female = gradeData.female || 0;
 
-                        row.push(total.toString() + '\nM:' + male + ',F:' + female);
+                        gradeCells.push(total.toString() + '\nM:' + male + ',F:' + female);
 
-                        // GPA Points
                         if (total > 0) {
                             sTotal += total;
                             if (isPrimary) {
@@ -7792,27 +8495,93 @@ $(document).ready(function() {
                         }
                     });
 
+                    const sGPANum = (sTotal > 0) ? (sPointsCount / sTotal) : 0;
+                    const sGPA = sGPANum.toFixed(2);
+                    let subjectGrade = 'Incomplete';
+                    if (sTotal > 0) {
+                        if (isPrimary) {
+                            if (sGPANum >= 4.5) subjectGrade = 'A';
+                            else if (sGPANum >= 3.5) subjectGrade = 'B';
+                            else if (sGPANum >= 2.5) subjectGrade = 'C';
+                            else if (sGPANum >= 1.5) subjectGrade = 'D';
+                            else if (sGPANum >= 0.5) subjectGrade = 'E';
+                            else subjectGrade = 'F';
+                        } else {
+                            if (sGPANum <= 1.5) subjectGrade = 'A';
+                            else if (sGPANum <= 2.5) subjectGrade = 'B';
+                            else if (sGPANum <= 3.5) subjectGrade = 'C';
+                            else if (sGPANum <= 4.5) subjectGrade = 'D';
+                            else if (isALevelView && sGPANum <= 5.5) subjectGrade = 'E';
+                            else if (isALevelView && sGPANum <= 6.5) subjectGrade = 'S';
+                            else subjectGrade = 'F';
+                        }
+                    }
 
-                    // Add GPA
-                    const sGPA = (sTotal > 0) ? (sPointsCount / sTotal).toFixed(2) : '0.00';
-                    row.push(sGPA);
+                    let remarkText = 'Incomplete';
+                    let competency = 'Incomplete';
+                    if (sTotal > 0) {
+                        if (isPrimary) {
+                            if (['A','B','C','D'].indexOf(subjectGrade) !== -1) {
+                                remarkText = 'Pass';
+                                competency = 'Grade ' + subjectGrade + ' (Pass)';
+                            } else {
+                                remarkText = 'Fail';
+                                competency = 'Grade ' + subjectGrade + ' (Fail)';
+                            }
+                        } else {
+                            const cmap = {
+                                'A': ['Excellent', 'Grade A (Excellent)'],
+                                'B': ['Very Good', 'Grade B (Very Good)'],
+                                'C': ['Good', 'Grade C (Good)'],
+                                'D': [isALevelView ? 'Average' : 'Satisfactory', 'Grade D (' + (isALevelView ? 'Average' : 'Satisfactory') + ')'],
+                                'E': ['Satisfactory', 'Grade E (Satisfactory)'],
+                                'S': ['Subsidiary', 'Grade S (Subsidiary)'],
+                                'F': ['Fail', 'Grade F (Fail)']
+                            };
+                            if (cmap[subjectGrade]) {
+                                remarkText = cmap[subjectGrade][0];
+                                competency = cmap[subjectGrade][1];
+                            }
+                        }
+                    }
 
-                    subjectStatsData.push(row);
+                    subjectStatsBuilt.push({
+                        subject: subjectName,
+                        gradeCells: gradeCells,
+                        gpa: sGPA,
+                        gpaNum: sGPANum,
+                        grade: subjectGrade === 'Incomplete' ? '-' : subjectGrade,
+                        competency: competency,
+                        remark: remarkText
+                    });
+                });
+
+                const ranked = subjectStatsBuilt.slice().sort(function(a, b) {
+                    return isPrimary ? (b.gpaNum - a.gpaNum) : (a.gpaNum - b.gpaNum);
+                });
+                const rankTotal = Math.max(1, ranked.length);
+                const rankMap = {};
+                ranked.forEach(function(item, idx) {
+                    rankMap[item.subject] = (idx + 1) + '/' + rankTotal;
+                });
+
+                const subjectStatsData = subjectStatsBuilt.map(function(item) {
+                    return [item.subject, ...item.gradeCells, item.gpa, (rankMap[item.subject] || '-'), item.competency, item.grade, item.remark];
                 });
 
                 if (subjectStatsData.length > 0) {
                     const numGradeColumns = gradesToInclude.length;
-                    const numExtraColumns = 1; // GPA only
+                    const numExtraColumns = 5; // GPA, Rank, Competency, Grade, Remarks
                     const totalDynamicColumns = numGradeColumns + numExtraColumns;
-                    const dynamicColumnWidth = (availableWidth * 0.75) / totalDynamicColumns; // 0.75 of availableWidth for dynamic columns
+                    const subjectWidth = availableWidth * 0.18;
+                    const dynamicColumnWidth = (availableWidth - subjectWidth) / totalDynamicColumns;
 
                     const columnStyles = {
-                        0: { cellWidth: availableWidth * 0.25, fontStyle: 'bold', halign: 'left', fontSize: 7 }, // Subject
+                        0: { cellWidth: subjectWidth, fontStyle: 'bold', halign: 'left', fontSize: 6 },
                     };
 
-                    // Add styles for grades, Incomp, GPA
                     for (let i = 0; i < totalDynamicColumns; i++) {
-                        columnStyles[i + 1] = { cellWidth: dynamicColumnWidth, halign: 'center', fontSize: 6 };
+                        columnStyles[i + 1] = { cellWidth: dynamicColumnWidth, halign: 'center', fontSize: 5 };
                     }
 
                     doc.autoTable({
@@ -7820,14 +8589,13 @@ $(document).ready(function() {
                         head: [header],
                         body: subjectStatsData,
                         theme: 'striped',
-                        headStyles: { fillColor: [148, 0, 0], textColor: 255, fontStyle: 'bold', fontSize: 7 },
-                        styles: { fontSize: 6, cellPadding: 1, halign: 'center' },
+                        headStyles: { fillColor: [148, 0, 0], textColor: 255, fontStyle: 'bold', fontSize: 6 },
+                        styles: { fontSize: 5, cellPadding: 1, halign: 'center' },
                         margin: { left: tableMargin.left, right: tableMargin.right, bottom: 25 },
                         tableWidth: availableWidth,
                         columnStyles: columnStyles,
                         didParseCell: function(data) {
-                            // Handle multi-line cells (total and M:F breakdown) for grade and incomplete columns
-                            if (data.section === 'body' && data.column.index > 0 && data.column.index <= numGradeColumns + 1) { // Grades and Incomp
+                            if (data.section === 'body' && data.column.index > 0 && data.column.index <= numGradeColumns) {
                                 const cellValue = data.cell.text[0];
                                 if (cellValue && cellValue.includes('\n')) {
                                     data.cell.text = cellValue.split('\n');
@@ -8073,6 +8841,7 @@ $(document).ready(function() {
             grade:  $('#grade').val() || '',
             gender: $('#gender').val() || '',
             rank_by: $('#rank_by').val() || 'average',
+            result_format: $('#result_format').val() || 'both',
             _btn: $btn
         };
 
@@ -8081,7 +8850,10 @@ $(document).ready(function() {
         const typeName = params.type === 'report' ? 'Term_Report' : 'Exam_Results';
         const filename = 'Students_' + typeName + '_' + (term ? term + '_' : '') + year + '.xlsx';
 
-        serverDownloadExcel(params, filename, { showRankBy: false, schoolType: @json($schoolType ?? 'Secondary') });
+        serverDownloadExcel(params, filename, {
+            showRankBy: @json(($schoolType ?? 'Secondary') === 'Secondary'),
+            schoolType: @json($schoolType ?? 'Secondary')
+        });
     });
 
     function exportAllStudentsPDF() {
@@ -8597,29 +9369,20 @@ $(document).ready(function() {
             const availableWidth = pageWidth - (tableMargin * 2);
             const tableWidth = availableWidth; // Use full available width
             
-            // Overview Table: Position (out of...), Average grade, Total marks, Division (for secondary only)
+            // Overview Table: Position, Average, Division based on Result format
             const overviewData = [];
             const positionText = (studentData.position || 'N/A') + ' out of ' + (studentData.totalStudentsCount || 0);
             overviewData.push(['Position', positionText]);
-            
-            // Calculate average grade
-            let averageGrade = 'N/A';
-            if (studentData.averageMarks) {
-                const avg = parseFloat(studentData.averageMarks);
-                if (avg >= 75) averageGrade = 'A';
-                else if (avg >= 65) averageGrade = 'B';
-                else if (avg >= 50) averageGrade = 'C';
-                else if (avg >= 40) averageGrade = 'D';
-                else if (avg >= 30) averageGrade = 'E';
-                else averageGrade = 'F';
-            }
-            overviewData.push(['Average Grade', averageGrade]);
             overviewData.push(['Total Marks', (studentData.totalMarks || 0).toFixed(0)]);
-            
-            // Always show Division for Secondary school, even if empty (show N/A)
-            if (schoolType === 'Secondary') {
-                const divisionValue = sxKeepDivision(studentData.division, studentData.gradeOrDivision || 'N/A');
-                overviewData.push(['Division', divisionValue]);
+            const fmtFlagsPdf = sxGetResultFormatFlags();
+            if (fmtFlagsPdf.showAverage) {
+                const avgNum = studentData.averageMarks != null ? Number(studentData.averageMarks) : NaN;
+                overviewData.push(['Average', isNaN(avgNum) ? 'N/A' : avgNum.toFixed(2)]);
+            }
+            if ((schoolType || '').toLowerCase() === 'primary') {
+                overviewData.push(['Grade', studentData.grade || studentData.gradeOrDivision || 'N/A']);
+            } else if (fmtFlagsPdf.showDivision) {
+                overviewData.push(['Division', sxKeepDivision(studentData.division, studentData.gradeOrDivision || 'N/A')]);
             }
             
             doc.autoTable({
@@ -8754,74 +9517,52 @@ $(document).ready(function() {
                 });
             }
             
-            // Footer
-            const pageCount = doc.internal.getNumberOfPages();
-            for (let i = 1; i <= pageCount; i++) {
-                doc.setPage(i);
-                const pageHeight = doc.internal.pageSize.height;
-                
-                // Generated date
-                doc.setFontSize(8);
-                doc.setTextColor(128, 128, 128);
-                doc.text('Generated on ' + new Date().toLocaleString(), pageWidth / 2, pageHeight - 25, { align: 'center' });
-                
-                // Powered by: EmCa Technologies LTD
-                doc.setFontSize(8);
-                doc.setTextColor(148, 0, 0);
-                doc.setFont('helvetica', 'bold');
-                doc.text('Powered by: EmCa Technologies LTD', pageWidth / 2, pageHeight - 20, { align: 'center' });
-                
-            // Automatic Comment & Teacher Signature Section
-            yPos = doc.lastAutoTable.finalY + 15;
-            
-            if (yPos + 40 > pageHeight - 60) {
-                doc.addPage();
-                yPos = 20;
-            }
+            // Comment + signatures on page 1 only (no page 2)
+            yPos = Math.min((doc.lastAutoTable ? doc.lastAutoTable.finalY : yPos) + 8, pageHeight - 50);
 
-            doc.setFontSize(11);
+            doc.setFontSize(9);
             doc.setTextColor(0, 0, 0);
             doc.setFont('helvetica', 'bold');
             doc.text('Maoni ya Mwalimu wa Darasa (Class Teacher\'s Comment):', 14, yPos);
-            yPos += 7;
+            yPos += 5;
             
             doc.setFont('helvetica', 'italic');
-            doc.setFontSize(10);
+            doc.setFontSize(8);
             const commentVal = sxKeepDivision(studentData.division, studentData.grade || studentData.gradeOrDivision);
             const comment = getAutomaticComment(commentVal);
-            doc.text(comment, 14, yPos);
-            yPos += 10;
+            doc.text(comment, 14, yPos, { maxWidth: pageWidth - 28 });
+            yPos += 8;
             
-            // Left signature block (Headmaster)
             doc.setDrawColor(0, 0, 0);
             doc.setLineWidth(0.3);
-            doc.line(14, yPos + 10, 70, yPos + 10);
-            
+            doc.line(14, yPos + 8, 70, yPos + 8);
             doc.setFont('helvetica', 'bold');
-            doc.text('Headmaster:', 14, yPos + 15);
-            
-            // Draw Headmaster Signature Image (swapped from right to left)
+            doc.setFontSize(8);
+            doc.text('Headmaster:', 14, yPos + 12);
             if (schoolSignImg) {
-                const tsW = 35;
-                const tsH = (schoolSignImg.height * tsW) / schoolSignImg.width;
-                doc.addImage(schoolSignImg, 'PNG', 20, yPos - 5, tsW, tsH);
+                const tsW = 28;
+                const tsH = Math.min((schoolSignImg.height * tsW) / schoolSignImg.width, 12);
+                doc.addImage(schoolSignImg, 'PNG', 20, yPos - 4, tsW, tsH);
             }
 
-            // Right signature block (Class Teacher) - swapped to right
-            yPos += 20;
-            doc.setDrawColor(0, 0, 255); // Blue color
-            doc.setLineWidth(0.5);
-            doc.line(pageWidth - 50, pageHeight - 10, pageWidth - 10, pageHeight - 10); // Signature line
+            doc.setDrawColor(0, 0, 255);
+            doc.setLineWidth(0.4);
+            doc.line(pageWidth - 50, yPos + 8, pageWidth - 10, yPos + 8);
             if (teacherSignImg) {
-                const ctW = 34;
-                const ctH = (teacherSignImg.height * ctW) / teacherSignImg.width;
-                doc.addImage(teacherSignImg, 'PNG', pageWidth - 48, pageHeight - 24, ctW, ctH);
+                const ctW = 28;
+                const ctH = Math.min((teacherSignImg.height * ctW) / teacherSignImg.width, 12);
+                doc.addImage(teacherSignImg, 'PNG', pageWidth - 48, yPos - 4, ctW, ctH);
             }
-            doc.setFontSize(10);
-            doc.setTextColor(0, 0, 255); // Blue text
-            doc.setFont('helvetica', 'bold');
-            doc.text('Class Teacher\'s Sign', pageWidth - 30, pageHeight - 5, { align: 'center' });
+            doc.setTextColor(0, 0, 255);
+            doc.text('Class Teacher\'s Sign', pageWidth - 30, yPos + 12, { align: 'center' });
+
+            while (doc.internal.getNumberOfPages() > 1) {
+                doc.deletePage(doc.internal.getNumberOfPages());
             }
+            doc.setPage(1);
+            doc.setFontSize(7);
+            doc.setTextColor(128, 128, 128);
+            doc.text('Generated on ' + new Date().toLocaleString() + ' | Powered by: EmCa Technologies LTD', pageWidth / 2, pageHeight - 8, { align: 'center' });
             
             // Generate filename
             const filename = (studentData.studentName || 'Student').replace(/\s+/g, '_') + '_' + 
@@ -8842,29 +9583,20 @@ $(document).ready(function() {
         data.push([studentData.studentName || 'N/A']);
         data.push([]);
         
-        // Overview
+        // Overview — respect Result format
         data.push(['Field', 'Value']);
         const positionText = (studentData.position || 'N/A') + ' out of ' + (studentData.totalStudentsCount || 0);
         data.push(['Position', positionText]);
-        
-        // Calculate average grade
-        let averageGrade = 'N/A';
-        if (studentData.averageMarks) {
-            const avg = parseFloat(studentData.averageMarks);
-            if (avg >= 75) averageGrade = 'A';
-            else if (avg >= 65) averageGrade = 'B';
-            else if (avg >= 50) averageGrade = 'C';
-            else if (avg >= 40) averageGrade = 'D';
-            else if (avg >= 30) averageGrade = 'E';
-            else averageGrade = 'F';
-        }
-        data.push(['Average Grade', averageGrade]);
         data.push(['Total Marks', (studentData.totalMarks || 0).toFixed(0)]);
-        
-        // Always show Division for Secondary school, even if empty (show N/A)
-        if (schoolType === 'Secondary') {
-            const divisionValue = sxKeepDivision(studentData.division, studentData.gradeOrDivision || 'N/A');
-            data.push(['Division', divisionValue]);
+        const fmtFlagsXls = sxGetResultFormatFlags();
+        if (fmtFlagsXls.showAverage) {
+            const avgNum = studentData.averageMarks != null ? Number(studentData.averageMarks) : NaN;
+            data.push(['Average', isNaN(avgNum) ? 'N/A' : avgNum.toFixed(2)]);
+        }
+        if ((schoolType || '').toLowerCase() === 'primary') {
+            data.push(['Grade', studentData.grade || studentData.gradeOrDivision || 'N/A']);
+        } else if (fmtFlagsXls.showDivision) {
+            data.push(['Division', sxKeepDivision(studentData.division, studentData.gradeOrDivision || 'N/A')]);
         }
         
         data.push([]);
@@ -9895,16 +10627,15 @@ $(document).ready(function() {
 </script>
 
 <!-- Grade Definition Modal -->
-<div class="modal fade" id="gradeDefinitionModal" tabindex="-1" aria-labelledby="gradeDefinitionModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+<div class="modal fade sx-rm-modal" id="gradeDefinitionModal" tabindex="-1" aria-labelledby="gradeDefinitionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="gradeDefinitionModalLabel">
-                    <i class="bi bi-bookmark-star"></i> Define Grades for Class
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Results</div>
+                    <h5 class="modal-title" id="gradeDefinitionModalLabel"><i class="bi bi-bookmark-star"></i> Define grades</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div id="gradeDefinitionAlertContainer"></div>
@@ -9926,8 +10657,8 @@ $(document).ready(function() {
                 <div class="mb-4">
                     <h6 class="mb-3"><strong>Existing Grade Definitions</strong></h6>
                     <div class="table-responsive">
-                        <table class="table table-bordered table-striped table-sm">
-                            <thead class="bg-primary-custom text-white">
+                        <table class="table table-bordered table-sm">
+                            <thead>
                                 <tr>
                                     <th>Grade</th>
                                     <th>First Mark</th>
@@ -9947,10 +10678,10 @@ $(document).ready(function() {
 
                 <!-- Add New Grade Definition Form -->
                 <div class="card">
-                    <div class="card-header bg-light d-flex justify-content-between align-items-center">
-                        <h6 class="mb-0"><strong>Add New Grade Definition</strong></h6>
-                        <button type="button" class="btn btn-sm btn-success" id="addGradeInputBtn">
-                            <i class="bi bi-plus-circle"></i> Add Grade Input
+                    <div class="card-header d-flex justify-content-between align-items-center">
+                        <h6 class="mb-0"><strong>Add new grade</strong></h6>
+                        <button type="button" class="btn btn-sm btn-outline-dark" id="addGradeInputBtn">
+                            <i class="bi bi-plus-circle"></i> Add grade input
                         </button>
                     </div>
                     <div class="card-body">
@@ -9983,52 +10714,47 @@ $(document).ready(function() {
                                     </div>
                                 </div>
                             </div>
-                            <div class="row">
-                                <div class="col-12">
-                                    <button type="submit" class="btn btn-primary-custom">
-                                        <i class="bi bi-save"></i> Save All Grades
-                                    </button>
-                                    <button type="button" class="btn btn-secondary" id="clearAllGradesBtn">
-                                        <i class="bi bi-x-circle"></i> Clear All
-                                    </button>
-                                    <small class="text-muted d-block mt-2">Maximum 100 grade definitions can be added at once.</small>
-                                </div>
-                            </div>
+                            <small class="text-muted d-block">Maximum 100 grade definitions can be added at once.</small>
                         </form>
                     </div>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" id="clearAllGradesBtn">
+                    <i class="bi bi-x-circle"></i> Clear
+                </button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
+                <button type="submit" form="addGradeDefinitionForm" class="btn btn-primary-custom">
+                    <i class="bi bi-save"></i> Save grades
+                </button>
             </div>
         </div>
     </div>
 </div>
 
 <!-- Term Report Definition Modal -->
-<div class="modal fade" id="reportDefinitionModal" tabindex="-1" aria-labelledby="reportDefinitionModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header bg-warning text-dark border-0">
-                <h5 class="modal-title font-weight-bold" id="reportDefinitionModalLabel">
-                    <i class="bi bi-file-earmark-ruled"></i> Term Report Definition
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+<div class="modal fade sx-rm-modal" id="reportDefinitionModal" tabindex="-1" aria-labelledby="reportDefinitionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Results</div>
+                    <h5 class="modal-title" id="reportDefinitionModalLabel"><i class="bi bi-file-earmark-ruled"></i> Define report</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div class="alert alert-info border-0 shadow-sm mb-4">
-                    <i class="bi bi-info-circle-fill"></i> <strong>How it works:</strong> Use this to select which specific exams should be included when calculating the <strong>Term Report</strong>. If no definition exists for a term, the system will automatically include all exams for that term.
+                <div class="alert mb-4">
+                    <i class="bi bi-info-circle"></i> Select which exams count toward the <strong>Term Report</strong>. If none is defined, all exams for that term are included.
                 </div>
 
                 <!-- Tabbed interface for Report Definition -->
                 <ul class="nav nav-tabs nav-fill mb-4" id="reportTabs" role="tablist">
                     <li class="nav-item">
-                        <a class="nav-link active font-weight-bold" id="define-report-tab" data-toggle="tab" href="#define-report" role="tab"><i class="bi bi-plus-circle"></i> Define New</a>
+                        <a class="nav-link active" id="define-report-tab" data-toggle="tab" data-bs-toggle="tab" href="#define-report" role="tab"><i class="bi bi-plus-circle"></i> Define new</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link font-weight-bold" id="view-report-tab" data-toggle="tab" href="#view-report" role="tab"><i class="bi bi-list-ul"></i> View/Filter Reports</a>
+                        <a class="nav-link" id="view-report-tab" data-toggle="tab" data-bs-toggle="tab" href="#view-report" role="tab"><i class="bi bi-list-ul"></i> View / filter</a>
                     </li>
                 </ul>
 
@@ -10096,14 +10822,14 @@ $(document).ready(function() {
                                 </div>
                             </div>
 
-                            <div class="card mb-4 border-warning">
-                                <div class="card-header bg-warning-light d-flex justify-content-between align-items-center">
+                            <div class="card mb-4">
+                                <div class="card-header d-flex justify-content-between align-items-center">
                                     <div>
-                                        <h6 class="mb-0 font-weight-bold text-dark">Choose Exams to Calculate Report</h6>
+                                        <h6 class="mb-0 font-weight-bold">Choose exams</h6>
                                         <small class="text-muted">Check order = column order (1st checked = column 1)</small>
                                     </div>
                                     <button type="button" class="btn btn-sm btn-outline-dark" id="btnRefreshExams">
-                                        <i class="bi bi-arrow-clockwise"></i> Refresh Exams
+                                        <i class="bi bi-arrow-clockwise"></i> Refresh
                                     </button>
                                 </div>
                                 <div class="card-body" style="max-height: 340px; overflow-y: auto;">
@@ -10116,18 +10842,12 @@ $(document).ready(function() {
                                 </div>
                             </div>
 
-                            <div class="text-right">
-                                <button type="button" class="btn btn-secondary mr-2 d-none" id="btnCancelEditReport">Cancel Edit</button>
-                                <button type="submit" class="btn btn-warning font-weight-bold px-4 shadow-sm" id="btnSaveReportDef">
-                                    <i class="bi bi-save"></i> Save Definition
-                                </button>
-                            </div>
                         </form>
                     </div>
 
                     <!-- Tab 2: View/Filter Reports -->
                     <div class="tab-pane fade" id="view-report" role="tabpanel">
-                        <div class="row mb-3 bg-light p-2 rounded mx-0 border">
+                        <div class="row mb-3 g-2 mx-0 align-items-end" style="border:1px solid #f0e4e4;padding:0.75rem;background:#fff;">
                             <div class="col-md-4 px-1">
                                 <select class="form-control form-control-sm" id="filterReportYear">
                                     <option value="">All Years</option>
@@ -10144,7 +10864,7 @@ $(document).ready(function() {
                                 </select>
                             </div>
                             <div class="col-md-4 px-1">
-                                <button type="button" class="btn btn-sm btn-warning btn-block font-weight-bold" id="btnApplyReportFilter">
+                                <button type="button" class="btn btn-sm btn-primary-custom w-100" id="btnApplyReportFilter">
                                     <i class="bi bi-funnel"></i> Filter
                                 </button>
                             </div>
@@ -10152,7 +10872,7 @@ $(document).ready(function() {
 
                         <div class="table-responsive">
                             <table class="table table-sm table-hover border">
-                                <thead class="bg-light">
+                                <thead>
                                     <tr>
                                         <th width="30"></th>
                                         <th>Year</th>
@@ -10171,6 +10891,13 @@ $(document).ready(function() {
                         </div>
                     </div>
                 </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary d-none" id="btnCancelEditReport">Cancel edit</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
+                <button type="submit" form="reportDefinitionForm" class="btn btn-primary-custom" id="btnSaveReportDef">
+                    <i class="bi bi-save"></i> Save definition
+                </button>
             </div>
         </div>
     </div>
@@ -10197,29 +10924,28 @@ $(document).ready(function() {
 </style>
 
 <!-- CA Definition Modal -->
-<div class="modal fade" id="caDefinitionModal" tabindex="-1" aria-labelledby="caDefinitionModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header bg-info text-white border-0">
-                <h5 class="modal-title font-weight-bold" id="caDefinitionModalLabel">
-                    <i class="bi bi-calculator"></i> Continuous Assessment (CA) Definition
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+<div class="modal fade sx-rm-modal" id="caDefinitionModal" tabindex="-1" aria-labelledby="caDefinitionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Results</div>
+                    <h5 class="modal-title" id="caDefinitionModalLabel"><i class="bi bi-calculator"></i> Define CA</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div class="alert alert-info border-0 shadow-sm mb-4">
-                    <i class="bi bi-info-circle-fill"></i> <strong>How it works:</strong> Define which <strong>Tests</strong> combine with a <strong>School Exam</strong>.
-                    Default: equal share. Turn on <strong>Percent Division</strong> to set each part’s contribution (must total 100%).
+                <div class="alert mb-4">
+                    <i class="bi bi-info-circle"></i> Choose which <strong>Tests</strong> combine with a <strong>School Exam</strong>.
+                    Default: equal share. Enable <strong>Percent Division</strong> to set each part (must total 100%).
                 </div>
 
                 <ul class="nav nav-tabs nav-fill mb-4" id="caTabs" role="tablist">
                     <li class="nav-item">
-                        <a class="nav-link active font-weight-bold" id="define-ca-tab" data-toggle="tab" href="#define-ca" role="tab"><i class="bi bi-plus-circle"></i> Define New</a>
+                        <a class="nav-link active" id="define-ca-tab" data-toggle="tab" data-bs-toggle="tab" href="#define-ca" role="tab"><i class="bi bi-plus-circle"></i> Define new</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link font-weight-bold" id="view-ca-tab" data-toggle="tab" href="#view-ca" role="tab"><i class="bi bi-list-ul"></i> View/Filter CA</a>
+                        <a class="nav-link" id="view-ca-tab" data-toggle="tab" data-bs-toggle="tab" href="#view-ca" role="tab"><i class="bi bi-list-ul"></i> View / filter</a>
                     </li>
                 </ul>
 
@@ -10286,12 +11012,10 @@ $(document).ready(function() {
                                     </div>
                                 </div>
 
-                                <div class="card mb-4 border-info">
-                                    <div class="card-header bg-info-light d-flex justify-content-between align-items-center">
-                                        <div>
-                                            <h6 class="mb-0 font-weight-bold text-info"><i class="bi bi-check2-square"></i> Choose Tests for CA</h6>
-                                            <small class="text-muted">Check order = column order (1st checked = column 1)</small>
-                                        </div>
+                                <div class="card mb-4">
+                                    <div class="card-header">
+                                        <h6 class="mb-0 font-weight-bold"><i class="bi bi-check2-square"></i> Choose tests</h6>
+                                        <small class="text-muted">Check order = column order (1st checked = column 1)</small>
                                     </div>
                                     <div class="card-body" style="max-height: 280px; overflow-y: auto;">
                                         <div id="caTestsList" class="exams-list-grid">
@@ -10299,19 +11023,13 @@ $(document).ready(function() {
                                         </div>
                                     </div>
                                 </div>
-
-                                <div class="text-right">
-                                    <button type="submit" class="btn btn-info font-weight-bold px-4 shadow-sm" id="btnSaveCaDef">
-                                        <i class="bi bi-save"></i> Save CA Definition
-                                    </button>
-                                </div>
                             </div>
                         </form>
                     </div>
 
                     <!-- Tab 2: View CA -->
                     <div class="tab-pane fade" id="view-ca" role="tabpanel">
-                        <div class="row mb-3 bg-light p-2 rounded mx-0 border">
+                        <div class="row mb-3 g-2 mx-0 align-items-end" style="border:1px solid #f0e4e4;padding:0.75rem;background:#fff;">
                             <div class="col-md-4 px-1">
                                 <select class="form-control form-control-sm" id="filterCaYear">
                                     <option value="">All Years</option>
@@ -10328,7 +11046,7 @@ $(document).ready(function() {
                                 </select>
                             </div>
                             <div class="col-md-4 px-1">
-                                <button type="button" class="btn btn-sm btn-info btn-block" id="btnApplyCaFilter">
+                                <button type="button" class="btn btn-sm btn-primary-custom w-100" id="btnApplyCaFilter">
                                     <i class="bi bi-funnel"></i> Filter
                                 </button>
                             </div>
@@ -10336,7 +11054,7 @@ $(document).ready(function() {
 
                         <div class="table-responsive">
                             <table class="table table-sm table-hover border">
-                                <thead class="bg-light">
+                                <thead>
                                     <tr>
                                         <th>Exam</th>
                                         <th>CA</th>
@@ -10352,6 +11070,12 @@ $(document).ready(function() {
                         </div>
                     </div>
                 </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
+                <button type="submit" form="caDefinitionForm" class="btn btn-primary-custom" id="btnSaveCaDef">
+                    <i class="bi bi-save"></i> Save CA
+                </button>
             </div>
         </div>
     </div>
@@ -10473,7 +11197,8 @@ $(document).ready(function() {
                 type: type,
                 class: getResultsClassFilter(),
                 subclass: getResultsSubclassFilter(),
-                rank_by: $('#rank_by').val() || 'average'
+                rank_by: $('#rank_by').val() || 'average',
+                result_format: $('#result_format').val() || 'both'
             },
             dataType: 'json',
             success: function(response) {
@@ -10518,35 +11243,36 @@ $(document).ready(function() {
 });
 </script>
 <!-- SMS Progress Modal -->
-<div class="modal fade" id="smsProgressModal" tabindex="-1" role="dialog" aria-labelledby="smsProgressModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="smsProgressModalLabel"><i class="bi bi-send-check"></i> Send Exam Results (SMS)</h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+<div class="modal fade sx-rm-modal" id="smsProgressModal" tabindex="-1" role="dialog" aria-labelledby="smsProgressModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Results</div>
+                    <h5 class="modal-title" id="smsProgressModalLabel"><i class="bi bi-send-check"></i> Send results SMS</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div class="alert alert-info border-0 shadow-sm mb-4">
-                    <i class="bi bi-info-circle-fill"></i> Send results for <strong id="modalContextLabel"></strong> to parents.
+                <div class="alert mb-4">
+                    <i class="bi bi-info-circle"></i> Send results for <strong id="modalContextLabel"></strong> to parents.
                 </div>
                 
                 <div class="d-flex justify-content-between align-items-center mb-3">
                     <div class="custom-control custom-checkbox">
                         <input type="checkbox" class="custom-control-input" id="selectAllParents">
-                        <label class="custom-control-label font-weight-bold" for="selectAllParents">Select All</label>
+                        <label class="custom-control-label font-weight-bold" for="selectAllParents">Select all</label>
                     </div>
-                    <span class="badge badge-success" id="selectedCount" style="font-size: 1rem;">Receivers: 0</span>
+                    <span class="sx-rm-count" id="selectedCount">Receivers: 0</span>
                 </div>
 
                 <div class="table-responsive" style="max-height: 400px;">
                     <table class="table table-sm table-hover" id="parentSmsTable">
-                        <thead class="bg-light sticky-top">
+                        <thead class="sticky-top">
                             <tr>
                                 <th style="width: 40px;"></th>
-                                <th>Parent Of</th>
-                                <th>Phone Number</th>
+                                <th>Parent of</th>
+                                <th>Phone number</th>
                                 <th class="text-center" style="width: 120px;">Status</th>
                             </tr>
                         </thead>
@@ -10559,19 +11285,19 @@ $(document).ready(function() {
                 <div id="smsProgressArea" class="progress-container mt-4 d-none">
                     <hr>
                     <div class="d-flex justify-content-between mb-1">
-                        <span class="font-weight-bold text-primary-custom">Sending Progress</span>
+                        <span class="font-weight-bold">Sending progress</span>
                         <span id="smsProgressText" class="small">0 / 0</span>
                     </div>
-                    <div class="progress" style="height: 25px; border-radius: 12px; border: 1px solid #ddd;">
-                        <div id="smsProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-success" role="progressbar" style="width: 0%;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>
+                    <div class="progress" style="height: 22px; border-radius: 0; border: 1px solid #ddd;">
+                        <div id="smsProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" role="progressbar" style="width: 0%; background:#940000;" aria-valuenow="0" aria-valuemin="0" aria-valuemax="100">0%</div>
                     </div>
                     <div id="smsDeliverySummary" class="text-center small mt-2"></div>
                 </div>
             </div>
-            <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal" id="btnCancelSms">Cancel</button>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal" id="btnCancelSms">Cancel</button>
                 <button type="button" class="btn btn-primary-custom" id="startSendingSms">
-                    <i class="bi bi-send"></i> Start Sending SMS
+                    <i class="bi bi-send"></i> Start sending
                 </button>
             </div>
         </div>
@@ -11059,6 +11785,22 @@ $(document).ready(function() {
             };
         };
 
+        // Ensure all rows are readable even if DataTables paging is on
+        let dtApi = null;
+        try {
+            if ($.fn.DataTable && $.fn.DataTable.isDataTable(tableSelector)) {
+                dtApi = $(tableSelector).DataTable();
+                dtApi.page.len(-1).draw(false);
+            }
+        } catch (e) {}
+
+        // Open the Subject Performance tab if present so table is in view
+        const $pane = tableEl.closest('.sx-rm-view-pane');
+        if ($pane.length && !$pane.hasClass('active')) {
+            const paneId = $pane.attr('id');
+            $('.sx-rm-view-tab[data-pane="' + paneId + '"]').trigger('click');
+        }
+
         const rowsPayload = [];
         tableEl.find('tbody tr').each(function() {
             const tds = $(this).find('td');
@@ -11071,8 +11813,14 @@ $(document).ready(function() {
                 gradeBreakdown[grade] = parseGenderCounts(tds.eq(cursor));
                 cursor++;
             });
+            // Trailing cols: GPA | Rank | Competency Level | Grade | Remarks
             const gpa = parseFloat(tds.eq(cursor).text().trim()) || 0;
-            const grade = tds.eq(cursor + 1).text().trim() || 'Incomplete';
+            let grade = tds.eq(cursor + 3).text().trim();
+            if (!grade || grade === '-') {
+                // Backward compatible if older table without Rank/Competency
+                grade = tds.eq(cursor + 1).text().trim() || 'Incomplete';
+            }
+            if (grade === '-') grade = 'Incomplete';
             rowsPayload.push({
                 subject: subject,
                 grade_breakdown: gradeBreakdown,
@@ -12199,3 +12947,80 @@ $(document).ready(function() {
     });
 });
 </script>
+<script>
+(function(){
+    [
+        'studentDetailsModal','gradeDefinitionModal','reportDefinitionModal','caDefinitionModal',
+        'smsProgressModal','sxRmLoading'
+    ].forEach(function(id){
+        var el = document.getElementById(id);
+        if (el && el.parentElement !== document.body) document.body.appendChild(el);
+    });
+    if (window.jQuery && typeof bootstrap !== 'undefined') {
+        var $sx = window.jQuery;
+        if (!$sx.fn.modal || !$sx.fn.modal._sxBs5) {
+            $sx.fn.modal = function(action){
+                return this.each(function(){
+                    var inst = bootstrap.Modal.getOrCreateInstance(this);
+                    if (action === 'show') inst.show();
+                    else if (action === 'hide') inst.hide();
+                    else if (action === 'toggle') inst.toggle();
+                });
+            };
+            $sx.fn.modal._sxBs5 = true;
+        }
+    }
+    document.addEventListener('click', function(e){
+        var btn = e.target.closest('.sx-rm-modal [data-bs-dismiss="modal"], .sx-rm-modal .btn-close');
+        if (!btn) return;
+        var modal = btn.closest('.modal');
+        if (!modal || typeof bootstrap === 'undefined') return;
+        e.preventDefault();
+        bootstrap.Modal.getOrCreateInstance(modal).hide();
+    });
+    (function(){
+        var more = document.getElementById('sxRmMore');
+        var toggle = document.getElementById('sxRmMoreToggle');
+        if (!more || !toggle) return;
+        toggle.addEventListener('click', function(e){
+            e.preventDefault(); e.stopPropagation();
+            more.classList.toggle('show');
+            toggle.setAttribute('aria-expanded', more.classList.contains('show') ? 'true' : 'false');
+        });
+        document.addEventListener('click', function(){ more.classList.remove('show'); });
+        more.querySelectorAll('.dropdown-item').forEach(function(item){
+            item.addEventListener('click', function(){ more.classList.remove('show'); });
+        });
+        var map = {
+            exportAllPdfMenu: 'exportAllPdf',
+            exportAllExcelMenu: 'exportAllExcel',
+            sendSmsAllMenu: 'sendSmsAll'
+        };
+        Object.keys(map).forEach(function(menuId){
+            var m = document.getElementById(menuId);
+            if (!m) return;
+            m.addEventListener('click', function(){
+                var b = document.getElementById(map[menuId]);
+                if (b) b.click();
+            });
+        });
+    })();
+    window.sxRmShowLoading = function(text){
+        var ov = document.getElementById('sxRmLoading');
+        if (!ov) return;
+        var tx = document.getElementById('sxRmLoadingText');
+        if (tx) tx.textContent = text || 'Loading...';
+        ov.classList.add('show');
+        ov.setAttribute('aria-busy','true');
+        ov.setAttribute('aria-hidden','false');
+    };
+    window.sxRmHideLoading = function(){
+        var ov = document.getElementById('sxRmLoading');
+        if (!ov) return;
+        ov.classList.remove('show');
+        ov.setAttribute('aria-busy','false');
+        ov.setAttribute('aria-hidden','true');
+    };
+})();
+</script>
+@endsection

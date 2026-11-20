@@ -268,6 +268,7 @@
     </style>
 @include('includes.mobile_app_bar_styles')
 @include('includes.shulexpert_theme_css')
+@include('includes.header_notification_bell_styles')
 </head>
 
 <body>
@@ -818,10 +819,6 @@
                                             <li><a href="{{ route('admin.printing_unit') }}" class="nav-link"><i
                                                         class="fa fa-print"></i> Printing Unit</a></li>
                                         @endif
-                                        @if($hasWatchmanPermission)
-                                            <li><a href="{{ route('manage_watchman') }}" class="nav-link"><i
-                                                        class="fa fa-shield"></i> Watchman</a></li>
-                                        @endif
                                         @if($hasSchoolVisitorsPermission)
                                             <li><a href="{{ route('admin.school_visitors') }}" class="nav-link"><i
                                                         class="fa fa-id-badge"></i> School Visitors</a></li>
@@ -868,38 +865,46 @@
                                 $notifications = $teacherNotifications ?? collect();
                                 $notificationCount = $notifications->count();
                             @endphp
-                            <button class="btn btn-secondary dropdown-toggle position-relative" type="button"
-                                id="notification" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false"
-                                style="background: transparent; border: none;">
-                                <i class="fa fa-bell-o" style="color: #666; font-size: 1.2rem;"></i>
+                            <button class="btn btn-secondary dropdown-toggle position-relative header-notif-toggle" type="button"
+                                id="notification" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                <i class="fa fa-bell-o header-icon-muted"></i>
                                 @if($notificationCount > 0)
-                                    <span class="count bg-danger"
-                                        style="position: absolute; top: -5px; right: -5px; border-radius: 50%; padding: 2px 5px; font-size: 0.7rem; color: white;">{{ $notificationCount }}</span>
+                                    <span class="count bg-danger notification-count">{{ $notificationCount }}</span>
                                 @endif
                             </button>
-                            <div class="dropdown-menu" aria-labelledby="notification"
-                                style="max-width: 350px; min-width: 250px; padding: 0; box-shadow: 0 5px 15px rgba(0,0,0,0.1); border-radius: 10px; border: none;">
-                                @if($notificationCount > 0)
-                                    <p class="px-3 py-2 mb-0" style="font-weight: bold; border-bottom: 1px solid #f0f0f0;">
-                                        Notifications</p>
-                                    <div style="max-height: 300px; overflow-y: auto;">
-                                        @foreach($notifications as $notification)
-                                            <a class="dropdown-item media" href="{{ $notification['link'] ?? '#' }}"
-                                                style="padding: 10px 15px; border-bottom: 1px solid #f8f8f8;">
-                                                <i class="fa {{ $notification['icon'] ?? 'fa-bell' }}"
-                                                    style="margin-right: 10px; color: #940000;"></i>
-                                                <div class="media-body">
-                                                    <p style="margin: 0; font-size: 0.85rem; color: #333; white-space: normal;">
-                                                        {{ $notification['message'] }}</p>
-                                                    <small
-                                                        style="color: #888;">{{ \Carbon\Carbon::parse($notification['date'])->diffForHumans() }}</small>
+                            <div class="dropdown-menu header-notif-menu" aria-labelledby="notification">
+                                <div class="perm-bell-head">
+                                    <p class="red">Notifications: {{ $notificationCount }}</p>
+                                </div>
+                                <div class="header-notif-list">
+                                    @forelse($notifications as $notification)
+                                        @php
+                                            $noteTime = !empty($notification['date'])
+                                                ? \Carbon\Carbon::parse($notification['date'])->diffForHumans()
+                                                : '';
+                                        @endphp
+                                        <a class="bell-note is-unread" href="{{ $notification['link'] ?? '#' }}">
+                                            <div class="bell-note-icon">
+                                                <i class="fa {{ $notification['icon'] ?? 'fa-bell' }}"></i>
+                                            </div>
+                                            <div class="bell-note-main">
+                                                <div class="bell-note-top">
+                                                    <div class="bell-note-title">{{ $notification['title'] ?? 'Notification' }}</div>
+                                                    @if($noteTime)
+                                                        <div class="bell-note-time">{{ $noteTime }}</div>
+                                                    @endif
                                                 </div>
-                                            </a>
-                                        @endforeach
-                                    </div>
-                                @else
-                                    <p class="px-3 py-3 mb-0 text-center text-muted">No new notifications</p>
-                                @endif
+                                                <div class="bell-note-meta">{{ $notification['message'] ?? '' }}</div>
+                                            </div>
+                                        </a>
+                                    @empty
+                                        <div class="bell-note is-read">
+                                            <div class="bell-note-main">
+                                                <div class="bell-note-title">No notifications.</div>
+                                            </div>
+                                        </div>
+                                    @endforelse
+                                </div>
                             </div>
                         </div>
                         @include('includes.sgpm_notifications')

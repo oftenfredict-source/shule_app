@@ -21,6 +21,7 @@ use App\Models\SchoolVisitorSmsLog;
 use App\Services\SmsService;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
 use Illuminate\Http\Request;
+use Illuminate\Pagination\LengthAwarePaginator;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Validator;
@@ -922,6 +923,19 @@ class AdminController extends Controller
             })
             ->sortBy("subject_name")
             ->values();
+
+        $perPage = max(5, min(50, (int) request()->input("per_page", 15)));
+        $page = LengthAwarePaginator::resolveCurrentPage();
+        $classSubjectsWithSchemes = new LengthAwarePaginator(
+            $classSubjectsWithSchemes->forPage($page, $perPage)->values(),
+            $classSubjectsWithSchemes->count(),
+            $perPage,
+            $page,
+            [
+                "path" => request()->url(),
+                "query" => request()->query(),
+            ],
+        );
 
         return view(
             "Admin.scheme_of_work",
@@ -4031,15 +4045,19 @@ class AdminController extends Controller
         ]);
 
         if ($isFinalApproval) {
+            $approvePayload = [
+                "status" => "approved",
+                "updated_at" => now(),
+                "is_chain_completed" => true,
+                "attachment" => $attachmentPath,
+            ];
+            if (Schema::hasColumn("student_permissions", "is_read_by_parent")) {
+                $approvePayload["is_read_by_parent"] = false;
+            }
+
             DB::table("student_permissions")
                 ->where("id", $permission->id)
-                ->update([
-                    "status" => "approved",
-                    "updated_at" => now(),
-                    "is_chain_completed" => true,
-                    "attachment" => $attachmentPath,
-                    "is_read_by_parent" => false,
-                ]);
+                ->update($approvePayload);
 
             try {
                 app(\App\Services\StudentPermissionAttendanceService::class)
@@ -4876,13 +4894,17 @@ class AdminController extends Controller
                     return $blocked;
                 }
 
+                $rejectPayload = [
+                    "status" => "rejected",
+                    "updated_at" => now(),
+                ];
+                if (Schema::hasColumn("student_permissions", "is_read_by_parent")) {
+                    $rejectPayload["is_read_by_parent"] = false;
+                }
+
                 DB::table("student_permissions")
                     ->where("id", $permission->id)
-                    ->update([
-                        "status" => "rejected",
-                        "is_read_by_parent" => false,
-                        "updated_at" => now(),
-                    ]);
+                    ->update($rejectPayload);
 
                 $this->insertPermissionApprovalLog([
                     "permissionID" => $permission->id,

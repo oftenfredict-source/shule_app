@@ -206,14 +206,14 @@ class ResultManagementController extends Controller
         $examFilter = $request->input("examID", ""); // Specific exam filter
         $weekFilter = $request->input("week", ""); // Week filter for weekly/monthly tests
         $subjectFilter = $request->input("subjectID", ""); // Specific subject filter
-        $rankBy = strtolower(trim((string) $request->input("rank_by", "average")));
-        if (!in_array($rankBy, ["average", "division"], true)) {
-            $rankBy = "average";
-        }
-        // Primary schools always rank by average
-        if ($schoolType !== "Secondary") {
-            $rankBy = "average";
-        }
+        $processingOpts = $this->resolveResultProcessingOptions(
+            $request,
+            $schoolType,
+        );
+        $resultFormat = $processingOpts["result_format"];
+        $rankBy = $processingOpts["rank_by"];
+        $showAverageFormat = $processingOpts["show_average"];
+        $showDivisionFormat = $processingOpts["show_division"];
 
         // Academic year always from header selection (like manageExamination) - no page year picker
         $yearCtx = $this->resolveResultsAcademicYearContext((int) $schoolID);
@@ -2680,6 +2680,9 @@ class ResultManagementController extends Controller
                 "week" => $weekFilter,
                 "subjectID" => $subjectFilter,
                 "rank_by" => $rankBy,
+                "result_format" => $resultFormat,
+                "show_average" => $showAverageFormat,
+                "show_division" => $showDivisionFormat,
             ],
             "availableExams" => $availableExams,
             "schoolSubjects" => SchoolSubject::where("schoolID", $schoolID)
@@ -3914,10 +3917,19 @@ class ResultManagementController extends Controller
                 ->select(
                     "school_subjects.subjectID",
                     "school_subjects.subject_name",
+                    "school_subjects.is_duo",
                 )
                 ->distinct()
                 ->orderBy("school_subjects.subject_name")
-                ->get();
+                ->get()
+                ->map(function ($row) {
+                    return [
+                        "subjectID" => $row->subjectID,
+                        "subject_name" => $row->subject_name,
+                        "is_duo" => !empty($row->is_duo) ? 1 : 0,
+                    ];
+                })
+                ->values();
 
             return response()->json([
                 "success" => true,
@@ -8007,10 +8019,12 @@ class ResultManagementController extends Controller
         if (!in_array($nameMode, ["both", "name", "index"], true)) {
             $nameMode = "both";
         }
-        $rankBy = strtolower(trim((string) $request->get("rank_by", "average")));
-        if (!in_array($rankBy, ["average", "division"], true)) {
-            $rankBy = "average";
-        }
+        $processingOpts = $this->resolveResultProcessingOptions(
+            $request,
+            $schoolType,
+        );
+        $resultFormat = $processingOpts["result_format"];
+        $rankBy = $processingOpts["rank_by"];
         if ($useBoardPdf && $students->isNotEmpty()) {
             $titleLine = $this->buildBoardTitleLine(
                 $typeFilter,
@@ -8070,6 +8084,7 @@ class ResultManagementController extends Controller
                     $option === "class" || $option === "all",
                     $nameMode,
                     $rankBy,
+                    $resultFormat,
                 );
                 if ($payload) {
                     $boardClasses[] = $payload;
@@ -8117,7 +8132,14 @@ class ResultManagementController extends Controller
                 "subclass" => $filterSubclassID,
                 "grade" => $request->get("grade", ""),
                 "gender" => $request->get("gender", ""),
+                "rank_by" => $rankBy,
+                "result_format" => $resultFormat,
+                "show_average" => $processingOpts["show_average"],
+                "show_division" => $processingOpts["show_division"],
             ],
+            "resultFormat" => $resultFormat,
+            "showAverage" => $processingOpts["show_average"],
+            "showDivision" => $processingOpts["show_division"],
             "option" => $option,
             "title" => $title,
             "showWatermark" => $request->boolean("watermark", true),
@@ -8821,6 +8843,50 @@ class ResultManagementController extends Controller
     }
 
     /**
+     * Result processing options for a class board / filter:
+     * average | division | both (Secondary). Primary is always average.
+     *
+     * @return array{result_format:string,rank_by:string,show_average:bool,show_division:bool}
+     */
+    private function resolveResultProcessingOptions(
+        $request,
+        string $schoolType,
+    ): array {
+        $format = strtolower(
+            trim((string) $request->input("result_format", "both")),
+        );
+        if (!in_array($format, ["average", "division", "both"], true)) {
+            $format = "both";
+        }
+        if ($schoolType !== "Secondary") {
+            $format = "average";
+        }
+
+        $rankBy = strtolower(
+            trim((string) $request->input("rank_by", "average")),
+        );
+        if ($format === "average") {
+            $rankBy = "average";
+        } elseif ($format === "division") {
+            $rankBy = "division";
+        } elseif (!in_array($rankBy, ["average", "division"], true)) {
+            $rankBy = "average";
+        }
+        if ($schoolType !== "Secondary") {
+            $rankBy = "average";
+        }
+
+        return [
+            "result_format" => $format,
+            "rank_by" => $rankBy,
+            "show_average" => in_array($format, ["average", "both"], true),
+            "show_division" =>
+                $schoolType === "Secondary" &&
+                in_array($format, ["division", "both"], true),
+        ];
+    }
+
+    /**
      * Rank compare: all-incomplete always last; then average or division rules.
      *
      * @param  array<string,mixed>  $a
@@ -9315,7 +9381,18 @@ class ResultManagementController extends Controller
         bool $forceExpandMainClassSubjects = false,
         string $nameMode = "both",
         string $rankBy = "average",
+        string $resultFormat = "both",
     ): ?array {
+        if (!in_array($resultFormat, ["average", "division", "both"], true)) {
+            $resultFormat = "both";
+        }
+        if ($schoolType !== "Secondary") {
+            $resultFormat = "average";
+        }
+        $showAverage = in_array($resultFormat, ["average", "both"], true);
+        $showDivision =
+            $schoolType === "Secondary" &&
+            in_array($resultFormat, ["division", "both"], true);
         $prepared = [];
         foreach ($classStudents as $student) {
             $row = $this->resolveStudentResultRow(
@@ -9392,8 +9469,10 @@ class ResultManagementController extends Controller
             if ($isALevelClass) {
                 $leadingHeaders[] = $streamHeader;
             }
-            $leadingHeaders[] = "DIVISION";
-            $leadingHeaders[] = "POINT";
+            if ($showDivision) {
+                $leadingHeaders[] = "DIVISION";
+                $leadingHeaders[] = "POINT";
+            }
         } else {
             $leadingHeaders = ["S/N"];
             if ($showName) {
@@ -9404,10 +9483,16 @@ class ResultManagementController extends Controller
             }
             $leadingHeaders[] = "SEX";
         }
-        $trailingHeaders =
-            $schoolType === "Secondary"
-                ? ["TOTAL", "AVERAGE", "POSITION"]
-                : ["TOTAL", "AVERAGE", "GRADE", "POSITION"];
+        if ($schoolType === "Secondary") {
+            $trailingHeaders = [];
+            if ($showAverage) {
+                $trailingHeaders[] = "TOTAL";
+                $trailingHeaders[] = "AVERAGE";
+            }
+            $trailingHeaders[] = "POSITION";
+        } else {
+            $trailingHeaders = ["TOTAL", "AVERAGE", "GRADE", "POSITION"];
+        }
 
         $stats = [
             "F" => [
@@ -9676,6 +9761,9 @@ class ResultManagementController extends Controller
             "showIndex" => $showIndex,
             "nameMode" => $nameMode,
             "rankBy" => $rankBy,
+            "resultFormat" => $resultFormat,
+            "showDivision" => $showDivision,
+            "showAverage" => $showAverage,
             "streamHeader" => $streamHeader,
             "leadingHeaders" => $leadingHeaders,
             "trailingHeaders" => $trailingHeaders,
@@ -9700,7 +9788,18 @@ class ResultManagementController extends Controller
         bool $forceExpandMainClassSubjects = false,
         $school = null,
         string $rankBy = "average",
+        string $resultFormat = "both",
     ): void {
+        if (!in_array($resultFormat, ["average", "division", "both"], true)) {
+            $resultFormat = "both";
+        }
+        if ($schoolType !== "Secondary") {
+            $resultFormat = "average";
+        }
+        $showAverage = in_array($resultFormat, ["average", "both"], true);
+        $showDivision =
+            $schoolType === "Secondary" &&
+            in_array($resultFormat, ["division", "both"], true);
         $prepared = [];
 
         foreach ($classStudents as $student) {
@@ -9777,16 +9876,24 @@ class ResultManagementController extends Controller
             if ($isALevelClass) {
                 $leadingHeaders[] = $streamHeader;
             }
-            $leadingHeaders[] = "DIVISION";
-            $leadingHeaders[] = "POINT";
+            if ($showDivision) {
+                $leadingHeaders[] = "DIVISION";
+                $leadingHeaders[] = "POINT";
+            }
         } else {
             $leadingHeaders = ["S/N", "STUDENT NAME", "INDEX NO", "SEX"];
         }
         // Trailing after subjects (full names, vertical)
-        $trailingHeaders =
-            $schoolType === "Secondary"
-                ? ["TOTAL", "AVERAGE", "POSITION"]
-                : ["TOTAL", "AVERAGE", "GRADE", "POSITION"];
+        if ($schoolType === "Secondary") {
+            $trailingHeaders = [];
+            if ($showAverage) {
+                $trailingHeaders[] = "TOTAL";
+                $trailingHeaders[] = "AVERAGE";
+            }
+            $trailingHeaders[] = "POSITION";
+        } else {
+            $trailingHeaders = ["TOTAL", "AVERAGE", "GRADE", "POSITION"];
+        }
         $fixedCols = count($leadingHeaders);
         $summaryCols = count($trailingHeaders);
         $subjectBlockCols = count($subjectNames) * $subjectColSpan;
@@ -10453,7 +10560,7 @@ class ResultManagementController extends Controller
             if ($isALevelClass) {
                 $line[] = $this->resolveBoardStreamLabel($student, $className);
             }
-            if ($schoolType === "Secondary") {
+            if ($showDivision) {
                 $line[] = $this->displayDivisionRoman($item["division_roman"]);
                 $line[] = $item["division_points"] !== ""
                     ? $item["division_points"]
@@ -10540,15 +10647,17 @@ class ResultManagementController extends Controller
                 $colIndex += $subjectColSpan;
             }
 
-            // Trailing: TOTAL, AVERAGE, POSITION (Secondary) | TOTAL, AVERAGE, GRADE, POSITION (Primary)
+            // Trailing: TOTAL/AVERAGE (optional) + POSITION | Primary also GRADE
             $avgRaw = (float) ($row["average_marks"] ?? 0);
             $totalRaw = (float) ($row["total_marks"] ?? 0);
-            $totalLetter = Coordinate::stringFromColumnIndex($colIndex);
-            $line[] = $this->formatBoardTotalMarks($totalRaw);
-            $colIndex++;
-            $avgLetter = Coordinate::stringFromColumnIndex($colIndex);
-            $line[] = $this->formatBoardAverageMarks($avgRaw);
-            $colIndex++;
+            $avgLetter = null;
+            if ($showAverage) {
+                $line[] = $this->formatBoardTotalMarks($totalRaw);
+                $colIndex++;
+                $avgLetter = Coordinate::stringFromColumnIndex($colIndex);
+                $line[] = $this->formatBoardAverageMarks($avgRaw);
+                $colIndex++;
+            }
             if ($schoolType === "Secondary") {
                 $line[] = $item["position"];
             } else {
@@ -10557,8 +10666,11 @@ class ResultManagementController extends Controller
             }
 
             $sheet->fromArray([$line], null, "A{$dataRow}");
-            if ($schoolType === "Secondary") {
-                $divColIndex = $isALevelClass ? 6 : 5;
+            if ($showDivision) {
+                $divColIndex = 5; // S/N, Name, Index, Sex, Division
+                if ($isALevelClass) {
+                    $divColIndex = 6; // + COMBIE
+                }
                 $divLetter = Coordinate::stringFromColumnIndex($divColIndex);
                 $sheet
                     ->getCell("{$divLetter}{$dataRow}")
@@ -10568,25 +10680,27 @@ class ResultManagementController extends Controller
                     );
             }
 
-            $avgRemarkClass = $this->boardRemarkClassFromAverage(
-                $avgRaw,
-                $schoolType,
-                $className,
-                $classID,
-            );
-            $avgArgb = $this->boardRemarkArgb($avgRemarkClass);
-            $sheet
-                ->getStyle("{$avgLetter}{$dataRow}")
-                ->getFill()
-                ->setFillType(Fill::FILL_SOLID)
-                ->getStartColor()
-                ->setARGB($avgArgb["fill"]);
-            $sheet
-                ->getStyle("{$avgLetter}{$dataRow}")
-                ->getFont()
-                ->setBold(true)
-                ->getColor()
-                ->setARGB($avgArgb["font"]);
+            if ($avgLetter !== null) {
+                $avgRemarkClass = $this->boardRemarkClassFromAverage(
+                    $avgRaw,
+                    $schoolType,
+                    $className,
+                    $classID,
+                );
+                $avgArgb = $this->boardRemarkArgb($avgRemarkClass);
+                $sheet
+                    ->getStyle("{$avgLetter}{$dataRow}")
+                    ->getFill()
+                    ->setFillType(Fill::FILL_SOLID)
+                    ->getStartColor()
+                    ->setARGB($avgArgb["fill"]);
+                $sheet
+                    ->getStyle("{$avgLetter}{$dataRow}")
+                    ->getFont()
+                    ->setBold(true)
+                    ->getColor()
+                    ->setARGB($avgArgb["font"]);
+            }
 
             $dataRow++;
         }
@@ -10619,12 +10733,11 @@ class ResultManagementController extends Controller
 
         // COMBIE is column 5 (after SEX) for A-Level only; TOTAL / AVERAGE / POSITION at end
         $strmCol = $isALevelClass ? 5 : 0;
-        $totalCol = $fixedCols + $subjectBlockCols + 1;
-        $avgCol = $totalCol + 1;
-        $postCol =
-            $schoolType === "Secondary"
-                ? $avgCol + 1
-                : $avgCol + 2; // Primary: TOTAL, AVERAGE, GRADE, POSITION
+        $totalCol = $showAverage ? $fixedCols + $subjectBlockCols + 1 : 0;
+        $avgCol = $showAverage ? $totalCol + 1 : 0;
+        $postCol = $showAverage
+            ? ($schoolType === "Secondary" ? $avgCol + 1 : $avgCol + 2)
+            : $fixedCols + $subjectBlockCols + 1;
 
         for ($c = 1; $c <= $totalCols; $c++) {
             $colLetter = Coordinate::stringFromColumnIndex($c);
@@ -10637,9 +10750,12 @@ class ResultManagementController extends Controller
             } elseif ($strmCol > 0 && $c === $strmCol) {
                 // Combie - wider so labels fit
                 $sheet->getColumnDimension($colLetter)->setWidth(14);
-            } elseif ($c === $totalCol) {
+            } elseif ($totalCol > 0 && $c === $totalCol) {
                 $sheet->getColumnDimension($colLetter)->setWidth(11);
-            } elseif ($c === $avgCol || $c === $postCol) {
+            } elseif (
+                ($avgCol > 0 && $c === $avgCol) ||
+                $c === $postCol
+            ) {
                 $sheet->getColumnDimension($colLetter)->setWidth(8);
             } elseif ($c <= $fixedCols) {
                 $sheet->getColumnDimension($colLetter)->setWidth(6);
@@ -10829,8 +10945,8 @@ class ResultManagementController extends Controller
                 ? ["A", "B", "C", "D", "E", "S", "F"]
                 : ["A", "B", "C", "D", "F"]);
 
-        // Columns: SUBJECTS + (F,M,T)×grades + GPA + RANKS + COMPETENCY LEVEL
-        $totalCols = 1 + count($gradesToLoop) * 3 + 3;
+        // Columns: SUBJECTS + (F,M,T)×grades + GPA + RANKS + COMPETENCY LEVEL + GRADE + REMARKS
+        $totalCols = 1 + count($gradesToLoop) * 3 + 5;
         $endLetter = Coordinate::stringFromColumnIndex($totalCols);
 
         $remarkColors = [
@@ -10972,7 +11088,7 @@ class ResultManagementController extends Controller
             $col += 3;
         }
 
-        $trailing = ["GPA", "RANKS", "COMPETENCY LEVEL"];
+        $trailing = ["GPA", "RANK", "COMPETENCY LEVEL", "GRADE", "REMARKS"];
         foreach ($trailing as $label) {
             $letter = Coordinate::stringFromColumnIndex($col);
             $sheet->setCellValue("{$letter}{$headerRow1}", $label);
@@ -11082,17 +11198,21 @@ class ResultManagementController extends Controller
             }
 
             $remarkKey = "inc";
+            $remarkText = "Incomplete";
             $competency = "Incomplete";
             if ($sTotal > 0) {
                 if (!$isPrimary) {
                     if ($subjectGrade === "A") {
                         $remarkKey = "excellent";
+                        $remarkText = "Excellent";
                         $competency = "Grade A (Excellent)";
                     } elseif ($subjectGrade === "B") {
                         $remarkKey = "pass";
+                        $remarkText = "Very Good";
                         $competency = "Grade B (Very Good)";
                     } elseif ($subjectGrade === "C") {
                         $remarkKey = "good";
+                        $remarkText = "Good";
                         $competency = "Grade C (Good)";
                     } elseif ($subjectGrade === "D") {
                         $remarkText = $isALevel ? "Average" : "Satisfactory";
@@ -11100,20 +11220,25 @@ class ResultManagementController extends Controller
                         $competency = "Grade D ({$remarkText})";
                     } elseif ($isALevel && $subjectGrade === "E") {
                         $remarkKey = "avg";
+                        $remarkText = "Satisfactory";
                         $competency = "Grade E (Satisfactory)";
                     } elseif ($isALevel && $subjectGrade === "S") {
                         $remarkKey = "avg";
+                        $remarkText = "Subsidiary";
                         $competency = "Grade S (Subsidiary)";
                     } elseif ($subjectGrade === "F") {
                         $remarkKey = "fail";
+                        $remarkText = "Fail";
                         $competency = "Grade F (Fail)";
                     }
                 } else {
                     if (in_array($subjectGrade, ["A", "B", "C", "D"], true)) {
                         $remarkKey = "pass";
+                        $remarkText = "Pass";
                         $competency = "Grade {$subjectGrade} (Pass)";
                     } elseif (in_array($subjectGrade, ["E", "F"], true)) {
                         $remarkKey = "fail";
+                        $remarkText = "Fail";
                         $competency = "Grade {$subjectGrade} (Fail)";
                     }
                 }
@@ -11123,7 +11248,9 @@ class ResultManagementController extends Controller
                 "subject" => $subjectName,
                 "breakdown" => $breakdown,
                 "gpa" => $sGPA,
+                "grade" => $subjectGrade,
                 "remark_key" => $remarkKey,
+                "remark_text" => $remarkText,
                 "competency" => $competency,
                 "total" => $sTotal,
             ];
@@ -11152,9 +11279,15 @@ class ResultManagementController extends Controller
                 $line[] = (int) ($item["breakdown"][$g]["male"] ?? 0);
                 $line[] = (int) ($item["breakdown"][$g]["total"] ?? 0);
             }
+            $displayGrade =
+                strtoupper((string) ($item["grade"] ?? "")) === "INCOMPLETE"
+                    ? "-"
+                    : (string) ($item["grade"] ?? "-");
             $line[] = number_format((float) $item["gpa"], 4);
             $line[] = $rankMap[$item["subject"]] ?? "-";
             $line[] = $item["competency"];
+            $line[] = $displayGrade;
+            $line[] = $item["remark_text"] ?? "Incomplete";
 
             $sheet->fromArray([$line], null, "A{$row}");
 
@@ -11184,17 +11317,17 @@ class ResultManagementController extends Controller
                 $tCol += 3;
             }
 
-            // Colored COMPETENCY LEVEL cell (last column) by remark/ufaulu
-            $competencyLetter = $endLetter;
+            // Color REMARKS cell (last column) by competency/ufaulu
+            $remarkLetter = $endLetter;
             $rk = $item["remark_key"];
             $sheet
-                ->getStyle("{$competencyLetter}{$row}")
+                ->getStyle("{$remarkLetter}{$row}")
                 ->getFill()
                 ->setFillType(Fill::FILL_SOLID)
                 ->getStartColor()
                 ->setARGB($remarkColors[$rk]["fill"]);
             $sheet
-                ->getStyle("{$competencyLetter}{$row}")
+                ->getStyle("{$remarkLetter}{$row}")
                 ->getFont()
                 ->setBold(true)
                 ->setSize(11)
@@ -11225,7 +11358,7 @@ class ResultManagementController extends Controller
 
         // Only widen trailing columns - do not shrink board result columns above
         $trailStart = 2 + count($gradesToLoop) * 3;
-        $trailMinWidths = [12, 10, 32]; // GPA, RANKS, COMPETENCY LEVEL
+        $trailMinWidths = [12, 10, 28, 10, 14]; // GPA, RANK, COMPETENCY, GRADE, REMARKS
         foreach ($trailMinWidths as $i => $minW) {
             $letter = Coordinate::stringFromColumnIndex($trailStart + $i);
             $current = (float) $sheet->getColumnDimension($letter)->getWidth();
@@ -11433,10 +11566,12 @@ class ResultManagementController extends Controller
             $school = \App\Models\School::find($schoolID);
             $schoolType = $school ? $school->school_type : "Secondary";
 
-            $rankBy = strtolower(trim((string) $request->get("rank_by", "average")));
-            if (!in_array($rankBy, ["average", "division"], true)) {
-                $rankBy = "average";
-            }
+            $processingOpts = $this->resolveResultProcessingOptions(
+                $request,
+                $schoolType,
+            );
+            $resultFormat = $processingOpts["result_format"];
+            $rankBy = $processingOpts["rank_by"];
 
             // Get students based on option (Active enrollments for selected year - same as PDF)
             $students = $this->studentsForResultDownload($request, $schoolID);
@@ -11615,6 +11750,7 @@ class ResultManagementController extends Controller
                         (empty($subclassID) && !empty($classID)),
                     $school,
                     $rankBy,
+                    $resultFormat,
                 );
 
                 $sheetIndex++;
@@ -12762,9 +12898,15 @@ class ResultManagementController extends Controller
                     );
             }
 
-            $assignments = TeacherResultAssignment::where("schoolID", $schoolID)
+            $assignments = TeacherResultAssignment::with([
+                "class",
+                "subclass.class",
+                "exam",
+            ])
+                ->where("schoolID", $schoolID)
                 ->where("teacherID", $teacherID)
                 ->where("status", true)
+                ->orderBy("created_at", "desc")
                 ->get();
 
             if ($assignments->isEmpty()) {
@@ -12813,9 +12955,50 @@ class ResultManagementController extends Controller
                 ->where("status", "Active")
                 ->with("components")
                 ->get();
+            $subjectsById = $schoolSubjects->keyBy("subjectID");
             $availableExams = Examination::whereIn("examID", $assignedExamIDs)
                 ->orderBy("created_at", "desc")
                 ->get();
+
+            // Flatten assignments into ready-to-use rows (no re-selecting class/subject)
+            $teacherAssignmentRows = collect();
+            foreach ($assignments as $assignment) {
+                $className = optional($assignment->class)->class_name ?: "Class";
+                if ($assignment->subclass) {
+                    $subclassName =
+                        $assignment->subclass->display_name ?:
+                        trim(
+                            $className .
+                                " " .
+                                ($assignment->subclass->subclass_name ?? ""),
+                        );
+                } else {
+                    $subclassName = "All Subclasses";
+                }
+                $examName = optional($assignment->exam)->exam_name ?: "Exam";
+                foreach ($assignment->subject_ids ?? [] as $subjectID) {
+                    $subject = $subjectsById->get($subjectID);
+                    if (!$subject) {
+                        continue;
+                    }
+                    $isDuo =
+                        !empty($subject->is_duo) &&
+                        $subject->components &&
+                        $subject->components->count() > 0;
+                    $teacherAssignmentRows->push([
+                        "assignment_id" => $assignment->id,
+                        "classID" => $assignment->classID,
+                        "subclassID" => $assignment->subclassID,
+                        "subjectID" => $subject->subjectID,
+                        "examID" => $assignment->examID,
+                        "class_name" => $className,
+                        "subclass_name" => $subclassName,
+                        "subject_name" => $subject->subject_name,
+                        "exam_name" => $examName,
+                        "is_duo" => $isDuo ? 1 : 0,
+                    ]);
+                }
+            }
         } else {
             // Admin/Staff logic
             $availableYears = Examination::where("schoolID", $schoolID)
@@ -12851,6 +13034,10 @@ class ResultManagementController extends Controller
                 ->get();
         }
 
+        if (!isset($teacherAssignmentRows)) {
+            $teacherAssignmentRows = collect();
+        }
+
         return view(
             "Admin.admin_add_result",
             compact(
@@ -12862,6 +13049,7 @@ class ResultManagementController extends Controller
                 "schoolSubjects",
                 "availableExams",
                 "resultButtonStatus",
+                "teacherAssignmentRows",
             ),
         );
     }
@@ -13000,33 +13188,56 @@ class ResultManagementController extends Controller
         $subclassID = $request->get("subclassID"); // 'all' or a specific subclassID
         $examID = $request->get("examID");
 
-        $query = ClassSubject::with("subject")
-            ->whereHas("class", function ($q) use ($schoolID) {
-                $q->where("schoolID", $schoolID);
-            })
-            ->where("classID", $classID)
-            ->where("status", "Active");
+        if (!$schoolID || !$classID) {
+            return response()->json([
+                "success" => false,
+                "subjects" => [],
+                "alreadyAssignedIds" => [],
+                "message" => "Class is required.",
+            ]);
+        }
+
+        // Load only subjects assigned to this class (optionally subclass)
+        $query = DB::table("class_subjects")
+            ->join(
+                "school_subjects",
+                "class_subjects.subjectID",
+                "=",
+                "school_subjects.subjectID",
+            )
+            ->join("classes", "class_subjects.classID", "=", "classes.classID")
+            ->where("classes.schoolID", $schoolID)
+            ->where("class_subjects.classID", $classID)
+            ->where("class_subjects.status", "Active")
+            ->where("school_subjects.status", "Active");
 
         // When a specific subclass is chosen, filter to that subclass only.
         // When 'all' (or empty), load subjects from ALL subclasses of this class
         // and deduplicate - so a subject taught in multiple subclasses appears once.
         if (!empty($subclassID) && $subclassID !== "all") {
-            $query->where("subclassID", $subclassID);
+            $query->where(function ($subQuery) use ($subclassID) {
+                $subQuery
+                    ->where("class_subjects.subclassID", $subclassID)
+                    ->orWhereNull("class_subjects.subclassID");
+            });
         }
-        // else: no subclassID filter - fetches every class_subject row for this class
 
         $subjects = $query
+            ->select(
+                "school_subjects.subjectID",
+                "school_subjects.subject_name",
+                "school_subjects.is_duo",
+            )
+            ->distinct()
+            ->orderBy("school_subjects.subject_name")
             ->get()
-            ->map(function ($cs) {
+            ->map(function ($row) {
                 return [
-                    "subjectID" => $cs->subjectID,
-                    "subject_name" => $cs->subject
-                        ? $cs->subject->subject_name
-                        : "Unknown",
+                    "subjectID" => $row->subjectID,
+                    "subject_name" => $row->subject_name,
+                    "is_duo" => !empty($row->is_duo) ? 1 : 0,
                 ];
             })
-            ->unique("subjectID")
-            ->sortBy("subject_name")
             ->values();
 
         // Find already assigned subjects for this context.
@@ -13050,6 +13261,7 @@ class ResultManagementController extends Controller
                 ->pluck("subject_ids")
                 ->flatten()
                 ->unique()
+                ->values()
                 ->toArray();
         }
 

@@ -1128,9 +1128,10 @@ html[data-sx-theme="dark"][data-sx-site="public"] .btn-close {
 
 /* Side panel prefs readable */
 .side-panel-wrap .sx-theme-toggle {
-  border-color: rgba(148, 0, 0, 0.35) !important;
-  background: #940000 !important;
-  color: #fff !important;
+  border: none !important;
+  background: transparent !important;
+  box-shadow: none !important;
+  color: #940000 !important;
 }
 .side-panel-wrap .sx-lang-switch {
   border-color: rgba(148, 0, 0, 0.25);

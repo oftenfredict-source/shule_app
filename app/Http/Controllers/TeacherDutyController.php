@@ -73,6 +73,13 @@ class TeacherDutyController extends Controller
                 return $item->report_date->format('Y-m-d');
             });
 
+        // Sidebar badge uses ALL Sent reports — surface them even if outside current month filter.
+        $pendingSentReports = \App\Models\DailyDutyReport::where('schoolID', $schoolID)
+            ->where('status', 'Sent')
+            ->with('teacher')
+            ->orderByDesc('report_date')
+            ->get();
+
         // Get the end date of the last duty assigned to help with continuity
         $lastDuty = TeacherDuty::where('schoolID', $schoolID)->orderBy('end_date', 'desc')->first();
         $lastDutyEndDate = $lastDuty ? $lastDuty->end_date : null;
@@ -88,7 +95,19 @@ class TeacherDutyController extends Controller
         // Fetch classes for the duty report modal
         $classes = \App\Models\ClassModel::where('schoolID', $schoolID)->orderBy('class_name', 'asc')->get();
 
-        return view('Admin.teacher_duties.index', compact('duties', 'teachers', 'activeTerm', 'activeYear', 'lastDutyEndDate', 'fromDate', 'toDate', 'monthTitle', 'reports', 'classes'));
+        return view('Admin.teacher_duties.index', compact(
+            'duties',
+            'teachers',
+            'activeTerm',
+            'activeYear',
+            'lastDutyEndDate',
+            'fromDate',
+            'toDate',
+            'monthTitle',
+            'reports',
+            'classes',
+            'pendingSentReports'
+        ));
     }
 
     public function export_pdf(Request $request)
@@ -899,15 +918,71 @@ class TeacherDutyController extends Controller
         }
 
         try {
+            $teacherIds = TeacherDuty::where('schoolID', $schoolID)
+                ->whereDate('start_date', $request->start_date)
+                ->whereDate('end_date', $request->end_date)
+                ->pluck('teacherID')
+                ->filter()
+                ->unique()
+                ->values()
+                ->all();
+
             TeacherDuty::where('schoolID', $schoolID)
                 ->whereDate('start_date', $request->start_date)
                 ->whereDate('end_date', $request->end_date)
                 ->delete();
 
-            return response()->json(['success' => true, 'message' => 'Duties for this week deleted successfully.']);
+            // Badge counts Sent reports — remove unfinished reports for this week too.
+            $reportsRemoved = 0;
+            if (!empty($teacherIds)) {
+                $reportsRemoved = \App\Models\DailyDutyReport::where('schoolID', $schoolID)
+                    ->whereIn('teacherID', $teacherIds)
+                    ->whereDate('report_date', '>=', $request->start_date)
+                    ->whereDate('report_date', '<=', $request->end_date)
+                    ->whereIn('status', ['Sent', 'Draft'])
+                    ->delete();
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => $reportsRemoved > 0
+                    ? "Duties for this week deleted successfully. Cleared {$reportsRemoved} unfinished duty report(s)."
+                    : 'Duties for this week deleted successfully.',
+            ]);
         } catch (\Exception $e) {
             return response()->json(['success' => false, 'message' => 'Failed to delete: ' . $e->getMessage()], 500);
         }
+    }
+
+    public function destroyReport(Request $request)
+    {
+        $schoolID = Session::get('schoolID');
+        if (!$schoolID || Session::get('user_type') !== 'Admin') {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 401);
+        }
+
+        $request->validate([
+            'reportID' => 'required|integer',
+        ]);
+
+        $report = \App\Models\DailyDutyReport::where('schoolID', $schoolID)
+            ->where('reportID', $request->reportID)
+            ->first();
+
+        if (!$report) {
+            return response()->json(['success' => false, 'message' => 'Report not found.'], 404);
+        }
+
+        if (!in_array($report->status, ['Sent', 'Draft'], true)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Only Sent or Draft reports can be deleted. Approved reports are kept for records.',
+            ], 422);
+        }
+
+        $report->delete();
+
+        return response()->json(['success' => true, 'message' => 'Duty report deleted. Badge count will update on refresh.']);
     }
 
     /**

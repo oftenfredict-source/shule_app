@@ -4609,14 +4609,17 @@ html {
     color: #940000;
 }
 .sx-site-header .header-top .sx-theme-toggle {
-    width: 32px;
-    height: 32px;
-    border-color: rgba(255,255,255,0.4);
-    background: rgba(255,255,255,0.12);
+    width: auto;
+    height: auto;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
     color: #fff;
+    padding: 0.35rem 0.4rem;
 }
 .sx-site-header .header-top .sx-theme-toggle:hover {
-    border-color: #fff;
+    border: none !important;
+    background: transparent !important;
     color: #fff;
 }
 .sx-mobile-prefs {
@@ -4627,8 +4630,11 @@ html {
     border-color: rgba(255,255,255,0.25);
 }
 .sx-mobile-prefs .sx-theme-toggle {
-    width: 34px;
-    height: 34px;
+    width: auto;
+    height: auto;
+    border: none !important;
+    background: transparent !important;
+    box-shadow: none !important;
 }
 
 /* ============================================================

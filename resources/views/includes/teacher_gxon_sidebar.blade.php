@@ -222,7 +222,7 @@
         'manageExamination', 'manageSubjects', 'admin.subject_analysis', 'manageClasses', 'manageResults',
         'manageAttendance', 'manage_student', 'timeTable', 'manage_fees', 'manage_accomodation', 'manage_library',
         'admin.calendar', 'fingerprint_device_settings', 'taskManagement', 'sms_notification', 'manageTeachers',
-        'admin.printing_unit', 'manage_watchman', 'admin.school_visitors', 'admin.schemeOfWork', 'admin.lessonPlans',
+        'admin.printing_unit', 'admin.school_visitors', 'admin.schemeOfWork', 'admin.lessonPlans',
         'admin.academicYears', 'school', 'manage_sponsors', 'admin.student_id_cards', 'admin.hr.permission',
         'admin.teacher_duties', 'admin.teacher_duties.report', 'admin.suggestions', 'admin.incidents',
         'admin.staff.suggestions', 'admin.staff.incidents', 'admin.performance', 'accountant.expenses.index',
@@ -337,7 +337,7 @@
             <li class="menu-item">
                 <a class="menu-link {{ request()->routeIs('admin.exam_paper_approval') ? 'active' : '' }}" href="{{ route('admin.exam_paper_approval') }}">
                     <span class="menu-label">{{ __('teacher.nav.approvals') }}</span>
-                    @if($pendingPaperApprovals > 0)<span class="badge bg-danger sx-menu-badge">{{ $pendingPaperApprovals }}</span>@endif
+                    @if($pendingPaperApprovals > 0)<span class="badge sx-menu-badge">{{ $pendingPaperApprovals }}</span>@endif
                 </a>
             </li>
             @if($canCollectExamAttendance)
@@ -368,7 +368,7 @@
             <li class="menu-item">
                 <a class="menu-link {{ request()->routeIs('admin.hr.permissions.pending_approvals') ? 'active' : '' }}" href="{{ route('admin.hr.permissions.pending_approvals') }}">
                     <span class="menu-label">{{ __('teacher.nav.approvals') }}</span>
-                    @if($permCount > 0)<span class="badge bg-danger sx-menu-badge">{{ $permCount }}</span>@endif
+                    @if($permCount > 0)<span class="badge sx-menu-badge">{{ $permCount }}</span>@endif
                 </a>
             </li>
         </ul>
@@ -402,13 +402,13 @@
             <li class="menu-item">
                 <a class="menu-link {{ request()->routeIs('teacher.suggestions') ? 'active' : '' }}" href="{{ route('teacher.suggestions') }}">
                     <span class="menu-label">{{ __('teacher.nav.suggestions') }}</span>
-                    @if($unreadTeacherSuggestions > 0)<span class="badge bg-danger sx-menu-badge">{{ $unreadTeacherSuggestions }}</span>@endif
+                    @if($unreadTeacherSuggestions > 0)<span class="badge sx-menu-badge">{{ $unreadTeacherSuggestions }}</span>@endif
                 </a>
             </li>
             <li class="menu-item">
                 <a class="menu-link {{ request()->routeIs('teacher.incidents') ? 'active' : '' }}" href="{{ route('teacher.incidents') }}">
                     <span class="menu-label">{{ __('teacher.nav.incidents') }}</span>
-                    @if($unreadTeacherIncidents > 0)<span class="badge bg-danger sx-menu-badge">{{ $unreadTeacherIncidents }}</span>@endif
+                    @if($unreadTeacherIncidents > 0)<span class="badge sx-menu-badge">{{ $unreadTeacherIncidents }}</span>@endif
                 </a>
             </li>
         </ul>
@@ -438,7 +438,6 @@
             @if($hasSmsPermission)<li class="menu-item"><a class="menu-link" href="{{ route('sms_notification') }}"><span class="menu-label">{{ __('teacher.nav.sms') }}</span></a></li>@endif
             @if($hasTeacherPermission)<li class="menu-item"><a class="menu-link" href="{{ route('manageTeachers') }}"><span class="menu-label">{{ __('teacher.nav.staff') }}</span></a></li>@endif
             @if($hasPrintingUnitPermission)<li class="menu-item"><a class="menu-link" href="{{ route('admin.printing_unit') }}"><span class="menu-label">{{ __('teacher.nav.printing') }}</span></a></li>@endif
-            @if($hasWatchmanPermission)<li class="menu-item"><a class="menu-link" href="{{ route('manage_watchman') }}"><span class="menu-label">{{ __('teacher.nav.watchman') }}</span></a></li>@endif
             @if($hasSchoolVisitorsPermission)<li class="menu-item"><a class="menu-link" href="{{ route('admin.school_visitors') }}"><span class="menu-label">{{ __('teacher.nav.visitors') }}</span></a></li>@endif
             @if($hasSchemeOfWorkPermission)<li class="menu-item"><a class="menu-link" href="{{ route('admin.schemeOfWork') }}"><span class="menu-label">{{ __('teacher.nav.schemes') }}</span></a></li>@endif
             @if($hasLessonPlansPermission)<li class="menu-item"><a class="menu-link" href="{{ route('admin.lessonPlans') }}"><span class="menu-label">{{ __('teacher.nav.lesson_plans') }}</span></a></li>@endif
@@ -465,6 +464,8 @@
                 <li class="menu-item"><a class="menu-link" href="{{ route('accountant.income.index') }}"><span class="menu-label">{{ __('teacher.nav.income') }}</span></a></li>
                 <li class="menu-item"><a class="menu-link" href="{{ route('accountant.budget.index') }}"><span class="menu-label">{{ __('teacher.nav.budget') }}</span></a></li>
                 <li class="menu-item"><a class="menu-link" href="{{ route('accountant.reports.index') }}"><span class="menu-label">{{ __('teacher.nav.finance') }}</span></a></li>
+                <li class="menu-item"><a class="menu-link" href="{{ route('accountant.reports.ledger') }}"><span class="menu-label">Ledger Book</span></a></li>
+                <li class="menu-item"><a class="menu-link" href="{{ route('accountant.reports.profit_loss') }}"><span class="menu-label">Profit &amp; Loss</span></a></li>
             @endif
             @if($hasGoalPermission)
                 <li class="menu-item"><a class="menu-link" href="{{ route('admin.goals.index') }}"><span class="menu-label">{{ __('teacher.nav.goals') }}</span></a></li>

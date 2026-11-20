@@ -600,6 +600,8 @@
         $showNameCol = $board['showName'] ?? true;
         $showIndexCol = $board['showIndex'] ?? true;
         $showStreamCol = !empty($board['showStream']);
+        $showDivisionCols = $isSecondary && ($board['showDivision'] ?? true);
+        $showAverageCols = $board['showAverage'] ?? true;
         $nSubj = count($subjects);
         $nTrail = count($board['trailingHeaders'] ?? []);
 
@@ -607,9 +609,16 @@
         $nameFs = 12;
         $vFont = 12;
 
-        $vertLabels = ['SEX', 'DIVISION', 'POINT', 'TOTAL', 'AVERAGE', 'POSITION', 'GRADE'];
+        $vertLabels = ['SEX'];
+        if ($showDivisionCols) {
+            $vertLabels[] = 'DIVISION';
+            $vertLabels[] = 'POINT';
+        }
+        foreach ($board['trailingHeaders'] ?? [] as $thLabel) {
+            $vertLabels[] = strtoupper(trim((string) $thLabel));
+        }
         $streamLabel = pdfBoardShortLabel($board['streamHeader'] ?? 'COMBINATION');
-        if ($streamLabel !== '') {
+        if ($showStreamCol && $streamLabel !== '') {
             $vertLabels[] = $streamLabel;
         }
         foreach ($subjects as $subj) {
@@ -688,7 +697,7 @@
             $wStreamCol = pdfBoardDataColPct(max($lenStream, 3), 11, 6);
             $colW[] = $wStreamCol;
         }
-        if ($isSecondary) {
+        if ($showDivisionCols) {
             $colW[] = pdfBoardDataColPct(max($lenDiv, 1), 14, 6);
             $colW[] = pdfBoardDataColPct(max($lenPoint, 2), 14, 6);
         }
@@ -951,7 +960,7 @@
                     @if($showStreamCol)
                         <th class="v v-stream">{!! pdfBoardVerticalLabel($board['streamHeader'] ?? 'COMBINATION') !!}</th>
                     @endif
-                    @if($isSecondary)
+                    @if($showDivisionCols)
                         <th class="v">{!! pdfBoardVerticalLabel('DIVISION') !!}</th>
                         <th class="v">{!! pdfBoardVerticalLabel('POINT') !!}</th>
                     @endif
@@ -981,7 +990,7 @@
                         @if($showStreamCol)
                             <td class="stream-cell"><span class="stream-keep">{{ preg_replace('/\s+/', '', (string) ($r['stream'] ?? '')) }}</span></td>
                         @endif
-                        @if($isSecondary)
+                        @if($showDivisionCols)
                             <td>{{ $r['division'] }}</td>
                             <td>{{ $r['point'] }}</td>
                         @endif
@@ -989,19 +998,25 @@
                             <td class="{{ !empty($cell['empty']) ? 'empty-subj' : '' }}">{{ $cell['marks'] }}</td>
                             <td class="{{ !empty($cell['empty']) ? 'empty-subj' : '' }}">{{ $cell['grade'] }}</td>
                         @endforeach
-                        <td class="board-num-cell board-total-cell"><span class="board-num-keep">{{ $r['total'] ?? '' }}</span></td>
-                        <td class="board-num-cell board-avg-cell {{ $r['average_class'] ?? 'remark-inc' }}"><span class="board-num-keep">{{ $r['average'] }}</span></td>
-                        @if(!$isSecondary)
-                            <td>{{ $r['grade'] }}</td>
-                        @endif
-                        <td class="board-pos-cell">{{ $r['position'] }}</td>
+                        @foreach($board['trailingHeaders'] ?? [] as $th)
+                            @php $thUp = strtoupper(trim((string) $th)); @endphp
+                            @if($thUp === 'TOTAL')
+                                <td class="board-num-cell board-total-cell"><span class="board-num-keep">{{ $r['total'] ?? '' }}</span></td>
+                            @elseif($thUp === 'AVERAGE')
+                                <td class="board-num-cell board-avg-cell {{ $r['average_class'] ?? 'remark-inc' }}"><span class="board-num-keep">{{ $r['average'] }}</span></td>
+                            @elseif($thUp === 'GRADE')
+                                <td>{{ $r['grade'] }}</td>
+                            @elseif($thUp === 'POSITION')
+                                <td class="board-pos-cell">{{ $r['position'] }}</td>
+                            @endif
+                        @endforeach
                     </tr>
                 @endforeach
             </tbody>
         </table>
 
         @php
-            $statsColSpan = 1 + (count($gradeKeys) * 3) + 3;
+            $statsColSpan = 1 + (count($gradeKeys) * 3) + 5; // GPA, Rank, Competency, Grade, Remarks
             $showBoardSign = $loop->last && (!empty($schoolSignBase64) || !empty($schoolStampBase64));
         @endphp
 
@@ -1041,8 +1056,10 @@
                                 <th colspan="3">{{ $gk }}</th>
                             @endforeach
                             <th rowspan="2">GPA</th>
-                            <th rowspan="2">RANKS</th>
+                            <th rowspan="2">RANK</th>
                             <th rowspan="2">COMPETENCY LEVEL</th>
+                            <th rowspan="2">GRADE</th>
+                            <th rowspan="2">REMARKS</th>
                         </tr>
                         <tr>
                             @foreach($gradeKeys as $gk)
@@ -1104,32 +1121,37 @@
                                     else $sg = 'F';
                                 }
                                 $remarkClass = 'remark-inc';
+                                $remarkText = 'Incomplete';
                                 $competency = 'Incomplete';
                                 if ($sTotal > 0) {
                                     if ($isSecondary) {
                                         $map = [
-                                            'A' => ['remark-excellent', 'Grade A (Excellent)'],
-                                            'B' => ['remark-pass', 'Grade B (Very Good)'],
-                                            'C' => ['remark-good', 'Grade C (Good)'],
-                                            'D' => ['remark-avg', 'Grade D (' . ($isALevel ? 'Average' : 'Satisfactory') . ')'],
-                                            'E' => ['remark-avg', 'Grade E (Satisfactory)'],
-                                            'S' => ['remark-avg', 'Grade S (Subsidiary)'],
-                                            'F' => ['remark-fail', 'Grade F (Fail)'],
+                                            'A' => ['remark-excellent', 'Excellent', 'Grade A (Excellent)'],
+                                            'B' => ['remark-pass', 'Very Good', 'Grade B (Very Good)'],
+                                            'C' => ['remark-good', 'Good', 'Grade C (Good)'],
+                                            'D' => ['remark-avg', ($isALevel ? 'Average' : 'Satisfactory'), 'Grade D (' . ($isALevel ? 'Average' : 'Satisfactory') . ')'],
+                                            'E' => ['remark-avg', 'Satisfactory', 'Grade E (Satisfactory)'],
+                                            'S' => ['remark-avg', 'Subsidiary', 'Grade S (Subsidiary)'],
+                                            'F' => ['remark-fail', 'Fail', 'Grade F (Fail)'],
                                         ];
                                         if (isset($map[$sg])) {
                                             $remarkClass = $map[$sg][0];
-                                            $competency = $map[$sg][1];
+                                            $remarkText = $map[$sg][1];
+                                            $competency = $map[$sg][2];
                                         }
                                     } else {
                                         if (in_array($sg, ['A','B','C','D'], true)) {
                                             $remarkClass = 'remark-pass';
+                                            $remarkText = 'Pass';
                                             $competency = "Grade {$sg} (Pass)";
                                         } else {
                                             $remarkClass = 'remark-fail';
+                                            $remarkText = 'Fail';
                                             $competency = "Grade {$sg} (Fail)";
                                         }
                                     }
                                 }
+                                $displayGrade = (strtoupper((string) $sg) === 'INCOMPLETE') ? '-' : $sg;
                             @endphp
                             <tr>
                                 <td class="subj-name">{{ strtoupper($sName) }}</td>
@@ -1140,7 +1162,9 @@
                                 @endforeach
                                 <td>{{ number_format($sGPA, 4) }}</td>
                                 <td>{{ $rankMap[$sName] ?? '-' }}</td>
-                                <td class="remark-cell {{ $remarkClass }}">{{ $competency }}</td>
+                                <td>{{ $competency }}</td>
+                                <td>{{ $displayGrade }}</td>
+                                <td class="remark-cell {{ $remarkClass }}">{{ $remarkText }}</td>
                             </tr>
                         @endforeach
                     </tbody>
