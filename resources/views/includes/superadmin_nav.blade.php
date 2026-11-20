@@ -246,6 +246,46 @@
         border-color: rgba(255, 255, 255, 0.22) !important;
         color: #fff !important;
       }
+      /* Notification: icon only — no outer circle (same as admin/teacher/parent) */
+      .app-header #ciNotifBtn.btn-icon,
+      .app-header #ciNotifBtn.btn-action-gray {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+        width: auto !important;
+        height: auto !important;
+        min-width: 0 !important;
+        padding: 0.4rem 0.55rem 0.35rem 0.3rem !important;
+        border-radius: 0 !important;
+        overflow: visible !important;
+      }
+      .app-header #ciNotifBtn:hover,
+      .app-header #ciNotifBtn:focus,
+      .app-header #ciNotifBtn:active {
+        background: transparent !important;
+        border: none !important;
+        box-shadow: none !important;
+      }
+      .app-header #ciNotifBtn .fi {
+        font-size: 1.35rem;
+        color: #fff !important;
+        line-height: 1;
+        display: block;
+      }
+      .app-header #ci-notif-badge {
+        top: 0 !important;
+        right: 0 !important;
+        left: auto !important;
+        bottom: auto !important;
+        transform: translate(35%, -35%) !important;
+        font-size: 9px !important;
+        min-width: 16px !important;
+        height: 16px !important;
+        padding: 0 4px !important;
+        line-height: 16px !important;
+        font-weight: 700;
+        pointer-events: none;
+      }
       .app-header .avatar.bg-primary {
         background: rgba(255, 255, 255, 0.2) !important;
         color: #fff !important;
@@ -1234,11 +1274,10 @@
 
             <div class="d-flex align-items-center gap-sm-2 gap-0 px-lg-4 px-sm-2 px-1">
               <div class="dropdown text-end" id="ci-notifications-wrap">
-                <button type="button" class="btn btn-icon btn-action-gray rounded-circle waves-effect waves-light position-relative"
+                <button type="button" id="ciNotifBtn" class="btn btn-icon btn-action-gray position-relative"
                         data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="{{ __('superadmin.notifications') }}">
                   <i class="fi fi-rr-bell"></i>
-                  <span id="ci-notif-badge" class="position-absolute top-0 end-0 translate-middle badge rounded-pill bg-danger {{ $customerInquiryUnread > 0 ? '' : 'd-none' }}"
-                        style="font-size:10px;min-width:18px;">{{ $customerInquiryUnread > 99 ? '99+' : $customerInquiryUnread }}</span>
+                  <span id="ci-notif-badge" class="position-absolute badge rounded-pill bg-danger {{ $customerInquiryUnread > 0 ? '' : 'd-none' }}">{{ $customerInquiryUnread > 99 ? '99+' : $customerInquiryUnread }}</span>
                 </button>
                 <div class="dropdown-menu dropdown-menu-end p-0 w-300px mt-2">
                   <div class="px-3 py-3 border-bottom d-flex justify-content-between align-items-center">
@@ -1383,9 +1422,7 @@
               <a class="menu-link {{ request()->routeIs('superadmin.customer_inquiries*') ? 'active' : '' }}" href="{{ route('superadmin.customer_inquiries') }}">
                 <i class="fi fi-rr-envelope"></i>
                 <span class="menu-label">{{ __('superadmin.nav.customer_inquiries') }}</span>
-                @if(($customerInquiryUnread ?? 0) > 0)
-                  <span class="badge bg-danger ms-auto">{{ $customerInquiryUnread > 99 ? '99+' : $customerInquiryUnread }}</span>
-                @endif
+                <span id="ci-sidebar-badge" class="badge bg-danger ms-auto {{ ($customerInquiryUnread ?? 0) > 0 ? '' : 'd-none' }}">{{ ($customerInquiryUnread ?? 0) > 99 ? '99+' : ($customerInquiryUnread ?? 0) }}</span>
               </a>
             </li>
             @php
@@ -1722,6 +1759,21 @@
         scheduleIdle();
       });
 
+      window.applyCustomerInquiryUnreadBadges = function (unread) {
+        unread = parseInt(unread, 10) || 0;
+        var label = unread > 99 ? '99+' : String(unread);
+        var $badge = $('#ci-notif-badge');
+        var $side = $('#ci-sidebar-badge');
+        if (unread > 0) {
+          $badge.removeClass('d-none').text(label);
+          $side.removeClass('d-none').text(label);
+        } else {
+          $badge.addClass('d-none').text('0');
+          $side.addClass('d-none').text('0');
+        }
+        $('#ci-notif-count-label').text(unread + ' ' + @json(__('superadmin.unread')));
+      };
+
       window.refreshCustomerInquiryNotifications = function () {
         var $wrap = $('#ci-notifications-wrap');
         if (!$wrap.length) return;
@@ -1730,13 +1782,7 @@
           if (!res.success) return;
 
           var unread = res.unread || 0;
-          var $badge = $('#ci-notif-badge');
-          if (unread > 0) {
-            $badge.removeClass('d-none').text(unread > 99 ? '99+' : unread);
-          } else {
-            $badge.addClass('d-none');
-          }
-          $('#ci-notif-count-label').text(unread + ' unread');
+          window.applyCustomerInquiryUnreadBadges(unread);
 
           var $list = $('#ci-notif-list').empty();
           if (!res.items || !res.items.length) {

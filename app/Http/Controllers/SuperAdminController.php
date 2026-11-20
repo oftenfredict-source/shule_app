@@ -2823,8 +2823,14 @@ class SuperAdminController extends Controller
             return $resp;
         }
 
+        // Opening the inquiries page clears unread badges (same idea as viewing the inbox).
+        CustomerRequest::where('is_read', false)->update([
+            'is_read' => true,
+            'read_at' => now(),
+        ]);
+
         return view('SuperAdmin.customer_inquiries', [
-            'customerInquiryUnread' => CustomerRequest::where('is_read', false)->count(),
+            'customerInquiryUnread' => 0,
             'customerInquiryTotal' => CustomerRequest::count(),
         ]);
     }
@@ -2935,6 +2941,7 @@ class SuperAdminController extends Controller
         }
 
         $item = CustomerRequest::findOrFail($id);
+        $wasUnread = ! $item->is_read;
         $item->markAsRead();
 
         return response()->json([
@@ -2947,8 +2954,13 @@ class SuperAdminController extends Controller
                 'subject' => $item->subject,
                 'message' => $item->message,
                 'is_read' => $item->is_read,
+                'was_unread' => $wasUnread,
                 'read_at' => $item->read_at?->format('d M Y H:i'),
                 'created_at' => $item->created_at?->format('d M Y H:i'),
+            ],
+            'summary' => [
+                'unread' => CustomerRequest::where('is_read', false)->count(),
+                'total' => CustomerRequest::count(),
             ],
         ]);
     }
