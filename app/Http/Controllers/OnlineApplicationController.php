@@ -196,10 +196,16 @@ class OnlineApplicationController extends Controller
     {
         // Route order: branded has {schoolSlug}/{token}; legacy has {token} only.
         // When legacy matches a path that looks like slug/token, Laravel still hits branded first.
+        $staleSignature = false;
         try {
             $schoolID = $this->applyTokens->decodeSchool($token);
         } catch (\InvalidArgumentException $e) {
-            abort(404, $e->getMessage());
+            // HMAC may fail after APP_KEY rotation; recover via school ID + matching name slug.
+            $schoolID = $this->applyTokens->resolveSchoolIdFromStaleBrandedToken($token, $schoolSlug);
+            if (!$schoolID) {
+                abort(404, $e->getMessage());
+            }
+            $staleSignature = true;
         }
 
         // School-share links work for Active schools (including Demo); public directory stays Live-only.
@@ -210,7 +216,8 @@ class OnlineApplicationController extends Controller
         }
 
         $expectedSlug = $this->applyTokens->schoolSlug($school->school_name);
-        $needsCanonicalRedirect = !$this->applyTokens->isStableSchoolToken($token)
+        $needsCanonicalRedirect = $staleSignature
+            || !$this->applyTokens->isStableSchoolToken($token)
             || $schoolSlug === null
             || strcasecmp((string) $schoolSlug, $expectedSlug) !== 0;
 

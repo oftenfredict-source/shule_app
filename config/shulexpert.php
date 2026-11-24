@@ -36,4 +36,12 @@ return [
      * Always use production domain - not local Laragon / artisan serve.
      */
     'public_url' => rtrim((string) env('SHULEXPERT_PUBLIC_URL', 'https://shulexpert.com'), '/'),
+
+    /**
+     * Optional stable key for online-application school share tokens ({id}.{hmac}).
+     * Prefer setting this so rotating APP_KEY does not break published admission links.
+     * ONLINE_APPLICATION_SCHOOL_KEY_PREVIOUS accepts one old key during rotation.
+     */
+    'online_application_school_key' => (string) env('ONLINE_APPLICATION_SCHOOL_KEY', ''),
+    'online_application_school_key_previous' => (string) env('ONLINE_APPLICATION_SCHOOL_KEY_PREVIOUS', ''),
 ];
