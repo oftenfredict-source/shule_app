@@ -52,10 +52,6 @@
 @endphp
 @extends($isPortalUser ? 'layouts.online_application_portal' : 'layouts.site')
 
-@push('styles')
-<link rel="stylesheet" href="{{ asset('css/shulexpert-school-landing.css') }}?v={{ @filemtime(public_path('css/shulexpert-school-landing.css')) ?: time() }}">
-@endpush
-
 @section('content')
 <section class="sx-sl {{ $isPortalUser ? 'sx-sl--portal sx-oa-portal' : '' }}">
     {{-- Full-bleed school hero --}}
