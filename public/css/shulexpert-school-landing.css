@@ -14,7 +14,7 @@
     color: #fff;
     min-height: 0;
     display: block;
-    padding: 5.5rem 0 2.25rem;
+    padding: 4.25rem 0 1.5rem;
 }
 .sx-sl-hero__bg {
     position: absolute;
@@ -64,9 +64,9 @@
     flex-wrap: wrap;
     gap: 0.45rem;
     align-items: center;
-    font-size: 0.78rem;
+    font-size: 0.75rem;
     letter-spacing: 0.02em;
-    margin-bottom: 1.15rem;
+    margin-bottom: 0.85rem;
     color: rgba(255, 255, 255, 0.72);
 }
 .sx-sl-crumb a {
@@ -76,19 +76,19 @@
 .sx-sl-crumb a:hover { color: #fff !important; text-decoration: underline !important; }
 .sx-sl-hero__main {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(220px, 0.75fr);
-    gap: 2rem 2.5rem;
-    align-items: end;
+    grid-template-columns: minmax(0, 1.45fr) minmax(210px, 0.7fr);
+    gap: 1.25rem 2rem;
+    align-items: center;
 }
 .sx-sl-logo {
-    width: 88px;
-    height: 88px;
-    border-radius: 14px;
+    width: 72px;
+    height: 72px;
+    border-radius: 12px;
     object-fit: cover;
     background: #fff;
     border: 2px solid rgba(255, 255, 255, 0.55);
-    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
-    margin-bottom: 0.85rem;
+    box-shadow: 0 12px 28px rgba(0, 0, 0, 0.28);
+    margin-bottom: 0.65rem;
     animation: sxSlLogoIn 0.9s cubic-bezier(0.2, 0.8, 0.2, 1) both;
 }
 .sx-sl-logo--ph {
@@ -112,20 +112,20 @@
     color: rgba(255, 255, 255, 0.72);
 }
 .sx-sl-name {
-    margin: 0 0 0.75rem;
-    font-size: clamp(1.65rem, 3.6vw, 2.75rem);
-    line-height: 1.12;
+    margin: 0 0 0.5rem;
+    font-size: clamp(1.4rem, 3vw, 2.15rem);
+    line-height: 1.15;
     font-weight: 800;
     letter-spacing: -0.02em;
     color: #fff;
-    max-width: 22ch;
+    max-width: 24ch;
     animation: sxSlRise 0.85s cubic-bezier(0.2, 0.8, 0.2, 1) 0.08s both;
 }
 .sx-sl-lead {
-    margin: 0 0 1rem;
-    max-width: 34rem;
-    font-size: 1.05rem;
-    line-height: 1.55;
+    margin: 0 0 0.75rem;
+    max-width: 32rem;
+    font-size: 0.95rem;
+    line-height: 1.5;
     color: rgba(255, 255, 255, 0.88);
     animation: sxSlRise 0.85s cubic-bezier(0.2, 0.8, 0.2, 1) 0.16s both;
 }
@@ -154,10 +154,10 @@
     align-items: center;
     justify-content: center;
     gap: 0.5rem;
-    min-height: 48px;
-    padding: 0.7rem 1.15rem;
+    min-height: 44px;
+    padding: 0.65rem 1.1rem;
     border-radius: 0;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     font-weight: 800;
     letter-spacing: 0.04em;
     text-transform: uppercase;
@@ -166,31 +166,53 @@
     cursor: pointer;
     transition: transform 0.2s ease, background 0.2s ease, color 0.2s ease, border-color 0.2s ease;
 }
+/* Solid maroon CTA — avoids white-on-white when theme forces link color #fff */
+.sx-sl-hero a.sx-sl-btn--primary,
 .sx-sl-btn--primary {
-    background: #fff !important;
-    color: var(--sx-sl-brand) !important;
-    border-color: #fff !important;
+    background: #ffffff !important;
+    color: #940000 !important;
+    border-color: #ffffff !important;
+    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.22);
 }
+.sx-sl-hero a.sx-sl-btn--primary:hover,
 .sx-sl-btn--primary:hover {
     transform: translateY(-2px);
     background: #fff5f5 !important;
+    color: #7a0000 !important;
 }
+.sx-sl-hero a.sx-sl-btn--primary,
+.sx-sl-hero a.sx-sl-btn--primary:visited,
+.sx-sl-hero a.sx-sl-btn--primary:hover,
+.sx-sl-hero a.sx-sl-btn--primary:focus,
+.sx-sl-hero a.sx-sl-btn--primary i,
+.sx-sl-hero a.sx-sl-btn--primary i:before,
+.sx-sl-hero a.sx-sl-btn--primary span {
+    color: #940000 !important;
+}
+.sx-sl-hero a.sx-sl-btn--ghost,
 .sx-sl-btn--ghost {
-    background: transparent !important;
+    background: rgba(255, 255, 255, 0.08) !important;
     color: #fff !important;
-    border-color: rgba(255, 255, 255, 0.45) !important;
+    border-color: rgba(255, 255, 255, 0.55) !important;
 }
+.sx-sl-hero a.sx-sl-btn--ghost:hover,
 .sx-sl-btn--ghost:hover {
-    background: rgba(255, 255, 255, 0.1) !important;
+    background: rgba(255, 255, 255, 0.16) !important;
     border-color: #fff !important;
+    color: #fff !important;
 }
 .sx-sl-btn--dark {
-    color: var(--sx-sl-brand) !important;
+    color: #940000 !important;
     border-color: #e0b8b8 !important;
     background: #fff !important;
 }
+.sx-sl-btn--dark,
+.sx-sl-btn--dark i,
+.sx-sl-btn--dark i:before {
+    color: #940000 !important;
+}
 .sx-sl-btn--dark:hover {
-    border-color: var(--sx-sl-brand) !important;
+    border-color: #940000 !important;
     background: #fff5f5 !important;
 }
 .sx-sl-hero__links {
@@ -224,13 +246,13 @@
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 0;
-    margin: -2.4rem 0 1.75rem;
+    margin: -1.35rem 0 1.35rem;
     position: relative;
     z-index: 2;
     background: #fff;
     border: 1px solid var(--sx-sl-line);
     border-top: 4px solid var(--sx-sl-brand);
-    box-shadow: 0 18px 40px rgba(40, 0, 0, 0.08);
+    box-shadow: 0 14px 32px rgba(40, 0, 0, 0.08);
 }
 .sx-sl-pulse__item {
     padding: 1.15rem 1.25rem 1.25rem;
@@ -491,16 +513,16 @@ a.sx-sl-fact:hover {
 @media (max-width: 991px) {
     .sx-sl-hero {
         min-height: 0;
-        padding: 6.5rem 0 2rem;
+        padding: 4.5rem 0 1.35rem;
     }
     .sx-sl-hero__main {
         grid-template-columns: 1fr;
-        gap: 1.5rem;
+        gap: 1.1rem;
     }
     .sx-sl-name { max-width: none; }
     .sx-sl-pulse {
         grid-template-columns: repeat(2, minmax(0, 1fr));
-        margin-top: -1.5rem;
+        margin-top: -1rem;
     }
     .sx-sl-pulse__item:nth-child(2n) { border-right: 0; }
     .sx-sl-pulse__item:nth-child(-n+2) {
@@ -510,7 +532,8 @@ a.sx-sl-fact:hover {
 }
 @media (max-width: 575px) {
     .sx-sl-facts { grid-template-columns: 1fr; }
-    .sx-sl-logo { width: 88px; height: 88px; }
-    .sx-sl-pulse__val { font-size: 1.35rem; }
+    .sx-sl-logo { width: 64px; height: 64px; }
+    .sx-sl-pulse__val { font-size: 1.25rem; }
+    .sx-sl-hero { padding-top: 4rem; }
 }
 
