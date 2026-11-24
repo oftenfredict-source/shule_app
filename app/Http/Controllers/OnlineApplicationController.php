@@ -191,17 +191,38 @@ class OnlineApplicationController extends Controller
     /**
      * Public school landing (encrypted token) - school info, classes, fees, apply CTAs.
      * Preferred URL includes school name slug: /online-application/s/{school-slug}/{token}
+     *
+     * Parameter order matches the branded route ({schoolSlug}/{token}). Reading from the
+     * route bag avoids any positional mis-bind that would treat the slug as the token
+     * and 404 every branded share link.
      */
-    public function showSchoolLanding(string $token, ?string $schoolSlug = null)
+    public function showSchoolLanding(Request $request, ?string $schoolSlug = null, ?string $token = null)
     {
+        $schoolSlug = $request->route('schoolSlug', $schoolSlug);
+        $token = $request->route('token', $token);
+
+        // Normalize swapped / legacy bindings: token must be the {id}.{hmac} (or crypt) segment.
+        if (is_string($schoolSlug) && $schoolSlug !== '' && $this->applyTokens->isStableSchoolToken($schoolSlug)
+            && (!is_string($token) || $token === '' || !$this->applyTokens->isStableSchoolToken($token))) {
+            $token = $schoolSlug;
+            $schoolSlug = null;
+        } elseif (is_string($token) && is_string($schoolSlug)
+            && !$this->applyTokens->isStableSchoolToken($token)
+            && $this->applyTokens->isStableSchoolToken($schoolSlug)) {
+            [$schoolSlug, $token] = [$token, $schoolSlug];
+        }
+
+        if (!is_string($token) || $token === '') {
+            abort(404, 'Invalid school link.');
+        }
+
         // Route order: branded has {schoolSlug}/{token}; legacy has {token} only.
-        // When legacy matches a path that looks like slug/token, Laravel still hits branded first.
         $staleSignature = false;
         try {
             $schoolID = $this->applyTokens->decodeSchool($token);
         } catch (\InvalidArgumentException $e) {
             // HMAC may fail after APP_KEY rotation; recover via school ID + matching name slug.
-            $schoolID = $this->applyTokens->resolveSchoolIdFromStaleBrandedToken($token, $schoolSlug);
+            $schoolID = $this->applyTokens->resolveSchoolIdFromStaleBrandedToken($token, is_string($schoolSlug) ? $schoolSlug : null);
             if (!$schoolID) {
                 abort(404, $e->getMessage());
             }
