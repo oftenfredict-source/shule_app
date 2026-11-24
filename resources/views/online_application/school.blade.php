@@ -52,6 +52,13 @@
 @endphp
 @extends($isPortalUser ? 'layouts.online_application_portal' : 'layouts.site')
 
+{{-- Inline so production still styles even if public/css assets are stale/missing. --}}
+@push('styles')
+<style id="sx-school-landing-css">
+{!! file_get_contents(public_path('css/shulexpert-school-landing.css')) !!}
+</style>
+@endpush
+
 @section('content')
 <section class="sx-sl {{ $isPortalUser ? 'sx-sl--portal sx-oa-portal' : '' }}">
     {{-- Full-bleed school hero --}}
