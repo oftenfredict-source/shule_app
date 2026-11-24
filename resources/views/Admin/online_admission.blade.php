@@ -1603,6 +1603,31 @@
         return html;
     }
 
+    /** Fill <select> options without jQuery .html() (avoids DocumentFragment / contains null crash). */
+    function fillSectionSelect($select, selectedId) {
+        if (!$select || !$select.length) return;
+        var el = $select.get(0);
+        el.innerHTML = '';
+        var added = 0;
+        (cachedSections || []).forEach(function (s) {
+            if (s.is_active === false || s.is_active === 0) return;
+            var opt = document.createElement('option');
+            opt.value = s.id != null ? String(s.id) : '';
+            opt.textContent = s.title != null ? String(s.title) : '';
+            if (String(selectedId) === String(s.id)) {
+                opt.selected = true;
+            }
+            el.appendChild(opt);
+            added++;
+        });
+        if (!added) {
+            var empty = document.createElement('option');
+            empty.value = '';
+            empty.textContent = 'No sections yet';
+            el.appendChild(empty);
+        }
+    }
+
     function renderSectionsList() {
         var $c = $('#sectionsListContainer').empty();
         if (!cachedSections.length) {
@@ -1747,13 +1772,22 @@
 
     function addBuilderRow(data) {
         var tpl = document.getElementById('oaFieldRowTemplate');
-        if (!tpl) return;
-        var node = tpl.content.cloneNode(true);
-        var $row = $(node).find('.oa-field-row');
+        if (!tpl || !tpl.content || !tpl.content.firstElementChild) return;
+
+        // Clone the element itself (not via $(DocumentFragment).find) — jQuery .html()
+        // on nodes still owned by a fragment throws: Cannot read properties of null (contains).
+        var $row = $(tpl.content.firstElementChild.cloneNode(true));
+        if (!$row.length || !$row.hasClass('oa-field-row')) {
+            $row = $(tpl.content.cloneNode(true)).children('.oa-field-row').first();
+        }
+        if (!$row.length) return;
+
         var isSystem = !!(data && data.is_system);
         var sectionId = data ? (data.section_id || (data.section && data.section.id) || '') : '';
 
-        $row.find('.oa-f-section').html(sectionOptionsHtml(sectionId));
+        // Attach first so the select lives in a real document context, then fill options.
+        $('#oaBuilderFields').append($row);
+        fillSectionSelect($row.find('.oa-f-section'), sectionId);
 
         if (data) {
             $row.find('.oa-f-id').val(data.id || '');
@@ -1765,12 +1799,14 @@
             $row.find('.oa-f-active').prop('checked', data.is_active !== false && data.is_active !== 0);
             if (Array.isArray(data.options)) {
                 $row.find('.oa-f-options').val(data.options.join('\n'));
+            } else if (data.options != null && data.options !== '') {
+                $row.find('.oa-f-options').val(String(data.options));
             }
         } else if (cachedSections.length) {
             // Prefer student_details for new custom questions when available
             var student = cachedSections.find(function (s) { return s.section_key === 'student_details'; });
             if (student) {
-                $row.find('.oa-f-section').val(student.id);
+                $row.find('.oa-f-section').val(String(student.id));
             }
         }
 
@@ -1798,7 +1834,6 @@
             reindexBuilderRows();
         });
 
-        $('#oaBuilderFields').append($row);
         toggleBuilderOptions($row);
         reindexBuilderRows();
     }
@@ -1833,10 +1868,18 @@
             $('#oaConfigureFormHint').addClass('d-none');
             $('#oaConfigureFormBody').removeClass('d-none');
             $('#btnSaveAdmissionForm').prop('disabled', false);
-            if (fields && fields.length) {
-                fields.forEach(function (f) { addBuilderRow(f); });
-            } else {
-                addBuilderRow(null);
+            try {
+                if (fields && fields.length) {
+                    fields.forEach(function (f) { addBuilderRow(f); });
+                } else {
+                    addBuilderRow(null);
+                }
+            } catch (err) {
+                console.error('addBuilderRow failed', err);
+                swalErr('Could not render form builder fields. Please refresh and try again.');
+                $('#oaConfigureFormBody').addClass('d-none');
+                $('#oaConfigureFormHint').removeClass('d-none');
+                $('#btnSaveAdmissionForm').prop('disabled', true);
             }
         }).fail(function (xhr) {
             swalErr((xhr && xhr.responseJSON && xhr.responseJSON.message) || 'Could not load form fields.');
