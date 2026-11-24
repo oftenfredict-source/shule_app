@@ -6,12 +6,21 @@
     $schoolLogoUrl = $school->school_logo
         ? url($school->school_logo)
         : url('/images/shuleXpert.jpg');
+    $landingLogoUrl = \App\Models\School::publicAssetUrl($school->school_logo);
     $locationBits = array_filter([
         $school->school_type,
         $school->ownership,
         $school->region,
         $school->district,
     ]);
+    $locationLine = implode(' · ', array_filter([
+        $school->region,
+        $school->district,
+        $school->ward,
+    ]));
+    $phoneDisplay = $school->formattedPhones() ? $school->phone : null;
+    $classCount = (int) ($card['classesWithSpaces']->count() ?? 0);
+    $feeClassCount = (int) $feesByClass->count();
     $seoDesc = 'Apply online to ' . $schoolName
         . (!empty($locationBits) ? ' (' . implode(', ', $locationBits) . ')' : '')
         . '. View available classes, admission spaces, and fee structure, then submit your student admission application on ShuleXpert by EmCa Techonology.';
@@ -38,36 +47,96 @@
             ? 'noindex, follow'
             : 'index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1',
     ];
+    $loginUrl = route('online_application.auth.login', ['redirect' => $schoolUrl ?? request()->getRequestUri()]);
+    $registerUrl = route('online_application.auth.register', ['redirect' => $schoolUrl ?? request()->getRequestUri()]);
 @endphp
 @extends($isPortalUser ? 'layouts.online_application_portal' : 'layouts.site')
 
+@push('styles')
+<link rel="stylesheet" href="{{ asset('css/shulexpert-school-landing.css') }}?v={{ @filemtime(public_path('css/shulexpert-school-landing.css')) ?: time() }}">
+@endpush
+
 @section('content')
-@unless($isPortalUser)
-<section class="banner-area relative about-banner">
-    <div class="overlay overlay-bg"></div>
-    <div class="container">
-        <div class="row d-flex align-items-center justify-content-center">
-            <div class="about-content col-lg-12">
-                <h1 class="text-white">{{ $schoolName }}</h1>
-                <p class="text-white link-nav">
-                    <a href="{{ route('site.home') }}">Home</a>
-                    <span class="lnr lnr-arrow-right"></span>
-                    <a href="{{ $schoolUrl }}">{{ $schoolName }} · Online Application</a>
-                </p>
+<section class="sx-sl {{ $isPortalUser ? 'sx-sl--portal sx-oa-portal' : '' }}">
+    {{-- Full-bleed school hero --}}
+    <div class="sx-sl-hero" aria-label="{{ $schoolName }} online application">
+        <div class="sx-sl-hero__bg" aria-hidden="true"></div>
+        <div class="sx-sl-hero__glow" aria-hidden="true"></div>
+        <div class="container sx-sl-hero__inner">
+            <nav class="sx-sl-crumb" aria-label="Breadcrumb">
+                <a href="{{ route('site.home') }}">Home</a>
+                <span aria-hidden="true">/</span>
+                <a href="{{ route('online_application') }}">Online Application</a>
+                <span aria-hidden="true">/</span>
+                <span>{{ $schoolName }}</span>
+            </nav>
+
+            <div class="sx-sl-hero__main">
+                <div class="sx-sl-hero__brand">
+                    @if($landingLogoUrl)
+                        <img src="{{ $landingLogoUrl }}"
+                             alt="{{ $schoolName }} logo"
+                             class="sx-sl-logo"
+                             width="112"
+                             height="112"
+                             onerror="this.style.display='none'; var p=this.nextElementSibling; if(p){ p.hidden=false; p.removeAttribute('hidden'); }">
+                        <div class="sx-sl-logo sx-sl-logo--ph" hidden aria-hidden="true">
+                            <i class="fa fa-university"></i>
+                        </div>
+                    @else
+                        <div class="sx-sl-logo sx-sl-logo--ph" aria-hidden="true">
+                            <i class="fa fa-university"></i>
+                        </div>
+                    @endif
+                    <p class="sx-sl-kicker">Online admission · ShuleXpert</p>
+                    <h1 class="sx-sl-name">{{ $schoolName }}</h1>
+                    <p class="sx-sl-lead">
+                        Apply for a place online — view classes and fees, then submit your student application.
+                    </p>
+                    @if($locationLine || $school->school_type)
+                        <p class="sx-sl-place">
+                            @if($school->school_type)
+                                <span>{{ $school->school_type }}</span>
+                            @endif
+                            @if($school->ownership)
+                                <span>{{ $school->ownership }}</span>
+                            @endif
+                            @if($locationLine)
+                                <span><i class="fa fa-map-marker" aria-hidden="true"></i> {{ $locationLine }}</span>
+                            @endif
+                        </p>
+                    @endif
+                </div>
+
+                <div class="sx-sl-hero__cta">
+                    @auth('online_application')
+                        <a href="#sx-school-classes" class="sx-sl-btn sx-sl-btn--primary">
+                            <i class="fa fa-graduation-cap" aria-hidden="true"></i> Choose a class
+                        </a>
+                        <a href="{{ route('online_application.portal.dashboard') }}" class="sx-sl-btn sx-sl-btn--ghost">
+                            My Dashboard
+                        </a>
+                    @else
+                        <a href="{{ $loginUrl }}" class="sx-sl-btn sx-sl-btn--primary">
+                            <i class="fa fa-sign-in" aria-hidden="true"></i> Login to apply
+                        </a>
+                        <a href="{{ $registerUrl }}" class="sx-sl-btn sx-sl-btn--ghost">
+                            Create account
+                        </a>
+                    @endauth
+                    <div class="sx-sl-hero__links">
+                        <a href="#sx-school-fees"><i class="fa fa-money" aria-hidden="true"></i> Fees</a>
+                        <a href="#sx-school-classes"><i class="fa fa-list" aria-hidden="true"></i> Classes</a>
+                        <button type="button" id="sxCopySchoolLink" data-url="{{ $schoolUrl }}">
+                            <i class="fa fa-link" aria-hidden="true"></i> Copy link
+                        </button>
+                    </div>
+                </div>
             </div>
         </div>
     </div>
-</section>
-@endunless
 
-<section class="sx-apply-page sx-school-landing section-gap {{ $isPortalUser ? 'sx-oa-portal' : '' }}">
-    <div class="container">
-        @if($isPortalUser)
-            <div class="mb-3">
-                <h2 class="mb-1">{{ $schoolName }}</h2>
-                <p class="text-muted mb-0">School application details · choose a class to apply</p>
-            </div>
-        @endif
+    <div class="container sx-sl-body">
         @if (session('success'))
             <div class="alert alert-success">{{ session('success') }}</div>
         @endif
@@ -78,170 +147,198 @@
             <div class="alert alert-danger">{{ session('error') }}</div>
         @endif
 
-        <div class="sx-school-landing__toolbar">
-            {{-- School-share links stay on this school only (no directory of other schools). --}}
-            <a href="#sx-school-fees" class="sx-apply-btn-outline">
-                <i class="fa fa-money"></i> Fees
-            </a>
-            <a href="#sx-school-classes" class="sx-apply-btn-outline">
-                <i class="fa fa-graduation-cap"></i> Classes
-            </a>
-            <button type="button" class="sx-apply-btn-outline" id="sxCopySchoolLink" data-url="{{ $schoolUrl }}">
-                <i class="fa fa-link"></i> Copy application link
-            </button>
-            @auth('online_application')
-                <a href="{{ route('online_application.portal.dashboard') }}" class="primary-btn text-uppercase">My Dashboard</a>
-            @else
-                <a href="{{ route('online_application.auth.login', ['redirect' => request()->getRequestUri()]) }}" class="sx-apply-btn-outline">
-                    <i class="fa fa-sign-in"></i> Login
-                </a>
-                <a href="{{ route('online_application.auth.register', ['redirect' => request()->getRequestUri()]) }}" class="sx-apply-btn-outline">
-                    <i class="fa fa-user-plus"></i> Create account
-                </a>
-            @endauth
-        </div>
-
-        <div class="sx-school-landing__hero">
-            @php $landingLogoUrl = \App\Models\School::publicAssetUrl($school->school_logo); @endphp
-            @if($landingLogoUrl)
-                <img src="{{ $landingLogoUrl }}"
-                     alt="{{ $schoolName }} logo"
-                     class="sx-school-landing__logo"
-                     width="96"
-                     height="96"
-                     onerror="this.style.display='none'; var p=this.nextElementSibling; if(p){ p.hidden=false; p.removeAttribute('hidden'); }">
-                <div class="sx-school-landing__logo sx-school-landing__logo--placeholder" hidden aria-hidden="true">
-                    <i class="fa fa-university"></i>
-                </div>
-            @else
-                <div class="sx-school-landing__logo sx-school-landing__logo--placeholder" aria-hidden="true">
-                    <i class="fa fa-university"></i>
+        <div class="sx-sl-pulse" aria-label="School snapshot">
+            <div class="sx-sl-pulse__item">
+                <span class="sx-sl-pulse__val">{{ $classCount }}</span>
+                <span class="sx-sl-pulse__lab">Open classes</span>
+            </div>
+            <div class="sx-sl-pulse__item">
+                <span class="sx-sl-pulse__val">{{ $feeClassCount }}</span>
+                <span class="sx-sl-pulse__lab">Fee schedules</span>
+            </div>
+            @if($school->established_year)
+                <div class="sx-sl-pulse__item">
+                    <span class="sx-sl-pulse__val">{{ $school->established_year }}</span>
+                    <span class="sx-sl-pulse__lab">Established</span>
                 </div>
             @endif
-            <div>
-                <h2>{{ $schoolName }}</h2>
-                <p class="sx-school-landing__meta">
-                    {{ $school->school_type }}
-                    @if($school->ownership) · {{ $school->ownership }} @endif
-                    @if($school->region) · {{ $school->region }} @endif
-                    @if($school->district) · {{ $school->district }} @endif
-                </p>
+            <div class="sx-sl-pulse__item sx-sl-pulse__item--wide">
+                <span class="sx-sl-pulse__val sx-sl-pulse__val--sm">Free to apply</span>
+                <span class="sx-sl-pulse__lab">No application fee on ShuleXpert</span>
             </div>
         </div>
 
-        <div class="row">
-            <div class="col-lg-7 mb-4">
-                <h3 class="sx-school-details__heading">School information</h3>
-                <dl class="sx-school-landing__info">
-                    @if($school->formattedPhones())
-                        <div><dt>Phone</dt><dd>{{ $school->phone }}</dd></div>
-                    @endif
-                    @if($school->email)
-                        <div><dt>Email</dt><dd>{{ $school->email }}</dd></div>
-                    @endif
-                    @if($school->address)
-                        <div><dt>Address</dt><dd>{{ $school->address }}</dd></div>
-                    @endif
-                    @if($school->ward)
-                        <div><dt>Ward</dt><dd>{{ $school->ward }}</dd></div>
-                    @endif
-                    @if($school->village)
-                        <div><dt>Village</dt><dd>{{ $school->village }}</dd></div>
-                    @endif
-                    @if($school->established_year)
-                        <div><dt>Established</dt><dd>{{ $school->established_year }}</dd></div>
-                    @endif
-                </dl>
-
-                <h3 class="sx-school-details__heading" id="sx-school-classes">{{ __('site.apply_available_classes') }}</h3>
-                @guest('online_application')
-                    <div class="sx-apply-login-gate">
-                        <div class="sx-apply-login-gate__icon" aria-hidden="true"><i class="fa fa-lock"></i></div>
-                        <h4>{{ __('site.apply_login_to_apply') }}</h4>
-                        <p>{{ __('site.apply_login_gate_text') }}</p>
-                        <a href="{{ route('online_application.auth.login', ['redirect' => $schoolUrl ?? url()->current()]) }}"
-                           class="sx-apply-btn-sm sx-apply-btn-sm--block">
-                            <i class="fa fa-sign-in" aria-hidden="true"></i>
-                            <span>{{ __('site.apply_login_to_apply') }}</span>
-                        </a>
+        <div class="sx-sl-grid">
+            <div class="sx-sl-main">
+                <section class="sx-sl-panel" aria-labelledby="sx-school-info-title">
+                    <header class="sx-sl-panel__head">
+                        <h2 id="sx-school-info-title">School information</h2>
+                        <p>Contact and location details for {{ $schoolName }}.</p>
+                    </header>
+                    <div class="sx-sl-facts">
+                        @if($phoneDisplay)
+                            <a class="sx-sl-fact" href="tel:{{ preg_replace('/\s+/', '', $phoneDisplay) }}">
+                                <span class="sx-sl-fact__ico" aria-hidden="true"><i class="fa fa-phone"></i></span>
+                                <span>
+                                    <strong>Phone</strong>
+                                    <em>{{ $phoneDisplay }}</em>
+                                </span>
+                            </a>
+                        @endif
+                        @if($school->email)
+                            <a class="sx-sl-fact" href="mailto:{{ $school->email }}">
+                                <span class="sx-sl-fact__ico" aria-hidden="true"><i class="fa fa-envelope"></i></span>
+                                <span>
+                                    <strong>Email</strong>
+                                    <em>{{ $school->email }}</em>
+                                </span>
+                            </a>
+                        @endif
+                        @if($school->address)
+                            <div class="sx-sl-fact">
+                                <span class="sx-sl-fact__ico" aria-hidden="true"><i class="fa fa-map"></i></span>
+                                <span>
+                                    <strong>Address</strong>
+                                    <em>{{ $school->address }}</em>
+                                </span>
+                            </div>
+                        @endif
+                        @if($school->ward)
+                            <div class="sx-sl-fact">
+                                <span class="sx-sl-fact__ico" aria-hidden="true"><i class="fa fa-map-o"></i></span>
+                                <span>
+                                    <strong>Ward</strong>
+                                    <em>{{ $school->ward }}</em>
+                                </span>
+                            </div>
+                        @endif
+                        @if($school->village)
+                            <div class="sx-sl-fact">
+                                <span class="sx-sl-fact__ico" aria-hidden="true"><i class="fa fa-home"></i></span>
+                                <span>
+                                    <strong>Village</strong>
+                                    <em>{{ $school->village }}</em>
+                                </span>
+                            </div>
+                        @endif
+                        @if($school->established_year)
+                            <div class="sx-sl-fact">
+                                <span class="sx-sl-fact__ico" aria-hidden="true"><i class="fa fa-calendar"></i></span>
+                                <span>
+                                    <strong>Established</strong>
+                                    <em>{{ $school->established_year }}</em>
+                                </span>
+                            </div>
+                        @endif
                     </div>
-                @else
-                    @if($card['classesWithSpaces']->count() === 0)
-                        <div class="sx-apply-empty sx-apply-empty--warn">
-                            <i class="fa fa-info-circle"></i>
-                            <h5>{{ __('site.apply_no_classes') }}</h5>
+                </section>
+
+                <section class="sx-sl-panel" id="sx-school-classes" aria-labelledby="sx-school-classes-title">
+                    <header class="sx-sl-panel__head">
+                        <h2 id="sx-school-classes-title">{{ __('site.apply_available_classes') }}</h2>
+                        <p>Select a class with open spaces to start your application.</p>
+                    </header>
+
+                    @guest('online_application')
+                        <div class="sx-sl-gate">
+                            <div class="sx-sl-gate__ico" aria-hidden="true"><i class="fa fa-lock"></i></div>
+                            <h3>{{ __('site.apply_login_to_apply') }}</h3>
+                            <p>{{ __('site.apply_login_gate_text') }}</p>
+                            <div class="sx-sl-gate__actions">
+                                <a href="{{ $loginUrl }}" class="sx-sl-btn sx-sl-btn--primary">
+                                    <i class="fa fa-sign-in" aria-hidden="true"></i>
+                                    {{ __('site.apply_login_to_apply') }}
+                                </a>
+                                <a href="{{ $registerUrl }}" class="sx-sl-btn sx-sl-btn--ghost sx-sl-btn--dark">
+                                    Create account
+                                </a>
+                            </div>
                         </div>
                     @else
-                        <div class="sx-school-landing__classes">
-                            @foreach($card['classesWithSpaces'] as $class)
-                                @include('partials.online_application_class_row', [
-                                    'class' => $class,
-                                    'requireAuth' => false,
-                                    'hideSpaces' => true,
-                                ])
-                            @endforeach
-                        </div>
-                    @endif
-                @endguest
+                        @if($classCount === 0)
+                            <div class="sx-sl-empty sx-sl-empty--warn">
+                                <i class="fa fa-info-circle" aria-hidden="true"></i>
+                                <h3>{{ __('site.apply_no_classes') }}</h3>
+                                <p>Check back later or contact the school for admission openings.</p>
+                            </div>
+                        @else
+                            <div class="sx-sl-classes">
+                                @foreach($card['classesWithSpaces'] as $class)
+                                    @include('partials.online_application_class_row', [
+                                        'class' => $class,
+                                        'requireAuth' => false,
+                                        'hideSpaces' => true,
+                                    ])
+                                @endforeach
+                            </div>
+                        @endif
+                    @endguest
+                </section>
             </div>
 
-            <div class="col-lg-5 mb-4" id="sx-school-fees">
-                <h3 class="sx-school-details__heading">Fee structure</h3>
-                @if($feesByClass->isEmpty())
-                    <div class="sx-apply-empty">
-                        <i class="fa fa-money"></i>
-                        <h5>No fee structure published</h5>
-                        <p>Contact the school for current fees.</p>
-                    </div>
-                @else
-                    <div class="sx-school-fee-toolbar mb-3">
-                        <button type="button"
-                            class="sx-apply-btn-outline sx-fee-pdf-btn"
-                            data-class-ids="{{ $feesByClass->keys()->implode(',') }}"
-                            data-label="All Classes">
-                            <i class="fa fa-file-pdf-o"></i> Download all classes
-                        </button>
-                    </div>
-                    @foreach($feesByClass as $classID => $fees)
-                        @php
-                            $classLabel = optional(optional($fees->first())->class)->class_name
-                                ?? optional($card['classesWithSpaces']->firstWhere('classID', (int) $classID))['className']
-                                ?? ('Class #' . $classID);
-                        @endphp
-                        <div class="sx-school-fee-block">
-                            <div class="sx-school-fee-block__head">
-                                <h4>{{ $classLabel }}</h4>
-                                <button type="button"
-                                    class="sx-apply-btn-outline sx-fee-pdf-btn sx-fee-pdf-btn--sm"
-                                    data-class-ids="{{ (int) $classID }}"
-                                    data-label="{{ $classLabel }}">
-                                    <i class="fa fa-download"></i> Download PDF
-                                </button>
-                            </div>
-                            <ul class="sx-school-fee-list">
-                                @foreach($fees as $fee)
-                                    <li>
-                                        <div class="sx-school-fee-list__main">
-                                            <strong>{{ $fee->fee_name }}</strong>
-                                            <span>{{ number_format((float) $fee->amount, 0) }} TZS</span>
-                                        </div>
-                                        @if($fee->relationLoaded('breakdowns') && $fee->breakdowns->count())
-                                            <ul class="sx-school-fee-list__break">
-                                                @foreach($fee->breakdowns as $b)
-                                                    <li>
-                                                        {{ $b->item_name ?? $b->name ?? 'Item' }}
-                                                       , {{ number_format((float) ($b->amount ?? 0), 0) }} TZS
-                                                    </li>
-                                                @endforeach
-                                            </ul>
-                                        @endif
-                                    </li>
-                                @endforeach
-                            </ul>
+            <aside class="sx-sl-aside" id="sx-school-fees" aria-labelledby="sx-school-fees-title">
+                <section class="sx-sl-panel sx-sl-panel--aside">
+                    <header class="sx-sl-panel__head">
+                        <h2 id="sx-school-fees-title">Fee structure</h2>
+                        <p>Published fees by class. Download a PDF if you need a printed copy.</p>
+                    </header>
+
+                    @if($feesByClass->isEmpty())
+                        <div class="sx-sl-empty">
+                            <i class="fa fa-money" aria-hidden="true"></i>
+                            <h3>No fee structure published</h3>
+                            <p>Contact the school for current fees.</p>
                         </div>
-                    @endforeach
-                @endif
-            </div>
+                    @else
+                        <div class="sx-sl-fee-toolbar">
+                            <button type="button"
+                                class="sx-sl-btn sx-sl-btn--ghost sx-sl-btn--dark sx-fee-pdf-btn"
+                                data-class-ids="{{ $feesByClass->keys()->implode(',') }}"
+                                data-label="All Classes">
+                                <i class="fa fa-file-pdf-o" aria-hidden="true"></i> Download all
+                            </button>
+                        </div>
+                        @foreach($feesByClass as $classID => $fees)
+                            @php
+                                $classLabel = optional(optional($fees->first())->class)->class_name
+                                    ?? optional($card['classesWithSpaces']->firstWhere('classID', (int) $classID))['className']
+                                    ?? ('Class #' . $classID);
+                            @endphp
+                            <div class="sx-sl-fee">
+                                <div class="sx-sl-fee__head">
+                                    <h3>{{ $classLabel }}</h3>
+                                    <button type="button"
+                                        class="sx-sl-fee__pdf sx-fee-pdf-btn"
+                                        data-class-ids="{{ (int) $classID }}"
+                                        data-label="{{ $classLabel }}">
+                                        <i class="fa fa-download" aria-hidden="true"></i> PDF
+                                    </button>
+                                </div>
+                                <ul class="sx-sl-fee__list">
+                                    @foreach($fees as $fee)
+                                        <li>
+                                            <div class="sx-sl-fee__row">
+                                                <strong>{{ $fee->fee_name }}</strong>
+                                                <span>{{ number_format((float) $fee->amount, 0) }} TZS</span>
+                                            </div>
+                                            @if($fee->relationLoaded('breakdowns') && $fee->breakdowns->count())
+                                                <ul class="sx-sl-fee__break">
+                                                    @foreach($fee->breakdowns as $b)
+                                                        <li>
+                                                            {{ $b->item_name ?? $b->name ?? 'Item' }}
+                                                            · {{ number_format((float) ($b->amount ?? 0), 0) }} TZS
+                                                        </li>
+                                                    @endforeach
+                                                </ul>
+                                            @endif
+                                        </li>
+                                    @endforeach
+                                </ul>
+                            </div>
+                        @endforeach
+                    @endif
+                </section>
+            </aside>
         </div>
     </div>
 </section>
