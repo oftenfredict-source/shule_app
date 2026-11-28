@@ -1052,7 +1052,7 @@
             <div class="modal-header">
                 <div>
                     <div class="sx-reg-kicker">Subjects</div>
-                    <h5 class="modal-title" id="editClassSubjectModalLabel"><i class="bi bi-pencil-square"></i> Edit Subject Teacher</h5>
+                    <h5 class="modal-title" id="editClassSubjectModalLabel"><i class="bi bi-pencil-square"></i> Edit Class Subject</h5>
                 </div>
                 <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -1062,6 +1062,11 @@
                 <input type="hidden" name="subclassID" id="edit_subclass_id">
                 <input type="hidden" name="is_duo" id="edit_is_duo" value="0">
                 <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Subclass</label>
+                        <input type="text" id="edit_subclass_name" class="form-control" readonly style="background-color: #e9ecef; font-weight: 600; cursor: not-allowed;" tabindex="-1">
+                    </div>
+
                     <div class="mb-3">
                         <label class="form-label fw-bold">Subject <span class="text-danger">*</span></label>
                         <input type="text" name="subject_name" id="edit_subject_name" class="form-control" readonly style="background-color: #e9ecef; font-weight: 600; cursor: not-allowed;" tabindex="-1">
@@ -1092,13 +1097,32 @@
                             <i class="bi bi-info-circle"></i> Main subject has no single teacher. Same teacher can be selected on every paper if they teach all.
                         </small>
                     </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Status <span class="text-danger">*</span></label>
+                        <select name="status" id="edit_status_select" class="form-select" required>
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Student Status <span class="text-danger">*</span></label>
+                        <select name="student_status" id="edit_student_status_select" class="form-select" required>
+                            <option value="Required">Required - All students must take this subject</option>
+                            <option value="Optional">Optional - Students can elect (election) this subject</option>
+                        </select>
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle"></i> <strong>Optional</strong> = election subject. Students who do not elect it will not see it on individual result reports.
+                        </small>
+                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-primary-custom">
-                        <i class="bi bi-save"></i> Update Teacher
+                        <i class="bi bi-save"></i> Update Class Subject
                     </button>
                 </div>
             </form>
@@ -3420,7 +3444,10 @@
                                             is_duo: !!subject.is_duo,
                                             papers: subject.papers || [],
                                             teacher_id: subject.teacher_id || null,
-                                            subject_name: subject.subject_name
+                                            subject_name: subject.subject_name,
+                                            status: subject.status || 'Inactive',
+                                            student_status: subject.student_status || 'Required',
+                                            subclass_name: subclassDisplayName
                                         };
                                         html += '<button class="btn btn-sm btn-warning text-dark edit-class-subject-btn flex-fill" ';
                                         html += 'data-class-subject-id="' + subject.class_subjectID + '" ';
@@ -3428,7 +3455,9 @@
                                         html += 'data-teacher-id="' + (subject.teacher_id || '') + '" ';
                                         html += 'data-subclass-id="' + (subclass.subclassID || subclass.id) + '" ';
                                         html += 'data-is-duo="' + (subject.is_duo ? '1' : '0') + '" ';
-                                        html += 'title="Edit Teacher">';
+                                        html += 'data-status="' + (subject.status || 'Inactive') + '" ';
+                                        html += 'data-student-status="' + (subject.student_status || 'Required') + '" ';
+                                        html += 'title="Edit Class Subject">';
                                         html += '<i class="bi bi-pencil-square"></i>';
                                         html += '</button>';
                                     }
@@ -4033,16 +4062,24 @@
             var subjectName = $(this).data('subject-name');
             var teacherID = $(this).data('teacher-id');
             var subclassID = $(this).data('subclass-id');
+            var statusVal = $(this).data('status');
+            var studentStatusVal = $(this).data('student-status');
             var cached = (window.classSubjectEditCache || {})[classSubjectID] || {};
             var isDuo = ($(this).data('is-duo') == 1 || $(this).data('is-duo') === true || !!cached.is_duo);
             var papers = cached.papers || [];
+            var subclassName = cached.subclass_name
+                || $(this).closest('.card').find('.subclass-name').first().text().trim()
+                || '';
 
             destroySearchSelectsIn($('#editClassSubjectModal'));
 
             $('#edit_class_subject_id').val(classSubjectID);
             $('#edit_subclass_id').val(subclassID);
+            $('#edit_subclass_name').val(subclassName);
             $('#edit_subject_name').val(subjectName);
             $('#edit_is_duo').val(isDuo ? '1' : '0');
+            $('#edit_status_select').val(statusVal || cached.status || 'Active');
+            $('#edit_student_status_select').val(studentStatusVal || cached.student_status || 'Required');
 
             if (isDuo && papers.length) {
                 $('#editMainTeacherWrap').hide();
@@ -4100,6 +4137,8 @@
             var formData = {
                 class_subjectID: $('#edit_class_subject_id').val(),
                 subclassID: $('#edit_subclass_id').val(),
+                status: $('#edit_status_select').val(),
+                student_status: $('#edit_student_status_select').val(),
                 _token: $('input[name="_token"]', '#editClassSubjectForm').val()
             };
 
