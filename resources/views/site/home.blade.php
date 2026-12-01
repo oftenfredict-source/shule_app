@@ -149,7 +149,7 @@
                 $emcaCompany = config('shulexpert.company_name', 'EmCa Techonologies');
               @endphp
               <aside class="sx-contact-card sx-contact-cta"
-                     style="--sx-contact-cta-bg: url('{{ asset('images/customercare.png') }}');"
+                     style="background-image:url('{{ asset('images/customercare.jpg') }}');"
                      aria-label="{{ __('site.contact_us') }}">
                 <div class="sx-contact-cta__shade" aria-hidden="true"></div>
                 <div class="sx-contact-cta__content">

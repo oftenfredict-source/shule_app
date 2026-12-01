@@ -2073,10 +2073,9 @@ p, a, span, li, label, input, textarea, button, select,
   border: 1px solid rgba(148, 0, 0, 0.18);
   box-shadow: 0 16px 34px rgba(60, 0, 0, 0.28);
   background-color: #3a0000 !important;
-  background-image: var(--sx-contact-cta-bg);
-  background-size: cover;
-  background-position: center 28%;
-  background-repeat: no-repeat;
+  background-size: cover !important;
+  background-position: center 28% !important;
+  background-repeat: no-repeat !important;
   display: flex;
   align-items: center;
   justify-content: center;

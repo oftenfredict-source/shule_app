@@ -207,7 +207,7 @@
                     </div>
 
                     <aside class="sx-contact-card sx-contact-cta sx-reg-side-banner"
-                           style="--sx-contact-cta-bg: url('{{ asset('images/customercare.png') }}');"
+                           style="background-image:url('{{ asset('images/customercare.jpg') }}');"
                            aria-label="{{ __('site.contact_us') }}">
                         <div class="sx-contact-cta__shade" aria-hidden="true"></div>
                         <div class="sx-contact-cta__content">
