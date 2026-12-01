@@ -93,6 +93,8 @@ return [
     'about_shulexpert' => 'About ShuleXpert',
     'our_services' => 'Our Services',
     'contact_us' => 'Contact Us',
+    'home_contact_cta_title' => 'Need Help With School Management?',
+    'home_contact_cta_lead' => 'Talk to EmCa Techonologies for expert support and tailored ICT solutions.',
     'see_pricing' => 'See Pricing',
     'meet_full_team' => 'Meet the Full Team',
     'ready_digitize' => 'Ready to digitize your school?',

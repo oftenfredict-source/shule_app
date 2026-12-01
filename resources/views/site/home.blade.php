@@ -143,46 +143,26 @@
               </div>
             </div>
             <div class="col-sm-12 col-md-12 col-lg-4 col-xl-4">
-              <form id="home_appointment_form" name="home_appointment_form" class="booking-form form-home sx-contact-card p-30" method="get" action="{{ route('site.contact') }}">
-                <h3 class="text-white mt-0 mb-20 sx-contact-card__title">{{ __('site.contact_us') }}</h3>
-
-                <div class="sx-contact-field mb-10">
-                  <span class="sx-contact-field__icon" aria-hidden="true"><i class="fa fa-user"></i></span>
-                  <input name="name" class="form-control" type="text" placeholder="{{ __('site.ask_float_name_ph') }}" autocomplete="name">
+              @php
+                $emcaPhoneDisplay = config('shulexpert.phone_display', '+255 749 719 998');
+                $emcaPhoneTel = preg_replace('/\s+/', '', (string) config('shulexpert.phone_e164', '+255749719998'));
+                $emcaCompany = config('shulexpert.company_name', 'EmCa Techonologies');
+              @endphp
+              <aside class="sx-contact-card sx-contact-cta"
+                     style="--sx-contact-cta-bg: url('{{ asset('images/customercare.png') }}');"
+                     aria-label="{{ __('site.contact_us') }}">
+                <div class="sx-contact-cta__shade" aria-hidden="true"></div>
+                <div class="sx-contact-cta__content">
+                  <p class="sx-contact-cta__brand">{{ $emcaCompany }}</p>
+                  <h3 class="sx-contact-cta__title">{{ __('site.home_contact_cta_title') }}</h3>
+                  <a class="sx-contact-cta__phone" href="tel:{{ $emcaPhoneTel }}">{{ $emcaPhoneDisplay }}</a>
+                  <p class="sx-contact-cta__lead">{{ __('site.home_contact_cta_lead') }}</p>
+                  <a href="{{ route('site.contact') }}" class="sx-contact-cta__btn">
+                    {{ __('site.contact_us') }}
+                    <i class="fa fa-angle-right" aria-hidden="true"></i>
+                  </a>
                 </div>
-
-                <div class="sx-contact-field mb-10">
-                  <span class="sx-contact-field__icon" aria-hidden="true"><i class="fa fa-envelope"></i></span>
-                  <input name="email" class="form-control" type="email" placeholder="{{ __('site.ask_float_email_ph') }}" autocomplete="email">
-                </div>
-
-                <div class="sx-contact-field mb-10">
-                  <span class="sx-contact-field__icon" aria-hidden="true"><i class="fa fa-phone"></i></span>
-                  <input name="phone" class="form-control" type="tel" placeholder="{{ config('shulexpert.phone_display') }}" autocomplete="tel">
-                </div>
-
-                <div class="sx-contact-field mb-10">
-                  <span class="sx-contact-field__icon" aria-hidden="true"><i class="fa fa-th-large"></i></span>
-                  <select name="subject" class="form-control">
-                    <option value="">{{ __('site.modules') }}</option>
-                    <option value="fees">{{ __('site.fees_title') }}</option>
-                    <option value="biometric">{{ __('site.biometric_title') }}</option>
-                    <option value="parent">{{ __('site.parent_title') }}</option>
-                    <option value="register">{{ __('site.register_school') }}</option>
-                  </select>
-                </div>
-
-                <div class="sx-contact-field sx-contact-field--textarea mb-10">
-                  <span class="sx-contact-field__icon" aria-hidden="true"><i class="fa fa-comment"></i></span>
-                  <textarea name="message" class="form-control" placeholder="{{ __('site.ask_float_message_ph') }}" rows="3"></textarea>
-                </div>
-
-                <div class="mb-0 mt-20">
-                  <button type="submit" class="btn btn-theme-colored1 btn-block">
-                    <i class="fa fa-paper-plane me-1" aria-hidden="true"></i>{{ __('site.contact_us') }}
-                  </button>
-                </div>
-              </form>
+              </aside>
             </div>
           </div>
         </div>

@@ -117,8 +117,8 @@
                                             <img id="contactCaptchaImg"
                                                  src="{{ route('site.contact.captcha') }}?t={{ time() }}"
                                                  alt="{{ __('contact.captcha_title') }}"
-                                                 width="220"
-                                                 height="72"
+                                                 width="360"
+                                                 height="96"
                                                  loading="eager">
                                             <button type="button"
                                                     class="sx-contact-captcha__refresh"
@@ -395,13 +395,14 @@
 }
 .sx-contact-captcha__body {
     display: grid;
-    grid-template-columns: auto 1fr;
-    gap: 12px;
-    align-items: center;
+    grid-template-columns: 1fr;
+    gap: 14px;
+    align-items: stretch;
 }
 .sx-contact-captcha__image-wrap {
     position: relative;
-    display: inline-flex;
+    display: block;
+    width: 100%;
     border-radius: 10px;
     overflow: hidden;
     border: 1px solid #edd6d6;
@@ -409,17 +410,17 @@
 }
 .sx-contact-captcha__image-wrap img {
     display: block;
-    width: 220px;
+    width: 100%;
     max-width: 100%;
-    height: 72px;
+    height: 96px;
     object-fit: cover;
 }
 .sx-contact-captcha__refresh {
     position: absolute;
-    right: 6px;
-    bottom: 6px;
-    width: 32px;
-    height: 32px;
+    right: 8px;
+    bottom: 8px;
+    width: 36px;
+    height: 36px;
     border: none;
     border-radius: 8px;
     background: rgba(148, 0, 0, 0.92);
@@ -432,10 +433,15 @@
 }
 .sx-contact-captcha__refresh:hover { background: #7a0000; }
 .sx-contact-captcha input.form-control {
-    min-height: 46px;
-    letter-spacing: 0.12em;
+    width: 100%;
+    min-height: 56px;
+    padding: 14px 16px;
+    font-size: 18px;
+    line-height: 1.3;
+    letter-spacing: 0.16em;
     text-transform: uppercase;
     font-weight: 700;
+    border-radius: 10px;
 }
 .sx-contact-submit-row {
     display: flex;
@@ -544,9 +550,11 @@
     }
     .sx-contact-page-banner .about-content h1 { font-size: 22px; }
     .sx-contact-intro-lead { padding: 18px 16px; }
-    .sx-contact-captcha__body { grid-template-columns: 1fr; }
-    .sx-contact-captcha__image-wrap { width: 100%; }
-    .sx-contact-captcha__image-wrap img { width: 100%; }
+    .sx-contact-captcha__image-wrap img { height: 88px; }
+    .sx-contact-captcha input.form-control {
+        min-height: 54px;
+        font-size: 17px;
+    }
 }
 </style>
 @endpush

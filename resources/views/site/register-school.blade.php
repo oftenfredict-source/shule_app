@@ -182,21 +182,45 @@
             </div>
 
             <div class="col-lg-4">
-                <div class="sx-reg-side-cta">
-                    <h3>{{ __('site.register_aside_title') }}</h3>
-                    <p>{{ __('site.register_aside_text') }}</p>
-                    <ul>
-                        <li><i class="fa fa-check"></i> {{ __('site.register_aside_point1') }}</li>
-                        <li><i class="fa fa-check"></i> {{ __('site.register_aside_point2') }}</li>
-                        <li><i class="fa fa-check"></i> {{ __('site.register_aside_point3') }}</li>
-                    </ul>
-                    <a href="tel:{{ config('shulexpert.phone_e164') }}" class="sx-reg-side-cta__link">
-                        <i class="fa fa-phone"></i> {{ config('shulexpert.phone_display') }}
-                    </a>
-                    <a href="mailto:emca@emcatech.co.tz" class="sx-reg-side-cta__link">
-                        <i class="fa fa-envelope"></i> emca@emcatech.co.tz
-                    </a>
-                    <a href="{{ route('pricing') }}" class="btn btn-light btn-block mt-3">{{ __('about.view_pricing') }}</a>
+                @php
+                    $emcaPhoneDisplay = config('shulexpert.phone_display', '+255 749 719 998');
+                    $emcaPhoneTel = preg_replace('/\s+/', '', (string) config('shulexpert.phone_e164', '+255749719998'));
+                    $emcaCompany = config('shulexpert.company_name', 'EmCa Techonologies');
+                    $emcaEmail = config('shulexpert.email', 'emca@emcatech.co.tz');
+                @endphp
+                <div class="sx-reg-side-wrap">
+                    <div class="sx-reg-side-cta">
+                        <h3>{{ __('site.register_aside_title') }}</h3>
+                        <p>{{ __('site.register_aside_text') }}</p>
+                        <ul>
+                            <li><i class="fa fa-check"></i> {{ __('site.register_aside_point1') }}</li>
+                            <li><i class="fa fa-check"></i> {{ __('site.register_aside_point2') }}</li>
+                            <li><i class="fa fa-check"></i> {{ __('site.register_aside_point3') }}</li>
+                        </ul>
+                        <a href="tel:{{ $emcaPhoneTel }}" class="sx-reg-side-cta__link">
+                            <i class="fa fa-phone"></i> {{ $emcaPhoneDisplay }}
+                        </a>
+                        <a href="mailto:{{ $emcaEmail }}" class="sx-reg-side-cta__link">
+                            <i class="fa fa-envelope"></i> {{ $emcaEmail }}
+                        </a>
+                        <a href="{{ route('pricing') }}" class="btn btn-light btn-block mt-3">{{ __('about.view_pricing') }}</a>
+                    </div>
+
+                    <aside class="sx-contact-card sx-contact-cta sx-reg-side-banner"
+                           style="--sx-contact-cta-bg: url('{{ asset('images/customercare.png') }}');"
+                           aria-label="{{ __('site.contact_us') }}">
+                        <div class="sx-contact-cta__shade" aria-hidden="true"></div>
+                        <div class="sx-contact-cta__content">
+                            <p class="sx-contact-cta__brand">{{ $emcaCompany }}</p>
+                            <h3 class="sx-contact-cta__title">{{ __('site.home_contact_cta_title') }}</h3>
+                            <a class="sx-contact-cta__phone" href="tel:{{ $emcaPhoneTel }}">{{ $emcaPhoneDisplay }}</a>
+                            <p class="sx-contact-cta__lead">{{ __('site.home_contact_cta_lead') }}</p>
+                            <a href="{{ route('site.contact') }}" class="sx-contact-cta__btn">
+                                {{ __('site.contact_us') }}
+                                <i class="fa fa-angle-right" aria-hidden="true"></i>
+                            </a>
+                        </div>
+                    </aside>
                 </div>
             </div>
         </div>
@@ -1044,13 +1068,21 @@
     padding: 10px 18px !important;
 }
 
+.sx-reg-side-wrap {
+    position: sticky;
+    top: 90px;
+    display: grid;
+    gap: 14px;
+}
 .sx-reg-side-cta {
     background: #940000;
     color: #fff;
     border-radius: 14px;
     padding: 22px 18px;
-    position: sticky;
-    top: 90px;
+}
+.sx-reg-side-banner.sx-contact-cta {
+    min-height: 420px;
+    margin: 0;
 }
 .sx-reg-side-cta h3 {
     color: #fff;

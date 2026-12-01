@@ -93,6 +93,8 @@ return [
     'about_shulexpert' => 'Kuhusu ShuleXpert',
     'our_services' => 'Huduma Zetu',
     'contact_us' => 'Wasiliana Nasi',
+    'home_contact_cta_title' => 'Unahitaji Msaada wa Usimamizi wa Shule?',
+    'home_contact_cta_lead' => 'Zungumza na EmCa Techonologies kwa usaidizi wa kitaalamu na suluhu za ICT.',
     'see_pricing' => 'Angalia Bei',
     'meet_full_team' => 'Kutana na Timu Kamili',
     'ready_digitize' => 'Uko tayari kubadilisha shule yako kidijitali?',
