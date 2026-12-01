@@ -187,7 +187,8 @@
                     $emcaPhoneTel = preg_replace('/\s+/', '', (string) config('shulexpert.phone_e164', '+255749719998'));
                     $emcaCompany = config('shulexpert.company_name', 'EmCa Techonologies');
                     $emcaEmail = config('shulexpert.email', 'emca@emcatech.co.tz');
-                    $emcaCareImage = asset('images') . '/' . rawurlencode('customercare (2).png');
+                    $emcaCarePrimary = asset('images') . '/' . rawurlencode('customercare (2).png');
+                    $emcaCareFallback = asset('images/customercare.jpg');
                 @endphp
                 <div class="sx-reg-side-wrap">
                     <div class="sx-reg-side-cta">
@@ -207,9 +208,13 @@
                         <a href="{{ route('pricing') }}" class="btn btn-light btn-block mt-3">{{ __('about.view_pricing') }}</a>
                     </div>
 
-                    <aside class="sx-contact-card sx-contact-cta sx-reg-side-banner"
-                           style="background-image:url('{{ $emcaCareImage }}');"
-                           aria-label="{{ __('site.contact_us') }}">
+                    <aside class="sx-contact-card sx-contact-cta sx-reg-side-banner" aria-label="{{ __('site.contact_us') }}">
+                        <img class="sx-contact-cta__photo"
+                             src="{{ $emcaCarePrimary }}"
+                             alt=""
+                             loading="eager"
+                             decoding="async"
+                             onerror="this.onerror=null;this.src='{{ $emcaCareFallback }}';">
                         <div class="sx-contact-cta__shade" aria-hidden="true"></div>
                         <div class="sx-contact-cta__content">
                             <p class="sx-contact-cta__brand">{{ $emcaCompany }}</p>
