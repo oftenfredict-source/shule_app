@@ -1280,8 +1280,8 @@
                                                     </select>
                                                 </div>
                                                 <div class="col-md-4">
-                                                    <label class="form-label fw-bold">National ID <span class="text-danger">*</span></label>
-                                                    <input type="text" name="national_id" class="form-control" required>
+                                                    <label class="form-label fw-bold">National ID <span class="text-muted">(optional)</span></label>
+                                                    <input type="text" name="national_id" class="form-control" placeholder="NIDA (optional)">
                                                 </div>
                                                 <div class="col-md-4">
                                                     <label class="form-label fw-bold">Status</label>
@@ -1791,8 +1791,8 @@
                                             </div>
                                         </div>
                                         <div class="col-md-4">
-                                            <label class="form-label fw-bold">National ID <span class="text-danger">*</span></label>
-                                            <input type="text" name="national_id" class="form-control" required>
+                                            <label class="form-label fw-bold">National ID <span class="text-muted">(optional)</span></label>
+                                            <input type="text" name="national_id" class="form-control" placeholder="NIDA (optional)">
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label fw-bold">Employee Number <span class="text-muted">(optional)</span></label>
@@ -2457,7 +2457,7 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-bold">National ID <span class="text-danger">*</span></label>
-                            <input type="text" name="national_id" id="edit_staff_national_id" class="form-control" required>
+                            <input type="text" name="national_id" id="edit_staff_national_id" class="form-control" placeholder="NIDA (optional)">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-bold">Employee Number <span class="text-muted">(optional)</span></label>
@@ -2648,7 +2648,7 @@
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-bold">National ID <span class="text-danger">*</span></label>
-                            <input type="text" name="national_id" id="edit_national_id" class="form-control" required>
+                            <input type="text" name="national_id" id="edit_national_id" class="form-control" placeholder="NIDA (optional)">
                         </div>
 
                         @include('partials.teacher_tange_fields', ['prefix' => 'edit_'])

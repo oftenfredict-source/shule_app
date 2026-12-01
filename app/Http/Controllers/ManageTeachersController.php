@@ -788,7 +788,7 @@ class ManageTeachersController extends Controller
                 'first_name'      => 'required|string|max:255',
                 'last_name'       => 'required|string|max:255',
                 'gender'          => 'required|in:Male,Female',
-                'national_id'     => 'required|unique:teachers,national_id',
+                'national_id'     => 'nullable|string|max:255|unique:teachers,national_id',
                 'email'           => 'required|email|unique:teachers,email|unique:users,email',
                 'phone_number'    => [
                     'required',
@@ -867,7 +867,8 @@ class ManageTeachersController extends Controller
             );
         } else {
             $gender = $request->gender;
-            $nationalId = $request->national_id;
+            $nationalId = trim((string) $request->input('national_id', ''));
+            $nationalId = $nationalId !== '' ? $nationalId : null;
             $email = $request->email;
         }
 
@@ -995,7 +996,7 @@ class ManageTeachersController extends Controller
                 'first_name'      => 'required|string|max:255',
                 'last_name'       => 'required|string|max:255',
                 'gender'          => 'required|in:Male,Female',
-                'national_id'     => 'required|unique:teachers,national_id,' . $teacherId,
+                'national_id'     => 'nullable|string|max:255|unique:teachers,national_id,' . $teacherId,
                 'employee_number' => 'required|unique:teachers,employee_number,' . $teacherId,
                 'email'           => 'required|email|unique:teachers,email,' . $teacherId,
                 'phone_number'    => [
@@ -1061,6 +1062,9 @@ class ManageTeachersController extends Controller
                 $request->file('image')->move($uploadPath, $imageName);
             }
 
+            $nationalId = trim((string) $request->input('national_id', ''));
+            $nationalId = $nationalId !== '' ? $nationalId : null;
+
             // Update teacher
             $teacher->update(array_merge([
                 'first_name'      => $request->first_name,
@@ -1068,7 +1072,7 @@ class ManageTeachersController extends Controller
                 'last_name'       => $request->last_name,
                 'image'           => $imageName,
                 'gender'          => $request->gender,
-                'national_id'     => $request->national_id,
+                'national_id'     => $nationalId,
                 'employee_number' => $request->employee_number,
                 'email'           => $request->email,
                 'phone_number'    => $request->phone_number,

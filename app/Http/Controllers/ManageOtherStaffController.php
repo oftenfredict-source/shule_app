@@ -482,7 +482,7 @@ class ManageOtherStaffController extends Controller
                 'first_name'      => 'required|string|max:255',
                 'last_name'       => 'required|string|max:255',
                 'gender'          => 'required|in:Male,Female',
-                'national_id'     => 'required|unique:other_staff,national_id',
+                'national_id'     => 'nullable|string|max:255|unique:other_staff,national_id',
                 'employee_number' => 'nullable|string|max:255|unique:other_staff,employee_number',
                 'email'           => 'nullable|email|max:255|unique:other_staff,email',
                 'phone_number'    => [
@@ -555,6 +555,8 @@ class ManageOtherStaffController extends Controller
             $positionLabel = $request->position ?: ($professionName ?: null);
             $employeeNumber = trim((string) ($request->employee_number ?? '')) ?: null;
             $email = trim((string) ($request->email ?? '')) ?: null;
+            $nationalId = trim((string) ($request->national_id ?? ''));
+            $nationalId = $nationalId !== '' ? $nationalId : null;
             // users.email is required/unique — generate placeholder when omitted
             $loginEmail = $email ?: ($request->phone_number . '@staff.local');
             $loginUsername = $employeeNumber ?: $request->phone_number;
@@ -569,7 +571,7 @@ class ManageOtherStaffController extends Controller
                 'last_name'      => $request->last_name,
                 'image'          => $imageName,
                 'gender'         => $request->gender,
-                'national_id'    => $request->national_id,
+                'national_id'    => $nationalId,
                 'employee_number' => $employeeNumber,
                 'qualification' => $request->qualification ?? null,
                 'specialization' => $request->specialization ?? null,
@@ -676,7 +678,7 @@ class ManageOtherStaffController extends Controller
                 'first_name'      => 'required|string|max:255',
                 'last_name'       => 'required|string|max:255',
                 'gender'          => 'required|in:Male,Female',
-                'national_id'     => 'required|unique:other_staff,national_id,' . $staffId,
+                'national_id'     => 'nullable|string|max:255|unique:other_staff,national_id,' . $staffId,
                 'employee_number' => 'nullable|string|max:255|unique:other_staff,employee_number,' . $staffId,
                 'email'           => 'nullable|email|max:255|unique:other_staff,email,' . $staffId,
                 'phone_number'    => [
@@ -739,6 +741,8 @@ class ManageOtherStaffController extends Controller
             $positionLabel = $request->position ?: ($professionName ?: $staff->position);
             $employeeNumber = trim((string) ($request->employee_number ?? '')) ?: null;
             $email = trim((string) ($request->email ?? '')) ?: null;
+            $nationalId = trim((string) ($request->national_id ?? ''));
+            $nationalId = $nationalId !== '' ? $nationalId : null;
             $loginEmail = $email ?: ($request->phone_number . '@staff.local');
             $loginUsername = $employeeNumber ?: $request->phone_number;
 
@@ -750,7 +754,7 @@ class ManageOtherStaffController extends Controller
                 'last_name'       => $request->last_name,
                 'image'           => $imageName,
                 'gender'          => $request->gender,
-                'national_id'     => $request->national_id,
+                'national_id'     => $nationalId,
                 'employee_number' => $employeeNumber,
                 'qualification'   => $request->qualification ?? null,
                 'specialization'  => $request->specialization ?? null,
