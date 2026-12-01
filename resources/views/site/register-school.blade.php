@@ -636,10 +636,28 @@
             },
             body: JSON.stringify({ phone: phone })
         })
-        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, body: j }; }); })
+        .then(function (r) {
+            return r.json().then(function (j) {
+                return { ok: r.ok, status: r.status, body: j };
+            }).catch(function () {
+                return {
+                    ok: false,
+                    status: r.status,
+                    body: {
+                        success: false,
+                        message: r.status === 429
+                            ? 'Too many requests. Please wait a minute and try again.'
+                            : 'Failed to send OTP.'
+                    }
+                };
+            });
+        })
         .then(function (res) {
             if (!res.body || !res.body.success) {
                 var msg = (res.body && res.body.message) ? res.body.message : 'Failed to send OTP.';
+                if (res.status === 429 && (!res.body || !res.body.message)) {
+                    msg = 'Too many requests. Please wait a minute and try again.';
+                }
                 setStatus(msg, false);
                 if (res.body && res.body.available === false) {
                     fieldAvailability.phone = false;

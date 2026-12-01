@@ -1038,7 +1038,7 @@ class SiteController extends Controller
     public function registerSchoolSendOtp(Request $request)
     {
         $ipKey = 'school-reg-otp-ip:' . $request->ip();
-        if (RateLimiter::tooManyAttempts($ipKey, 5)) {
+        if (RateLimiter::tooManyAttempts($ipKey, 20)) {
             $seconds = RateLimiter::availableIn($ipKey);
             return response()->json([
                 'success' => false,
@@ -1069,7 +1069,7 @@ class SiteController extends Controller
         }
 
         $phoneKey = 'school-reg-otp-phone:' . $phone;
-        if (RateLimiter::tooManyAttempts($phoneKey, 3)) {
+        if (RateLimiter::tooManyAttempts($phoneKey, 5)) {
             $seconds = RateLimiter::availableIn($phoneKey);
             return response()->json([
                 'success' => false,
@@ -1078,7 +1078,7 @@ class SiteController extends Controller
         }
 
         RateLimiter::hit($ipKey, 60);
-        RateLimiter::hit($phoneKey, 120);
+        RateLimiter::hit($phoneKey, 60);
 
         $otp = (string) random_int(100000, 999999);
         $token = (string) Str::uuid();
@@ -1326,12 +1326,11 @@ class SiteController extends Controller
         }
 
         $submitKey = 'school-reg-submit:' . $request->ip() . ':' . $phone;
-        if (RateLimiter::tooManyAttempts($submitKey, 3)) {
+        if (RateLimiter::tooManyAttempts($submitKey, 8)) {
             return back()
                 ->withInput()
                 ->withErrors(['school_name' => 'Too many submissions. Please wait a few minutes and try again.']);
         }
-        RateLimiter::hit($submitKey, 600);
 
         $registration = \App\Models\SchoolRegistrationRequest::create([
             'school_name' => $request->school_name,
@@ -1352,6 +1351,9 @@ class SiteController extends Controller
             'status' => 'pending',
             'phone_verified_at' => now(),
         ]);
+
+        // Count only successful saves so validation retries do not burn the limit.
+        RateLimiter::hit($submitKey, 600);
 
         $contactName = trim((string) ($registration->contact_person ?: $registration->school_name));
         $detail = trim(($registration->school_name ?: 'School') . ' · ' . ($registration->school_type ?: '') . ' · ' . ($registration->region ?: ''));

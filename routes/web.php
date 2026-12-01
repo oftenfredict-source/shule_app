@@ -275,16 +275,16 @@ Route::post("/quick-ask", [SiteController::class, "quickAsk"])
 
 Route::get("/register-school", [SiteController::class, "registerSchool"])->name("site.register_school");
 Route::post("/register-school/check-field", [SiteController::class, "registerSchoolCheckField"])
-    ->middleware("throttle:30,1")
+    ->middleware("throttle:60,1")
     ->name("site.register_school.check_field");
 Route::post("/register-school/send-otp", [SiteController::class, "registerSchoolSendOtp"])
-    ->middleware("throttle:5,1")
+    ->middleware("throttle:10,1")
     ->name("site.register_school.send_otp");
 Route::post("/register-school/verify-otp", [SiteController::class, "registerSchoolVerifyOtp"])
-    ->middleware("throttle:10,1")
+    ->middleware("throttle:20,1")
     ->name("site.register_school.verify_otp");
 Route::post("/register-school", [SiteController::class, "registerSchoolSubmit"])
-    ->middleware("throttle:3,10")
+    ->middleware("throttle:20,10")
     ->name("site.register_school.submit");
 
 // Browser auto-requests /favicon.ico - serve round ShuleXpert logo

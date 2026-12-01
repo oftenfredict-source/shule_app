@@ -3,6 +3,7 @@
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
+use Illuminate\Http\Request;
 use App\Http\Middleware\ForcePasswordChange;
 use App\Http\Middleware\RequireAcademicYear;
 
@@ -14,6 +15,17 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
+        // Cloudflare / reverse proxies: use real client IP for throttle keys.
+        // Without this, many users share one edge IP and hit 429 on first try.
+        $middleware->trustProxies(
+            at: '*',
+            headers: Request::HEADER_X_FORWARDED_FOR
+                | Request::HEADER_X_FORWARDED_HOST
+                | Request::HEADER_X_FORWARDED_PORT
+                | Request::HEADER_X_FORWARDED_PROTO
+                | Request::HEADER_X_FORWARDED_AWS_ELB
+        );
+
         // Use custom CSRF middleware to exclude Push SDK routes
         $middleware->validateCsrfTokens(except: [
             'iclock/getrequest',
@@ -41,6 +53,26 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        $exceptions->render(function (\Illuminate\Http\Exceptions\ThrottleRequestsException $e, Request $request) {
+            if ($request->expectsJson() || $request->ajax()) {
+                $seconds = (int) ($e->getHeaders()['Retry-After'] ?? 60);
+
+                return response()->json([
+                    'success' => false,
+                    'message' => "Too many requests. Please wait {$seconds} seconds and try again.",
+                ], 429);
+            }
+
+            if ($request->is('register-school') || $request->is('register-school/*')) {
+                return redirect()
+                    ->route('site.register_school')
+                    ->withInput()
+                    ->with('error', 'Too many requests. Please wait a minute and try again.');
+            }
+
+            return null;
+        });
+
         $exceptions->render(function (\Symfony\Component\HttpKernel\Exception\HttpException $e, \Illuminate\Http\Request $request) {
             if ($e->getStatusCode() !== 419) {
                 return null;
