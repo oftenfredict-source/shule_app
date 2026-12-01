@@ -2,14 +2,108 @@
 @section('title', 'Wageni wa Shule')
 
 @section('content')
+<style>
+    #visitorTable.wm-table {
+        min-width: 1280px;
+        table-layout: fixed;
+    }
+    #visitorTable.wm-table th:nth-child(1),
+    #visitorTable.wm-table td:nth-child(1) { width: 7%; }
+    #visitorTable.wm-table th:nth-child(2),
+    #visitorTable.wm-table td:nth-child(2) { width: 12%; }
+    #visitorTable.wm-table th:nth-child(3),
+    #visitorTable.wm-table td:nth-child(3) { width: 11%; }
+    #visitorTable.wm-table th:nth-child(4),
+    #visitorTable.wm-table td:nth-child(4) { width: 10%; }
+    #visitorTable.wm-table th:nth-child(5),
+    #visitorTable.wm-table td:nth-child(5) { width: 11%; }
+    #visitorTable.wm-table th:nth-child(6),
+    #visitorTable.wm-table td:nth-child(6) { width: 14%; }
+    #visitorTable.wm-table th:nth-child(7),
+    #visitorTable.wm-table td:nth-child(7) { width: 16%; }
+    #visitorTable.wm-table th:nth-child(8),
+    #visitorTable.wm-table td:nth-child(8) { width: 9%; }
+    #visitorTable.wm-table th:nth-child(9),
+    #visitorTable.wm-table td:nth-child(9) { width: 10%; }
+    #visitorTable.wm-table th:nth-child(10),
+    #visitorTable.wm-table td:nth-child(10) { width: 5%; }
+
+    #visitorTable .form-select {
+        border-radius: 0 !important;
+        border: 1px solid #e8d5d5;
+        min-height: 42px;
+        font-size: 0.88rem;
+        color: #111;
+        width: 100%;
+        background: #fff;
+        padding: 0.4rem 0.55rem;
+    }
+    #visitorTable .form-select:focus {
+        border-color: #940000;
+        box-shadow: 0 0 0 2px rgba(148,0,0,.12);
+        outline: none;
+    }
+
+    .wm-dest {
+        display: flex;
+        flex-direction: column;
+        gap: 0.45rem;
+    }
+    .wm-type-pills {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.35rem;
+    }
+    .wm-type-pill {
+        border: 1px solid #e8d5d5;
+        background: #fff;
+        color: #444;
+        font-size: 0.78rem;
+        font-weight: 700;
+        padding: 0.4rem 0.35rem;
+        cursor: pointer;
+        font-family: inherit;
+        line-height: 1.1;
+    }
+    .wm-type-pill.is-active {
+        background: #940000;
+        border-color: #940000;
+        color: #fff;
+    }
+    .wm-dest-readonly {
+        display: flex;
+        flex-direction: column;
+        gap: 0.2rem;
+        font-size: 0.84rem;
+        color: #222;
+        line-height: 1.35;
+    }
+    .wm-dest-readonly .wm-chip {
+        display: inline-block;
+        background: #fff5f5;
+        border: 1px solid #f0d6d6;
+        color: #940000;
+        font-size: 0.72rem;
+        font-weight: 700;
+        padding: 0.12rem 0.4rem;
+        margin-bottom: 0.15rem;
+        width: fit-content;
+    }
+    .wm-help {
+        margin: 0 0 1rem;
+        color: #666;
+        font-size: 0.9rem;
+        line-height: 1.45;
+    }
+</style>
 <div class="wm-panel">
     <div class="wm-panel-head">
         <h2><i class="fa fa-pencil-square-o"></i> Sajili Wageni (Leo)</h2>
         <span class="wm-muted">{{ \Carbon\Carbon::now()->translatedFormat('d M Y') }}</span>
     </div>
     <div class="wm-panel-body">
-        <p class="wm-muted" style="margin:0 0 1rem;">
-            Andika jina au simu kutafuta mgeni wa awali, kisha hifadhi. Unaweza pia kusajili Ingia / Toka kwa wageni wa leo.
+        <p class="wm-help">
+            Chagua ofisi, kisha mwalimu au staff anayetafutwa. Baada ya kuhifadhi, mtu huyo anapata SMS.
         </p>
 
         <div class="form-loading" id="recordLoading">
@@ -24,18 +118,19 @@
                         <tr>
                             <th>Tarehe</th>
                             <th>Jina</th>
-                            <th>Simu / Barua pepe</th>
-                            <th>Kazi / Taasisi</th>
-                            <th>Sababu ya Ziara</th>
+                            <th>Simu</th>
+                            <th>Kazi</th>
+                            <th>Sababu</th>
                             <th>Ofisi</th>
+                            <th>Anayetafutwa</th>
                             <th>Sahihi</th>
                             <th>Ingia / Toka</th>
-                            <th>Kitendo</th>
+                            <th></th>
                         </tr>
                     </thead>
                     <tbody id="visitorTableBody">
                         <tr>
-                            <td colspan="9" class="text-center text-muted">Inapakia...</td>
+                            <td colspan="10" class="text-center text-muted">Inapakia...</td>
                         </tr>
                     </tbody>
                 </table>
@@ -63,7 +158,9 @@
     const signInRoute = @json(route('watchman.school_visitors.sign_in'));
     const signOutRoute = @json(route('watchman.school_visitors.sign_out'));
     const searchRoute = @json(route('watchman.school_visitors.search'));
+    const hostsRoute = @json(route('watchman.school_visitors.hosts'));
     const todayDate = @json(date('Y-m-d'));
+    const visitOffices = @json($visitOffices ?? []);
     const csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
 
     const labels = {
@@ -75,11 +172,16 @@
         signedOut: 'Ametoka',
         signIn: 'Ingia',
         signOut: 'Toka',
-        officePrompt: 'Ofisi anayotembelea (si lazima)',
+        officePrompt: 'Chagua ofisi…',
+        pickPerson: 'Chagua mtu…',
+        teacher: 'Mwalimu',
+        staff: 'Staff',
         noOffice: '-',
-        searchHint: 'Andika jina au simu kutafuta mgeni wa awali',
+        searchHint: 'Jina au simu',
         completed: 'Imekamilika',
-        noMatch: 'Hakuna mgeni wa awali'
+        noMatch: 'Hakuna mgeni wa awali',
+        loadingPeople: 'Inatafuta…',
+        noPeople: 'Hakuna mtu',
     };
 
     function escapeHtml(value) {
@@ -89,6 +191,30 @@
             .replace(/>/g, '&gt;')
             .replace(/"/g, '&quot;')
             .replace(/'/g, '&#039;');
+    }
+
+    function officeOptionsHtml(selectedKey) {
+        const groups = {};
+        visitOffices.forEach(item => {
+            const g = item.group || 'Ofisi';
+            if (!groups[g]) groups[g] = [];
+            groups[g].push(item);
+        });
+        let html = `<option value="">${labels.officePrompt}</option>`;
+        Object.keys(groups).forEach(group => {
+            html += `<optgroup label="${escapeHtml(group)}">`;
+            groups[group].forEach(item => {
+                const sel = selectedKey && selectedKey === item.key ? ' selected' : '';
+                html += `<option value="${escapeHtml(item.key)}" data-label="${escapeHtml(item.label)}"${sel}>${escapeHtml(item.label)}</option>`;
+            });
+            html += '</optgroup>';
+        });
+        return html;
+    }
+
+    function officeLabelFromKey(key) {
+        const found = visitOffices.find(o => o.key === key);
+        return found ? found.label : (key || '');
     }
 
     function initSignatureCanvas(canvas, hiddenInput) {
@@ -156,11 +282,9 @@
         const nameInput = row.querySelector('input[name="name[]"]');
         const contactInput = row.querySelector('input[name="contact[]"]');
         const occupationInput = row.querySelector('input[name="occupation[]"]');
-        const officeInput = row.querySelector('input[name="office_visited[]"]');
         if (nameInput) nameInput.value = item.name || '';
         if (contactInput) contactInput.value = item.contact || '255';
         if (occupationInput) occupationInput.value = item.occupation || '';
-        if (officeInput) officeInput.value = item.officeVisited || officeInput.value || '';
         hideSuggestLists(row);
     }
 
@@ -219,6 +343,104 @@
         });
     }
 
+    function getHostType(row) {
+        const hidden = row.querySelector('input[name="host_type[]"]');
+        return (hidden && hidden.value) ? hidden.value : 'teacher';
+    }
+
+    function setHostType(row, type) {
+        const hidden = row.querySelector('input[name="host_type[]"]');
+        if (hidden) hidden.value = type;
+        row.querySelectorAll('[data-type-pill]').forEach(btn => {
+            btn.classList.toggle('is-active', btn.dataset.typePill === type);
+        });
+    }
+
+    function loadHostsForRow(row) {
+        const officeSelect = row.querySelector('[data-office-key]');
+        const hostSelect = row.querySelector('[data-host-id]');
+        const officeVisited = row.querySelector('input[name="office_visited[]"]');
+        if (!hostSelect) return;
+
+        const officeKey = officeSelect ? officeSelect.value : '';
+        const hostType = getHostType(row);
+        if (officeVisited) {
+            officeVisited.value = officeLabelFromKey(officeKey);
+        }
+
+        hostSelect.innerHTML = `<option value="">${labels.loadingPeople}</option>`;
+
+        const params = new URLSearchParams();
+        if (officeKey) params.set('office', officeKey);
+        if (hostType) params.set('type', hostType);
+
+        fetch(`${hostsRoute}?${params.toString()}`, {
+            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        })
+        .then(res => res.json())
+        .then(data => {
+            const people = (data.success && data.data) ? data.data : [];
+            hostSelect.innerHTML = `<option value="">${labels.pickPerson}</option>`;
+            if (!people.length) {
+                hostSelect.innerHTML += `<option value="" disabled>${labels.noPeople}</option>`;
+                return;
+            }
+            people.forEach(person => {
+                const opt = document.createElement('option');
+                opt.value = String(person.id);
+                opt.dataset.type = person.type;
+                opt.dataset.phone = person.phone || '';
+                opt.dataset.name = person.name || '';
+                opt.dataset.office = person.office || '';
+                opt.textContent = person.name || '';
+                hostSelect.appendChild(opt);
+            });
+        })
+        .catch(() => {
+            hostSelect.innerHTML = `<option value="">${labels.noPeople}</option>`;
+        });
+    }
+
+    function wireOfficeCell(row) {
+        const officeSelect = row.querySelector('[data-office-key]');
+        const hostSelect = row.querySelector('[data-host-id]');
+        const officeVisited = row.querySelector('input[name="office_visited[]"]');
+
+        row.querySelectorAll('[data-type-pill]').forEach(btn => {
+            btn.addEventListener('click', () => {
+                setHostType(row, btn.dataset.typePill);
+                loadHostsForRow(row);
+            });
+        });
+
+        if (officeSelect) {
+            officeSelect.addEventListener('change', () => {
+                if (officeVisited) officeVisited.value = officeLabelFromKey(officeSelect.value);
+                if (officeSelect.value.startsWith('role:')) {
+                    setHostType(row, 'teacher');
+                } else if (officeSelect.value.startsWith('profession:')) {
+                    setHostType(row, 'staff');
+                }
+                loadHostsForRow(row);
+            });
+        }
+
+        if (hostSelect) {
+            hostSelect.addEventListener('change', () => {
+                const selected = hostSelect.options[hostSelect.selectedIndex];
+                if (selected && selected.dataset && selected.dataset.type) {
+                    setHostType(row, selected.dataset.type);
+                }
+                if (selected && selected.dataset && selected.dataset.office && officeVisited && !officeVisited.value) {
+                    officeVisited.value = selected.dataset.office;
+                }
+            });
+        }
+
+        setHostType(row, getHostType(row) || 'teacher');
+        loadHostsForRow(row);
+    }
+
     function createEditableRow() {
         const row = document.createElement('tr');
         row.innerHTML = `
@@ -237,19 +459,35 @@
             </td>
             <td><input type="text" class="form-control" name="occupation[]"></td>
             <td><input type="text" class="form-control" name="reason[]"></td>
-            <td><input type="text" class="form-control" name="office_visited[]" placeholder="${labels.officePrompt}"></td>
+            <td>
+                <select class="form-select" data-office-key>${officeOptionsHtml('')}</select>
+                <input type="hidden" name="office_visited[]" value="">
+            </td>
+            <td>
+                <div class="wm-dest">
+                    <div class="wm-type-pills">
+                        <button type="button" class="wm-type-pill is-active" data-type-pill="teacher">${labels.teacher}</button>
+                        <button type="button" class="wm-type-pill" data-type-pill="staff">${labels.staff}</button>
+                    </div>
+                    <select class="form-select" name="host_id[]" data-host-id>
+                        <option value="">${labels.pickPerson}</option>
+                    </select>
+                    <input type="hidden" name="host_type[]" value="teacher">
+                </div>
+            </td>
             <td>
                 <canvas class="signature-box" data-signature></canvas>
                 <input type="hidden" name="signature[]">
             </td>
             <td class="text-muted small">-</td>
             <td>
-                <button type="button" class="wm-btn wm-btn-sm wm-btn-danger remove-row">
+                <button type="button" class="wm-btn wm-btn-sm wm-btn-danger remove-row" title="Ondoa">
                     <i class="fa fa-trash"></i>
                 </button>
             </td>
         `;
         wireVisitorSearch(row);
+        wireOfficeCell(row);
         return row;
     }
 
@@ -275,6 +513,24 @@
         `;
     }
 
+    function officeDisplay(item) {
+        const office = item.officeVisited || labels.noOffice;
+        return `<div class="wm-dest-readonly"><span class="wm-chip">Ofisi</span>${escapeHtml(office)}</div>`;
+    }
+
+    function hostDisplay(item) {
+        if (!item.hostName) {
+            return `<span class="wm-muted">${labels.noOffice}</span>`;
+        }
+        const kind = item.hostType === 'staff' ? labels.staff : labels.teacher;
+        return `
+            <div class="wm-dest-readonly">
+                <span class="wm-chip">${escapeHtml(kind)}</span>
+                ${escapeHtml(item.hostName)}
+            </div>
+        `;
+    }
+
     function renderTodayVisitors(items) {
         const tbody = document.getElementById('visitorTableBody');
         tbody.innerHTML = '';
@@ -294,7 +550,8 @@
                 <td><input type="text" class="form-control" value="${escapeHtml(item.contact || '')}" readonly></td>
                 <td><input type="text" class="form-control" value="${escapeHtml(item.occupation || '')}" readonly></td>
                 <td><input type="text" class="form-control" value="${escapeHtml(item.reason || '')}" readonly></td>
-                <td><input type="text" class="form-control" value="${escapeHtml(item.officeVisited || '')}" readonly></td>
+                <td>${officeDisplay(item)}</td>
+                <td>${hostDisplay(item)}</td>
                 <td>${item.signature ? `<img src="${item.signature}" alt="Signature" style="max-height:50px;">` : 'N/A'}</td>
                 <td>${visitorAttendanceCell(item)}</td>
                 <td><span class="wm-muted">${labels.saved}</span></td>
@@ -406,6 +663,23 @@
             const data = canvas.toDataURL('image/png');
             hidden.value = data !== canvas.dataset.blank ? data : '';
         });
+
+        document.querySelectorAll('#visitorTableBody tr').forEach(row => {
+            const hostSelect = row.querySelector('[data-host-id]');
+            const hostTypeHidden = row.querySelector('input[name="host_type[]"]');
+            const officeSelect = row.querySelector('[data-office-key]');
+            const officeVisited = row.querySelector('input[name="office_visited[]"]');
+            if (hostSelect && hostTypeHidden) {
+                const selected = hostSelect.options[hostSelect.selectedIndex];
+                if (selected && selected.dataset && selected.dataset.type) {
+                    hostTypeHidden.value = selected.dataset.type;
+                }
+            }
+            if (officeSelect && officeVisited) {
+                officeVisited.value = officeLabelFromKey(officeSelect.value) || officeVisited.value;
+            }
+        });
+
         const formData = new FormData(e.target);
         const loading = document.getElementById('recordLoading');
         if (loading) loading.style.display = 'flex';

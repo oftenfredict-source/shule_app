@@ -11,6 +11,8 @@ use Illuminate\Support\Facades\Route;
 Route::get('/profile', [WatchmanMobileApiController::class, 'profile'])->name('api.v1.watchman.profile');
 Route::get('/visitors', [WatchmanMobileApiController::class, 'hub'])->name('api.v1.watchman.visitors');
 Route::get('/visitors/today', [WatchmanMobileApiController::class, 'today'])->name('api.v1.watchman.visitors.today');
+Route::get('/visitors/offices', [WatchmanMobileApiController::class, 'offices'])->name('api.v1.watchman.visitors.offices');
+Route::get('/visitors/hosts', [WatchmanMobileApiController::class, 'hosts'])->name('api.v1.watchman.visitors.hosts');
 Route::get('/visitors/search', [WatchmanMobileApiController::class, 'search'])->name('api.v1.watchman.visitors.search');
 Route::post('/visitors', [WatchmanMobileApiController::class, 'store'])->name('api.v1.watchman.visitors.store');
 Route::post('/visitors/sign-in', [WatchmanMobileApiController::class, 'signIn'])->name('api.v1.watchman.visitors.sign_in');

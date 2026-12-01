@@ -1176,6 +1176,14 @@ Route::get("watchman/school-visitors/today", [
     WatchmanController::class,
     "todayVisitors",
 ])->name("watchman.school_visitors.today");
+Route::get("watchman/school-visitors/offices", [
+    WatchmanController::class,
+    "visitOffices",
+])->name("watchman.school_visitors.offices");
+Route::get("watchman/school-visitors/hosts", [
+    WatchmanController::class,
+    "visitHosts",
+])->name("watchman.school_visitors.hosts");
 Route::get("watchman/school-visitors/search", [
     AdminController::class,
     "searchSchoolVisitors",
