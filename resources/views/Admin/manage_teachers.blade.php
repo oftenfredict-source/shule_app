@@ -4331,7 +4331,7 @@
                     $.ajax({
                         url: "{{ route('delete_other_staff', ':id') }}".replace(':id', staffId),
                         type: "DELETE",
-                        data: { _token: $('input[name="_token"]').first().val() },
+                        data: { _token: $('input[name="_token"]').first().val() || $('meta[name="csrf-token"]').attr('content') || '{{ csrf_token() }}' },
                         success: function(response) {
                             Swal.fire({
                                 icon: 'success',
@@ -4345,7 +4345,7 @@
                             Swal.fire({
                                 icon: 'error',
                                 title: 'Error',
-                                text: xhr.responseJSON?.error || 'Failed to delete staff.'
+                                text: (xhr.responseJSON && (xhr.responseJSON.error || xhr.responseJSON.message)) || 'Failed to delete staff.'
                             });
                         }
                     });

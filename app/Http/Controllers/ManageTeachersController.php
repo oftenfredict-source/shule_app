@@ -1116,13 +1116,14 @@ class ManageTeachersController extends Controller
                 return response()->json(['error' => 'Huna ruhusa ya kubadili password ya mwalimu.'], 403);
             }
             $person = Teacher::where('id', $id)->where('schoolID', $schoolID)->first();
-            $userType = 'Teacher';
+            $userTypes = ['Teacher'];
         } elseif ($kind === 'staff') {
             if (!$this->checkPermission('staff_update')) {
                 return response()->json(['error' => 'Huna ruhusa ya kubadili password ya staff.'], 403);
             }
             $person = OtherStaff::where('id', $id)->where('schoolID', $schoolID)->first();
-            $userType = 'Staff';
+            // Watchman position uses user_type=Watchman, not Staff.
+            $userTypes = ['Staff', 'Watchman'];
         } else {
             return response()->json(['error' => 'Aina ya akaunti haijulikani.'], 422);
         }
@@ -1131,22 +1132,46 @@ class ManageTeachersController extends Controller
             return response()->json(['error' => 'Akaunti haijapatikana kwenye shule hii.'], 404);
         }
 
-        $user = User::query()
-            ->where('user_type', $userType)
-            ->where(function ($query) use ($person) {
-                $query->where('name', $person->employee_number);
-                if (!empty($person->email)) {
-                    $query->orWhere('email', $person->email);
-                }
-            })
-            ->first();
+        $loginUsername = trim((string) ($person->employee_number ?: $person->phone_number ?: ''));
+        $user = $this->resolvePersonLoginUser($person, $userTypes);
 
         if (!$user) {
-            return response()->json(['error' => 'Akaunti ya kuingia haijapatikana.'], 404);
+            // Recreate missing login so "Generate password" still works for legacy rows.
+            $loginEmail = trim((string) ($person->email ?: ''));
+            if ($loginEmail === '') {
+                $loginEmail = ($person->phone_number ?: ('id' . $person->id)) . '@staff.local';
+            }
+            if ($loginUsername === '') {
+                $loginUsername = 'user' . $person->id;
+            }
+            while (User::where('email', $loginEmail)->exists()) {
+                $loginEmail = 'id' . $person->id . '.' . substr(md5((string) microtime(true)), 0, 6) . '@staff.local';
+            }
+
+            $resolvedType = $userTypes[0];
+            if ($kind === 'staff') {
+                $isWatchman = app(\App\Services\WatchmanStaffService::class)
+                    ->isWatchmanProfession($person->profession_id ?? null);
+                $resolvedType = $isWatchman ? 'Watchman' : 'Staff';
+                if ($isWatchman && str_ends_with($loginEmail, '@staff.local') && empty($person->email)) {
+                    $loginEmail = ($person->phone_number ?: ('id' . $person->id)) . '@watchman.local';
+                }
+            }
+
+            $user = User::create([
+                'name' => $loginUsername,
+                'email' => $loginEmail,
+                'password' => $this->makeReadablePassword(),
+                'user_type' => $resolvedType,
+                'fingerprint_id' => $person->fingerprint_id ?: (string) $person->id,
+            ]);
         }
 
         $plainPassword = $this->makeReadablePassword();
         $user->password = $plainPassword;
+        if ($loginUsername !== '') {
+            $user->name = $loginUsername;
+        }
         $user->save();
 
         $smsSent = false;
@@ -1156,7 +1181,7 @@ class ManageTeachersController extends Controller
                 $school = School::find($schoolID);
                 $schoolName = $school->school_name ?? 'ShuleXpert';
                 $prefix = ($school && $school->senderID) ? '' : "{$schoolName}. ";
-                $message = "{$prefix}Password mpya ya ShuleXpert: {$plainPassword}. Username: {$person->employee_number}. Ingia kisha ubadilishe.";
+                $message = "{$prefix}Password mpya ya ShuleXpert: {$plainPassword}. Username: {$loginUsername}. Ingia kisha ubadilishe.";
                 $smsResult = (new SmsService())->sendSms($person->phone_number, $message, null, (int) $schoolID);
                 $smsSent = (bool) ($smsResult['success'] ?? false);
                 $smsNote = $smsSent
@@ -1171,11 +1196,52 @@ class ManageTeachersController extends Controller
 
         return response()->json([
             'success' => true,
-            'username' => $person->employee_number,
+            'username' => $loginUsername !== '' ? $loginUsername : $user->name,
             'password' => $plainPassword,
             'sms_sent' => $smsSent,
             'sms_note' => $smsNote,
         ]);
+    }
+
+    /**
+     * Find login user linked to a teacher/staff row (handles Watchman + legacy emails).
+     *
+     * @param  \App\Models\Teacher|\App\Models\OtherStaff  $person
+     * @param  array<int, string>  $userTypes
+     */
+    private function resolvePersonLoginUser($person, array $userTypes): ?User
+    {
+        $names = array_values(array_unique(array_filter([
+            trim((string) ($person->employee_number ?? '')),
+            trim((string) ($person->phone_number ?? '')),
+        ], fn ($v) => $v !== '')));
+
+        $emails = array_values(array_unique(array_filter([
+            trim((string) ($person->email ?? '')),
+            !empty($person->phone_number) ? ($person->phone_number . '@staff.local') : null,
+            !empty($person->phone_number) ? ($person->phone_number . '@watchman.local') : null,
+            !empty($person->phone_number) ? ($person->phone_number . '@teachers.local') : null,
+        ], fn ($v) => $v !== '' && $v !== null)));
+
+        $fingerprintIds = array_values(array_unique(array_filter([
+            isset($person->fingerprint_id) ? (string) $person->fingerprint_id : null,
+            isset($person->id) ? (string) $person->id : null,
+        ], fn ($v) => $v !== '' && $v !== null)));
+
+        return User::query()
+            ->whereIn('user_type', $userTypes)
+            ->where(function ($query) use ($names, $emails, $fingerprintIds) {
+                if ($names !== []) {
+                    $query->orWhereIn('name', $names);
+                }
+                if ($emails !== []) {
+                    $query->orWhereIn('email', $emails);
+                }
+                if ($fingerprintIds !== []) {
+                    $query->orWhereIn('fingerprint_id', $fingerprintIds);
+                }
+            })
+            ->first();
     }
 
     private function makeReadablePassword(): string
@@ -1227,9 +1293,15 @@ class ManageTeachersController extends Controller
                 // Remove role assignments
                 DB::table('role_user')->where('teacher_id', $teacher->id)->delete();
 
-                // Remove login user linked by email
-                if ($email) {
+                // Remove login user(s) linked by email / employee number / fingerprint
+                $loginUser = $this->resolvePersonLoginUser($teacher, ['Teacher']);
+                if ($loginUser) {
+                    $loginUser->delete();
+                } elseif ($email) {
                     User::where('email', $email)->where('user_type', 'Teacher')->delete();
+                }
+                if (!empty($teacher->employee_number)) {
+                    User::where('user_type', 'Teacher')->where('name', $teacher->employee_number)->delete();
                 }
 
                 // Delete profile image

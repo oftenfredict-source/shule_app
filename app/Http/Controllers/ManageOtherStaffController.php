@@ -7,6 +7,7 @@ use App\Models\StaffProfession;
 use App\Models\StaffPermission;
 use App\Models\School;
 use App\Models\User;
+use App\Models\Watchman;
 use App\Models\FingerprintDevice;
 use App\Services\ZKTecoService;
 use App\Services\SmsService;
@@ -808,6 +809,10 @@ class ManageOtherStaffController extends Controller
         }
         try {
             $schoolID = Session::get('schoolID');
+            if (!$schoolID) {
+                return response()->json(['error' => 'School ID is required. Please ensure you are logged in.'], 422);
+            }
+
             $staff = OtherStaff::where('id', $id)
                 ->where('schoolID', $schoolID)
                 ->first();
@@ -816,28 +821,81 @@ class ManageOtherStaffController extends Controller
                 return response()->json(['error' => 'Staff not found'], 404);
             }
 
-            // Delete user account
-            $user = User::where('email', $staff->email)->first();
-            if ($user) {
-                $user->delete();
-            }
+            $staffName = trim($staff->first_name . ' ' . $staff->last_name);
 
-            // Delete image if exists
-            if ($staff->image) {
-                $imagePath = public_path('userImages/' . $staff->image);
-                if (file_exists($imagePath)) {
-                    unlink($imagePath);
+            DB::transaction(function () use ($staff, $schoolID) {
+                // Delete linked login users (Staff + Watchman; email/name/fingerprint variants)
+                $names = array_values(array_unique(array_filter([
+                    trim((string) ($staff->employee_number ?? '')),
+                    trim((string) ($staff->phone_number ?? '')),
+                ])));
+                $emails = array_values(array_unique(array_filter([
+                    trim((string) ($staff->email ?? '')),
+                    !empty($staff->phone_number) ? ($staff->phone_number . '@staff.local') : null,
+                    !empty($staff->phone_number) ? ($staff->phone_number . '@watchman.local') : null,
+                ])));
+                $fingerprintIds = array_values(array_unique(array_filter([
+                    $staff->fingerprint_id ? (string) $staff->fingerprint_id : null,
+                    (string) $staff->id,
+                ])));
+
+                User::query()
+                    ->whereIn('user_type', ['Staff', 'Watchman'])
+                    ->where(function ($query) use ($names, $emails, $fingerprintIds) {
+                        if ($names !== []) {
+                            $query->orWhereIn('name', $names);
+                        }
+                        if ($emails !== []) {
+                            $query->orWhereIn('email', $emails);
+                        }
+                        if ($fingerprintIds !== []) {
+                            $query->orWhereIn('fingerprint_id', $fingerprintIds);
+                        }
+                    })
+                    ->delete();
+
+                // Remove legacy/synced Watchman portal rows for this person
+                if (!empty($staff->phone_number) || $emails !== []) {
+                    Watchman::query()
+                        ->where('schoolID', $schoolID)
+                        ->where(function ($q) use ($staff, $emails) {
+                            if (!empty($staff->phone_number)) {
+                                $q->orWhere('phone_number', $staff->phone_number);
+                            }
+                            if ($emails !== []) {
+                                $q->orWhereIn('email', $emails);
+                            }
+                        })
+                        ->delete();
                 }
-            }
 
-            $staffName = $staff->first_name . ' ' . $staff->last_name;
-            $staff->delete();
+                // Delete image if exists
+                if ($staff->image) {
+                    $candidates = [
+                        public_path('userImages/' . $staff->image),
+                        dirname(base_path()) . '/public_html/userImages/' . $staff->image,
+                    ];
+                    foreach ($candidates as $imagePath) {
+                        if (is_file($imagePath)) {
+                            @unlink($imagePath);
+                            break;
+                        }
+                    }
+                }
+
+                $staff->delete();
+            });
 
             return response()->json([
                 'success' => 'Staff "' . $staffName . '" deleted successfully!'
             ]);
-
+        } catch (\Illuminate\Database\QueryException $e) {
+            Log::error('delete_other_staff DB error: ' . $e->getMessage());
+            return response()->json([
+                'error' => 'Cannot delete this staff member because related records still reference them.',
+            ], 500);
         } catch (\Exception $e) {
+            Log::error('delete_other_staff error: ' . $e->getMessage());
             return response()->json(['error' => 'An error occurred: ' . $e->getMessage()], 500);
         }
     }
