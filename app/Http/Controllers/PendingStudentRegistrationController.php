@@ -572,6 +572,18 @@ class PendingStudentRegistrationController extends Controller
                 'status' => $status,
             ]));
 
+            $row->refresh();
+            $row->loadMissing(['intendedClass', 'intendedSubclass', 'intendedAcademicYear']);
+
+            $smsStatus = $this->notifyParentOfAdmissionConfirmation(
+                (int) $schoolID,
+                $row,
+                $payLater
+            );
+            if ($smsStatus) {
+                $message .= ' ' . $smsStatus;
+            }
+
             return response()->json([
                 'success' => true,
                 'message' => $message,
@@ -692,27 +704,7 @@ class PendingStudentRegistrationController extends Controller
 
         DB::beginTransaction();
         try {
-            $parentID = null;
-            if ($pending->parent_phone || ($pending->parent_first_name && $pending->parent_last_name)) {
-                $parent = null;
-                if ($pending->parent_phone) {
-                    $parent = ParentModel::where('schoolID', $schoolID)
-                        ->where('phone', $pending->parent_phone)
-                        ->first();
-                }
-                if (!$parent && $pending->parent_first_name) {
-                    $parent = ParentModel::create([
-                        'schoolID' => $schoolID,
-                        'first_name' => $pending->parent_first_name,
-                        'middle_name' => $pending->parent_middle_name,
-                        'last_name' => $pending->parent_last_name ?: $pending->last_name,
-                        'gender' => $pending->parent_gender ?: 'Female',
-                        'phone' => $pending->parent_phone,
-                        'email' => $pending->parent_email,
-                    ]);
-                }
-                $parentID = $parent?->parentID;
-            }
+            $parentID = $this->resolveOrCreateParentForPending($schoolID, $pending);
 
             $admissionNumber = $this->generateAdmissionNumber($schoolID);
             $fingerprintId = $this->generateFingerprintId($schoolID);
@@ -812,7 +804,60 @@ class PendingStudentRegistrationController extends Controller
     }
 
     /**
-     * Send a warm enrollment confirmation SMS to the parent.
+     * SMS after Paid / Pay Later: child is confirmed for the upcoming term.
+     */
+    private function notifyParentOfAdmissionConfirmation(
+        int $schoolID,
+        PendingStudentRegistration $pending,
+        bool $payLater
+    ): ?string {
+        $parentPhone = trim((string) ($pending->parent_phone ?? ''));
+        if ($parentPhone === '') {
+            return 'SMS haikutumwa: namba ya simu ya mzazi haipo.';
+        }
+
+        try {
+            $school = School::find($schoolID);
+            $schoolName = trim((string) ($school->school_name ?? 'Shule'));
+            $studentName = trim((string) $pending->full_name) ?: 'mwanafunzi wako';
+            $termLabel = $this->resolveUpcomingTermLabel($schoolID, $pending);
+            $parentTitle = $this->parentGreeting($pending);
+
+            if ($payLater) {
+                $body = "{$parentTitle}, habari njema. "
+                    . "{$studentName} amethibitishwa kwa muhula wa masomo {$termLabel} "
+                    . "katika {$schoolName}. "
+                    . 'Asante, karibu.';
+            } else {
+                $amount = $pending->pay_amount !== null
+                    ? number_format((float) $pending->pay_amount, 0)
+                    : null;
+                $payBit = $amount !== null ? " Malipo TZS {$amount} yamepokelewa." : '';
+
+                $body = "{$parentTitle}, habari njema. "
+                    . "{$studentName} amethibitishwa kwa muhula wa masomo {$termLabel} "
+                    . "katika {$schoolName}.{$payBit} "
+                    . 'Asante, karibu.';
+            }
+
+            return $this->sendParentSms(
+                $schoolID,
+                $parentPhone,
+                $body,
+                $schoolName,
+                'admission_confirmation',
+                (int) $pending->pendingID
+            );
+        } catch (\Throwable $e) {
+            Log::error('Parent admission confirmation SMS error: ' . $e->getMessage(), [
+                'pendingID' => $pending->pendingID,
+            ]);
+            return 'SMS haikutumwa kwa mzazi kutokana na hitilafu ya mfumo.';
+        }
+    }
+
+    /**
+     * SMS after final Enroll into class.
      */
     private function notifyParentOfEnrollment(
         int $schoolID,
@@ -833,48 +878,146 @@ class PendingStudentRegistrationController extends Controller
                 $student->first_name,
                 $student->middle_name,
                 $student->last_name,
-            ])));
-            $classLabel = trim(
-                trim((string) ($subclass->class->class_name ?? ''))
-                . ' '
-                . trim((string) ($subclass->subclass_name ?? ''))
+            ]))) ?: 'mwanafunzi wako';
+            $termLabel = $this->resolveUpcomingTermLabel($schoolID, $pending);
+            $parentTitle = $this->parentGreeting($pending);
+
+            $body = "{$parentTitle}, habari njema. "
+                . "{$studentName} ameandikishwa kikamilifu {$schoolName} "
+                . "kwa muhula {$termLabel}. "
+                . "Namba ya usajili: {$admissionNumber}. Asante, karibu.";
+
+            return $this->sendParentSms(
+                $schoolID,
+                $parentPhone,
+                $body,
+                $schoolName,
+                'enrollment',
+                (int) $pending->pendingID
             );
-            if ($classLabel === '') {
-                $classLabel = 'darasa lililoteuliwa';
-            }
-
-            $parentTitle = 'Mzazi/Mlezi';
-            $parentFirst = trim((string) ($pending->parent_first_name ?? ''));
-            if ($parentFirst !== '') {
-                $parentTitle = 'Ndugu ' . $parentFirst;
-            }
-
-            $body = "{$parentTitle}, tunafuraha kukutaarifu kuwa {$studentName} "
-                . "amefanikiwa kuandikishwa {$schoolName}, darasa: {$classLabel}. "
-                . "Namba ya usajili: {$admissionNumber}. "
-                . 'Karibu katika familia yetu ya shule. Asante kwa kututumaini.';
-
-            $smsService = new SmsService();
-            $message = $smsService->formatMessage($body, $schoolName);
-            $result = $smsService->sendSms($parentPhone, $message, null, $schoolID);
-
-            if (!empty($result['success'])) {
-                return 'SMS imetumwa kwa mzazi (' . $parentPhone . ').';
-            }
-
-            Log::warning('Parent enrollment SMS failed', [
-                'pendingID' => $pending->pendingID,
-                'phone' => $parentPhone,
-                'error' => $result['message'] ?? 'unknown',
-            ]);
-
-            return 'SMS haikutumwa kwa mzazi: ' . ($result['message'] ?? 'hitilafu');
         } catch (\Throwable $e) {
             Log::error('Parent enrollment SMS error: ' . $e->getMessage(), [
                 'pendingID' => $pending->pendingID,
             ]);
             return 'SMS haikutumwa kwa mzazi kutokana na hitilafu ya mfumo.';
         }
+    }
+
+    /**
+     * parents.phone is globally unique — always reuse an existing phone, never re-insert.
+     */
+    private function resolveOrCreateParentForPending(int $schoolID, PendingStudentRegistration $pending): ?int
+    {
+        $phone = preg_replace('/\D+/', '', (string) ($pending->parent_phone ?? '')) ?: null;
+        $hasName = trim((string) ($pending->parent_first_name ?? '')) !== '';
+
+        if (!$phone && !$hasName) {
+            return null;
+        }
+
+        $parent = null;
+        if ($phone) {
+            // Exact match first (current school), then any school (unique key is global).
+            $parent = ParentModel::where('schoolID', $schoolID)->where('phone', $phone)->first()
+                ?: ParentModel::where('schoolID', $schoolID)->where('phone', $pending->parent_phone)->first()
+                ?: ParentModel::where('phone', $phone)->first()
+                ?: ParentModel::where('phone', $pending->parent_phone)->first();
+        }
+
+        if ($parent) {
+            // Keep parent linked to this school when possible.
+            if ((int) $parent->schoolID !== $schoolID) {
+                // Do not move schoolID if parent already serves another school; just reuse ID.
+            }
+            return (int) $parent->parentID;
+        }
+
+        if (!$hasName) {
+            return null;
+        }
+
+        try {
+            $parent = ParentModel::create([
+                'schoolID' => $schoolID,
+                'first_name' => $pending->parent_first_name,
+                'middle_name' => $pending->parent_middle_name,
+                'last_name' => $pending->parent_last_name ?: $pending->last_name,
+                'gender' => $pending->parent_gender ?: 'Female',
+                'phone' => $phone ?: $pending->parent_phone,
+                'email' => $pending->parent_email,
+            ]);
+            return (int) $parent->parentID;
+        } catch (\Illuminate\Database\QueryException $e) {
+            // Race / missed lookup on unique phone — reuse existing row.
+            $existing = ParentModel::query()
+                ->where(function ($q) use ($phone, $pending) {
+                    if ($phone) {
+                        $q->orWhere('phone', $phone);
+                    }
+                    if ($pending->parent_phone) {
+                        $q->orWhere('phone', $pending->parent_phone);
+                    }
+                })
+                ->first();
+            if ($existing) {
+                return (int) $existing->parentID;
+            }
+            throw $e;
+        }
+    }
+
+    private function parentGreeting(PendingStudentRegistration $pending): string
+    {
+        $parentFirst = trim((string) ($pending->parent_first_name ?? ''));
+        return $parentFirst !== '' ? ('Ndugu ' . $parentFirst) : 'Ndugu Mzazi/Mlezi';
+    }
+
+    private function resolveUpcomingTermLabel(int $schoolID, PendingStudentRegistration $pending): string
+    {
+        $year = $pending->intendedAcademicYear;
+        if (!$year) {
+            $year = AcademicYear::where('schoolID', $schoolID)
+                ->orderByDesc('is_current')
+                ->orderByDesc('year')
+                ->first();
+        }
+
+        if (!$year) {
+            return 'utakaokuja';
+        }
+
+        $label = trim((string) ($year->year_name ?? ''));
+        if ($label === '') {
+            $label = trim((string) ($year->year ?? ''));
+        }
+
+        return $label !== '' ? $label : 'utakaokuja';
+    }
+
+    private function sendParentSms(
+        int $schoolID,
+        string $parentPhone,
+        string $body,
+        string $schoolName,
+        string $context,
+        int $pendingID
+    ): string {
+        $smsService = new SmsService();
+        $message = $smsService->formatMessage($body, $schoolName);
+        $result = $smsService->sendSms($parentPhone, $message, null, $schoolID);
+
+        if (!empty($result['success'])) {
+            return 'SMS imetumwa kwa mzazi (' . $parentPhone . ').';
+        }
+
+        Log::warning('Parent pending-student SMS failed', [
+            'context' => $context,
+            'pendingID' => $pendingID,
+            'phone' => $parentPhone,
+            'error' => $result['message'] ?? 'unknown',
+        ]);
+
+        return 'SMS haikutumwa kwa mzazi: ' . ($result['message'] ?? 'hitilafu');
     }
 
     private function applyPaymentFields(array $data): array

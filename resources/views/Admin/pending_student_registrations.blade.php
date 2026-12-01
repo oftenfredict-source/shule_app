@@ -475,6 +475,10 @@
         z-index: 1080 !important;
         pointer-events: auto !important;
     }
+    /* Keep SweetAlert above Bootstrap modals (1080) */
+    .swal2-container {
+        z-index: 20000 !important;
+    }
     #pendingModal .modal-dialog,
     #importModal .modal-dialog,
     #paymentModal .modal-dialog,
@@ -1431,15 +1435,28 @@
         })
         .then(r => r.json().then(d => ({ ok: r.ok, data: d })))
         .then(res => {
+            closeModal(document.getElementById('paymentModal'));
             if (!res.ok || !res.data.success) {
-                Swal.fire('Error', errMsg(res.data, 'Payment failed'), 'error');
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Payment failed',
+                    text: errMsg(res.data, 'Payment failed'),
+                    confirmButtonColor: '#940000'
+                });
                 return;
             }
-            closeModal(document.getElementById('paymentModal'));
             Swal.fire({ icon: 'success', title: res.data.message, timer: 1800, showConfirmButton: false })
                 .then(() => location.reload());
         })
-        .catch(() => Swal.fire('Error', 'Network error', 'error'));
+        .catch(() => {
+            closeModal(document.getElementById('paymentModal'));
+            Swal.fire({
+                icon: 'error',
+                title: 'Payment failed',
+                text: 'Network error',
+                confirmButtonColor: '#940000'
+            });
+        });
     });
 
     function openConfirm(mode, id, name, subclass) {
@@ -1492,15 +1509,32 @@
         fetch(url, { method: 'POST', headers: headers(), body: fd, credentials: 'same-origin' })
             .then(r => r.json().then(d => ({ ok: r.ok, data: d })))
             .then(res => {
+                closeModal(document.getElementById('confirmModal'));
                 if (!res.ok || !res.data.success) {
-                    Swal.fire('Error', errMsg(res.data, 'Enroll failed'), 'error');
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Enroll failed',
+                        text: errMsg(res.data, 'Enroll failed'),
+                        confirmButtonColor: '#940000'
+                    });
                     return;
                 }
-                closeModal(document.getElementById('confirmModal'));
-                Swal.fire({ icon: 'success', title: res.data.message, timer: 1600, showConfirmButton: false })
-                    .then(() => location.reload());
+                Swal.fire({
+                    icon: 'success',
+                    title: res.data.message,
+                    timer: 1800,
+                    showConfirmButton: false
+                }).then(() => location.reload());
             })
-            .catch(() => Swal.fire('Error', 'Network error', 'error'));
+            .catch(() => {
+                closeModal(document.getElementById('confirmModal'));
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Enroll failed',
+                    text: 'Network error',
+                    confirmButtonColor: '#940000'
+                });
+            });
     });
 
     document.querySelectorAll('.delete-btn').forEach(function (btn) {
