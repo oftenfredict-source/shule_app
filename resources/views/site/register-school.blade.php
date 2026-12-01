@@ -214,6 +214,7 @@
                              alt=""
                              loading="eager"
                              decoding="async"
+                             style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 22%;z-index:0;"
                              onerror="this.onerror=null;this.src='{{ $emcaCareFallback }}';">
                         <div class="sx-contact-cta__shade" aria-hidden="true"></div>
                         <div class="sx-contact-cta__content">
@@ -1090,6 +1091,36 @@
     min-height: 420px;
     margin: 0;
 }
+.sx-reg-side-banner.sx-contact-cta > .sx-contact-cta__photo {
+    position: absolute !important;
+    inset: 0 !important;
+    width: 100% !important;
+    height: 100% !important;
+    max-width: none !important;
+    max-height: none !important;
+    object-fit: cover !important;
+    object-position: center 22% !important;
+    z-index: 0 !important;
+}
+.sx-reg-side-banner.sx-contact-cta > .sx-contact-cta__shade {
+    position: absolute !important;
+    inset: 0 !important;
+    z-index: 1 !important;
+    background: linear-gradient(180deg, rgba(20,0,0,.22) 0%, rgba(20,0,0,.45) 48%, rgba(12,0,0,.72) 100%) !important;
+}
+.sx-reg-side-banner.sx-contact-cta > .sx-contact-cta__content {
+    position: relative !important;
+    z-index: 2 !important;
+    color: #fff !important;
+}
+.sx-reg-side-banner.sx-contact-cta .sx-contact-cta__brand,
+.sx-reg-side-banner.sx-contact-cta .sx-contact-cta__title,
+.sx-reg-side-banner.sx-contact-cta .sx-contact-cta__phone,
+.sx-reg-side-banner.sx-contact-cta .sx-contact-cta__lead {
+    color: #fff !important;
+    text-shadow: 0 2px 12px rgba(0,0,0,.55);
+}
+.sx-reg-side-banner.sx-contact-cta .sx-contact-cta__brand { color: #ffd6d6 !important; }
 .sx-reg-side-cta h3 {
     color: #fff;
     font-size: 18px;

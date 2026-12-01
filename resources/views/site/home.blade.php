@@ -150,12 +150,25 @@
                 $emcaCarePrimary = asset('images') . '/' . rawurlencode('customercare (2).png');
                 $emcaCareFallback = asset('images/customercare.jpg');
               @endphp
+              <style>
+                .sx-contact-card.sx-contact-cta{position:relative!important;overflow:hidden!important;min-height:460px;border-radius:14px;background:#3a0000!important;display:flex;align-items:center;justify-content:center;padding:28px 22px;text-align:center}
+                .sx-contact-card.sx-contact-cta>.sx-contact-cta__photo{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;object-fit:cover!important;object-position:center 22%!important;z-index:0!important;margin:0!important;border:0!important}
+                .sx-contact-card.sx-contact-cta>.sx-contact-cta__shade{position:absolute!important;inset:0!important;z-index:1!important;background:linear-gradient(180deg,rgba(20,0,0,.22) 0%,rgba(20,0,0,.45) 48%,rgba(12,0,0,.72) 100%)!important;pointer-events:none}
+                .sx-contact-card.sx-contact-cta>.sx-contact-cta__content{position:relative!important;z-index:2!important;width:100%;max-width:320px;margin:0 auto;color:#fff!important}
+                .sx-contact-card.sx-contact-cta .sx-contact-cta__brand,.sx-contact-card.sx-contact-cta .sx-contact-cta__title,.sx-contact-card.sx-contact-cta .sx-contact-cta__phone,.sx-contact-card.sx-contact-cta .sx-contact-cta__lead{color:#fff!important;text-shadow:0 2px 12px rgba(0,0,0,.55)}
+                .sx-contact-card.sx-contact-cta .sx-contact-cta__brand{color:#ffd6d6!important;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;margin:0 0 14px}
+                .sx-contact-card.sx-contact-cta .sx-contact-cta__title{font-size:24px;line-height:1.25;font-weight:800;margin:0 0 14px}
+                .sx-contact-card.sx-contact-cta .sx-contact-cta__phone{display:inline-block;font-size:28px;font-weight:800;text-decoration:none!important;margin:0 0 12px}
+                .sx-contact-card.sx-contact-cta .sx-contact-cta__lead{font-size:14px;line-height:1.5;margin:0 0 22px}
+                .sx-contact-card.sx-contact-cta .sx-contact-cta__btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:168px;min-height:46px;padding:10px 22px;border-radius:4px;background:#fff!important;color:#1a1a1a!important;font-size:15px;font-weight:800;text-decoration:none!important}
+              </style>
               <aside class="sx-contact-card sx-contact-cta" aria-label="{{ __('site.contact_us') }}">
                 <img class="sx-contact-cta__photo"
                      src="{{ $emcaCarePrimary }}"
                      alt=""
                      loading="eager"
                      decoding="async"
+                     style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 22%;z-index:0;"
                      onerror="this.onerror=null;this.src='{{ $emcaCareFallback }}';">
                 <div class="sx-contact-cta__shade" aria-hidden="true"></div>
                 <div class="sx-contact-cta__content">
