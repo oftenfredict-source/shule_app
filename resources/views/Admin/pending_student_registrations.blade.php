@@ -702,7 +702,9 @@
                             <tr>
                                 <td>
                                     @if(in_array($row->status, ['Pending', 'Paid', 'PayLater'], true))
-                                        <input type="checkbox" class="pending-check" value="{{ $row->pendingID }}">
+                                        <input type="checkbox" class="pending-check" value="{{ $row->pendingID }}"
+                                            data-class="{{ $row->intended_classID }}"
+                                            data-class-name="{{ $row->intendedClass->class_name ?? '' }}">
                                     @endif
                                 </td>
                                 <td>{{ $i + 1 }}</td>
@@ -717,9 +719,6 @@
                                 <td>
                                     @if($row->intendedClass)
                                         <strong>{{ $row->intendedClass->class_name }}</strong>
-                                        @if($row->intendedSubclass)
-                                            <div class="sx-ps-name-sub">{{ $row->intendedSubclass->subclass_name }}</div>
-                                        @endif
                                     @else
                                         -
                                     @endif
@@ -788,7 +787,8 @@
                                                     title="{{ $rowCanEnroll ? 'Enroll student' : ('Enroll opens when academic year becomes '.($rowTargetYear ?? 'target year')) }}"
                                                     data-id="{{ $row->pendingID }}"
                                                     data-name="{{ $row->full_name }}"
-                                                    data-subclass="{{ $row->intended_subclassID }}"
+                                                    data-class="{{ $row->intended_classID }}"
+                                                    data-class-name="{{ $row->intendedClass->class_name ?? '' }}"
                                                     data-status="{{ $row->status }}"
                                                     data-can-enroll="{{ $rowCanEnroll ? '1' : '0' }}"
                                                     data-target-year="{{ $rowTargetYear }}">
@@ -804,7 +804,6 @@
                                                     data-level="{{ $row->previous_level }}"
                                                     data-school="{{ $row->previous_school }}"
                                                     data-class="{{ $row->intended_classID }}"
-                                                    data-subclass="{{ $row->intended_subclassID }}"
                                                     data-year="{{ $row->intended_academic_yearID }}"
                                                     data-pfirst="{{ $row->parent_first_name }}"
                                                     data-pmiddle="{{ $row->parent_middle_name }}"
@@ -909,7 +908,7 @@
                                 <label class="form-label">Previous School</label>
                                 <input type="text" class="form-control" name="previous_school" id="previous_school" placeholder="e.g. Mtaa Primary">
                             </div>
-                            <div class="col-md-3">
+                            <div class="col-md-6">
                                 <label class="form-label">Intended Class</label>
                                 <select class="form-select" name="intended_classID" id="intended_classID">
                                     <option value="">Select Class</option>
@@ -917,12 +916,7 @@
                                         <option value="{{ $c->classID }}">{{ $c->class_name }}</option>
                                     @endforeach
                                 </select>
-                            </div>
-                            <div class="col-md-3">
-                                <label class="form-label">Intended Stream</label>
-                                <select class="form-select" name="intended_subclassID" id="intended_subclassID">
-                                    <option value="">Select Stream</option>
-                                </select>
+                                <div class="form-hint">Form One → Form Six. Stream itachaguliwa wakati wa Enroll.</div>
                             </div>
                             <div class="col-12">
                                 <p class="form-hint mb-0">Saved as Pending for upcoming year {{ $nextYearNumber ?? 'next' }}. Enroll opens when that year becomes current.</p>
@@ -1101,18 +1095,18 @@
                 <input type="hidden" id="confirmMode" value="one">
                 <div class="modal-body">
                     <p id="confirmText" class="mb-3"></p>
-                    <label class="form-label">Enroll into stream <span class="text-danger">*</span></label>
-                    <select class="form-select" id="confirmSubclassID" required>
-                        <option value="">- Select class / stream -</option>
-                        @foreach($classes as $c)
-                            @foreach($c->subclasses as $s)
-                                <option value="{{ $s->subclassID }}">
-                                    {{ $c->class_name }} {{ $s->subclass_name }}
-                                </option>
-                            @endforeach
-                        @endforeach
-                    </select>
-                    <p class="small mt-2 mb-0">Final step: creates a real student record and Active enrollment. Works for Pending, Paid, and Pay Later.</p>
+                    <div class="mb-3">
+                        <label class="form-label">Intended Class</label>
+                        <input type="text" class="form-control" id="confirmClassName" readonly placeholder="Class from registration">
+                        <input type="hidden" id="confirmClassID" value="">
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label">Stream <span class="text-danger">*</span></label>
+                        <select class="form-select" id="confirmSubclassID" required>
+                            <option value="">- Select stream -</option>
+                        </select>
+                    </div>
+                    <p class="small mt-2 mb-0">Chagua stream ya darasa alilochagua wakati wa usajili pekee.</p>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -1197,10 +1191,18 @@
         if (el && el.parentElement !== document.body) document.body.appendChild(el);
     });
 
-    function fillSubclasses(classId, selected) {
-        const sel = document.getElementById('intended_subclassID');
-        sel.innerHTML = '<option value="">Select Stream</option>';
+    function fillEnrollStreams(classId, selected) {
+        const sel = document.getElementById('confirmSubclassID');
+        sel.innerHTML = '<option value="">- Select stream -</option>';
         const list = subclassesByClass[classId] || [];
+        if (!classId) {
+            sel.innerHTML = '<option value="">- Intended class required -</option>';
+            return;
+        }
+        if (!list.length) {
+            sel.innerHTML = '<option value="">- No streams for this class -</option>';
+            return;
+        }
         list.forEach(function (s) {
             const opt = document.createElement('option');
             opt.value = s.id;
@@ -1209,10 +1211,6 @@
             sel.appendChild(opt);
         });
     }
-
-    document.getElementById('intended_classID').addEventListener('change', function () {
-        fillSubclasses(this.value, null);
-    });
 
     let psRegStep = 1;
     function digitsOnly(val) {
@@ -1313,7 +1311,6 @@
         document.getElementById('pendingID').value = '';
         document.getElementById('parent_phone').value = '';
         document.getElementById('parent_phone_full').value = '';
-        fillSubclasses('', null);
         document.getElementById('pendingModalTitle').innerHTML = '<i class="bi bi-person-plus"></i> Add Pending Student';
         document.getElementById('pendingSubmitBtn').innerHTML = '<i class="bi bi-check-circle"></i> Save Pending';
         setPsStep(1);
@@ -1340,7 +1337,6 @@
             document.getElementById('previous_level').value = btn.dataset.level || '';
             document.getElementById('previous_school').value = btn.dataset.school || '';
             document.getElementById('intended_classID').value = btn.dataset.class || '';
-            fillSubclasses(btn.dataset.class || '', btn.dataset.subclass || '');
             document.getElementById('parent_first_name').value = btn.dataset.pfirst || '';
             document.getElementById('parent_last_name').value = btn.dataset.plast || '';
             document.getElementById('parent_gender').value = btn.dataset.pgender || '';
@@ -1487,13 +1483,15 @@
         });
     });
 
-    function openConfirm(mode, id, name, subclass) {
+    function openConfirm(mode, id, name, classId, className) {
         document.getElementById('confirmMode').value = mode;
         document.getElementById('confirmPendingID').value = id || '';
-        document.getElementById('confirmSubclassID').value = subclass || '';
+        document.getElementById('confirmClassID').value = classId || '';
+        document.getElementById('confirmClassName').value = className || '';
+        fillEnrollStreams(classId || '', null);
         document.getElementById('confirmText').textContent = mode === 'batch'
-            ? 'Enroll all selected students into one stream (final step).'
-            : ('Enroll into class: ' + (name || 'student'));
+            ? ('Enroll selected students into a stream of: ' + (className || 'same intended class'))
+            : ('Enroll ' + (name || 'student') + ' — choose stream for intended class.');
         openModal(document.getElementById('confirmModal'));
     }
 
@@ -1509,7 +1507,16 @@
                 });
                 return;
             }
-            openConfirm('one', btn.dataset.id, btn.dataset.name, btn.dataset.subclass);
+            if (!btn.dataset.class) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Intended class missing',
+                    text: 'Edit pending student and set Intended Class first.',
+                    confirmButtonColor: '#940000'
+                });
+                return;
+            }
+            openConfirm('one', btn.dataset.id, btn.dataset.name, btn.dataset.class, btn.dataset.className);
         });
     });
 
@@ -1523,13 +1530,29 @@
             });
             return;
         }
-        const ids = Array.from(document.querySelectorAll('.pending-check:checked')).map(cb => cb.value);
-        if (!ids.length) {
+        const checked = Array.from(document.querySelectorAll('.pending-check:checked'));
+        if (!checked.length) {
             Swal.fire('Select students', 'Tick one or more Pending / Paid / Pay Later students first.', 'info');
             return;
         }
-        openConfirm('batch', ids.join(','), null, null);
-        document.getElementById('confirmPendingID').value = ids.join(',');
+        const classIds = checked.map(function (cb) { return cb.dataset.class || ''; });
+        const uniqueClasses = Array.from(new Set(classIds));
+        if (uniqueClasses.length !== 1 || !uniqueClasses[0]) {
+            Swal.fire({
+                icon: 'info',
+                title: 'Same intended class required',
+                text: 'Batch enroll inahitaji wanafunzi wenye Intended Class moja. Chagua wanafunzi wa darasa moja, au enroll mmoja-mmoja.',
+                confirmButtonColor: '#940000'
+            });
+            return;
+        }
+        openConfirm(
+            'batch',
+            checked.map(function (cb) { return cb.value; }).join(','),
+            null,
+            uniqueClasses[0],
+            checked[0].dataset.className || ''
+        );
     });
 
     document.getElementById('confirmForm').addEventListener('submit', function (e) {
@@ -1537,7 +1560,7 @@
         const mode = document.getElementById('confirmMode').value;
         const subclassID = document.getElementById('confirmSubclassID').value;
         if (!subclassID) {
-            Swal.fire('Required', 'Select a class/stream.', 'warning');
+            Swal.fire('Required', 'Select a stream for the intended class.', 'warning');
             return;
         }
         const fd = new FormData();

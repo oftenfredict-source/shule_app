@@ -357,6 +357,11 @@ return [
     'school_requests' => [
         'register_school' => 'Register School',
         'public_queue' => 'Public Registration Queue',
+        'client_link_label' => 'Client registration link',
+        'client_link_hint' => 'Copy and send this link to a school/client. They fill the same Register School form publicly.',
+        'copy_link' => 'Copy link',
+        'link_copied' => 'Link copied',
+        'open_link' => 'Open',
         'filters_label' => 'Request status filters',
         'tab_pending' => 'Pending',
         'tab_ready' => 'Ready',

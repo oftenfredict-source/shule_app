@@ -355,6 +355,11 @@ return [
     'school_requests' => [
         'register_school' => 'Sajili Shule',
         'public_queue' => 'Foleni ya Usajili wa Umma',
+        'client_link_label' => 'Kiungo cha usajili kwa mteja',
+        'client_link_hint' => 'Nakili na mpelekee mteja/shule. Ataweza kujaza fomu ile ile ya Register School hadharani.',
+        'copy_link' => 'Nakili kiungo',
+        'link_copied' => 'Kiungo kimenakiliwa',
+        'open_link' => 'Fungua',
         'filters_label' => 'Vichujio vya hali ya maombi',
         'tab_pending' => 'Yanayosubiri',
         'tab_ready' => 'Tayari',

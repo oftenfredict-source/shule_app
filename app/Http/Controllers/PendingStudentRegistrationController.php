@@ -82,12 +82,17 @@ class PendingStudentRegistrationController extends Controller
             ->orderByDesc('pendingID')
             ->get();
 
+        $school = School::find($schoolID);
+        $schoolType = $school->school_type ?? 'Secondary';
         $classes = ClassModel::where('schoolID', $schoolID)
             ->with(['subclasses' => function ($q) {
                 $q->orderBy('subclass_name');
             }])
-            ->orderBy('class_name')
-            ->get();
+            ->get()
+            ->sortBy(function ($class) use ($schoolType) {
+                return $this->academicClassSortKey((string) $class->class_name, $schoolType);
+            })
+            ->values();
 
         $years = AcademicYear::where('schoolID', $schoolID)
             ->orderByDesc('is_current')
@@ -176,6 +181,9 @@ class PendingStudentRegistrationController extends Controller
                 return response()->json(['success' => false, 'message' => 'Invalid class or academic year.'], 422);
             }
 
+            // Stream is chosen later at Enroll — only class is captured at registration.
+            $validated['intended_subclassID'] = null;
+
             $targetYear = $this->nextAcademicYearNumber((int) $schoolID);
             if (empty($validated['intended_academic_yearID']) && $targetYear) {
                 $validated['intended_academic_yearID'] = $this->ensureAcademicYearIdForNumber(
@@ -257,6 +265,9 @@ class PendingStudentRegistrationController extends Controller
             if (!$this->ownsClassSubclassYear($schoolID, $validated)) {
                 return response()->json(['success' => false, 'message' => 'Invalid class or academic year.'], 422);
             }
+
+            // Stream is chosen later at Enroll — only class is kept at registration/edit.
+            $validated['intended_subclassID'] = null;
 
             // Keep payment/status intact — payment is recorded on its own step.
             $row->update(collect($validated)->except('pendingID')->all());
@@ -763,6 +774,14 @@ class PendingStudentRegistrationController extends Controller
             return ['success' => false, 'message' => 'Invalid subclass selected.'];
         }
 
+        // Stream must belong to the intended class chosen at registration.
+        if ($pending->intended_classID && (int) $subclass->classID !== (int) $pending->intended_classID) {
+            return [
+                'success' => false,
+                'message' => 'Chagua stream ya darasa alilochagua wakati wa usajili pekee.',
+            ];
+        }
+
         DB::beginTransaction();
         try {
             $parentID = $this->resolveOrCreateParentForPending($schoolID, $pending);
@@ -1067,6 +1086,57 @@ class PendingStudentRegistrationController extends Controller
             }
         }
         return null;
+    }
+
+    /**
+     * Sort classes Form One → Form Six (and primary nursery/standards).
+     */
+    private function academicClassSortKey(string $className, string $schoolType = 'Secondary'): int
+    {
+        $name = strtolower($className);
+        if (strcasecmp($schoolType, 'Primary') === 0) {
+            if (str_contains($name, 'baby')) {
+                return 1;
+            }
+            if (str_contains($name, 'mid')) {
+                return 2;
+            }
+            if (str_contains($name, 'top')) {
+                return 3;
+            }
+            if (str_contains($name, 'nursery')) {
+                return 4;
+            }
+            if (str_contains($name, 'standard') || preg_match('/\bstd\b/', $name)) {
+                preg_match('/\d+/', $name, $matches);
+                return 10 + (int) ($matches[0] ?? 0);
+            }
+            return 100;
+        }
+
+        if (str_contains($name, 'pre') && str_contains($name, 'one')) {
+            return 0;
+        }
+        if (str_contains($name, 'one') || preg_match('/\bform\s*1\b/', $name)) {
+            return 1;
+        }
+        if (str_contains($name, 'two') || preg_match('/\bform\s*2\b/', $name)) {
+            return 2;
+        }
+        if (str_contains($name, 'three') || preg_match('/\bform\s*3\b/', $name)) {
+            return 3;
+        }
+        if (str_contains($name, 'four') || preg_match('/\bform\s*4\b/', $name)) {
+            return 4;
+        }
+        if (str_contains($name, 'five') || preg_match('/\bform\s*5\b/', $name)) {
+            return 5;
+        }
+        if (str_contains($name, 'six') || preg_match('/\bform\s*6\b/', $name)) {
+            return 6;
+        }
+
+        return 200;
     }
 
     private function currentAcademicYearNumber(int $schoolID): ?int

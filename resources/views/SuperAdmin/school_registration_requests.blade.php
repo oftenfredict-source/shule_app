@@ -3,7 +3,14 @@
 @section('page_title', __('superadmin.pages.registration_requests'))
 @section('page_breadcrumb', __('superadmin.pages.registration_requests'))
 
+@php
+    $clientRegisterUrl = rtrim((string) config('shulexpert.public_url', 'https://shulexpert.com'), '/') . '/register-school';
+@endphp
+
 @section('page_actions')
+    <button type="button" class="btn btn-outline-primary waves-effect waves-light" id="btnCopyClientRegLink" data-link="{{ $clientRegisterUrl }}">
+        <i class="fi fi-rr-copy-alt me-1"></i> {{ __('superadmin.school_requests.copy_link') }}
+    </button>
     <a href="{{ route('superadmin.schools.register') }}" class="btn btn-primary waves-effect waves-light">
         <i class="fi fi-rr-add me-1"></i> {{ __('superadmin.school_requests.register_school') }}
     </a>
@@ -92,6 +99,19 @@
         font-size: 0.86rem;
         word-break: break-all;
         background: transparent;
+        flex: 1 1 220px;
+    }
+    .sx-req .sx-req-url-actions {
+        display: inline-flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-left: auto;
+    }
+    .sx-req .sx-req-url-hint {
+        margin: 0.35rem 0 0;
+        font-size: 0.82rem;
+        color: #666;
+        line-height: 1.4;
     }
     .sx-req .sx-toolbar {
         display: flex;
@@ -430,6 +450,20 @@
                 <h2 class="sx-req-card-title">{{ __('superadmin.school_requests.public_queue') }}</h2>
             </div>
 
+            <div class="sx-req-url" id="clientRegisterLinkBox">
+                <span class="sx-req-url-label">{{ __('superadmin.school_requests.client_link_label') }}</span>
+                <code id="clientRegisterLinkText">{{ $clientRegisterUrl }}</code>
+                <div class="sx-req-url-actions">
+                    <button type="button" class="btn btn-sm btn-primary" id="btnCopyClientRegLinkInline" data-link="{{ $clientRegisterUrl }}">
+                        <i class="fi fi-rr-copy-alt me-1"></i> {{ __('superadmin.school_requests.copy_link') }}
+                    </button>
+                    <a href="{{ $clientRegisterUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-secondary">
+                        <i class="fi fi-rr-up-right-from-square me-1"></i> {{ __('superadmin.school_requests.open_link') }}
+                    </a>
+                </div>
+            </div>
+            <p class="sx-req-url-hint">{{ __('superadmin.school_requests.client_link_hint') }}</p>
+
             <div class="sx-toolbar">
                 <div class="sx-req-filters" role="tablist" aria-label="{{ __('superadmin.school_requests.filters_label') }}">
                     <a href="{{ route('superadmin.schools.registration_requests', ['status' => 'pending']) }}"
@@ -744,6 +778,39 @@ document.addEventListener('DOMContentLoaded', function () {
         btn.addEventListener('click', function () {
             openDetails(this.getAttribute('data-id'));
         });
+    });
+
+    function copyClientRegisterLink(btn) {
+        var link = (btn && btn.getAttribute('data-link')) || @json($clientRegisterUrl);
+        var done = function () {
+            if (window.Swal) {
+                Swal.fire({
+                    icon: 'success',
+                    title: @json(__('superadmin.school_requests.link_copied')),
+                    text: link,
+                    timer: 1600,
+                    showConfirmButton: false
+                });
+                return;
+            }
+            alert(@json(__('superadmin.school_requests.link_copied')));
+        };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(link).then(done).catch(function () {
+                window.prompt('Copy link:', link);
+            });
+            return;
+        }
+        window.prompt('Copy link:', link);
+    }
+
+    ['btnCopyClientRegLink', 'btnCopyClientRegLinkInline'].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el) {
+            el.addEventListener('click', function () {
+                copyClientRegisterLink(el);
+            });
+        }
     });
 
 });
