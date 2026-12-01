@@ -94,10 +94,28 @@ class PendingStudentRegistrationController extends Controller
             ->orderByDesc('year')
             ->get();
 
+        $currentYearNumber = $this->currentAcademicYearNumber((int) $schoolID);
+        $nextYearNumber = $this->nextAcademicYearNumber((int) $schoolID);
+
+        $enrollFlags = [];
+        $anyEnrollOpen = false;
+        foreach ($pending as $row) {
+            $can = in_array($row->status, ['Pending', 'Paid', 'PayLater'], true)
+                && $this->canEnrollPendingNow((int) $schoolID, $row);
+            $enrollFlags[(int) $row->pendingID] = $can;
+            if ($can) {
+                $anyEnrollOpen = true;
+            }
+        }
+
         return view('Admin.pending_student_registrations', [
             'pending' => $pending,
             'classes' => $classes,
             'years' => $years,
+            'currentYearNumber' => $currentYearNumber,
+            'nextYearNumber' => $nextYearNumber,
+            'enrollFlags' => $enrollFlags,
+            'anyEnrollOpen' => $anyEnrollOpen,
             'pendingCount' => $pending->where('status', 'Pending')->count(),
             'paidCount' => $pending->where('status', 'Paid')->count(),
             'payLaterCount' => $pending->where('status', 'PayLater')->count(),
@@ -141,6 +159,14 @@ class PendingStudentRegistrationController extends Controller
 
             if (!$this->ownsClassSubclassYear($schoolID, $validated)) {
                 return response()->json(['success' => false, 'message' => 'Invalid class or academic year.'], 422);
+            }
+
+            // Pending students belong to the upcoming academic year (current + 1).
+            if (empty($validated['intended_academic_yearID'])) {
+                $validated['intended_academic_yearID'] = $this->findAcademicYearIdForNumber(
+                    (int) $schoolID,
+                    $this->nextAcademicYearNumber((int) $schoolID)
+                );
             }
 
             $row = PendingStudentRegistration::create(array_merge($validated, [
@@ -474,6 +500,10 @@ class PendingStudentRegistrationController extends Controller
                     'previous_school' => $get('previous_school'),
                     'intended_classID' => $classID,
                     'intended_subclassID' => $subclassID,
+                    'intended_academic_yearID' => $this->findAcademicYearIdForNumber(
+                        (int) $schoolID,
+                        $this->nextAcademicYearNumber((int) $schoolID)
+                    ),
                     'parent_first_name' => $get('parent_first_name'),
                     'parent_last_name' => $get('parent_last_name'),
                     'parent_gender' => in_array($get('parent_gender'), ['Male', 'Female', 'Other'], true) ? $get('parent_gender') : null,
@@ -691,6 +721,16 @@ class PendingStudentRegistrationController extends Controller
 
         if (!in_array($pending->status, ['Pending', 'Paid', 'PayLater'], true)) {
             return ['success' => false, 'message' => 'This record is already enrolled or cannot be enrolled.'];
+        }
+
+        $pending->loadMissing('intendedAcademicYear');
+        if (!$this->canEnrollPendingNow($schoolID, $pending)) {
+            $current = $this->currentAcademicYearNumber($schoolID);
+            $target = $this->pendingTargetYearNumber($schoolID, $pending);
+            return [
+                'success' => false,
+                'message' => "Enroll haijafunguliwa bado. Pending ni wa muhula {$target}. Sasa mko muhula {$current}. Badilisha mwaka wa masomo kuwa {$target} kisha enroll.",
+            ];
         }
 
         $subclass = Subclass::with('class')
@@ -972,26 +1012,108 @@ class PendingStudentRegistrationController extends Controller
         return $parentFirst !== '' ? ('Ndugu ' . $parentFirst) : 'Ndugu Mzazi/Mlezi';
     }
 
+    /**
+     * Pending = upcoming year. SMS must say next year (e.g. 2027), not current (2026).
+     */
     private function resolveUpcomingTermLabel(int $schoolID, PendingStudentRegistration $pending): string
     {
-        $year = $pending->intendedAcademicYear;
+        $target = $this->pendingTargetYearNumber($schoolID, $pending);
+        if ($target) {
+            $yearRow = $pending->intendedAcademicYear;
+            if ($yearRow && $this->academicYearNumber($yearRow) === $target) {
+                $label = trim((string) ($yearRow->year_name ?? ''));
+                if ($label !== '' && !str_contains($label, (string) ($target - 1))) {
+                    return $label;
+                }
+            }
+            return (string) $target;
+        }
+
+        return 'utakaokuja';
+    }
+
+    private function academicYearNumber(?AcademicYear $year): ?int
+    {
         if (!$year) {
-            $year = AcademicYear::where('schoolID', $schoolID)
-                ->orderByDesc('is_current')
-                ->orderByDesc('year')
-                ->first();
+            return null;
+        }
+        if (is_numeric($year->year)) {
+            return (int) $year->year;
+        }
+        foreach ([(string) $year->year, (string) $year->year_name] as $raw) {
+            if (preg_match('/(20\d{2})/', $raw, $m)) {
+                return (int) $m[1];
+            }
+        }
+        return null;
+    }
+
+    private function currentAcademicYearNumber(int $schoolID): ?int
+    {
+        $years = AcademicYear::where('schoolID', $schoolID)
+            ->where('is_current', true)
+            ->get();
+        $nums = $years->map(fn (AcademicYear $y) => $this->academicYearNumber($y))->filter()->values();
+        if ($nums->isNotEmpty()) {
+            return (int) $nums->max();
         }
 
-        if (!$year) {
-            return 'utakaokuja';
+        $fallback = AcademicYear::where('schoolID', $schoolID)
+            ->orderByDesc('year')
+            ->first();
+
+        return $this->academicYearNumber($fallback);
+    }
+
+    private function nextAcademicYearNumber(int $schoolID): ?int
+    {
+        $current = $this->currentAcademicYearNumber($schoolID);
+        return $current !== null ? $current + 1 : null;
+    }
+
+    private function pendingTargetYearNumber(int $schoolID, PendingStudentRegistration $pending): ?int
+    {
+        $fromIntended = $this->academicYearNumber($pending->intendedAcademicYear);
+        if ($fromIntended) {
+            $current = $this->currentAcademicYearNumber($schoolID);
+            // If intended was wrongly set to current year, treat pending as next year.
+            if ($current !== null && $fromIntended <= $current) {
+                return $current + 1;
+            }
+            return $fromIntended;
         }
 
-        $label = trim((string) ($year->year_name ?? ''));
-        if ($label === '') {
-            $label = trim((string) ($year->year ?? ''));
+        return $this->nextAcademicYearNumber($schoolID);
+    }
+
+    private function canEnrollPendingNow(int $schoolID, PendingStudentRegistration $pending): bool
+    {
+        $current = $this->currentAcademicYearNumber($schoolID);
+        $target = $this->pendingTargetYearNumber($schoolID, $pending);
+
+        return $current !== null && $target !== null && $current >= $target;
+    }
+
+    private function findAcademicYearIdForNumber(int $schoolID, ?int $yearNumber): ?int
+    {
+        if (!$yearNumber) {
+            return null;
         }
 
-        return $label !== '' ? $label : 'utakaokuja';
+        $exact = AcademicYear::where('schoolID', $schoolID)
+            ->where('year', $yearNumber)
+            ->orderByDesc('academic_yearID')
+            ->first();
+        if ($exact) {
+            return (int) $exact->academic_yearID;
+        }
+
+        $byName = AcademicYear::where('schoolID', $schoolID)
+            ->where('year_name', 'like', '%' . $yearNumber . '%')
+            ->orderByDesc('academic_yearID')
+            ->first();
+
+        return $byName ? (int) $byName->academic_yearID : null;
     }
 
     private function sendParentSms(

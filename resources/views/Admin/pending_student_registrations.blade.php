@@ -322,6 +322,15 @@
         margin-top: 0.15rem;
         font-size: 0.72rem;
     }
+    .sx-ps-action-menu .dropdown-item.is-enroll-locked {
+        opacity: 0.45;
+        cursor: not-allowed;
+        color: #888 !important;
+    }
+    #openBatchConfirmBtn:disabled {
+        opacity: 0.55;
+        cursor: not-allowed;
+    }
     .sx-ps-page .sx-ps-badge-enrolled,
     .sx-sa-content-wrap .sx-ps-page .sx-ps-badge-enrolled {
         background: #198754 !important;
@@ -592,7 +601,7 @@
         <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
                 <div class="section-title mb-1"><i class="bi bi-person-plus-fill me-1"></i> Pending Student Registrations</div>
-                <div class="small">Pre-register students, record payment or mark Pay Later, then Enroll as the final step.</div>
+                <div class="small">Pre-register for upcoming year {{ $nextYearNumber ?? 'next' }}, record payment or Pay Later, then Enroll when that year becomes current.</div>
             </div>
             <div class="d-flex flex-wrap gap-2">
                 <a href="{{ route('admin.pending_students.template') }}" class="btn btn-outline-secondary btn-sm">
@@ -604,7 +613,13 @@
                 <button type="button" class="btn btn-primary-custom btn-sm" id="openAddBtn">
                     <i class="bi bi-plus-lg"></i> Add Manually
                 </button>
-                <button type="button" class="btn btn-primary-custom btn-sm" id="openBatchConfirmBtn">
+                <button type="button"
+                    class="btn btn-primary-custom btn-sm"
+                    id="openBatchConfirmBtn"
+                    @if(empty($anyEnrollOpen))
+                        disabled
+                        title="Enroll opens when academic year becomes {{ $nextYearNumber ?? 'the next year' }}"
+                    @endif>
                     <i class="bi bi-check2-all"></i> Enroll Selected
                 </button>
             </div>
@@ -613,10 +628,13 @@
 
     <div class="sx-ps-info mb-3">
         <strong><i class="bi bi-info-circle"></i> Workflow:</strong>
-        <strong>1. Pending</strong> → register student &nbsp;|&nbsp;
-        <strong>2. Payment</strong> → Paid now <em>or</em> Pay Later (parent confirmed) &nbsp;|&nbsp;
-        <strong>3. Enroll</strong> → final step into the class/stream.
-        Pending / Paid / Pay Later are <strong>not enrolled</strong> until you Enroll.
+        <strong>1. Pending</strong> → for upcoming year <strong>{{ $nextYearNumber ?? 'next' }}</strong>
+        (current year: {{ $currentYearNumber ?? '-' }}) &nbsp;|&nbsp;
+        <strong>2. Payment</strong> → Paid / Pay Later &nbsp;|&nbsp;
+        <strong>3. Enroll</strong> → opens when school year becomes <strong>{{ $nextYearNumber ?? 'next' }}</strong>.
+        @if(empty($anyEnrollOpen))
+            <br><span class="text-danger">Enroll is locked until academic year changes to {{ $nextYearNumber ?? 'the next year' }}.</span>
+        @endif
     </div>
 
     <div class="row g-3 mb-3">
@@ -759,12 +777,18 @@
                                                     data-status="{{ $row->status }}">
                                                     <i class="bi bi-cash-coin"></i> Payment / Pay Later
                                                 </button>
-                                                <button type="button" class="dropdown-item confirm-one-btn" role="menuitem"
+                                                @php $rowCanEnroll = !empty($enrollFlags[$row->pendingID]); @endphp
+                                                <button type="button"
+                                                    class="dropdown-item confirm-one-btn{{ $rowCanEnroll ? '' : ' is-enroll-locked' }}"
+                                                    role="menuitem"
+                                                    aria-disabled="{{ $rowCanEnroll ? 'false' : 'true' }}"
+                                                    title="{{ $rowCanEnroll ? 'Enroll student' : ('Enroll opens when academic year becomes '.($nextYearNumber ?? 'next year')) }}"
                                                     data-id="{{ $row->pendingID }}"
                                                     data-name="{{ $row->full_name }}"
                                                     data-subclass="{{ $row->intended_subclassID }}"
-                                                    data-status="{{ $row->status }}">
-                                                    <i class="bi bi-person-plus"></i> Enroll
+                                                    data-status="{{ $row->status }}"
+                                                    data-can-enroll="{{ $rowCanEnroll ? '1' : '0' }}">
+                                                    <i class="bi bi-person-plus"></i> Enroll{{ $rowCanEnroll ? '' : ' (locked)' }}
                                                 </button>
                                                 <button type="button" class="dropdown-item edit-btn" role="menuitem"
                                                     data-id="{{ $row->pendingID }}"
@@ -897,7 +921,7 @@
                                 </select>
                             </div>
                             <div class="col-12">
-                                <p class="form-hint mb-0">Student is saved as Pending. Record payment and Enroll later.</p>
+                                <p class="form-hint mb-0">Saved as Pending for upcoming year {{ $nextYearNumber ?? 'next' }}. Enroll opens when that year becomes current.</p>
                             </div>
                         </div>
                     </div>
@@ -1471,11 +1495,29 @@
 
     document.querySelectorAll('.confirm-one-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
+            if (btn.dataset.canEnroll === '0') {
+                Swal.fire({
+                    icon: 'info',
+                    title: 'Enroll bado haijafunguliwa',
+                    text: 'Pending ni wa muhula {{ $nextYearNumber ?? 'unaokuja' }}. Fungua enroll baada ya kubadilisha mwaka wa masomo kuwa {{ $nextYearNumber ?? 'unaokuja' }}.',
+                    confirmButtonColor: '#940000'
+                });
+                return;
+            }
             openConfirm('one', btn.dataset.id, btn.dataset.name, btn.dataset.subclass);
         });
     });
 
     document.getElementById('openBatchConfirmBtn').addEventListener('click', function () {
+        if (this.disabled) {
+            Swal.fire({
+                icon: 'info',
+                title: 'Enroll bado haijafunguliwa',
+                text: this.title || 'Badilisha mwaka wa masomo kwanza.',
+                confirmButtonColor: '#940000'
+            });
+            return;
+        }
         const ids = Array.from(document.querySelectorAll('.pending-check:checked')).map(cb => cb.value);
         if (!ids.length) {
             Swal.fire('Select students', 'Tick one or more Pending / Paid / Pay Later students first.', 'info');
