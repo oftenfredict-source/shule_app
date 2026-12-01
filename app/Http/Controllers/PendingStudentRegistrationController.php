@@ -97,9 +97,23 @@ class PendingStudentRegistrationController extends Controller
         $currentYearNumber = $this->currentAcademicYearNumber((int) $schoolID);
         $nextYearNumber = $this->nextAcademicYearNumber((int) $schoolID);
 
+        // Freeze target_year on older rows so it never slides when current year changes.
+        $hasTargetYearCol = \Schema::hasColumn('pending_student_registrations', 'target_year');
+        if ($hasTargetYearCol) {
+            foreach ($pending as $row) {
+                if ($row->status === 'Confirmed' || $row->target_year) {
+                    continue;
+                }
+                $row->target_year = $this->freezeTargetYearForPending((int) $schoolID, $row);
+                $row->save();
+            }
+        }
+
         $enrollFlags = [];
+        $targetYears = [];
         $anyEnrollOpen = false;
         foreach ($pending as $row) {
+            $targetYears[(int) $row->pendingID] = $this->pendingTargetYearNumber((int) $schoolID, $row);
             $can = in_array($row->status, ['Pending', 'Paid', 'PayLater'], true)
                 && $this->canEnrollPendingNow((int) $schoolID, $row);
             $enrollFlags[(int) $row->pendingID] = $can;
@@ -115,6 +129,7 @@ class PendingStudentRegistrationController extends Controller
             'currentYearNumber' => $currentYearNumber,
             'nextYearNumber' => $nextYearNumber,
             'enrollFlags' => $enrollFlags,
+            'targetYears' => $targetYears,
             'anyEnrollOpen' => $anyEnrollOpen,
             'pendingCount' => $pending->where('status', 'Pending')->count(),
             'paidCount' => $pending->where('status', 'Paid')->count(),
@@ -161,20 +176,25 @@ class PendingStudentRegistrationController extends Controller
                 return response()->json(['success' => false, 'message' => 'Invalid class or academic year.'], 422);
             }
 
-            // Pending students belong to the upcoming academic year (current + 1).
-            if (empty($validated['intended_academic_yearID'])) {
-                $validated['intended_academic_yearID'] = $this->findAcademicYearIdForNumber(
+            $targetYear = $this->nextAcademicYearNumber((int) $schoolID);
+            if (empty($validated['intended_academic_yearID']) && $targetYear) {
+                $validated['intended_academic_yearID'] = $this->ensureAcademicYearIdForNumber(
                     (int) $schoolID,
-                    $this->nextAcademicYearNumber((int) $schoolID)
+                    $targetYear
                 );
             }
 
-            $row = PendingStudentRegistration::create(array_merge($validated, [
+            $createPayload = array_merge($validated, [
                 'schoolID' => $schoolID,
                 'status' => 'Pending',
                 'created_by' => Session::get('userID') ?? Session::get('staffID'),
                 'created_by_name' => Session::get('user_name') ?? Session::get('fullname') ?? Session::get('user_type'),
-            ]));
+            ]);
+            if (\Schema::hasColumn('pending_student_registrations', 'target_year')) {
+                $createPayload['target_year'] = $targetYear;
+            }
+
+            $row = PendingStudentRegistration::create($createPayload);
 
             return response()->json([
                 'success' => true,
@@ -500,10 +520,11 @@ class PendingStudentRegistrationController extends Controller
                     'previous_school' => $get('previous_school'),
                     'intended_classID' => $classID,
                     'intended_subclassID' => $subclassID,
-                    'intended_academic_yearID' => $this->findAcademicYearIdForNumber(
+                    'intended_academic_yearID' => $this->ensureAcademicYearIdForNumber(
                         (int) $schoolID,
                         $this->nextAcademicYearNumber((int) $schoolID)
                     ),
+                    'target_year' => $this->nextAcademicYearNumber((int) $schoolID),
                     'parent_first_name' => $get('parent_first_name'),
                     'parent_last_name' => $get('parent_last_name'),
                     'parent_gender' => in_array($get('parent_gender'), ['Male', 'Female', 'Other'], true) ? $get('parent_gender') : null,
@@ -1073,14 +1094,24 @@ class PendingStudentRegistrationController extends Controller
 
     private function pendingTargetYearNumber(int $schoolID, PendingStudentRegistration $pending): ?int
     {
+        // Frozen at registration — never becomes current+1 again after year change.
+        if (\Schema::hasColumn('pending_student_registrations', 'target_year') && $pending->target_year) {
+            return (int) $pending->target_year;
+        }
+
+        $pending->loadMissing('intendedAcademicYear');
         $fromIntended = $this->academicYearNumber($pending->intendedAcademicYear);
         if ($fromIntended) {
-            $current = $this->currentAcademicYearNumber($schoolID);
-            // If intended was wrongly set to current year, treat pending as next year.
-            if ($current !== null && $fromIntended <= $current) {
-                return $current + 1;
-            }
             return $fromIntended;
+        }
+
+        return $this->freezeTargetYearForPending($schoolID, $pending);
+    }
+
+    private function freezeTargetYearForPending(int $schoolID, PendingStudentRegistration $pending): ?int
+    {
+        if ($pending->created_at) {
+            return (int) $pending->created_at->format('Y') + 1;
         }
 
         return $this->nextAcademicYearNumber($schoolID);
@@ -1110,10 +1141,54 @@ class PendingStudentRegistrationController extends Controller
 
         $byName = AcademicYear::where('schoolID', $schoolID)
             ->where('year_name', 'like', '%' . $yearNumber . '%')
+            ->where('year_name', 'not like', '%' . ($yearNumber - 1) . '/%')
             ->orderByDesc('academic_yearID')
             ->first();
 
         return $byName ? (int) $byName->academic_yearID : null;
+    }
+
+    /**
+     * Ensure a real academic_years row exists for the frozen upcoming year (e.g. 2027).
+     */
+    private function ensureAcademicYearIdForNumber(int $schoolID, ?int $yearNumber): ?int
+    {
+        if (!$yearNumber) {
+            return null;
+        }
+
+        $existing = $this->findAcademicYearIdForNumber($schoolID, $yearNumber);
+        if ($existing) {
+            return $existing;
+        }
+
+        try {
+            $payload = [
+                'schoolID' => $schoolID,
+                'year' => $yearNumber,
+                'year_name' => (string) $yearNumber,
+                'is_current' => false,
+            ];
+            if (\Schema::hasColumn('academic_years', 'status')) {
+                $payload['status'] = 'Inactive';
+            }
+            if (\Schema::hasColumn('academic_years', 'start_date')) {
+                $payload['start_date'] = sprintf('%d-01-01', $yearNumber);
+            }
+            if (\Schema::hasColumn('academic_years', 'end_date')) {
+                $payload['end_date'] = sprintf('%d-12-31', $yearNumber);
+            }
+
+            $created = AcademicYear::create($payload);
+            return (int) $created->academic_yearID;
+        } catch (\Throwable $e) {
+            Log::warning('Could not auto-create upcoming academic year', [
+                'schoolID' => $schoolID,
+                'year' => $yearNumber,
+                'error' => $e->getMessage(),
+            ]);
+            return null;
+        }
     }
 
     private function sendParentSms(

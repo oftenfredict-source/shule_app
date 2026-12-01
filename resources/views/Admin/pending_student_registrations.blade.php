@@ -629,11 +629,11 @@
     <div class="sx-ps-info mb-3">
         <strong><i class="bi bi-info-circle"></i> Workflow:</strong>
         <strong>1. Pending</strong> → for upcoming year <strong>{{ $nextYearNumber ?? 'next' }}</strong>
-        (current year: {{ $currentYearNumber ?? '-' }}) &nbsp;|&nbsp;
+        (current: {{ $currentYearNumber ?? '-' }}) &nbsp;|&nbsp;
         <strong>2. Payment</strong> → Paid / Pay Later &nbsp;|&nbsp;
-        <strong>3. Enroll</strong> → opens when school year becomes <strong>{{ $nextYearNumber ?? 'next' }}</strong>.
+        <strong>3. Enroll</strong> → opens when current year reaches the student's frozen target year (stays 2027 even after you set 2027 current; it will not jump to 2028).
         @if(empty($anyEnrollOpen))
-            <br><span class="text-danger">Enroll is locked until academic year changes to {{ $nextYearNumber ?? 'the next year' }}.</span>
+            <br><span class="text-danger">Enroll is locked until current year &gt;= student target year.</span>
         @endif
     </div>
 
@@ -777,17 +777,21 @@
                                                     data-status="{{ $row->status }}">
                                                     <i class="bi bi-cash-coin"></i> Payment / Pay Later
                                                 </button>
-                                                @php $rowCanEnroll = !empty($enrollFlags[$row->pendingID]); @endphp
+                                                @php
+                                                    $rowCanEnroll = !empty($enrollFlags[$row->pendingID]);
+                                                    $rowTargetYear = $targetYears[$row->pendingID] ?? $nextYearNumber;
+                                                @endphp
                                                 <button type="button"
                                                     class="dropdown-item confirm-one-btn{{ $rowCanEnroll ? '' : ' is-enroll-locked' }}"
                                                     role="menuitem"
                                                     aria-disabled="{{ $rowCanEnroll ? 'false' : 'true' }}"
-                                                    title="{{ $rowCanEnroll ? 'Enroll student' : ('Enroll opens when academic year becomes '.($nextYearNumber ?? 'next year')) }}"
+                                                    title="{{ $rowCanEnroll ? 'Enroll student' : ('Enroll opens when academic year becomes '.($rowTargetYear ?? 'target year')) }}"
                                                     data-id="{{ $row->pendingID }}"
                                                     data-name="{{ $row->full_name }}"
                                                     data-subclass="{{ $row->intended_subclassID }}"
                                                     data-status="{{ $row->status }}"
-                                                    data-can-enroll="{{ $rowCanEnroll ? '1' : '0' }}">
+                                                    data-can-enroll="{{ $rowCanEnroll ? '1' : '0' }}"
+                                                    data-target-year="{{ $rowTargetYear }}">
                                                     <i class="bi bi-person-plus"></i> Enroll{{ $rowCanEnroll ? '' : ' (locked)' }}
                                                 </button>
                                                 <button type="button" class="dropdown-item edit-btn" role="menuitem"
@@ -1496,10 +1500,11 @@
     document.querySelectorAll('.confirm-one-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
             if (btn.dataset.canEnroll === '0') {
+                const targetYear = btn.dataset.targetYear || @json((string) ($nextYearNumber ?? 'unaokuja'));
                 Swal.fire({
                     icon: 'info',
                     title: 'Enroll bado haijafunguliwa',
-                    text: 'Pending ni wa muhula {{ $nextYearNumber ?? 'unaokuja' }}. Fungua enroll baada ya kubadilisha mwaka wa masomo kuwa {{ $nextYearNumber ?? 'unaokuja' }}.',
+                    text: 'Pending huyu ni wa muhula ' + targetYear + '. Enroll itafunguka pale mwaka wa masomo wa sasa utakapokuwa ' + targetYear + ' (sio mwaka unaofuata tena).',
                     confirmButtonColor: '#940000'
                 });
                 return;
