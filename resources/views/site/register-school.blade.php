@@ -208,13 +208,80 @@
                         <a href="{{ route('pricing') }}" class="btn btn-light btn-block mt-3">{{ __('about.view_pricing') }}</a>
                     </div>
 
+                    <style>
+                        .sx-reg-side-banner.sx-contact-cta{
+                            position:relative!important;
+                            overflow:hidden!important;
+                            min-height:460px!important;
+                            border-radius:14px!important;
+                            background:#3a0000!important;
+                            display:flex!important;
+                            align-items:center!important;
+                            justify-content:center!important;
+                            padding:28px 20px!important;
+                            text-align:center!important;
+                            box-shadow:0 16px 34px rgba(60,0,0,.28);
+                        }
+                        .sx-reg-side-banner.sx-contact-cta>.sx-contact-cta__photo{
+                            position:absolute!important;inset:0!important;
+                            width:100%!important;height:100%!important;
+                            max-width:none!important;max-height:none!important;
+                            object-fit:cover!important;object-position:center 18%!important;
+                            z-index:0!important;margin:0!important;border:0!important;
+                        }
+                        .sx-reg-side-banner.sx-contact-cta>.sx-contact-cta__shade{
+                            position:absolute!important;inset:0!important;z-index:1!important;
+                            background:linear-gradient(180deg,rgba(18,0,0,.25) 0%,rgba(18,0,0,.52) 55%,rgba(10,0,0,.78) 100%)!important;
+                            pointer-events:none!important;
+                        }
+                        .sx-reg-side-banner.sx-contact-cta>.sx-contact-cta__content{
+                            position:relative!important;z-index:2!important;
+                            width:100%!important;max-width:300px!important;margin:0 auto!important;
+                            text-align:center!important;color:#fff!important;
+                        }
+                        .sx-reg-side-banner.sx-contact-cta .sx-contact-cta__brand{
+                            margin:0 0 12px!important;color:#ffd6d6!important;
+                            font-size:12px!important;font-weight:800!important;
+                            letter-spacing:.08em!important;text-transform:uppercase!important;
+                        }
+                        .sx-reg-side-banner.sx-contact-cta .sx-contact-cta__title{
+                            margin:0 0 12px!important;color:#fff!important;
+                            font-size:22px!important;line-height:1.25!important;font-weight:800!important;
+                            text-shadow:0 2px 12px rgba(0,0,0,.55)!important;
+                        }
+                        .sx-reg-side-banner.sx-contact-cta .sx-contact-cta__phone{
+                            display:inline-block!important;margin:0 0 12px!important;
+                            color:#fff!important;font-size:26px!important;line-height:1.15!important;
+                            font-weight:800!important;text-decoration:none!important;
+                            text-shadow:0 2px 12px rgba(0,0,0,.55)!important;
+                        }
+                        .sx-reg-side-banner.sx-contact-cta .sx-contact-cta__lead{
+                            margin:0 0 20px!important;color:#fff!important;
+                            font-size:13.5px!important;line-height:1.5!important;
+                            text-shadow:0 1px 8px rgba(0,0,0,.5)!important;
+                        }
+                        .sx-reg-side-banner.sx-contact-cta .sx-contact-cta__btn,
+                        .sx-reg-side-banner.sx-contact-cta a.sx-contact-cta__btn{
+                            display:inline-flex!important;align-items:center!important;justify-content:center!important;
+                            gap:8px!important;min-width:168px!important;min-height:46px!important;
+                            padding:10px 22px!important;border-radius:4px!important;
+                            background:#fff!important;color:#1a1a1a!important;
+                            font-size:15px!important;font-weight:800!important;
+                            text-decoration:none!important;border:0!important;
+                            box-shadow:0 8px 18px rgba(0,0,0,.22)!important;
+                        }
+                        .sx-reg-side-banner.sx-contact-cta .sx-contact-cta__btn:hover,
+                        .sx-reg-side-banner.sx-contact-cta a.sx-contact-cta__btn:hover{
+                            background:#fff5f5!important;color:#5c0000!important;text-decoration:none!important;
+                        }
+                    </style>
                     <aside class="sx-contact-card sx-contact-cta sx-reg-side-banner" aria-label="{{ __('site.contact_us') }}">
                         <img class="sx-contact-cta__photo"
                              src="{{ $emcaCarePrimary }}"
                              alt=""
                              loading="eager"
                              decoding="async"
-                             style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 22%;z-index:0;"
+                             style="position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:cover;object-position:center 18%;z-index:0;"
                              onerror="this.onerror=null;this.src='{{ $emcaCareFallback }}';">
                         <div class="sx-contact-cta__shade" aria-hidden="true"></div>
                         <div class="sx-contact-cta__content">
@@ -222,7 +289,9 @@
                             <h3 class="sx-contact-cta__title">{{ __('site.home_contact_cta_title') }}</h3>
                             <a class="sx-contact-cta__phone" href="tel:{{ $emcaPhoneTel }}">{{ $emcaPhoneDisplay }}</a>
                             <p class="sx-contact-cta__lead">{{ __('site.home_contact_cta_lead') }}</p>
-                            <a href="{{ route('site.contact') }}" class="sx-contact-cta__btn">
+                            <a href="{{ route('site.contact') }}"
+                               class="sx-contact-cta__btn"
+                               style="display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:168px;min-height:46px;padding:10px 22px;border-radius:4px;background:#fff;color:#1a1a1a;font-size:15px;font-weight:800;text-decoration:none;border:0;">
                                 {{ __('site.contact_us') }}
                                 <i class="fa fa-angle-right" aria-hidden="true"></i>
                             </a>

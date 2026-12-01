@@ -176,7 +176,9 @@
                   <h3 class="sx-contact-cta__title">{{ __('site.home_contact_cta_title') }}</h3>
                   <a class="sx-contact-cta__phone" href="tel:{{ $emcaPhoneTel }}">{{ $emcaPhoneDisplay }}</a>
                   <p class="sx-contact-cta__lead">{{ __('site.home_contact_cta_lead') }}</p>
-                  <a href="{{ route('site.contact') }}" class="sx-contact-cta__btn">
+                  <a href="{{ route('site.contact') }}"
+                     class="sx-contact-cta__btn"
+                     style="display:inline-flex;align-items:center;justify-content:center;gap:8px;min-width:168px;min-height:46px;padding:10px 22px;border-radius:4px;background:#fff;color:#1a1a1a;font-size:15px;font-weight:800;text-decoration:none;border:0;">
                     {{ __('site.contact_us') }}
                     <i class="fa fa-angle-right" aria-hidden="true"></i>
                   </a>
