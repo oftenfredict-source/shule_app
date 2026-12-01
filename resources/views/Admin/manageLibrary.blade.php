@@ -1,16 +1,49 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
+@extends(Session::get('user_type') === 'Admin' ? 'layouts.admin_corp' : (Session::get('user_type') === 'Staff' ? 'layouts.admin_corp' : 'layouts.teacher_corp'))
+@section('title', 'Library - ShuleXpert')
+@section('page_title', 'Library')
+@section('page_breadcrumb', 'Academic Management')
+@section('content')
 
 <meta name="csrf-token" content="{{ csrf_token() }}">
 
 <style>
+    /* ===== Library - premium shell (Century Gothic, black text, #940000 accents) ===== */
+    .sx-lib-page,
+    .sx-lib-page .card,
+    .sx-lib-page .btn,
+    .sx-lib-page .form-control,
+    .sx-lib-page .form-select,
+    .sx-lib-page .table,
+    .sx-lib-page .modal-content {
+        font-family: "Century Gothic", CenturyGothic, AppleGothic, sans-serif !important;
+    }
+    .sx-lib-page,
+    .sx-lib-page .section-title,
+    .sx-lib-page .form-label,
+    .sx-lib-page .card-body,
+    .sx-lib-page .table,
+    .sx-lib-page .table th,
+    .sx-lib-page .table td,
+    .sx-lib-page small,
+    .sx-lib-page .text-muted,
+    .sx-lib-page p,
+    .sx-lib-page label,
+    .sx-lib-page strong {
+        color: #000 !important;
+    }
+    .sx-lib-page .card {
+        border-top: 4px solid #940000;
+        border-radius: 0 !important;
+    }
+    .sx-lib-page .btn,
+    .sx-lib-page .form-control,
+    .sx-lib-page .form-select,
+    .sx-lib-page .modal-content {
+        border-radius: 0 !important;
+    }
+
     /* Global Typography & Corporate Theme */
-    body, h1, h2, h3, h4, h5, h6, p, span, table, button, input, select, textarea, .list-group-item {
+    .sx-lib-page, .sx-lib-page h1, .sx-lib-page h2, .sx-lib-page h3, .sx-lib-page h4, .sx-lib-page h5, .sx-lib-page h6, .sx-lib-page p, .sx-lib-page span, .sx-lib-page table, .sx-lib-page button, .sx-lib-page input, .sx-lib-page select, .sx-lib-page textarea, .sx-lib-page .list-group-item {
         font-family: 'Century Gothic', CenturyGothic, AppleGothic, sans-serif !important;
     }
 
@@ -23,8 +56,303 @@
 
     .bg-primary-custom { background: #940000 !important; }
     .text-primary-custom { color: #940000 !important; }
-    .btn-primary-custom { background: #940000; color: white; border: none; border-radius: 0; font-weight: 700; transition: all 0.3s ease; }
-    .btn-primary-custom:hover { background: #7a0000; color: white; transform: translateY(-2px); }
+    .btn-primary-custom { background: #940000; color: #fff; border: none; border-radius: 0; font-weight: 700; }
+
+    .btn-primary-custom:hover { background: #7a0000; color: #fff; }
+
+    .sx-lib-toolbar,
+    .sx-lib-panel,
+    .sx-lib-summary {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        margin-bottom: 1.25rem;
+    }
+    .sx-lib-toolbar { padding: 1rem 1.15rem; }
+    .sx-lib-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-lib-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-lib-toolbar .section-hint {
+        font-size: 0.82rem; margin: 0; color: #000 !important;
+    }
+    .sx-lib-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .sx-lib-toolbar .btn {
+        font-weight: 700; font-size: 0.84rem; min-height: 38px; border-radius: 0 !important;
+    }
+    .sx-lib-toolbar .btn-outline-dark {
+        border-color: #ddd; color: #000 !important; background: #fff;
+    }
+    .sx-lib-toolbar .btn-outline-dark:hover {
+        border-color: #940000; color: #940000 !important; background: #fff5f5;
+    }
+    .sx-lib-more { position: relative; }
+    .sx-lib-more-toggle {
+        width: 38px; height: 38px; border: 1px solid #ddd; background: #fff; color: #000;
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; border-radius: 0; padding: 0;
+    }
+    .sx-lib-more-toggle:hover,
+    .sx-lib-more.show .sx-lib-more-toggle {
+        border-color: #940000; color: #940000; background: #fff5f5;
+    }
+    .sx-lib-more-menu {
+        display: none; position: absolute; right: 0; top: calc(100% + 4px);
+        min-width: 220px; background: #fff; border: 1px solid #dee2e6;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 1060; padding: 4px 0;
+    }
+    .sx-lib-more.show .sx-lib-more-menu { display: block; }
+    .sx-lib-more-menu .dropdown-item {
+        display: flex; align-items: center; gap: 10px; width: 100%;
+        padding: 10px 14px; border: 0; background: transparent;
+        color: #000 !important; text-align: left; font-weight: 600;
+        font-size: 0.88rem; cursor: pointer; text-decoration: none;
+    }
+    .sx-lib-more-menu .dropdown-item:hover { background: #f5f5f5; color: #940000 !important; }
+    .sx-lib-more-menu .dropdown-item i { color: #940000 !important; width: 16px; text-align: center; }
+
+    .sx-lib-summary {
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0, 1fr));
+        gap: 0;
+    }
+    .sx-lib-summary-item {
+        padding: 0.85rem 1rem;
+        border-right: 1px solid #f0e4e4;
+        min-width: 0;
+    }
+    .sx-lib-summary-item:last-child { border-right: 0; }
+    .sx-lib-summary-item .lbl {
+        display: block; font-size: 0.72rem; font-weight: 700;
+        text-transform: uppercase; letter-spacing: 0.04em; color: #000 !important;
+        margin-bottom: 0.25rem;
+    }
+    .sx-lib-summary-item .val {
+        display: block; font-size: 1.05rem; font-weight: 800; color: #000 !important;
+    }
+    .sx-lib-summary-item .val.is-accent { color: #940000 !important; }
+    @media (max-width: 991.98px) {
+        .sx-lib-summary { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        .sx-lib-summary-item:nth-child(3n) { border-right: 0; }
+        .sx-lib-summary-item { border-bottom: 1px solid #f0e4e4; }
+    }
+
+    .sx-lib-panel-head {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 0.75rem; padding: 0.85rem 1.15rem; border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-lib-panel-head strong { font-size: 0.95rem; font-weight: 700; color: #000 !important; }
+    .sx-lib-panel .card-body { padding: 1rem 1.15rem; }
+    .sx-lib-legend {
+        display: flex; flex-wrap: wrap; gap: 0.65rem 1rem;
+        padding: 0.65rem 1.15rem; border-bottom: 1px solid #f0e4e4;
+        font-size: 0.75rem; font-weight: 700; color: #000 !important;
+    }
+    .sx-lib-legend span { display: inline-flex; align-items: center; gap: 0.35rem; }
+    .sx-lib-dot {
+        width: 8px; height: 8px; border-radius: 50%; display: inline-block; flex-shrink: 0;
+    }
+
+    .sx-lib-modal { z-index: 1080 !important; }
+    .sx-lib-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem);
+        margin: 0.75rem auto;
+        display: flex;
+        align-items: flex-start;
+    }
+    .sx-lib-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem); width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-lib-modal .modal-content > form {
+        display: flex !important; flex-direction: column;
+        flex: 1 1 auto; min-height: 0; overflow: hidden;
+    }
+    .sx-lib-modal .modal-header {
+        background: #fff !important; border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
+    }
+    .sx-lib-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-lib-modal .modal-title {
+        color: #000 !important; font-weight: 700; font-size: 1.15rem; margin: 0;
+    }
+    .sx-lib-modal .modal-title i { color: #940000 !important; }
+    .sx-lib-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        background: #fcfcfc !important; color: #000 !important; padding: 1.15rem 1.25rem;
+    }
+    .sx-lib-modal .modal-footer {
+        flex: 0 0 auto !important; background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+        display: flex !important; flex-wrap: wrap; justify-content: flex-end;
+    }
+    .sx-lib-modal .btn { border-radius: 0 !important; font-weight: 700; }
+    .sx-lib-modal .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+    }
+
+    .sx-lib-loading {
+        position: fixed; inset: auto 0 0 0; height: 0; background: transparent;
+        display: block; pointer-events: none; z-index: 20000;
+        opacity: 0; visibility: hidden;
+        transition: opacity 0.18s ease, visibility 0.18s ease;
+    }
+    .sx-lib-loading.show { opacity: 1; visibility: visible; }
+    .sx-lib-loading .sx-lib-load-bar {
+        position: fixed; top: 0; left: 0; right: 0; height: 3px;
+        background: #f0e4e4; overflow: hidden; z-index: 20001;
+    }
+    .sx-lib-loading .sx-lib-load-bar::after {
+        content: ""; position: absolute; top: 0; left: 0; height: 100%; width: 35%;
+        background: #940000; animation: sxLibLoadSlide 1s ease-in-out infinite;
+    }
+    @keyframes sxLibLoadSlide {
+        0% { left: -35%; width: 35%; }
+        50% { left: 30%; width: 45%; }
+        100% { left: 100%; width: 35%; }
+    }
+    .sx-lib-loading .sx-lib-load-box {
+        position: fixed; bottom: 1.25rem; left: 50%;
+        transform: translateX(-50%) translateY(8px);
+        display: inline-flex; align-items: center; gap: 0.65rem;
+        padding: 0.65rem 1rem; background: #fff;
+        border: 1px solid #f0e4e4; border-top: 3px solid #940000;
+        box-shadow: 0 8px 24px rgba(15,23,42,0.12);
+        max-width: min(420px, calc(100vw - 2rem));
+        transition: transform 0.18s ease;
+    }
+    .sx-lib-loading.show .sx-lib-load-box { transform: translateX(-50%) translateY(0); }
+    .sx-lib-loading .sx-lib-load-dot {
+        width: 10px; height: 10px; border-radius: 50%; background: #940000; flex-shrink: 0;
+        animation: sxLibLoadPulse 0.9s ease-in-out infinite;
+    }
+    @keyframes sxLibLoadPulse {
+        0%, 100% { opacity: 0.35; transform: scale(0.85); }
+        50% { opacity: 1; transform: scale(1); }
+    }
+    .sx-lib-loading .sx-lib-load-text {
+        margin: 0; font-weight: 700; font-size: 0.9rem; color: #000;
+    }
+
+    /* Book information modal */
+    .sx-lib-details-hero {
+        display: flex; align-items: flex-start; justify-content: space-between;
+        gap: 0.85rem; margin-bottom: 1rem; padding-bottom: 0.85rem;
+        border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-lib-details-hero h3 {
+        font-size: 1.05rem; font-weight: 800; color: #000 !important;
+        margin: 0 0 0.25rem; line-height: 1.3;
+    }
+    .sx-lib-details-hero .author {
+        font-size: 0.84rem; color: #000 !important; margin: 0;
+    }
+    .sx-lib-status-pill {
+        flex: 0 0 auto;
+        display: inline-block;
+        font-size: 0.72rem; font-weight: 800;
+        padding: 0.28rem 0.55rem;
+        border: 1px solid #ddd; background: #fafafa;
+        color: #000 !important; text-transform: uppercase;
+        letter-spacing: 0.03em; white-space: nowrap;
+    }
+    .sx-lib-status-pill.is-available { border-color: #c8e6c9; background: #f1f8f2; }
+    .sx-lib-status-pill.is-borrowed { border-color: #e8d48b; background: #fffaf0; }
+    .sx-lib-status-pill.is-overdue { border-color: #f0dada; background: #fff5f5; color: #940000 !important; }
+    .sx-lib-status-pill.is-lost { border-color: #d7c6ef; background: #f8f4ff; }
+    .sx-lib-status-pill.is-damaged { border-color: #f5d0b5; background: #fff8f2; }
+    .sx-lib-meta-grid {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+    }
+    @media (max-width: 575.98px) {
+        .sx-lib-meta-grid { grid-template-columns: 1fr; }
+    }
+    .sx-lib-meta-item {
+        border: 1px solid #f0e4e4;
+        background: #fff;
+        padding: 0.7rem 0.8rem;
+    }
+    .sx-lib-meta-item .lbl {
+        display: block; font-size: 0.7rem; font-weight: 800;
+        text-transform: uppercase; letter-spacing: 0.04em;
+        color: #000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-lib-meta-item .val {
+        display: block; font-size: 0.9rem; font-weight: 700;
+        color: #000 !important; word-break: break-word;
+    }
+    .sx-lib-section-label {
+        font-size: 0.72rem; font-weight: 800; text-transform: uppercase;
+        letter-spacing: 0.04em; color: #000 !important;
+        margin: 0 0 0.55rem; padding-bottom: 0.35rem;
+        border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-lib-occ-list { display: flex; flex-direction: column; gap: 0.5rem; }
+    .sx-lib-occ-row {
+        display: flex; align-items: center; justify-content: space-between;
+        gap: 0.65rem; padding: 0.7rem 0.8rem;
+        border: 1px solid #f0e4e4; background: #fff;
+    }
+    .sx-lib-occ-row .name {
+        font-size: 0.88rem; font-weight: 800; color: #000 !important; margin: 0 0 0.15rem;
+    }
+    .sx-lib-occ-row .meta {
+        font-size: 0.75rem; color: #000 !important; margin: 0;
+    }
+    .sx-lib-occ-row .btn {
+        border-radius: 0 !important; font-weight: 700; font-size: 0.78rem;
+        border: 1px solid #ddd; background: #fff; color: #000 !important;
+        white-space: nowrap;
+    }
+    .sx-lib-occ-row .btn:hover {
+        border-color: #940000; color: #940000 !important; background: #fff5f5;
+    }
+    .sx-lib-empty-state {
+        border: 1px solid #f0e4e4; background: #fff; padding: 0.85rem;
+        font-size: 0.86rem; font-weight: 700; color: #000 !important;
+    }
+    .sx-lib-empty-state.is-ok { border-left: 4px solid #28a745; }
+    .sx-lib-empty-state.is-warn { border-left: 4px solid #940000; }
+    .sx-lib-details-footer {
+        justify-content: stretch !important;
+    }
+    .sx-lib-details-actions {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem;
+        justify-content: flex-end;
+    }
+    .sx-lib-details-actions .btn {
+        border-radius: 0 !important; font-weight: 700; min-height: 36px;
+    }
+    .sx-lib-details-actions .btn-outline-dark,
+    .sx-lib-details-actions .btn-outline-secondary,
+    .sx-lib-details-actions .btn-outline-danger {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+    }
+    .sx-lib-details-actions .btn-outline-danger:hover {
+        border-color: #dc3545 !important; color: #dc3545 !important; background: #fff5f5 !important;
+    }
+    .sx-lib-details-actions .btn-outline-dark:hover,
+    .sx-lib-details-actions .btn-outline-secondary:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
+    }
+    .sx-lib-details-actions .me-auto { margin-right: auto !important; }
+
     
     .card { border-radius: 0 !important; border: none !important; box-shadow: 0 4px 12px rgba(0,0,0,0.05); }
     
@@ -75,7 +403,7 @@
 
     /* Table & UI Standardization */
     .table-responsive { border-radius: 0; }
-    .table thead th { background: #FFF5F5; color: #940000; border-bottom: 2px solid #940000; font-weight: 700; text-transform: uppercase; font-size: 12px; }
+    .table thead th { background: #fff5f5 !important; color: #000 !important; border-bottom: 1px solid #f0dada !important; font-weight: 800; text-transform: uppercase; font-size: 0.78rem; letter-spacing: 0.04em; }
 
     /* Unique ID generator list */
     .unique-id-list-scroll {
@@ -102,10 +430,10 @@
 
     .form-label {
         font-weight: 700;
-        color: #495057;
+        color: #000 !important;
         margin-bottom: 8px;
-        font-size: 13px;
-        text-transform: uppercase;
+        font-size: 0.82rem;
+        text-transform: none;
     }
 
     .library-menu .list-group-item {
@@ -143,8 +471,8 @@
     .book-widget.damaged { border-left: 4px solid #fd7e14; background: #fff9f5; }
 
     .student-widget { border: 1px solid #eee; background: #fff; }
-    .student-header { background: #940000; padding: 15px; }
-    .student-body h3 { color: #940000; font-weight: 700; margin-top: 10px; }
+    .student-header { background: #fff5f5; border-bottom: 1px solid #f0e4e4; padding: 15px; }
+    .student-body h3 { color: #000 !important; font-weight: 800; margin-top: 10px; }
 
     /* DataTable Customization */
     .dataTables_wrapper .dataTables_filter input, 
@@ -187,105 +515,100 @@
     /* Book Grid System */
     .book-grid-container {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
-        gap: 20px;
-        padding: 20px 0;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 0.85rem;
+        padding: 1rem 1.15rem;
     }
-    
+
     .book-card-widget {
         background: #fff;
-        padding: 20px 15px;
-        text-align: center;
-        border: 1px solid #eee;
-        transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        padding: 0.85rem 0.75rem 0.9rem;
+        text-align: left;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        transition: box-shadow 0.2s ease;
         cursor: pointer;
         position: relative;
-        overflow: hidden;
-    }
-    .book-card-widget.bulk-edit-selectable {
-        padding-top: 42px;
-    }
-    .book-card-widget.bulk-edit-selected {
-        border: 2px solid #940000;
-        background: #fff5f5;
-        box-shadow: 0 5px 16px rgba(148, 0, 0, 0.14);
-    }
-    .book-bulk-checkbox {
-        position: absolute;
-        top: 10px;
-        left: 10px;
-        z-index: 3;
-        width: 20px;
-        height: 20px;
-        cursor: pointer;
-    }
-    .book-bulk-edit-bar {
-        border-left: 4px solid #940000;
-        background: #fff5f5;
+        overflow: visible;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        min-height: 140px;
+        display: flex;
+        flex-direction: column;
     }
     .book-card-widget:hover {
-        transform: translateY(-8px);
-        box-shadow: 0 15px 30px rgba(148,0,0,0.08);
-        border-color: #940000;
+        transform: none;
+        box-shadow: 0 4px 14px rgba(148,0,0,0.1);
+        border-color: #f0e4e4;
+        border-top-color: #940000;
     }
-    
     .book-card-widget .book-icon {
-        font-size: 50px;
-        margin-bottom: 15px;
+        font-size: 1.6rem;
+        margin-bottom: 0.55rem;
         display: block;
+        color: #940000 !important;
     }
-    
     .book-card-widget .book-title {
-        font-size: 12px;
+        font-size: 0.86rem;
         font-weight: 800;
-        color: #333;
-        display: block;
-        margin-bottom: 5px;
-        white-space: nowrap;
+        color: #000 !important;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
         overflow: hidden;
-        text-overflow: ellipsis;
+        white-space: normal;
+        margin-bottom: 0.35rem;
+        line-height: 1.25;
+        min-height: 2.2em;
     }
-    
     .book-card-widget .book-author {
-        font-size: 10px;
-        color: #777;
+        font-size: 0.72rem;
+        color: #000 !important;
         font-weight: 600;
-        text-transform: uppercase;
+        text-transform: none;
+        margin-top: auto;
+    }
+    .book-status-badge { display: none !important; }
+    .book-card-widget.available,
+    .book-card-widget.borrowed,
+    .book-card-widget.overdue,
+    .book-card-widget.lost,
+    .book-card-widget.lost_resolved,
+    .book-card-widget.damaged,
+    .book-card-widget.damaged_resolved {
+        background: #fff;
+    }
+    .book-card-widget.available { border-top-color: #28a745; }
+    .book-card-widget.borrowed { border-top-color: #c9a227; }
+    .book-card-widget.overdue { border-top-color: #dc3545; }
+    .book-card-widget.lost { border-top-color: #6f42c1; }
+    .book-card-widget.lost_resolved { border-top-color: #a29bfe; }
+    .book-card-widget.damaged { border-top-color: #fd7e14; }
+    .book-card-widget.damaged_resolved { border-top-color: #ffbe76; }
+    .book-card-widget.available .book-icon,
+    .book-card-widget.borrowed .book-icon,
+    .book-card-widget.overdue .book-icon,
+    .book-card-widget.lost .book-icon,
+    .book-card-widget.lost_resolved .book-icon,
+    .book-card-widget.damaged .book-icon,
+    .book-card-widget.damaged_resolved .book-icon { color: #940000 !important; }
+    .book-bulk-edit-bar {
+        border: 1px solid #f0e4e4;
+        border-left: 4px solid #940000;
+        background: #fff;
+        margin: 0 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+    }
+    .report-card {
+        background: #fff;
+        padding: 0;
+        margin-bottom: 1.25rem;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
     }
 
-    /* Status Color Coding */
-    .book-status-badge {
-        position: absolute;
-        top: 0;
-        right: 0;
-        width: 40px;
-        height: 40px;
-        background: #eee;
-        clip-path: polygon(100% 0, 0 0, 100% 100%);
-    }
-    
-    .book-card-widget.available { border-bottom: 4px solid #28a745; }
-    .book-card-widget.available .book-icon { color: #28a745; }
-    
-    .book-card-widget.borrowed { border-bottom: 4px solid #ffc107; }
-    .book-card-widget.borrowed .book-icon { color: #ffc107; }
-    
-    .book-card-widget.overdue { border-bottom: 4px solid #dc3545; }
-    .book-card-widget.overdue .book-icon { color: #dc3545; }
-    
-    .book-card-widget.lost { border-bottom: 4px solid #6f42c1; }
-    .book-card-widget.lost .book-icon { color: #6f42c1; }
-    
-    .book-card-widget.lost_resolved { border-bottom: 4px solid #a29bfe; background: #faf9ff; }
-    .book-card-widget.lost_resolved .book-icon { color: #a29bfe; }
-    .book-card-widget.lost_resolved .book-status-badge { background: #a29bfe; }
-    
-    .book-card-widget.damaged { border-bottom: 4px solid #fd7e14; }
-    .book-card-widget.damaged .book-icon { color: #fd7e14; }
-
-    .book-card-widget.damaged_resolved { border-bottom: 4px solid #ffbe76; background: #fffcf9; }
-    .book-card-widget.damaged_resolved .book-icon { color: #ffbe76; }
-    .book-card-widget.damaged_resolved .book-status-badge { background: #ffbe76; }
 
     /* Graph Container */
     .report-card {
@@ -312,239 +635,193 @@
     }
 </style>
 
-<div class="content mt-3">
-    <!-- Header Section (Always Visible Actions) -->
-    <div class="row mb-4">
-        <div class="col-md-12">
-            <div class="card border-0 shadow-sm" style="border-left: 5px solid #940000 !important; background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%);">
-                <div class="card-body">
-                    <div class="row align-items-center">
-                        <div class="col-md-6">
-                            <h4 class="mb-1" style="color: #940000; font-weight: 800; letter-spacing: 0.5px;">LIBRARY MANAGEMENT SYSTEM</h4>
-                            <p class="text-muted mb-0 small" style="font-weight: 600;">Monitor book circulation, inventory health, and student borrowing. Student search uses enrollments for the academic year selected in the header.</p>
-                        </div>
-                        <div class="col-md-6 text-right">
-                            <button class="btn shadow-sm text-white" id="toggleActionsBtn" style="border-radius: 0; background: #940000; border: none; font-weight: 700; padding: 10px 25px; transition: all 0.3s ease;">
-                                <i class="fa fa-cogs"></i> ACTION <i class="fa fa-chevron-down ml-2" id="actionChevron"></i>
-                            </button>
-                        </div>
-                    </div>
-
-                    <!-- Expanded Actions Section -->
-                    <div id="expandedActions" style="display: none; margin-top: 25px; padding-top: 25px; border-top: 1px solid rgba(148, 0, 0, 0.1); position: relative;">
-                        <button type="button" class="close" onclick="jQuery('#expandedActions').slideUp(300); jQuery('#actionChevron').removeClass('fa-chevron-up').addClass('fa-chevron-down');" style="position: absolute; right: 10px; top: 10px; color: #000; opacity: 0.5;">&times;</button>
-                        <div class="row text-center">
-                            <div class="col-md-3 border-right">
-                                <a href="javascript:void(0)" class="text-decoration-none d-block py-4 setting-item" onclick="showAddBookModal()">
-                                    <i class="fa fa-plus-circle fa-2x mb-3 text-success"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f; letter-spacing: 0.5px;">ADD BOOK</h6>
-                                </a>
-                            </div>
-                            <div class="col-md-3 border-right">
-                                <a href="javascript:void(0)" class="text-decoration-none d-block py-4 setting-item" onclick="showBorrowBookModal()">
-                                    <i class="fa fa-hand-paper-o fa-2x mb-3 text-primary"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f; letter-spacing: 0.5px;">BORROW / LEND</h6>
-                                </a>
-                            </div>
-                            <div class="col-md-3 border-right">
-                                <a href="javascript:void(0)" class="text-decoration-none d-block py-4 setting-item" onclick="showDamagedBookModal()">
-                                    <i class="fa fa-wrench fa-2x mb-3 text-warning"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f; letter-spacing: 0.5px;">RECORD DAMAGE</h6>
-                                </a>
-                            </div>
-                            <div class="col-md-3">
-                                <a href="javascript:void(0)" class="text-decoration-none d-block py-4 setting-item" onclick="showLostBookModal()">
-                                    <i class="fa fa-times-circle fa-2x mb-3 text-danger"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f; letter-spacing: 0.5px;">RECORD LOSS</h6>
-                                </a>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <!-- Quick Stats Inline -->
-                    <div class="row mt-4 no-gutters text-center border-top pt-3">
-                        <div class="col">
-                            <h6 class="text-muted small font-weight-bold mb-1">TOTAL</h6>
-                            <h5 class="text-primary-custom font-weight-bold mb-0">{{ $totalBooks ?? 0 }}</h5>
-                        </div>
-                        <div class="col border-left">
-                            <h6 class="text-muted small font-weight-bold mb-1">AVAILABLE</h6>
-                            <h5 class="text-success font-weight-bold mb-0">{{ $availableBooks ?? 0 }}</h5>
-                        </div>
-                        <div class="col border-left">
-                            <h6 class="text-muted small font-weight-bold mb-1">BORROWED</h6>
-                            <h5 class="text-warning font-weight-bold mb-0">{{ $issuedBooks ?? 0 }}</h5>
-                        </div>
-                        <div class="col border-left">
-                            <h6 class="text-muted small font-weight-bold mb-1">OVERDUE</h6>
-                            <h5 class="text-danger font-weight-bold mb-0">{{ $overdueBooks ?? 0 }}</h5>
-                        </div>
-                        <div class="col border-left">
-                            <h6 class="text-muted small font-weight-bold mb-1">LOST</h6>
-                            <h5 class="text-indigo font-weight-bold mb-0" style="color: #6f42c1;">{{ $lostBooks ?? 0 }}</h5>
-                        </div>
-                        <div class="col border-left">
-                            <h6 class="text-muted small font-weight-bold mb-1">DAMAGED</h6>
-                            <h5 class="text-orange font-weight-bold mb-0" style="color: #fd7e14;">{{ $damagedBooks ?? 0 }}</h5>
-                        </div>
+<div class="sx-lib-page">
+<div class="container-fluid mt-4">
+    <div class="sx-lib-toolbar">
+        <div class="sx-lib-toolbar-row">
+            <div>
+                <h2 class="section-title">Library</h2>
+                <p class="section-hint">Vitabu · borrow · inventory · academic year from header</p>
+            </div>
+            <div class="sx-lib-btns">
+                <button type="button" class="btn btn-primary-custom text-white" onclick="showAddBookModal()">
+                    <i class="bi bi-plus-lg"></i> Add book
+                </button>
+                <button type="button" class="btn btn-outline-dark" onclick="showBorrowBookModal()">
+                    <i class="bi bi-hand-index"></i> Borrow
+                </button>
+                <div class="sx-lib-more" id="sxLibMore">
+                    <button type="button" class="sx-lib-more-toggle" id="sxLibMoreToggle" title="More" aria-haspopup="true" aria-expanded="false">
+                        <i class="bi bi-three-dots-vertical"></i>
+                    </button>
+                    <div class="sx-lib-more-menu" role="menu">
+                        <button type="button" class="dropdown-item" onclick="showDamagedBookModal()"><i class="bi bi-tools"></i> Record damage</button>
+                        <button type="button" class="dropdown-item" onclick="showLostBookModal()"><i class="bi bi-x-circle"></i> Record loss</button>
+                        <button type="button" class="dropdown-item" id="bulkEditBookDetailsBtn"><i class="bi bi-pencil"></i> Edit details</button>
+                        <button type="button" class="dropdown-item" onclick="loadBooks()"><i class="bi bi-arrow-clockwise"></i> Refresh</button>
+                        <button type="button" class="dropdown-item" onclick="exportLibraryPdf()"><i class="bi bi-file-earmark-pdf"></i> Export PDF</button>
                     </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <!-- Main Content Area -->
-    <div class="library-content-area" style="width: 100%;">
-        <!-- Filter Bar -->
-        <div class="report-card mb-4 p-3 filters-bar shadow-sm">
-            <div class="row align-items-end">
+    <div class="sx-lib-summary">
+        <div class="sx-lib-summary-item">
+            <span class="lbl">Total</span>
+            <span class="val is-accent">{{ $totalBooks ?? 0 }}</span>
+        </div>
+        <div class="sx-lib-summary-item">
+            <span class="lbl">Available</span>
+            <span class="val">{{ $availableBooks ?? 0 }}</span>
+        </div>
+        <div class="sx-lib-summary-item">
+            <span class="lbl">Borrowed</span>
+            <span class="val">{{ $issuedBooks ?? 0 }}</span>
+        </div>
+        <div class="sx-lib-summary-item">
+            <span class="lbl">Overdue</span>
+            <span class="val">{{ $overdueBooks ?? 0 }}</span>
+        </div>
+        <div class="sx-lib-summary-item">
+            <span class="lbl">Lost</span>
+            <span class="val">{{ $lostBooks ?? 0 }}</span>
+        </div>
+        <div class="sx-lib-summary-item">
+            <span class="lbl">Damaged</span>
+            <span class="val">{{ $damagedBooks ?? 0 }}</span>
+        </div>
+    </div>
+
+    <div class="sx-lib-panel mb-3">
+        <div class="sx-lib-panel-head">
+            <strong>Filters</strong>
+            <button type="button" class="btn btn-sm btn-outline-dark" onclick="document.getElementById('filterClass').value='';document.getElementById('filterSubject').value='';document.getElementById('filterStatus').value='';document.getElementById('searchBook').value='';loadBooks();">
+                <i class="bi bi-x-circle"></i> Clear
+            </button>
+        </div>
+        <div class="card-body">
+            <div class="row g-3 align-items-end">
                 <div class="col-md-3">
-                    <label class="form-label" style="font-size: 10px;">Filter by Class</label>
-                    <select class="form-control form-control-sm" id="filterClass" style="border-radius: 0; font-weight: 700;">
-                        <option value="">ALL CLASSES</option>
+                    <label class="form-label fw-bold mb-2">Class</label>
+                    <select class="form-select form-control" id="filterClass">
+                        <option value="">All classes</option>
                         @foreach($classes as $class)
                             <option value="{{ $class->classID }}">{{ $class->class_name }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="col-md-3">
-                    <label class="form-label" style="font-size: 10px;">Filter by Subject</label>
-                    <select class="form-control form-control-sm" id="filterSubject" style="border-radius: 0; font-weight: 700;">
-                        <option value="">ALL SUBJECTS</option>
+                    <label class="form-label fw-bold mb-2">Subject</label>
+                    <select class="form-select form-control" id="filterSubject">
+                        <option value="">All subjects</option>
                         @foreach($subjects as $subject)
                             <option value="{{ $subject->subjectID }}">{{ $subject->subject_name }}</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="col-md-2">
-                    <label class="form-label" style="font-size: 10px;">Status</label>
-                    <select class="form-control form-control-sm" id="filterStatus" style="border-radius: 0; font-weight: 700;">
-                        <option value="">ANY STATUS</option>
-                        <option value="available">AVAILABLE</option>
-                        <option value="borrowed">BORROWED</option>
-                        <option value="overdue">OVERDUE</option>
-                        <option value="lost">LOST</option>
-                        <option value="damaged">DAMAGED</option>
+                    <label class="form-label fw-bold mb-2">Status</label>
+                    <select class="form-select form-control" id="filterStatus">
+                        <option value="">Any status</option>
+                        <option value="available">Available</option>
+                        <option value="borrowed">Borrowed</option>
+                        <option value="overdue">Overdue</option>
+                        <option value="lost">Lost</option>
+                        <option value="damaged">Damaged</option>
                     </select>
                 </div>
-                <div class="col-md-3">
-                    <label class="form-label" style="font-size: 10px;">Search Keyword</label>
-                    <input type="text" class="form-control form-control-sm" id="searchBook" placeholder="Title, Unique ID, Author..." style="border-radius: 0;">
-                </div>
-                <div class="col-md-2">
-                    <label class="form-label d-block" style="font-size: 10px; opacity: 0;">Actions</label>
-                    <div class="btn-group w-100">
-                        <button class="btn btn-primary-custom btn-sm" onclick="loadBooks()" title="Refresh Inventory">
-                            <i class="fa fa-refresh"></i>
-                        </button>
-                        <button class="btn btn-warning btn-sm" id="bulkEditBookDetailsBtn" type="button" title="Filter, select, and edit book details">
-                            <i class="fa fa-pencil"></i> EDIT DETAILS
-                        </button>
-                        <button class="btn btn-danger btn-sm" onclick="exportLibraryPdf()" title="Download PDF Report">
-                            <i class="fa fa-file-pdf-o"></i> PDF
-                        </button>
-                    </div>
+                <div class="col-md-4">
+                    <label class="form-label fw-bold mb-2">Search</label>
+                    <input type="text" class="form-control" id="searchBook" placeholder="Title, unique ID, author...">
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- Books Catalog -->
-        <div class="report-card mb-0" style="border-top: none; background: transparent; padding: 0;">
-            <div class="d-flex justify-content-between align-items-center mb-3 p-3 bg-white shadow-sm">
-                <h5 class="mb-0 font-weight-bold" style="color: #940000;"><i class="fa fa-th"></i> BOOKS CATALOG</h5>
-                <div class="text-muted small font-weight-bold" id="booksCountInfo">Loading inventory...</div>
-            </div>
+    <div class="sx-lib-panel mb-0">
+        <div class="sx-lib-panel-head">
+            <strong>Books catalog</strong>
+            <span class="small" id="booksCountInfo">Loading inventory...</span>
+        </div>
 
-            <div class="book-bulk-edit-bar mb-3 mx-3 p-3 shadow-sm d-none" id="bookBulkEditBar">
-                <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
-                    <strong style="color:#940000;"><i class="fa fa-check-square-o"></i> Edit Book Details</strong>
-                    <span class="small text-muted" id="bookBulkSelectionCount">0 selected</span>
-                    <button type="button" class="btn btn-sm btn-outline-secondary ml-md-auto" id="bulkSelectAllBooksBtn">
-                        Select All Filtered
-                    </button>
-                    <button type="button" class="btn btn-sm btn-outline-secondary" id="bulkClearBookSelectionBtn">
-                        Clear
-                    </button>
-                    <button type="button" class="btn btn-sm btn-primary-custom" id="openBulkBookEditModalBtn" disabled>
-                        <i class="fa fa-pencil"></i> Edit Selected
-                    </button>
-                    <button type="button" class="btn btn-sm btn-secondary" id="cancelBulkBookEditBtn">
-                        Cancel
-                    </button>
-                </div>
-                <div class="small text-muted mt-2">
-                    All currently filtered books start checked. Uncheck any copies you do not want to update.
-                    Unique IDs will not change.
-                </div>
+        <div class="book-bulk-edit-bar p-3 d-none" id="bookBulkEditBar">
+            <div class="d-flex flex-wrap align-items-center" style="gap: 8px;">
+                <strong>Edit book details</strong>
+                <span class="small" id="bookBulkSelectionCount">0 selected</span>
+                <button type="button" class="btn btn-sm btn-outline-dark ms-md-auto" id="bulkSelectAllBooksBtn">Select all filtered</button>
+                <button type="button" class="btn btn-sm btn-outline-dark" id="bulkClearBookSelectionBtn">Clear</button>
+                <button type="button" class="btn btn-sm btn-primary-custom" id="openBulkBookEditModalBtn" disabled>
+                    <i class="bi bi-pencil"></i> Edit selected
+                </button>
+                <button type="button" class="btn btn-sm btn-secondary" id="cancelBulkBookEditBtn">Cancel</button>
             </div>
-            
-            <!-- Pattern Key Legend -->
-            <div class="mb-3 px-3 d-flex flex-wrap align-items-center bg-white p-2 border-bottom shadow-sm">
-                <span class="mr-3 small"><strong>PATTERN KEY:</strong></span>
-                <span class="mr-3 small"><i class="fa fa-circle text-success"></i> AVAILABLE</span>
-                <span class="mr-3 small"><i class="fa fa-circle text-warning"></i> OCCUPIED</span>
-                <span class="mr-3 small"><i class="fa fa-circle text-danger"></i> OVERDUE</span>
-                <span class="mr-3 small"><i class="fa fa-circle" style="color: #6f42c1;"></i> LOST</span>
-                <span class="mr-3 small"><i class="fa fa-check-circle" style="color: #a29bfe;"></i> LOST & RESOLVED</span>
-                <span class="mr-3 small"><i class="fa fa-circle" style="color: #fd7e14;"></i> DAMAGED</span>
-                <span class="mr-3 small"><i class="fa fa-check-circle" style="color: #ffbe76;"></i> DAMAGED & RESOLVED</span>
-            </div>
+            <div class="small mt-2">Filtered books start checked. Unique IDs will not change.</div>
+        </div>
 
-            <div class="position-relative" style="min-height: 400px;">
-                <div id="loaderOverlay" style="display:none; position: absolute; top:0; left:0; width:100%; height:100%; background: rgba(255,255,255,0.7); z-index: 10; align-items:center; justify-content:center;">
-                    <div class="text-center">
-                        <div class="spinner-border text-danger" role="status" style="width: 3rem; height: 3rem;"></div>
-                        <h6 class="mt-2 font-weight-bold" style="color: #940000;">SYNCING...</h6>
-                    </div>
-                </div>
-                <div id="booksGrid" class="book-grid-container px-2">
-                    <!-- Widgets will be loaded here -->
-                </div>
+        <div class="sx-lib-legend">
+            <span><i class="sx-lib-dot" style="background:#28a745;"></i> Available</span>
+            <span><i class="sx-lib-dot" style="background:#c9a227;"></i> Borrowed</span>
+            <span><i class="sx-lib-dot" style="background:#dc3545;"></i> Overdue</span>
+            <span><i class="sx-lib-dot" style="background:#6f42c1;"></i> Lost</span>
+            <span><i class="sx-lib-dot" style="background:#a29bfe;"></i> Lost resolved</span>
+            <span><i class="sx-lib-dot" style="background:#fd7e14;"></i> Damaged</span>
+            <span><i class="sx-lib-dot" style="background:#ffbe76;"></i> Damaged resolved</span>
+        </div>
+
+        <div class="position-relative" style="min-height: 280px;">
+            <div id="loaderOverlay" style="display:none;"></div>
+            <div id="booksGrid" class="book-grid-container">
+                <!-- Widgets will be loaded here -->
             </div>
         </div>
     </div>
 </div>
 
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+
+<div class="sx-lib-loading" id="sxLibLoading" aria-live="polite" aria-busy="false" aria-hidden="true">
+    <div class="sx-lib-load-bar" aria-hidden="true"></div>
+    <div class="sx-lib-load-box">
+        <span class="sx-lib-load-dot" aria-hidden="true"></span>
+        <p class="sx-lib-load-text" id="sxLibLoadingText">Loading...</p>
+    </div>
+</div>
+
 <!-- View Books Modal -->
     <!-- Download Progress Modal -->
-    <div class="modal fade" id="downloadProgressModal" data-backdrop="static" tabindex="-1">
-        <div class="modal-dialog modal-dialog-centered">
-            <div class="modal-content border-0 shadow-lg">
-                <div class="modal-body p-4 text-center">
-                    <div class="mb-4">
-                        <i class="fa fa-file-pdf-o fa-3x text-danger animate-pulse"></i>
+    <div class="modal fade sx-lib-modal" id="downloadProgressModal" data-backdrop="static" data-bs-backdrop="static" data-keyboard="false" data-bs-keyboard="false" tabindex="-1">
+        <div class="modal-dialog modal-dialog-centered modal-sm">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <div class="sx-reg-kicker">Library</div>
+                        <h5 class="modal-title"><i class="bi bi-file-earmark-pdf"></i> Generating PDF</h5>
                     </div>
-                    <h5 class="mb-4" style="color: #940000; font-weight: bold;">Generating Library Inventory Report</h5>
-                    <div class="progress mb-2" style="height: 12px; border-radius: 6px;">
-                        <div id="pdfProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-danger" 
-                            role="progressbar" style="width: 0%;"></div>
+                </div>
+                <div class="modal-body">
+                    <div class="progress mb-2" style="height: 8px; border-radius: 0; background: #f0e4e4;">
+                        <div id="pdfProgressBar" class="progress-bar progress-bar-striped progress-bar-animated"
+                            role="progressbar" style="width: 0%; border-radius: 0; background: #940000;"></div>
                     </div>
-                    <div id="pdfProgressPercent" class="font-weight-bold text-muted" style="font-size: 14px;">0%</div>
-                    <p class="mt-3 text-muted small">Please wait, this might take a moment if the library has many books.</p>
+                    <div class="d-flex justify-content-between align-items-center">
+                        <span class="small" id="pdfProgressTitle">Generating report…</span>
+                        <strong id="pdfProgressPercent" class="small" style="color:#940000 !important;">0%</strong>
+                    </div>
                 </div>
             </div>
         </div>
     </div>
 
-    <style>
-        .animate-pulse { animation: pulse 1.5s infinite; }
-        @keyframes pulse {
-            0% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.1); opacity: 0.7; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-    </style>
-
-<div class="modal fade" id="viewBooksModal" tabindex="-1">
-    <div class="modal-dialog modal-xl" style="max-width: 1200px;">
+<div class="modal fade sx-lib-modal" id="viewBooksModal" tabindex="-1">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="viewBooksModalTitle">
-                    <i class="fa fa-th"></i> View Books
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <div>
+                    <div class="sx-reg-kicker">Library</div>
+                    <h5 class="modal-title" id="viewBooksModalTitle"><i class="bi bi-grid"></i> View Books</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-3 d-flex flex-wrap align-items-center">
@@ -587,16 +864,15 @@
 </div>
 
 <!-- Add/Edit Book Modal -->
-<div class="modal fade" id="bookModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+<div class="modal fade sx-lib-modal" id="bookModal" tabindex="-1">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="bookModalTitle">
-                    <i class="fa fa-book"></i> Add New Book
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <div>
+                    <div class="sx-reg-kicker">Library</div>
+                    <h5 class="modal-title" id="bookModalTitle"><i class="bi bi-book"></i> Add New Book</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="alert alert-warning d-none" id="bulkBookEditNotice" style="border-radius:0;">
@@ -687,7 +963,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                 <button type="button" class="btn btn-primary-custom" id="saveBooksBtn" onclick="saveBooks()">
                     <i class="fa fa-save"></i> Save All
                 </button>
@@ -703,16 +979,15 @@
 </div>
 
 <!-- Borrow Book Modal -->
-<div class="modal fade" id="borrowModal" tabindex="-1">
-    <div class="modal-dialog">
+<div class="modal fade sx-lib-modal" id="borrowModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title font-weight-bold" style="color: #940000;">
-                    <i class="fa fa-hand-paper-o"></i> LEND / BORROW BOOK
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <div>
+                    <div class="sx-reg-kicker">Library</div>
+                    <h5 class="modal-title"><i class="bi bi-hand-index"></i> Borrow / Lend</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <form id="borrowForm">
@@ -789,7 +1064,7 @@
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                 <button type="button" class="btn btn-primary-custom" id="saveBorrowBtn" onclick="saveBorrow()">
                     <i class="fa fa-save"></i> <span id="saveBorrowBtnText">Save</span>
                 </button>
@@ -799,16 +1074,15 @@
 </div>
 
 <!-- Lost Book Modal -->
-<div class="modal fade" id="lostModal" tabindex="-1">
+<div class="modal fade sx-lib-modal" id="lostModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">
-                    <i class="fa fa-ban"></i> Record Lost Book
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <div>
+                    <div class="sx-reg-kicker">Library</div>
+                    <h5 class="modal-title"><i class="bi bi-x-circle"></i> Record Lost Book</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <form id="lostForm">
@@ -867,7 +1141,7 @@
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                 <button type="button" class="btn btn-primary-custom" onclick="saveLostBook()">
                     <i class="fa fa-save"></i> Save
                 </button>
@@ -877,16 +1151,15 @@
 </div>
 
 <!-- Damaged Book Modal -->
-<div class="modal fade" id="damagedModal" tabindex="-1">
+<div class="modal fade sx-lib-modal" id="damagedModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">
-                    <i class="fa fa-wrench"></i> Record Damaged Book
-                </h5>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <div>
+                    <div class="sx-reg-kicker">Library</div>
+                    <h5 class="modal-title"><i class="bi bi-tools"></i> Record Damaged Book</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <form id="damagedForm">
@@ -945,7 +1218,7 @@
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                 <button type="button" class="btn btn-primary-custom" onclick="saveDamagedBook()">
                     <i class="fa fa-save"></i> Save
                 </button>
@@ -955,35 +1228,36 @@
 </div>
 
 <!-- Book Details Popup Modal -->
-<div class="modal fade" id="bookDetailsModal" tabindex="-1">
-    <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 0; border-top: 5px solid #940000;">
-            <div class="modal-header bg-light">
-                <h5 class="modal-title font-weight-bold" style="color: #940000;">
-                    <i class="fa fa-book"></i> BOOK INFORMATION
-                </h5>
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
-            </div>
-            <div class="modal-body p-0" id="bookDetailsContent">
-                <div class="p-5 text-center">
-                    <i class="fa fa-spinner fa-spin fa-2x text-primary-custom"></i>
+<div class="modal fade sx-lib-modal" id="bookDetailsModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Library</div>
+                    <h5 class="modal-title" id="bookDetailsModalTitle"><i class="bi bi-book"></i> Book information</h5>
                 </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal" style="border-radius: 0;">CLOSE</button>
-                <div id="bookActionFooter"></div>
+            <div class="modal-body" id="bookDetailsContent">
+                <div class="small text-center py-4">Loading…</div>
+            </div>
+            <div class="modal-footer sx-lib-details-footer">
+                <div id="bookActionFooter" class="sx-lib-details-actions w-100"></div>
             </div>
         </div>
     </div>
 </div>
 
 <!-- Return Book Modal -->
-<div class="modal fade" id="returnModal" tabindex="-1">
+<div class="modal fade sx-lib-modal" id="returnModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="fa fa-check"></i> Return Book</h5>
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <div>
+                    <div class="sx-reg-kicker">Library</div>
+                    <h5 class="modal-title"><i class="bi bi-arrow-return-left"></i> Return Book</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="returnBorrowID">
@@ -994,7 +1268,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                 <button type="button" class="btn btn-primary-custom" onclick="submitReturn()">
                     <i class="fa fa-save"></i> Save
                 </button>
@@ -1004,12 +1278,15 @@
 </div>
 
 <!-- Resolve Incident Modal -->
-<div class="modal fade" id="resolveIncidentModal" tabindex="-1">
+<div class="modal fade sx-lib-modal" id="resolveIncidentModal" tabindex="-1">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title font-weight-bold"><i class="fa fa-gavel"></i> RESOLVE INCIDENT</h5>
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <div>
+                    <div class="sx-reg-kicker">Library</div>
+                    <h5 class="modal-title"><i class="bi bi-check2-circle"></i> Resolve incident</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="resolveIncidentID">
@@ -1041,7 +1318,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">CLOSE</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">CLOSE</button>
                 <button type="button" class="btn btn-primary-custom" onclick="submitResolution()">
                     <i class="fa fa-check"></i> SUBMIT RESOLUTION
                 </button>
@@ -1049,12 +1326,73 @@
         </div>
     </div>
 </div>
+</div>
+@endsection
 
-@include('includes.footer')
-
+@push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 <script>
     (function() {
+    [
+        'downloadProgressModal', 'viewBooksModal', 'bookModal', 'borrowModal', 'lostModal',
+        'damagedModal', 'bookDetailsModal', 'returnModal', 'resolveIncidentModal', 'sxLibLoading'
+    ].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.parentElement !== document.body) document.body.appendChild(el);
+    });
+    if (window.jQuery && typeof bootstrap !== 'undefined') {
+        var $sx = window.jQuery;
+        if (!$sx.fn.modal || !$sx.fn.modal._sxBs5) {
+            $sx.fn.modal = function (action) {
+                return this.each(function () {
+                    var inst = bootstrap.Modal.getOrCreateInstance(this);
+                    if (action === 'show') inst.show();
+                    else if (action === 'hide') inst.hide();
+                    else if (action === 'toggle') inst.toggle();
+                });
+            };
+            $sx.fn.modal._sxBs5 = true;
+        }
+    }
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.sx-lib-modal [data-bs-dismiss="modal"], .sx-lib-modal .btn-close');
+        if (!btn) return;
+        var modal = btn.closest('.modal');
+        if (!modal || typeof bootstrap === 'undefined') return;
+        e.preventDefault();
+        bootstrap.Modal.getOrCreateInstance(modal).hide();
+    });
+    (function () {
+        var more = document.getElementById('sxLibMore');
+        var toggle = document.getElementById('sxLibMoreToggle');
+        if (!more || !toggle) return;
+        toggle.addEventListener('click', function (e) {
+            e.preventDefault(); e.stopPropagation();
+            more.classList.toggle('show');
+            toggle.setAttribute('aria-expanded', more.classList.contains('show') ? 'true' : 'false');
+        });
+        document.addEventListener('click', function () { more.classList.remove('show'); });
+        more.querySelectorAll('.dropdown-item').forEach(function (item) {
+            item.addEventListener('click', function () { more.classList.remove('show'); });
+        });
+    })();
+    window.sxLibShowLoading = function (text) {
+        var ov = document.getElementById('sxLibLoading');
+        if (!ov) return;
+        var tx = document.getElementById('sxLibLoadingText');
+        if (tx) tx.textContent = text || 'Loading...';
+        ov.classList.add('show');
+        ov.setAttribute('aria-busy', 'true');
+        ov.setAttribute('aria-hidden', 'false');
+    };
+    window.sxLibHideLoading = function () {
+        var ov = document.getElementById('sxLibLoading');
+        if (!ov) return;
+        ov.classList.remove('show');
+        ov.setAttribute('aria-busy', 'false');
+        ov.setAttribute('aria-hidden', 'true');
+    };
+
         let searchTimer = null;
         let allBooks = [];
         let selectedBookID = null;
@@ -1099,18 +1437,6 @@
                     }
                     updateBulkBookSelectionUi();
                     $(this).closest('.book-card-widget').toggleClass('bulk-edit-selected', $(this).is(':checked'));
-                });
-
-                $('#toggleActionsBtn').on('click', function() {
-                    const section = $('#expandedActions');
-                    const chevron = $('#actionChevron');
-                    if (section.is(':visible')) {
-                        section.slideUp(300);
-                        chevron.removeClass('fa-chevron-up').addClass('fa-chevron-down');
-                    } else {
-                        section.slideDown(300);
-                        chevron.removeClass('fa-chevron-down').addClass('fa-chevron-up');
-                    }
                 });
 
                 $('#bookModal').on('hidden.bs.modal', function() {
@@ -1199,7 +1525,7 @@
                 subjectID: $('#filterSubject').val(), 
                 search: $('#searchBook').val() 
             };
-            $('#loaderOverlay').css('display', 'flex').show();
+            if (window.sxLibShowLoading) window.sxLibShowLoading('Syncing library...');
             $.get('{{ route("get_books") }}', data, function(res) {
                 if (res.success) {
                     allBooks = res.books;
@@ -1212,7 +1538,7 @@
                 console.error("Failed to load books:", err);
                 Swal.fire('Error', 'Failed to sync library inventory. Please try again.', 'error');
             }).always(function() {
-                $('#loaderOverlay').hide();
+                if (window.sxLibHideLoading) window.sxLibHideLoading();;
             });
         }
 
@@ -1341,53 +1667,96 @@
                 return;
             }
 
-            const s = book.is_lost ? 'lost' : (book.is_damaged ? 'damaged' : (book.is_overdue ? 'overdue' : (book.is_available ? 'available' : 'borrowed')));
-            const statusColor = book.is_lost ? '#6f42c1' : (book.is_damaged ? '#fd7e14' : (book.is_overdue ? '#dc3545' : (book.is_available ? '#28a745' : '#ffc107')));
-            let possessionLabel = book.is_lost ? 'LOST BY' : (book.is_damaged ? 'DAMAGED BY' : (!book.is_available ? 'OCCUPIED BY' : 'POSSESSION'));
+            let s = 'available';
+            if (book.is_lost) s = (book.loss_info && book.loss_info.payment_status === 'paid') ? 'lost_resolved' : 'lost';
+            else if (book.is_damaged) s = (book.damage_info && book.damage_info.payment_status === 'paid') ? 'damaged_resolved' : 'damaged';
+            else if (book.is_overdue) s = 'overdue';
+            else if (!book.is_available) s = 'borrowed';
 
-            let content = `
-                <div class="p-4 bg-light text-center border-bottom">
-                    <i class="fa fa-book fa-5x mb-3" style="color: ${statusColor}"></i>
-                    <h5 class="font-weight-bold mb-1">${book.book_title}</h5>
-                    <p class="text-muted small mb-0">${book.author || 'UNKNOWN'}</p>
-                </div>
-                <div class="p-4">
-                    <div class="row">
-                        <div class="col-6 mb-4"><label class="small text-muted font-weight-bold d-block">SERIAL/ISBN</label><strong>${book.isbn}</strong></div>
-                        <div class="col-6 mb-4 text-right"><label class="small text-muted font-weight-bold d-block">STATUS</label><span class="badge" style="background:${statusColor};color:#fff">${s.toUpperCase()}</span></div>
-                        <div class="col-12 mb-4">
-                            <label class="small text-muted font-weight-bold d-block border-bottom pb-1">${possessionLabel}</label>
-                            ${book.occupants && book.occupants.length > 0 ? `
-                                <div class="occupants-list">
-                                    ${book.occupants.map(occ => `
-                                        <div class="d-flex align-items-center p-2 border mb-2 shadow-sm rounded bg-white">
-                                            <div class="flex-grow-1">
-                                                <h6 class="mb-0 font-weight-bold" style="font-size: 13px;">${occ.name}</h6>
-                                                <small class="text-muted">${(occ.type || 'STUDENT').toUpperCase()} | DUE: ${formatDate(occ.expected_return_date)}</small>
-                                            </div>
-                                            <button class="btn btn-success btn-xs py-1" onclick="openReturnModal('${occ.borrowID}', '${occ.expected_return_date}')"><i class="fa fa-undo"></i> RETURN</button>
-                                        </div>`).join('')}
-                                </div>
-                            ` : (book.loss_info?.student ? `<div class="p-3 border-left border-danger bg-light"><strong>LOST BY:</strong> ${book.loss_info.student.name}</div>` : 
-                                 (book.damage_info?.student ? `<div class="p-3 border-left border-warning bg-light"><strong>DAMAGED BY:</strong> ${book.damage_info.student.name}</div>` : 
-                                 `<div class="p-2 text-success font-weight-bold"><i class="fa fa-check-circle"></i> AVAILABLE IN LIBRARY</div>`))}
+            const statusLabel = s.replace(/_/g, ' ');
+            const statusCls = 'sx-lib-status-pill is-' + (s.indexOf('lost') === 0 ? 'lost' : (s.indexOf('damaged') === 0 ? 'damaged' : s));
+            const possessionLabel = book.is_lost ? 'Lost by' : (book.is_damaged ? 'Damaged by' : (!book.is_available ? 'Currently with' : 'Possession'));
+
+            const className = (book.class && book.class.class_name) ? book.class.class_name : '';
+            const subjectName = (book.subject && book.subject.subject_name) ? book.subject.subject_name : '';
+            const bookType = book.book_type || book.type || ((book.classID || (book.class && book.class.classID)) ? 'Class' : 'Other');
+
+            let possessionHtml = '';
+            if (book.occupants && book.occupants.length > 0) {
+                possessionHtml = `<div class="sx-lib-occ-list">${book.occupants.map(occ => `
+                    <div class="sx-lib-occ-row">
+                        <div style="min-width:0;">
+                            <p class="name">${occ.name || '—'}</p>
+                            <p class="meta">${(occ.type || 'Student')} · Due ${formatDate(occ.expected_return_date)}</p>
                         </div>
+                        <button type="button" class="btn btn-sm" onclick="openReturnModal('${occ.borrowID}', '${occ.expected_return_date}')">
+                            <i class="bi bi-arrow-return-left"></i> Return
+                        </button>
+                    </div>`).join('')}</div>`;
+            } else if (book.loss_info && book.loss_info.student) {
+                possessionHtml = `<div class="sx-lib-empty-state is-warn"><strong>Lost by:</strong> ${book.loss_info.student.name}</div>`;
+            } else if (book.damage_info && book.damage_info.student) {
+                possessionHtml = `<div class="sx-lib-empty-state is-warn"><strong>Damaged by:</strong> ${book.damage_info.student.name}</div>`;
+            } else {
+                possessionHtml = `<div class="sx-lib-empty-state is-ok">Available in library</div>`;
+            }
+
+            const content = `
+                <div class="sx-lib-details-hero">
+                    <div style="min-width:0;">
+                        <h3>${book.book_title || 'Untitled'}</h3>
+                        <p class="author">${book.author || 'Author not set'}</p>
                     </div>
-                </div>`;
-            
+                    <span class="${statusCls}">${statusLabel}</span>
+                </div>
+                <div class="sx-lib-meta-grid">
+                    <div class="sx-lib-meta-item">
+                        <span class="lbl">Unique ID</span>
+                        <span class="val">${book.isbn || '—'}</span>
+                    </div>
+                    <div class="sx-lib-meta-item">
+                        <span class="lbl">Type</span>
+                        <span class="val">${bookType || '—'}</span>
+                    </div>
+                    <div class="sx-lib-meta-item">
+                        <span class="lbl">Class</span>
+                        <span class="val">${className || '—'}</span>
+                    </div>
+                    <div class="sx-lib-meta-item">
+                        <span class="lbl">Subject</span>
+                        <span class="val">${subjectName || '—'}</span>
+                    </div>
+                </div>
+                <div class="sx-lib-section-label">${possessionLabel}</div>
+                ${possessionHtml}`;
+
+            $('#bookDetailsModalTitle').html('<i class="bi bi-book"></i> Book information');
             $('#bookDetailsContent').html(content);
+
             let buttons = `
-                <button class="btn btn-outline-danger btn-sm mr-auto" onclick="deleteBook('${book.bookID}', 'details')">
-                    <i class="fa fa-trash"></i> DELETE
+                <button type="button" class="btn btn-outline-danger btn-sm me-auto" onclick="deleteBook('${book.bookID}', 'details')">
+                    <i class="bi bi-trash"></i> Delete
                 </button>
-                <button class="btn btn-outline-secondary btn-sm" onclick="editBook('${book.bookID}')">EDIT</button>`;
-            if (!book.is_available && !book.is_lost && !book.is_damaged) 
-                buttons += `<button class="btn btn-success btn-sm ml-2" onclick="lookupBookByIsbn('${book.isbn}', true)">QUICK RETURN</button>`;
-            if (book.is_available)
-                buttons += `<button class="btn btn-warning btn-sm ml-2" onclick="borrowSpecificBook('${book.isbn}')">LEND BOOK</button>`;
-            if (book.is_lost || book.is_damaged)
-                buttons += `<button class="btn btn-primary-custom btn-sm ml-2" onclick="showResolveModal('${book.bookID}', '${book.is_lost ? 'loss' : 'damage'}')">RESOLVE</button>`;
-            
+                <button type="button" class="btn btn-secondary btn-sm" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-outline-dark btn-sm" onclick="editBook('${book.bookID}')">
+                    <i class="bi bi-pencil"></i> Edit
+                </button>`;
+            if (!book.is_available && !book.is_lost && !book.is_damaged) {
+                buttons += `<button type="button" class="btn btn-primary-custom btn-sm" onclick="lookupBookByIsbn('${book.isbn}', true)">
+                    <i class="bi bi-arrow-return-left"></i> Quick return
+                </button>`;
+            }
+            if (book.is_available) {
+                buttons += `<button type="button" class="btn btn-primary-custom btn-sm" onclick="borrowSpecificBook('${book.isbn}')">
+                    <i class="bi bi-hand-index"></i> Lend book
+                </button>`;
+            }
+            if (book.is_lost || book.is_damaged) {
+                buttons += `<button type="button" class="btn btn-primary-custom btn-sm" onclick="showResolveModal('${book.bookID}', '${book.is_lost ? 'loss' : 'damage'}')">
+                    <i class="bi bi-check2-circle"></i> Resolve
+                </button>`;
+            }
+
             $('#bookActionFooter').html(buttons);
             $('#bookDetailsModal').modal('show');
         }
@@ -2219,6 +2588,4 @@
         }
     });
 </script>
-
-</body>
-</html>
+@endpush

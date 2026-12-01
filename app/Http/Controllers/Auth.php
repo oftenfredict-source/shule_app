@@ -10,6 +10,7 @@ use App\Models\OtherStaff;
 use App\Models\User;
 use App\Models\Watchman;
 use App\Services\SmsService;
+use App\Services\WatchmanStaffService;
 use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use App\Models\UserLog;
+use App\Models\LoginFailedAttempt;
 use App\Models\BlockedIp;
 use App\Models\SystemSetting;
 use Jenssegers\Agent\Agent;
@@ -301,7 +303,7 @@ class Auth extends Controller
         ]);
     }
 
-    private function resolveUserByCredentials(string $username, string $password): array
+    private function candidateUsernames(string $username): array
     {
         $candidateUsernames = [$username];
         if (preg_match('/^(?:0|255|)\d{9}$/', $username)) {
@@ -313,6 +315,13 @@ class Auth extends Controller
                 $purePhone,
             ]));
         }
+
+        return $candidateUsernames;
+    }
+
+    private function resolveUserByCredentials(string $username, string $password): array
+    {
+        $candidateUsernames = $this->candidateUsernames($username);
 
         $candidates = User::whereIn('name', $candidateUsernames)->get();
         $matched = $candidates->filter(function ($user) use ($password) {
@@ -327,6 +336,141 @@ class Auth extends Controller
         }
 
         return ['user' => $matched->first(), 'error' => null];
+    }
+
+    /**
+     * Best-effort school attribution for a failed login username.
+     *
+     * @return array{schoolID: ?int, user: ?User, username: string, user_type: ?string}
+     */
+    private function resolveFailedLoginContext(string $username): array
+    {
+        $names = $this->candidateUsernames($username);
+        $user = User::whereIn('name', $names)->orderBy('id')->first();
+
+        $schoolID = null;
+        $userType = $user?->user_type;
+        $storedUsername = $user?->name ?: $username;
+
+        if ($user) {
+            if (!empty($user->schoolID)) {
+                $schoolID = (int) $user->schoolID;
+            } elseif ($user->user_type === 'Admin') {
+                $school = School::where('registration_number', $user->name)->first();
+                $schoolID = $school ? (int) $school->schoolID : null;
+            } elseif ($user->user_type === 'Teacher') {
+                $teacher = Teacher::where('employee_number', $user->name)->first();
+                $schoolID = $teacher ? (int) $teacher->schoolID : null;
+            } elseif ($user->user_type === 'Staff') {
+                $staff = OtherStaff::where(function ($q) use ($user) {
+                    $q->where('employee_number', $user->name)
+                        ->orWhere('phone_number', $user->name);
+                })->first();
+                $schoolID = $staff ? (int) $staff->schoolID : null;
+            } elseif ($user->user_type === 'Parent') {
+                $parent = ParentModel::whereIn('phone', $names)->first();
+                $schoolID = $parent ? (int) $parent->schoolID : null;
+            } elseif ($user->user_type === 'Watchman') {
+                $watchman = Watchman::whereIn('phone_number', $names)->first();
+                $schoolID = $watchman ? (int) $watchman->schoolID : null;
+            }
+        }
+
+        if (!$schoolID) {
+            $school = School::whereIn('registration_number', $names)->first();
+            if ($school) {
+                $schoolID = (int) $school->schoolID;
+                $userType = $userType ?: 'Admin';
+            }
+        }
+        if (!$schoolID) {
+            $teacher = Teacher::whereIn('employee_number', $names)->first();
+            if ($teacher) {
+                $schoolID = (int) $teacher->schoolID;
+                $userType = $userType ?: 'Teacher';
+            }
+        }
+        if (!$schoolID) {
+            $staff = OtherStaff::where(function ($q) use ($names) {
+                $q->whereIn('employee_number', $names)->orWhereIn('phone_number', $names);
+            })->first();
+            if ($staff) {
+                $schoolID = (int) $staff->schoolID;
+                $userType = $userType ?: 'Staff';
+            }
+        }
+        if (!$schoolID) {
+            $parent = ParentModel::whereIn('phone', $names)->first();
+            if ($parent) {
+                $schoolID = (int) $parent->schoolID;
+                $userType = $userType ?: 'Parent';
+            }
+        }
+        if (!$schoolID) {
+            $watchman = Watchman::whereIn('phone_number', $names)->first();
+            if ($watchman) {
+                $schoolID = (int) $watchman->schoolID;
+                $userType = $userType ?: 'Watchman';
+            }
+        }
+
+        return [
+            'schoolID' => $schoolID,
+            'user' => $user,
+            'username' => $storedUsername,
+            'user_type' => $userType,
+        ];
+    }
+
+    private function shouldTrackFailedLogins(?int $schoolID): bool
+    {
+        if (!$schoolID) {
+            return false;
+        }
+
+        return SystemSetting::getValue('school.' . $schoolID . '.notify_failed_logins', '0') === '1';
+    }
+
+    private function recordFailedLogin(Request $request, string $username, string $reason): void
+    {
+        try {
+            $ctx = $this->resolveFailedLoginContext($username);
+            $schoolID = $ctx['schoolID'];
+
+            if (!$this->shouldTrackFailedLogins($schoolID)) {
+                return;
+            }
+
+            $deviceType = 'Desktop';
+            $browser = 'Unknown';
+            $os = 'Unknown';
+            if (class_exists('Jenssegers\Agent\Agent')) {
+                $agent = new Agent();
+                if ($agent->isMobile()) {
+                    $deviceType = 'Mobile';
+                } elseif ($agent->isTablet()) {
+                    $deviceType = 'Tablet';
+                }
+                $browser = $agent->browser() ?: 'Unknown';
+                $os = $agent->platform() ?: 'Unknown';
+            }
+
+            LoginFailedAttempt::create([
+                'schoolID' => $schoolID,
+                'user_id' => $ctx['user']?->id,
+                'username' => $ctx['username'],
+                'user_type' => $ctx['user_type'],
+                'ip_address' => $request->ip(),
+                'device_type' => $deviceType,
+                'browser' => $browser,
+                'os' => $os,
+                'user_agent' => $request->userAgent(),
+                'reason' => $reason,
+                'attempted_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            // Never block login flow because of audit logging.
+        }
     }
 
     private function resolveTeacherForLogin(string $username, User $userLogin): ?Teacher
@@ -351,11 +495,21 @@ class Auth extends Controller
 
     private function resolveStaffForLogin(string $username, User $userLogin): ?OtherStaff
     {
-        $query = OtherStaff::where('employee_number', $username);
-        if (!empty($userLogin->schoolID)) {
-            $query->where('schoolID', $userLogin->schoolID);
-        }
-        $staffRows = $query->get();
+        $base = function () use ($username, $userLogin) {
+            $query = OtherStaff::where(function ($q) use ($username) {
+                $q->where('employee_number', $username)
+                    ->orWhere('phone_number', $username);
+                if (str_contains($username, '@')) {
+                    $q->orWhere('email', $username);
+                }
+            });
+            if (!empty($userLogin->schoolID)) {
+                $query->where('schoolID', $userLogin->schoolID);
+            }
+            return $query;
+        };
+
+        $staffRows = $base()->get();
 
         if ($staffRows->count() === 1) return $staffRows->first();
 
@@ -366,7 +520,9 @@ class Auth extends Controller
         }
 
         // last fallback for legacy data where user.schoolID may be empty
-        return OtherStaff::where('employee_number', $username)->first();
+        return OtherStaff::where('employee_number', $username)
+            ->orWhere('phone_number', $username)
+            ->first();
     }
 
     /**
@@ -450,6 +606,7 @@ class Auth extends Controller
 
         if ($resolveError) {
             RateLimiter::hit($key, 60);
+            $this->recordFailedLogin($request, $username, $resolveError);
             if ($this->isAjax($request)) {
                 return $this->jsonFail($resolveError, 401);
             }
@@ -460,6 +617,7 @@ class Auth extends Controller
 
         if (!$userLogin) {
             RateLimiter::hit($key, 60); // 60 seconds lockout
+            $this->recordFailedLogin($request, $username, 'Incorrect username or password');
             if ($this->isAjax($request)) {
                 return $this->jsonFail('Incorrect username or password!', 401);
             }
@@ -745,6 +903,44 @@ class Auth extends Controller
 
                 if ($resp = $this->checkSchoolLoginStatus($staff->schoolID, $request)) return $resp;
 
+                $watchmanService = app(WatchmanStaffService::class);
+                // Other Staff with Watchman position → promote to Watchman system role on login
+                if ($watchmanService->isWatchmanProfession($staff->profession_id)) {
+                    $watchmanService->syncSystemRole($staff, $staff->profession_id);
+                    $userLogin->user_type = 'Watchman';
+                    // Fall through by re-handling as Watchman below via recursive-style jump
+                    $resolved = $watchmanService->resolveWatchmanLogin($username, $userLogin);
+                    $watchman = $resolved['watchman'] ?? null;
+                    if ($watchman) {
+                        Session::put('schoolID', $watchman->schoolID);
+                        Session::put('watchmanID', $watchman->id);
+                        Session::put('user_type', 'Watchman');
+                        Session::put('userID', $userLogin->id);
+                        Session::put('user_name', $userLogin->name);
+                        Session::put('user_email', $userLogin->email);
+                        Session::put('watchman_name', $watchman->first_name . ' ' . $watchman->last_name);
+                        Session::put('staffID', $staff->id);
+                        Session::put('staff_name', $staff->first_name . ' ' . $staff->last_name);
+                        Session::put('profession_id', $staff->profession_id);
+                        if ($staff->profession_id) {
+                            Session::put(
+                                'staff_permissions',
+                                \App\Models\StaffPermission::where('profession_id', $staff->profession_id)->pluck('name')->toArray()
+                            );
+                        }
+                        $this->logUserLogin($userLogin, $request, $watchman->schoolID);
+                        if ($request->has('remember_me')) {
+                            $this->setOtpSkipToken($userLogin);
+                        }
+                        $request->session()->regenerate();
+                        if ($this->isAjax($request)) {
+                            return response()->json(['success' => true, 'redirect' => route('watchman.visitors')]);
+                        }
+                        return redirect()->route('watchman.visitors')
+                            ->with('success', 'You have logged in successfully as Watchman!');
+                    }
+                }
+
                 // Set session data
                 Session::put('schoolID', $staff->schoolID);
                 Session::put('staffID', $staff->id);
@@ -792,7 +988,9 @@ class Auth extends Controller
                 break;
 
             case 'Watchman':
-                $watchman = Watchman::where('phone_number', $username)->first();
+                $resolved = app(WatchmanStaffService::class)->resolveWatchmanLogin($username, $userLogin);
+                $watchman = $resolved['watchman'] ?? null;
+                $watchmanStaff = $resolved['staff'] ?? null;
 
                 if (!$watchman) {
                     if ($this->isAjax($request)) {
@@ -812,6 +1010,25 @@ class Auth extends Controller
                 Session::put('user_name', $userLogin->name);
                 Session::put('user_email', $userLogin->email);
                 Session::put('watchman_name', $watchman->first_name . ' ' . $watchman->last_name);
+
+                // Other Staff registered as Watchman position
+                if ($watchmanStaff) {
+                    Session::put('staffID', $watchmanStaff->id);
+                    Session::put('staff_name', $watchmanStaff->first_name . ' ' . $watchmanStaff->last_name);
+                    Session::put('profession_id', $watchmanStaff->profession_id);
+                    if ($watchmanStaff->profession_id) {
+                        $permissions = \App\Models\StaffPermission::where('profession_id', $watchmanStaff->profession_id)
+                            ->pluck('name')
+                            ->toArray();
+                        Session::put('staff_permissions', $permissions);
+                    }
+                }
+
+                $this->logUserLogin($userLogin, $request, $watchman->schoolID);
+
+                if ($request->has('remember_me')) {
+                    $this->setOtpSkipToken($userLogin);
+                }
 
                 $request->session()->regenerate();
 

@@ -1,16 +1,12 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
-
-<meta name="csrf-token" content="{{ csrf_token() }}">
+@extends(($user_type == 'Admin' || $user_type == 'Staff') ? 'layouts.admin_corp' : 'layouts.teacher_corp')
+@section('title', 'Student Fingerprint Attendance - ShuleXpert')
+@section('page_title', 'Student Fingerprint Attendance')
+@section('page_breadcrumb', 'Attendance')
+@section('content')
 
 <style>
     :root { --primary-color: #940000; }
-    body { background-color: #f8f9fa; }
+    /* corp layout background */
     .section-header { font-size: 1.5rem; font-weight: 600; color: #212529; }
     .section-header i { color: var(--primary-color); margin-right: 8px; }
     .bg-primary-custom { background-color: var(--primary-color) !important; }
@@ -25,33 +21,202 @@
     .sf-report-title { font-size: 1.05rem; font-weight: 700; color: var(--primary-color); text-transform: uppercase; letter-spacing: 0.3px; }
     .sf-late-cell { color: #dc3545 !important; font-weight: 600; }
     #sfReportTable thead th { background-color: var(--primary-color) !important; color: #fff !important; white-space: nowrap; }
+
+    /* Premium shell */
+    .sx-sf-page,
+    .sx-sf-page .btn,
+    .sx-sf-page .form-control,
+    .sx-sf-page .table,
+    .sx-sf-modal,
+    .sx-sf-modal .btn,
+    .sx-sf-modal .form-control {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-sf-page,
+    .sx-sf-page label,
+    .sx-sf-page p,
+    .sx-sf-page small,
+    .sx-sf-page .text-muted,
+    .sx-sf-page strong,
+    .sx-sf-page h2,
+    .sx-sf-page h6 {
+        color: #000;
+    }
+    .sx-sf-page .btn,
+    .sx-sf-page .form-control,
+    .sx-sf-page .card,
+    .sx-sf-modal .btn,
+    .sx-sf-modal .form-control,
+    .sx-sf-modal .modal-content {
+        border-radius: 0 !important;
+    }
+    .sx-sf-toolbar {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
+        padding: 1rem 1.15rem;
+    }
+    .sx-sf-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-sf-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-sf-toolbar .section-hint {
+        font-size: 0.82rem; margin: 0 0 0.35rem; color: #000 !important;
+    }
+    .sx-sf-toolbar .sx-sf-back {
+        font-size: 0.8rem; font-weight: 700; color: #940000 !important; text-decoration: none;
+    }
+    .sx-sf-toolbar .sx-sf-back:hover { text-decoration: underline; }
+    .sx-sf-stat {
+        min-width: 120px; text-align: center; background: #fff;
+        border: 1px solid #f0e4e4; border-top: 3px solid #940000; padding: 0.55rem 0.75rem;
+    }
+    .sx-sf-stat h4 { color: #940000; margin: 0; font-weight: 700; font-size: 1.15rem; }
+    .sx-sf-stat small { color: #000 !important; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.68rem; }
+
+    .btn-primary-custom {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
+        border-radius: 0; font-weight: 700;
+    }
+    .btn-primary-custom:hover,
+    .btn-primary-custom:focus {
+        background: #7a0000 !important; border-color: #7a0000 !important; color: #fff !important;
+    }
+    .sx-sf-page .btn-secondary,
+    .sx-sf-modal .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+        border-radius: 0 !important; font-weight: 700;
+    }
+    .sx-sf-page .btn-secondary:hover,
+    .sx-sf-modal .btn-secondary:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
+    }
+
+    .sx-sf-tabs {
+        display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 1rem; padding: 0; list-style: none;
+    }
+    .sx-sf-tabs .sx-sf-tab {
+        border: 1px solid #ddd; background: #fff; color: #000; font-weight: 700;
+        padding: 0.45rem 0.75rem; cursor: pointer; border-radius: 0;
+        font-size: 0.82rem; text-decoration: none !important;
+    }
+    .sx-sf-tabs .sx-sf-tab:hover { border-color: #940000; color: #940000; background: #fff5f5; }
+    .sx-sf-tabs .sx-sf-tab.active {
+        background: #fff5f5; border-color: #940000; color: #940000;
+        border-bottom: 3px solid #940000;
+    }
+
+    .attendance-device-bar {
+        background: #fff !important;
+        border: 1px solid #f0e4e4 !important;
+        border-top: 3px solid #940000 !important;
+        border-radius: 0 !important;
+        padding: 1rem 1.15rem !important;
+    }
+    .stat-card {
+        border-radius: 0 !important;
+        border: 1px solid #f0e4e4 !important;
+        border-top: 3px solid #940000 !important;
+    }
+    #sfReportTable thead th {
+        background-color: #fafafa !important; color: #000 !important; border-color: #eee !important;
+    }
+    .sx-sf-page .table thead th {
+        background: #fafafa !important; color: #000 !important; border-color: #eee !important; font-weight: 700;
+    }
+    .sx-sf-page .card {
+        border: 1px solid #f0e4e4 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04) !important;
+        border-radius: 0 !important;
+    }
+    #sfFingerprintSmsBar {
+        background: #fff !important;
+        border: 1px solid #f0e4e4 !important;
+        border-left: 4px solid #940000 !important;
+        border-radius: 0 !important;
+    }
+    .swal2-container { z-index: 30000 !important; }
+
+    .sx-sf-modal { z-index: 1080 !important; }
+    .sx-sf-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem); margin: 0.75rem auto;
+        display: flex; align-items: flex-start;
+    }
+    .sx-sf-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem); width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-sf-modal .modal-header {
+        background: #fff !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
+    }
+    .sx-sf-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-sf-modal .modal-title {
+        color: #000 !important; font-weight: 700; font-size: 1.05rem; margin: 0;
+    }
+    .sx-sf-modal .modal-title i { color: #940000 !important; }
+    .sx-sf-modal .btn-close { color: #000 !important; opacity: 1; }
+    .sx-sf-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        background: #fcfcfc !important; color: #000 !important; padding: 1.15rem 1.25rem;
+    }
+    .sx-sf-modal .modal-footer {
+        flex: 0 0 auto !important; background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+        display: flex !important; flex-wrap: wrap; justify-content: flex-end;
+    }
 </style>
 
 @include('partials.fingerprint_attendance_grid_list')
 
-<div class="container-fluid" style="padding: 20px;">
+<div class="sx-sf-page">
     @include('partials.fingerprint_setup_download')
 
-    <div class="row mb-3">
-        <div class="col-md-8">
-            <h2 class="section-header"><i class="bi bi-fingerprint"></i> Student Fingerprint Attendance</h2>
-            <p class="text-muted mb-0">Live na rekodi za wanafunzi, data inapokelewa kutoka Local Agent (school LAN).</p>
-            <a href="{{ route('manageAttendance') }}" class="small"><i class="bi bi-arrow-left"></i> Back to Attendance</a>
-        </div>
-        <div class="col-md-4">
-            <div class="stat-card">
+    <div class="sx-sf-toolbar">
+        <div class="sx-sf-toolbar-row">
+            <div>
+                <h2 class="section-title">Student fingerprint attendance</h2>
+                <p class="section-hint">Live and saved student records from the Local Agent (school LAN).</p>
+                <a href="{{ route('manageAttendance') }}" class="sx-sf-back"><i class="bi bi-arrow-left"></i> Back to attendance</a>
+            </div>
+            <div class="sx-sf-stat">
                 <h4>{{ $studentCount ?? 0 }}</h4>
-                <small class="text-muted">Active Students</small>
+                <small>Active students</small>
             </div>
         </div>
     </div>
 
-    <ul class="nav nav-tabs mb-3" id="sfTabs">
-        <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#sf-live"><i class="bi bi-broadcast"></i> Live Today</a></li>
-        <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#sf-records"><i class="bi bi-list-ul"></i> Saved Records</a></li>
-        <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#sf-report"><i class="bi bi-bar-chart"></i> Report</a></li>
-        <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#sf-worktime"><i class="bi bi-clock"></i> Working Time</a></li>
-    </ul>
+    <div class="sx-sf-tabs" id="sfTabs" role="tablist">
+        <button type="button" class="sx-sf-tab active" id="sf-live-tab" data-toggle="tab" data-bs-toggle="tab" data-target="#sf-live" data-bs-target="#sf-live" role="tab">
+            <i class="bi bi-broadcast"></i> Live today
+        </button>
+        <button type="button" class="sx-sf-tab" id="sf-records-tab" data-toggle="tab" data-bs-toggle="tab" data-target="#sf-records" data-bs-target="#sf-records" role="tab">
+            <i class="bi bi-list-ul"></i> Saved records
+        </button>
+        <button type="button" class="sx-sf-tab" id="sf-report-tab" data-toggle="tab" data-bs-toggle="tab" data-target="#sf-report" data-bs-target="#sf-report" role="tab">
+            <i class="bi bi-bar-chart"></i> Report
+        </button>
+        <button type="button" class="sx-sf-tab" id="sf-worktime-tab" data-toggle="tab" data-bs-toggle="tab" data-target="#sf-worktime" data-bs-target="#sf-worktime" role="tab">
+            <i class="bi bi-clock"></i> Working time
+        </button>
+    </div>
 
     <div class="tab-content">
         <div class="tab-pane fade show active" id="sf-live">
@@ -162,7 +327,7 @@
                         </button>
                     </div>
                     <div class="col-md-2">
-                        <button type="button" class="btn btn-danger btn-block" id="sfDownloadReportPdf" disabled>
+                        <button type="button" class="btn btn-secondary btn-block" id="sfDownloadReportPdf" disabled>
                             <i class="bi bi-file-pdf"></i> Download PDF
                         </button>
                     </div>
@@ -214,20 +379,25 @@
 </div>
 
 <!-- PDF Download Progress Modal -->
-<div class="modal fade" id="sfDownloadProgressModal" data-backdrop="static" tabindex="-1">
+<div class="modal fade sx-sf-modal" id="sfDownloadProgressModal" data-backdrop="static" data-bs-backdrop="static" data-keyboard="false" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-body p-4 text-center">
-                <div class="mb-4">
-                    <i class="bi bi-file-earmark-pdf-fill text-danger" style="font-size: 3rem;"></i>
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Report</div>
+                    <h5 class="modal-title" id="sfPdfProgressTitle"><i class="bi bi-file-earmark-pdf"></i> Generating student attendance report</h5>
                 </div>
-                <h5 class="mb-4 text-primary-custom fw-bold" id="sfPdfProgressTitle">Generating Student Attendance Report</h5>
-                <div class="progress mb-2" style="height: 12px; border-radius: 6px;">
-                    <div id="sfPdfProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-danger"
-                        role="progressbar" style="width: 0%;"></div>
+            </div>
+            <div class="modal-body text-center">
+                <div class="mb-3">
+                    <i class="bi bi-file-earmark-pdf-fill" style="font-size: 2.4rem; color:#940000;"></i>
                 </div>
-                <div id="sfPdfProgressPercent" class="fw-bold text-muted" style="font-size: 14px;">0%</div>
-                <p class="mt-3 text-muted small mb-0">Please wait, this might take a moment for large reports.</p>
+                <div class="progress mb-2" style="height: 10px; border-radius: 0;">
+                    <div id="sfPdfProgressBar" class="progress-bar progress-bar-striped progress-bar-animated"
+                        role="progressbar" style="width: 0%; background:#940000;"></div>
+                </div>
+                <div id="sfPdfProgressPercent" class="fw-bold" style="font-size: 14px; color:#000;">0%</div>
+                <p class="mt-3 small mb-0">Please wait, this might take a moment for large reports.</p>
             </div>
         </div>
     </div>
@@ -236,12 +406,15 @@
 @include('partials.fingerprint_attendance_sms_modal')
 
 <!-- Fingerprint status-filter SMS modal -->
-<div class="modal fade" id="sfStatusSmsModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title"><i class="bi bi-chat-dots"></i> Send SMS, Fingerprint Status Filter</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+<div class="modal fade sx-sf-modal" id="sfStatusSmsModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Fingerprint SMS</div>
+                    <h5 class="modal-title"><i class="bi bi-chat-dots"></i> Send SMS, fingerprint status filter</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div id="sfStatusSmsDisabled" class="alert alert-warning d-none"></div>
@@ -281,15 +454,43 @@
                 <div id="sfStatusSmsLoading" class="text-center py-4"><div class="spinner-border text-primary"></div></div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal" id="sfStatusSmsCancel">Cancel</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal" id="sfStatusSmsCancel">Cancel</button>
                 <button type="button" class="btn btn-primary-custom" id="sfStatusSmsStart" disabled><i class="bi bi-send"></i> Start Sending SMS</button>
             </div>
         </div>
     </div>
 </div>
 
-@include('includes.footer')
+@endsection
 
+@push('scripts')
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+<script>
+(function(){
+    var $sx = window.jQuery || window.$;
+    if (!$sx) return;
+    if (typeof $sx.fn.modal !== 'function') {
+        $sx.fn.modal = function(action){
+            return this.each(function(){
+                var el = this;
+                if (!(window.bootstrap && bootstrap.Modal)) return;
+                var opts = {};
+                if (el.getAttribute('data-backdrop') === 'static' || el.getAttribute('data-bs-backdrop') === 'static') {
+                    opts.backdrop = 'static';
+                    opts.keyboard = false;
+                }
+                var inst = bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el, opts);
+                if (action === 'hide' || action === 'dispose') inst.hide();
+                else inst.show();
+            });
+        };
+        $sx.fn.modal._sxBs5 = true;
+    }
+    document.querySelectorAll('.sx-sf-modal, #fingerprintAttendanceSmsModal').forEach(function(m){
+        if (m.parentElement !== document.body) document.body.appendChild(m);
+    });
+})();
+</script>
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
 <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
@@ -743,8 +944,11 @@
         if (e.type === 'change' || e.target.id === 'sfRefreshLive') loadLive(true);
     });
 
-    $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
-        var target = $(e.target).attr('href');
+    $('#sfTabs [data-toggle="tab"], #sfTabs [data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
+        var $t = $(e.target);
+        var target = $t.attr('data-bs-target') || $t.attr('data-target') || $t.attr('href') || '';
+        $('#sfTabs .sx-sf-tab').removeClass('active');
+        $t.addClass('active');
         if (target === '#sf-live') startLivePoll();
         else stopLivePoll();
         if (target === '#sf-records') loadRecords();
@@ -967,3 +1171,4 @@
     startLivePoll();
 })(jQuery);
 </script>
+@endpush

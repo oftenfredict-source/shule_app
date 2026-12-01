@@ -1,248 +1,313 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
+@extends(($user_type == 'Admin' || $user_type == 'Staff') ? 'layouts.admin_corp' : 'layouts.teacher_corp')
+@section('title', 'School Calendar - ShuleXpert')
+@section('page_title', 'School Calendar')
+@section('page_breadcrumb', 'Academic')
+@section('content')
 
-<meta name="csrf-token" content="{{ csrf_token() }}">
 
 <style>
-    :root {
-        --primary-color: #940000;
-        --primary-hover: #b30000;
+    .sx-cal-page,
+    .sx-cal-page .btn,
+    .sx-cal-page .form-control,
+    .sx-cal-page .form-select,
+    .sx-cal-page .table,
+    .sx-cal-modal,
+    .sx-cal-modal .btn,
+    .sx-cal-modal .form-control,
+    .sx-cal-modal .form-select {
+        font-family: "Century Gothic", Arial, sans-serif;
     }
-
-    body {
-        background-color: #f8f9fa;
+    .sx-cal-page,
+    .sx-cal-page label,
+    .sx-cal-page p,
+    .sx-cal-page small,
+    .sx-cal-page .text-muted,
+    .sx-cal-page strong,
+    .sx-cal-page h2,
+    .sx-cal-page h5,
+    .sx-cal-page h6,
+    .sx-cal-page td,
+    .sx-cal-page th {
+        color: #000;
     }
-
-    .calendar-container {
-        padding: 30px;
+    .sx-cal-page .btn,
+    .sx-cal-page .form-control,
+    .sx-cal-page .form-select,
+    .sx-cal-page .card,
+    .sx-cal-modal .btn,
+    .sx-cal-modal .form-control,
+    .sx-cal-modal .form-select,
+    .sx-cal-modal .modal-content,
+    .sx-cal-modal .badge {
+        border-radius: 0 !important;
     }
-
-    .calendar-header {
-        background: linear-gradient(135deg, var(--primary-color) 0%, var(--primary-hover) 100%);
-        color: white;
-        padding: 25px;
-        border-radius: 12px;
-        margin-bottom: 30px;
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    .sx-cal-toolbar,
+    .sx-cal-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
     }
+    .sx-cal-toolbar { padding: 1rem 1.15rem; }
+    .sx-cal-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-cal-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-cal-toolbar .section-hint {
+        font-size: 0.82rem; margin: 0; color: #000 !important;
+    }
+    .sx-cal-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .sx-cal-panel-head {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 0.75rem; padding: 0.85rem 1.15rem; border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-cal-panel-head strong { font-size: 0.95rem; font-weight: 700; color: #000 !important; }
+    .sx-cal-panel-head i { color: #940000; }
+    .sx-cal-panel-body { padding: 1rem 1.15rem 1.25rem; }
 
-    .calendar-header h2 {
-        margin: 0;
-        font-weight: 600;
-        display: flex;
-        align-items: center;
-        gap: 15px;
+    .bg-primary-custom { background-color: #940000 !important; color: #fff !important; }
+    .text-primary-custom { color: #940000 !important; }
+    .btn-primary-custom {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
+        border-radius: 0; font-weight: 700;
+    }
+    .btn-primary-custom:hover,
+    .btn-primary-custom:focus {
+        background: #7a0000 !important; border-color: #7a0000 !important; color: #fff !important;
+    }
+    .sx-cal-page .btn-secondary,
+    .sx-cal-modal .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+        border-radius: 0 !important; font-weight: 700;
+    }
+    .sx-cal-page .btn-secondary:hover,
+    .sx-cal-modal .btn-secondary:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
+    }
+    .sx-cal-page .table thead th {
+        background: #fafafa !important; color: #000 !important; border-color: #eee !important;
+        font-weight: 700; white-space: nowrap;
+    }
+    .sx-cal-page .form-control:focus,
+    .sx-cal-page .form-select:focus,
+    .sx-cal-modal .form-control:focus,
+    .sx-cal-modal .form-select:focus {
+        border-color: #940000;
+        box-shadow: 0 0 0 0.2rem rgba(148, 0, 0, 0.18);
     }
 
     .stats-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-        gap: 25px;
-        margin-bottom: 30px;
+        grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+        gap: 0.85rem;
+        margin-bottom: 1.25rem;
         width: 100%;
-        overflow-x: hidden;
     }
-
-    .calendar-container {
-        overflow-x: hidden;
-        max-width: 100%;
-    }
-
     .stat-card {
-        background: white;
-        border-radius: 12px;
-        padding: 30px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-        transition: all 0.2s ease;
-        border-top: 4px solid var(--primary-color);
-        min-height: 140px;
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        padding: 1rem 1.05rem;
+        min-height: 100px;
         display: flex;
         flex-direction: column;
         justify-content: center;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
     }
-
-    .stat-card:hover {
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
-        transform: translateY(-3px);
-    }
-
     .stat-number {
-        font-size: 3rem;
-        font-weight: 700;
-        color: var(--primary-color);
-        margin: 10px 0;
+        font-size: 1.85rem;
+        font-weight: 800;
+        color: #940000;
+        margin: 0.25rem 0 0;
         line-height: 1.2;
     }
-
     .stat-label {
-        font-size: 1rem;
-        color: #6c757d;
-        font-weight: 600;
+        font-size: 0.72rem;
+        color: #000;
+        font-weight: 800;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.05em;
     }
 
     .year-selector {
         display: flex;
         align-items: center;
-        gap: 15px;
-        margin-bottom: 20px;
+        gap: 0.65rem;
+        flex-wrap: wrap;
     }
-
-    .calendar-actions {
-        display: flex;
-        gap: 10px;
-        margin-bottom: 20px;
-    }
-
-    .btn-primary-custom {
-        background-color: var(--primary-color);
-        border-color: var(--primary-color);
-        color: white;
-    }
-
-    .btn-primary-custom:hover {
-        background-color: var(--primary-hover);
-        border-color: var(--primary-hover);
-        color: white;
-    }
+    .year-selector .form-label { font-weight: 700; margin: 0; }
 
     .calendar-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
-        gap: 15px;
-        margin-bottom: 30px;
+        gap: 0.85rem;
+        margin-bottom: 1.5rem;
         width: 100%;
-        overflow-x: hidden;
     }
-
     .month-card {
-        background: white;
-        border-radius: 12px;
-        padding: 20px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-        transition: all 0.2s ease;
-        min-height: 350px;
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        padding: 1rem 1.05rem 1.1rem;
+        min-height: 320px;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
     }
-
-    .month-card:hover {
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
-        transform: translateY(-3px);
-    }
-
     .month-title {
-        font-weight: 700;
-        font-size: 1.2rem;
-        color: var(--primary-color);
-        margin-bottom: 15px;
-        text-align: center;
-        padding-bottom: 12px;
-        border-bottom: 3px solid var(--primary-color);
-    }
-
-    .month-working-days {
-        background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
-        color: white;
-        padding: 12px;
-        border-radius: 8px;
-        margin-bottom: 15px;
-        text-align: center;
-        font-weight: 600;
-        font-size: 1.1rem;
-    }
-
-    .month-working-days .label {
-        font-size: 0.85rem;
-        opacity: 0.9;
-        display: block;
-        margin-bottom: 5px;
-    }
-
-    .month-working-days .number {
-        font-size: 1.8rem;
-        font-weight: 700;
-    }
-
-    .holiday-badge {
-        background-color: #ffc107;
+        font-weight: 800;
+        font-size: 1rem;
         color: #000;
+        margin-bottom: 0.75rem;
+        text-align: left;
+        padding-bottom: 0.55rem;
+        border-bottom: 1px solid #f0e4e4;
+    }
+    .month-working-days {
+        background: #fff5f5;
+        color: #000;
+        border: 1px solid #f0e4e4;
+        border-left: 4px solid #940000;
+        padding: 0.65rem 0.85rem;
+        margin-bottom: 0.85rem;
+        text-align: left;
+        font-weight: 700;
+    }
+    .month-working-days .label {
+        font-size: 0.72rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        display: block;
+        margin-bottom: 0.15rem;
+        color: #940000;
+        font-weight: 800;
+    }
+    .month-working-days .number {
+        font-size: 1.45rem;
+        font-weight: 800;
+        color: #000;
+    }
+    .holiday-badge {
+        background: #fff8e6;
+        color: #000;
+        border: 1px solid #f0e4e4;
         padding: 2px 8px;
-        border-radius: 4px;
         font-size: 0.75rem;
-        margin: 2px;
+        font-weight: 700;
         display: inline-block;
     }
-
     .event-badge {
-        background-color: #17a2b8;
-        color: white;
+        background: #fff5f5;
+        color: #940000;
+        border: 1px solid #f0e4e4;
         padding: 2px 8px;
-        border-radius: 4px;
         font-size: 0.75rem;
-        margin: 2px;
+        font-weight: 700;
         display: inline-block;
     }
-
     .holidays-list, .events-list {
         max-height: 200px;
         overflow-y: auto;
     }
-
     .list-item {
-        padding: 8px;
-        margin-bottom: 5px;
-        background: #f8f9fa;
-        border-radius: 5px;
+        padding: 0.55rem 0.65rem;
+        margin-bottom: 0.35rem;
+        background: #fcfcfc;
+        border: 1px solid #f0e4e4;
         display: flex;
         justify-content: space-between;
         align-items: center;
+        gap: 0.5rem;
+    }
+    .list-item:hover { background: #fff5f5; }
+    .list-item-actions { display: flex; gap: 0.25rem; flex-shrink: 0; }
+    .sx-cal-page .btn-sm { border-radius: 0 !important; }
+    .sx-cal-bulk-item {
+        border: 1px solid #f0e4e4 !important;
+        border-top: 3px solid #940000 !important;
+        background: #fff;
+        border-radius: 0 !important;
     }
 
-    .list-item:hover {
-        background: #e9ecef;
+    .animate-pulse { animation: sxCalPulse 1.5s infinite; }
+    @keyframes sxCalPulse {
+        0% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.08); opacity: 0.7; }
+        100% { transform: scale(1); opacity: 1; }
     }
 
-    .list-item-actions {
-        display: flex;
-        gap: 5px;
-    }
+    .swal2-container { z-index: 30000 !important; }
 
-    .btn-sm {
-        padding: 2px 8px;
-        font-size: 0.75rem;
+    .sx-cal-modal { z-index: 1080 !important; }
+    .sx-cal-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem); margin: 0.75rem auto;
+        display: flex; align-items: flex-start;
+    }
+    .sx-cal-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem); width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-cal-modal .modal-header {
+        background: #fff !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
+    }
+    .sx-cal-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-cal-modal .modal-title {
+        color: #000 !important; font-weight: 700; font-size: 1.05rem; margin: 0;
+    }
+    .sx-cal-modal .modal-title i { color: #940000 !important; }
+    .sx-cal-modal .btn-close { color: #000 !important; opacity: 1; }
+    .sx-cal-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        background: #fcfcfc !important; color: #000 !important; padding: 1.15rem 1.25rem;
+    }
+    .sx-cal-modal .modal-footer {
+        flex: 0 0 auto !important; background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+        display: flex !important; flex-wrap: wrap; justify-content: flex-end;
     }
 </style>
 
-<div class="container-fluid calendar-container">
-    <div class="calendar-header">
-        <h2>
-            <i class="fa fa-calendar"></i>
-            School Calendar - {{ $currentYear }}
-        </h2>
-        <p class="mb-0 mt-2" style="opacity:0.9;font-size:14px;">
-            Holidays/Events zinafungwa na Academic Year iliyochaguliwa kwenye header.
-            @php
-                $oY = $headerAcademicYear['selected_o_level_year'] ?? null;
-                $sY = $headerAcademicYear['selected_year'] ?? null;
-                $aY = $headerAcademicYear['selected_a_level_year'] ?? null;
-                $ayLabel = ($oY->year_name ?? null) ?: ($oY->year ?? null)
-                    ?: (($sY->year_name ?? null) ?: ($sY->year ?? null));
-            @endphp
-            @if($ayLabel)
-                <strong>Year:</strong> {{ $ayLabel }}
-            @endif
-            @if($aY)
-                | <strong>A-Level:</strong> {{ $aY->year_name ?? $aY->year }}
-            @endif
-        </p>
+
+
+<div class="sx-cal-page">
+    <div class="sx-cal-toolbar">
+        <div class="sx-cal-toolbar-row">
+            <div>
+                <h2 class="section-title">School Calendar — {{ $currentYear }}</h2>
+                <p class="section-hint">
+                    @php
+                        $oY = $headerAcademicYear['selected_o_level_year'] ?? null;
+                        $sY = $headerAcademicYear['selected_year'] ?? null;
+                        $aY = $headerAcademicYear['selected_a_level_year'] ?? null;
+                        $ayLabel = ($oY->year_name ?? null) ?: ($oY->year ?? null)
+                            ?: (($sY->year_name ?? null) ?: ($sY->year ?? null));
+                    @endphp
+                    @if($ayLabel)
+                        Academic year: {{ $ayLabel }}
+                    @endif
+                    @if($aY)
+                        | A-Level: {{ $aY->year_name ?? $aY->year }}
+                    @endif
+                </p>
+            </div>
+        </div>
     </div>
 
-    <!-- Statistics Cards -->
+<!-- Statistics Cards -->
     <div class="stats-grid">
         <div class="stat-card">
             <div class="stat-label">Total Days</div>
@@ -271,18 +336,17 @@
     </div>
 
     <!-- All Holidays Widget -->
-    <div class="card mb-4" style="background: white; border-radius: 12px; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);">
-        <div class="card-header bg-primary-custom text-white">
-            <h5 class="mb-0">
-                <i class="fa fa-calendar-check"></i> All Holidays for {{ $currentYear }}
-            </h5>
+    <div class="sx-cal-panel">
+        <div class="sx-cal-panel-head">
+            <strong><i class="fa fa-calendar-check"></i> All Holidays for {{ $currentYear }}</strong>
         </div>
-        <div class="card-body">
+        <div class="sx-cal-panel-body">
             <div class="row">
-                <!-- Auto-Detected Holidays (Tanzania Public Holidays) -->
+                <!-- Auto-Detected Holidays (country public holidays) -->
                 <div class="col-md-6">
                     <h6 class="text-success mb-3">
                         <i class="fa fa-magic"></i> Auto-Detected Public Holidays
+                        <small class="text-muted">({{ $holidayCountryName ?? 'Tanzania' }})</small>
                     </h6>
                     <div class="table-responsive" style="max-height: 400px; overflow-y: auto;">
                         <table class="table table-sm table-hover">
@@ -359,33 +423,35 @@
     </div>
 
     <!-- Year Selector & Actions -->
-    <div class="d-flex justify-content-between align-items-center mb-3">
-        <div class="year-selector">
-            <label for="yearSelect" class="form-label mb-0">Year:</label>
-            <select class="form-select" id="yearSelect" style="width: 150px;">
-                @for($y = date('Y') - 2; $y <= date('Y') + 2; $y++)
-                    <option value="{{ $y }}" {{ $y == $currentYear ? 'selected' : '' }}>{{ $y }}</option>
-                @endfor
-            </select>
-        </div>
-        <div class="calendar-actions">
-            <button class="btn btn-primary-custom" onclick="showAddHolidayModal()">
-                <i class="fa fa-plus"></i> Add Holiday
-            </button>
-            <button class="btn btn-success" onclick="showBulkHolidayModal()">
-                <i class="fa fa-calendar-plus"></i> Add Multiple Holidays
-            </button>
-            <button class="btn btn-primary-custom" onclick="showAddEventModal()">
-                <i class="fa fa-plus"></i> Add Event
-            </button>
-            <button id="downloadCalendarPdf" class="btn btn-danger">
-                <i class="fa fa-file-pdf"></i> Export PDF
-            </button>
+    <div class="sx-cal-toolbar sx-cal-actions-bar">
+        <div class="sx-cal-toolbar-row">
+            <div class="year-selector">
+                <label for="yearSelect" class="form-label mb-0">Year</label>
+                <select class="form-select" id="yearSelect" style="width: 150px;">
+                    @for($y = date('Y') - 2; $y <= date('Y') + 2; $y++)
+                        <option value="{{ $y }}" {{ $y == $currentYear ? 'selected' : '' }}>{{ $y }}</option>
+                    @endfor
+                </select>
+            </div>
+            <div class="calendar-actions sx-cal-btns">
+                <button type="button" class="btn btn-primary-custom" onclick="showAddHolidayModal()">
+                    <i class="fa fa-plus"></i> Add Holiday
+                </button>
+                <button type="button" class="btn btn-secondary" onclick="showBulkHolidayModal()">
+                    <i class="fa fa-calendar-plus"></i> Add Multiple Holidays
+                </button>
+                <button type="button" class="btn btn-primary-custom" onclick="showAddEventModal()">
+                    <i class="fa fa-plus"></i> Add Event
+                </button>
+                <button type="button" id="downloadCalendarPdf" class="btn btn-secondary">
+                    <i class="fa fa-file-pdf"></i> Export PDF
+                </button>
+            </div>
         </div>
     </div>
 
     <!-- Download Progress Modal -->
-    <div class="modal fade" id="downloadProgressModal" data-backdrop="static" tabindex="-1">
+    <div class="modal fade sx-cal-modal" id="downloadProgressModal" data-backdrop="static" data-bs-backdrop="static" data-keyboard="false" data-bs-keyboard="false" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-dialog-centered">
             <div class="modal-content border-0 shadow-lg">
                 <div class="modal-body p-4 text-center">
@@ -403,15 +469,6 @@
             </div>
         </div>
     </div>
-
-    <style>
-        .animate-pulse { animation: pulse 1.5s infinite; }
-        @keyframes pulse {
-            0% { transform: scale(1); opacity: 1; }
-            50% { transform: scale(1.1); opacity: 0.7; }
-            100% { transform: scale(1); opacity: 1; }
-        }
-    </style>
 
     <!-- Calendar Grid (12 Months) -->
     <div class="calendar-grid">
@@ -519,12 +576,15 @@
 </div>
 
 <!-- Add/Edit Holiday Modal -->
-<div class="modal fade" id="holidayModal" tabindex="-1">
+<div class="modal fade sx-cal-modal" id="holidayModal" tabindex="-1" role="dialog" aria-labelledby="holidayModalTitle" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="holidayModalTitle">Add Holiday</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" data-dismiss="modal"></button>
+                <div>
+                    <div class="sx-reg-kicker">Calendar</div>
+                    <h5 class="modal-title" id="holidayModalTitle">Add Holiday</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <form id="holidayForm">
@@ -591,7 +651,7 @@
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-primary-custom" onclick="saveHoliday()">Save</button>
             </div>
         </div>
@@ -599,19 +659,19 @@
 </div>
 
 <!-- Bulk Add Holidays Modal -->
-<div class="modal fade" id="bulkHolidayModal" tabindex="-1">
+<div class="modal fade sx-cal-modal" id="bulkHolidayModal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Add Multiple Holidays for {{ $currentYear }}</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" data-dismiss="modal"></button>
+                <div>
+                    <div class="sx-reg-kicker">Calendar</div>
+                    <h5 class="modal-title">Add Multiple Holidays for {{ $currentYear }}</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div class="alert alert-info">
-                    <i class="fa fa-info-circle"></i> Add multiple holidays at once. Each holiday will appear in the calendar months.
-                </div>
-                <div id="bulkHolidaysContainer">
-                    <div class="bulk-holiday-item mb-3 p-3 border rounded">
+<div id="bulkHolidaysContainer">
+                    <div class="bulk-holiday-item mb-3 p-3 sx-cal-bulk-item">
                         <div class="row">
                             <div class="col-md-4 mb-2">
                                 <label class="form-label">Holiday Name *</label>
@@ -647,7 +707,7 @@
                 </button>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-primary-custom" onclick="saveBulkHolidays()">
                     <i class="fa fa-save"></i> Save All Holidays
                 </button>
@@ -657,12 +717,15 @@
 </div>
 
 <!-- Add/Edit Event Modal -->
-<div class="modal fade" id="eventModal" tabindex="-1">
+<div class="modal fade sx-cal-modal" id="eventModal" tabindex="-1" role="dialog" aria-labelledby="eventModalTitle" aria-hidden="true">
     <div class="modal-dialog">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="eventModalTitle">Add Event</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" data-dismiss="modal"></button>
+                <div>
+                    <div class="sx-reg-kicker">Calendar</div>
+                    <h5 class="modal-title" id="eventModalTitle">Add Event</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <form id="eventForm">
@@ -708,17 +771,38 @@
                 </form>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-primary-custom" onclick="saveEvent()">Save</button>
             </div>
         </div>
     </div>
 </div>
 
+@endsection
 
-<!-- Bootstrap 5 JS -->
-<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+@push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    // jQuery modal shim (BS4-style) when Bootstrap 5 is present
+    (function () {
+        if (typeof jQuery === 'undefined' || typeof bootstrap === 'undefined') return;
+        var $ = jQuery;
+        if ($.fn.modal && $.fn.modal.Constructor && !$.fn.modal._sxShim) return;
+        var orig = $.fn.modal;
+        $.fn.modal = function (action) {
+            return this.each(function () {
+                var el = this;
+                var instance = bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el);
+                if (action === 'show') instance.show();
+                else if (action === 'hide') instance.hide();
+                else if (action === 'toggle') instance.toggle();
+            });
+        };
+        $.fn.modal._sxShim = true;
+        if (orig) $.fn.modal.Constructor = orig.Constructor;
+    })();
+</script>
 
 <script>
     // Ensure $ is available as jQuery
@@ -973,7 +1057,7 @@
     function showBulkHolidayModal() {
         // Reset container to one row
         jQuery('#bulkHolidaysContainer').html(`
-            <div class="bulk-holiday-item mb-3 p-3 border rounded">
+            <div class="bulk-holiday-item mb-3 p-3 sx-cal-bulk-item">
                 <div class="row">
                     <div class="col-md-4 mb-2">
                         <label class="form-label">Holiday Name *</label>
@@ -1009,7 +1093,7 @@
 
     function addBulkHolidayRow() {
         const newRow = `
-            <div class="bulk-holiday-item mb-3 p-3 border rounded">
+            <div class="bulk-holiday-item mb-3 p-3 sx-cal-bulk-item">
                 <div class="d-flex justify-content-between align-items-center mb-2">
                     <strong class="text-primary">Holiday Entry</strong>
                     <button type="button" class="btn btn-sm btn-danger" onclick="jQuery(this).closest('.bulk-holiday-item').remove()">
@@ -1240,6 +1324,4 @@
         });
     }
 </script>
-
-@include('includes.footer')
-
+@endpush

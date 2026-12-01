@@ -1,50 +1,192 @@
-@php($watchmanOnly = $watchmanOnly ?? false)
-@php($todayRoute = $watchmanOnly ? route('watchman.school_visitors.today') : route('admin.school_visitors.today'))
-@php($storeRoute = $watchmanOnly ? route('watchman.school_visitors.store') : route('admin.school_visitors.store'))
-@php($signInRoute = $watchmanOnly ? route('watchman.school_visitors.sign_in') : route('admin.school_visitors.sign_in'))
-@php($signOutRoute = $watchmanOnly ? route('watchman.school_visitors.sign_out') : route('admin.school_visitors.sign_out'))
-@php($searchRoute = $watchmanOnly ? route('watchman.school_visitors.search') : route('admin.school_visitors.search'))
+@extends(Session::get('user_type') === 'Admin' ? 'layouts.admin_corp' : (Session::get('user_type') === 'Staff' ? 'layouts.admin_corp' : 'layouts.teacher_corp'))
+@section('title', 'School Visitors - ShuleXpert')
+@section('page_title', 'School Visitors')
+@section('page_breadcrumb', 'School Visitors')
+@section('content')
 
-@if(!$watchmanOnly)
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
-@else
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" crossorigin="anonymous">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/4.7.0/css/font-awesome.min.css">
-@endif
-
-<meta name="csrf-token" content="{{ csrf_token() }}">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
 
 <style>
-    body, .content, .card, .btn, .form-control, .form-select, .table, .list-group-item, .alert {
+    /* ===== School Visitors - premium (Century Gothic, black text, #940000 accents) ===== */
+    .sx-sv-page,
+    .sx-sv-page .card,
+    .sx-sv-page .btn,
+    .sx-sv-page .form-control,
+    .sx-sv-page .form-select,
+    .sx-sv-page .table,
+    .sx-sv-modal,
+    .sx-sv-modal .btn,
+    .sx-sv-modal .form-control,
+    .sx-sv-modal .form-select,
+    .sx-sv-action-menu {
         font-family: "Century Gothic", Arial, sans-serif;
     }
-    .card, .alert, .btn, div, .form-control, .form-select { border-radius: 0 !important; }
-    .bg-primary-custom { background-color: #940000 !important; }
-    .btn-primary-custom { background-color: #940000; border-color: #940000; color: #fff; }
-    .btn-primary-custom:hover { background-color: #b30000; border-color: #b30000; color: #fff; }
-    .section-title { font-weight: 600; margin-bottom: 12px; }
-    .visitor-tabs .nav-link { cursor: pointer; color: #940000; border-radius: 0; }
-    .visitor-tabs .nav-link.active { background: #fff5f5; color: #940000; font-weight: 600; border-color: #940000; }
-    .signature-box {
-        border: 1px dashed rgba(148, 0, 0, 0.4);
-        height: 70px;
-        width: 100%;
+    .sx-sv-page,
+    .sx-sv-page .section-title,
+    .sx-sv-page .form-label,
+    .sx-sv-page .card-body,
+    .sx-sv-page .table,
+    .sx-sv-page .table th,
+    .sx-sv-page .table td,
+    .sx-sv-page small,
+    .sx-sv-page .text-muted,
+    .sx-sv-page p,
+    .sx-sv-page label,
+    .sx-sv-page strong,
+    .sx-sv-page .visitor-suggest-item,
+    .sx-sv-page .visitor-suggest-item small {
+        color: #000 !important;
+    }
+    .sx-sv-page .btn,
+    .sx-sv-page .form-control,
+    .sx-sv-page .form-select,
+    .sx-sv-modal .btn,
+    .sx-sv-modal .form-control,
+    .sx-sv-modal .form-select,
+    .sx-sv-modal .input-group-text { border-radius: 0 !important; }
+
+    .sx-sv-page .section-title { font-weight: 700; font-size: 1.05rem; margin-bottom: 0; }
+
+    /* Panels */
+    .sx-sv-panel {
         background: #fff;
-        touch-action: none;
-        user-select: none;
-        cursor: crosshair;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
     }
-    .signature-actions .btn {
-        padding: 2px 8px;
-        font-size: 0.75rem;
+    .sx-sv-panel .card-body { padding: 1rem 1.15rem 1.25rem; }
+
+    /* Stat cards */
+    .sx-sv-stat {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        padding: 0.95rem 1rem;
+        height: 100%;
     }
+    .sx-sv-stat .stat-label {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #000 !important;
+        margin-bottom: 0.25rem;
+    }
+    .sx-sv-stat .stat-value {
+        font-size: 1.45rem;
+        font-weight: 800;
+        color: #940000 !important;
+        margin: 0;
+        line-height: 1.2;
+    }
+
+    /* Tabs */
+    .sx-sv-page .visitor-tabs {
+        border-bottom: 2px solid #f0e4e4;
+        margin-bottom: 1rem;
+        flex-wrap: wrap;
+    }
+    .sx-sv-page .visitor-tabs .nav-link {
+        cursor: pointer;
+        color: #000 !important;
+        border: 0;
+        border-bottom: 3px solid transparent;
+        border-radius: 0;
+        font-weight: 700;
+        padding: 0.65rem 1rem;
+        margin-bottom: -2px;
+        background: transparent;
+    }
+    .sx-sv-page .visitor-tabs .nav-link i { color: #940000 !important; margin-right: 4px; }
+    .sx-sv-page .visitor-tabs .nav-link:hover { background: #fff8f8; }
+    .sx-sv-page .visitor-tabs .nav-link.active {
+        background: #fff5f5;
+        border-bottom-color: #940000;
+        color: #000 !important;
+    }
+
+    /* Toolbar */
+    .sx-sv-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 0.95rem;
+        padding-bottom: 0.85rem;
+        border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-sv-toolbar .sx-sv-btns { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+
+    /* Form controls */
+    .sx-sv-page .form-label,
+    .sx-sv-modal .form-label { font-size: 0.84rem; font-weight: 700; margin-bottom: 0.35rem; }
+    .sx-sv-page .form-control,
+    .sx-sv-page .form-select,
+    .sx-sv-modal .form-control,
+    .sx-sv-modal .form-select {
+        min-height: 40px;
+        border-color: #ddd;
+        color: #000 !important;
+        background-color: #fff;
+    }
+    .sx-sv-modal textarea.form-control { min-height: 80px; }
+    .sx-sv-page .form-control:focus,
+    .sx-sv-page .form-select:focus,
+    .sx-sv-modal .form-control:focus,
+    .sx-sv-modal .form-select:focus {
+        border-color: #940000;
+        box-shadow: 0 0 0 0.2rem rgba(148, 0, 0, 0.2);
+    }
+    .sx-sv-modal .form-control.is-invalid { border-color: #dc3545; }
+    .sx-sv-err {
+        display: none;
+        width: 100%;
+        margin-top: 0.25rem;
+        font-size: 0.82rem;
+        color: #dc3545 !important;
+    }
+    .sx-sv-page .form-control.is-invalid { border-color: #dc3545; }
+
+    /* Buttons */
+    .btn-primary-custom {
+        background: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
+    }
+    .btn-primary-custom:hover {
+        background: #b30000 !important;
+        border-color: #b30000 !important;
+        color: #fff !important;
+    }
+    .sx-sv-page .btn-light {
+        background: #fff !important;
+        border: 1px solid #940000 !important;
+        color: #940000 !important;
+        font-weight: 600;
+    }
+    .sx-sv-page .btn-light:hover { background: #fff5f5 !important; }
+    .sx-sv-page .btn-danger,
+    .sx-sv-page .btn-out {
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    .sx-sv-page .btn-out {
+        background: #b45309 !important;
+        border-color: #b45309 !important;
+    }
+    .sx-sv-page .btn-out:hover { background: #92400e !important; border-color: #92400e !important; }
+    .sx-sv-modal .btn-secondary {
+        background: #fff !important;
+        border: 1px solid #940000 !important;
+        color: #940000 !important;
+    }
+    .sx-sv-modal .btn-secondary:hover { background: #fff5f5 !important; color: #940000 !important; }
+
+    /* Loading bar */
     .form-loading {
         display: none;
         align-items: center;
@@ -59,7 +201,6 @@
         flex: 1;
         height: 8px;
         background: #f0f0f0;
-        border-radius: 4px;
         overflow: hidden;
     }
     .form-progress::after {
@@ -69,27 +210,64 @@
         width: 40%;
         height: 100%;
         background: #940000;
-        animation: progressSlide 1.1s linear infinite;
+        animation: sxSvProgressSlide 1.1s linear infinite;
     }
-    @keyframes progressSlide {
+    @keyframes sxSvProgressSlide {
         0% { left: -40%; }
         100% { left: 100%; }
     }
-    .watchman-only .content {
-        padding: 0 12px 16px;
+
+    /* Tables */
+    .sx-sv-page .sx-sv-table {
+        width: 100% !important;
+        border-color: #f0e4e4;
+        margin-bottom: 0;
     }
-    .watchman-only .card {
-        margin-bottom: 16px;
+    .sx-sv-page .sx-sv-table thead th {
+        background: #fff5f5 !important;
+        color: #000 !important;
+        border-color: #f0dada !important;
+        border-bottom: 2px solid #f0dada !important;
+        font-weight: 800;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        white-space: nowrap;
+        padding: 0.75rem 0.85rem;
     }
-    .watchman-only .table-responsive {
-        overflow-x: auto;
+    .sx-sv-page .sx-sv-table tbody td {
+        vertical-align: middle;
+        color: #000 !important;
+        border-color: #f0e4e4 !important;
+        padding: 0.8rem 0.85rem;
+        background: #fff;
     }
-    .watchman-only .table {
-        min-width: 720px;
+    .sx-sv-page .sx-sv-table tbody tr:nth-child(even) td { background: #fcfcfc; }
+    .sx-sv-page .sx-sv-table tbody tr:hover td { background: #fff8f8; }
+    #visitorTable { min-width: 1180px; }
+    #visitorListTable { min-width: 1280px; }
+    .sx-sv-col-name { min-width: 230px; }
+    .sx-sv-col-contact { min-width: 170px; }
+    .sx-sv-col-wide { min-width: 170px; }
+    .sx-sv-name { font-weight: 800; color: #000 !important; line-height: 1.35; white-space: normal; }
+    .sx-sv-sub { display: block; font-size: 0.8rem; color: #000 !important; opacity: 0.75; margin-top: 2px; }
+    .sx-sv-record-wrap { min-height: 280px; }
+    .sx-sv-table td .form-control { width: 100%; }
+
+    /* Signature */
+    .signature-box {
+        border: 1px dashed rgba(148, 0, 0, 0.4);
+        height: 70px;
+        width: 100%;
+        min-width: 150px;
+        background: #fff;
+        touch-action: none;
+        user-select: none;
+        cursor: crosshair;
     }
-    .visitor-suggest-wrap {
-        position: relative;
-    }
+
+    /* Suggestions */
+    .visitor-suggest-wrap { position: relative; }
     .visitor-suggest-list {
         position: absolute;
         left: 0;
@@ -113,277 +291,434 @@
         padding: 8px 10px;
         cursor: pointer;
         font-size: 0.85rem;
-        color: #333;
     }
     .visitor-suggest-item:hover,
-    .visitor-suggest-item:focus {
+    .visitor-suggest-item:focus { background: #fff5f5; }
+    .visitor-suggest-item small { display: block; font-size: 0.75rem; opacity: 0.75; }
+
+    /* Badges: solid bg + white text (GXON white-badge rule) */
+    .sx-sv-badge,
+    .sx-sv-page .sx-sv-badge.badge {
+        display: inline-block !important;
+        border-radius: 0 !important;
+        font-weight: 800 !important;
+        font-size: 0.74rem !important;
+        letter-spacing: 0.03em;
+        padding: 0.4rem 0.65rem !important;
+        border: 0 !important;
+        line-height: 1.2 !important;
+        white-space: nowrap;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    .sx-sv-badge-green { background: #198754 !important; }
+    .sx-sv-badge-grey  { background: #6c757d !important; }
+    .sx-sv-badge-dark  { background: #212529 !important; }
+    .sx-sv-badge-amber { background: #b45309 !important; }
+
+    /* 3-dot action menu */
+    .sx-sv-action-dropdown { position: relative; display: inline-block; }
+    .sx-sv-action-toggle {
+        width: 36px;
+        height: 36px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        background: #fff;
+        border: 1px solid #dee2e6;
+        color: #940000 !important;
+        font-size: 1.15rem;
+        cursor: pointer;
+        border-radius: 0;
+        padding: 0;
+    }
+    .sx-sv-action-toggle:hover,
+    .sx-sv-action-dropdown.show .sx-sv-action-toggle { background: #f5f5f5; border-color: #940000; }
+    .sx-sv-action-menu {
+        display: none;
+        position: fixed;
+        min-width: 190px;
+        background: #fff;
+        border: 1px solid #dee2e6;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        z-index: 1070;
+        padding: 4px 0;
+    }
+    .sx-sv-action-menu.show { display: block; }
+    .sx-sv-action-menu .dropdown-item {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 10px 14px;
+        border: 0;
+        background: transparent;
+        color: #000 !important;
+        text-align: left;
+        font-weight: 600;
+        font-size: 0.88rem;
+        cursor: pointer;
+        border-radius: 0;
+    }
+    .sx-sv-action-menu .dropdown-item:hover { background: #f5f5f5; color: #940000 !important; }
+    .sx-sv-action-menu .dropdown-item i { color: #940000 !important; width: 16px; text-align: center; }
+    .sx-sv-action-menu .dropdown-item.text-danger,
+    .sx-sv-action-menu .dropdown-item.text-danger i { color: #dc3545 !important; }
+
+    /* ===== Premium modals (white header, kicker, footer always visible) ===== */
+    .sx-sv-modal { z-index: 1080 !important; pointer-events: auto !important; }
+    .sx-sv-modal .modal-dialog {
+        max-height: calc(100vh - 2rem);
+        margin: 1rem auto;
+        display: flex;
+        pointer-events: auto !important;
+    }
+    .sx-sv-modal .modal-content {
+        border: 0 !important;
+        border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        color: #000 !important;
+        max-height: calc(100vh - 2rem);
+        display: flex !important;
+        flex-direction: column;
+        width: 100%;
+        overflow: hidden;
+        pointer-events: auto !important;
+    }
+    .sx-sv-modal form.sx-sv-form {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+    }
+    .sx-sv-modal .modal-header {
+        background: #fff !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start;
+        padding: 1rem 1.25rem;
+        flex: 0 0 auto;
+    }
+    .sx-sv-modal .sx-reg-kicker {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #940000 !important;
+        margin-bottom: 0.2rem;
+    }
+    .sx-sv-modal .modal-title {
+        color: #000 !important;
+        font-weight: 700;
+        font-size: 1.15rem;
+        margin: 0;
+    }
+    .sx-sv-modal .modal-title i { color: #940000 !important; }
+    .sx-sv-modal .modal-body {
+        flex: 1 1 auto;
+        overflow-y: auto !important;
+        min-height: 0;
+        max-height: none !important;
+        background: #fcfcfc !important;
+        color: #000 !important;
+        padding: 1.15rem 1.25rem;
+    }
+    .sx-sv-modal .modal-body,
+    .sx-sv-modal .modal-body label,
+    .sx-sv-modal .modal-body p,
+    .sx-sv-modal .modal-body small,
+    .sx-sv-modal .modal-body .text-muted,
+    .sx-sv-modal .modal-body strong { color: #000 !important; }
+    .sx-sv-modal .modal-body .text-danger,
+    .sx-sv-modal .modal-body .sx-sv-err { color: #dc3545 !important; }
+    .sx-sv-modal .sx-sv-info {
         background: #fff5f5;
-        color: #940000;
+        border: 1px solid #f0dada;
+        border-left: 4px solid #940000;
+        padding: 0.7rem 0.9rem;
+        color: #000 !important;
+        font-weight: 600;
     }
-    .visitor-suggest-item small {
-        display: block;
-        color: #777;
-        font-size: 0.75rem;
+    .sx-sv-modal .modal-footer {
+        flex: 0 0 auto !important;
+        position: relative;
+        z-index: 6;
+        background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important;
+        gap: 0.5rem;
+        flex-wrap: wrap;
     }
+    .sx-sv-modal .sx-sv-sec-title {
+        font-weight: 700;
+        font-size: 0.95rem;
+        color: #000 !important;
+        padding-bottom: 0.4rem;
+        margin: 0.25rem 0 0.85rem;
+        border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-sv-modal .sx-sv-sec-title i { color: #940000 !important; margin-right: 4px; }
+
     @media (max-width: 768px) {
-        .breadcrumbs {
-            padding: 0 12px;
-        }
-        .page-title h1 {
-            font-size: 1.1rem;
-        }
-        .card-body {
-            padding: 12px;
-        }
-        .visitor-tabs .nav-link {
-            font-size: 0.9rem;
-            padding: 8px 10px;
-        }
-        .signature-box {
-            height: 60px;
-        }
-        .btn {
-            font-size: 0.9rem;
-        }
+        .sx-sv-page .visitor-tabs .nav-link { font-size: 0.9rem; padding: 8px 10px; }
+        .signature-box { height: 60px; }
     }
 </style>
 
-<div class="{{ $watchmanOnly ? 'watchman-only' : '' }}">
-<div class="breadcrumbs">
-    <div class="col-sm-6">
-        <div class="page-header float-left">
-            <div class="page-title">
-                <h1>{{ $watchmanOnly ? 'Wageni wa Shule' : 'School Visitors' }}</h1>
+<div class="sx-sv-page">
+
+    {{-- Stats (today's visitors, computed from the loaded data) --}}
+    <div class="row g-3 mb-3">
+        <div class="col-md-3 col-sm-6">
+            <div class="sx-sv-stat">
+                <span class="stat-label">Today's Visitors</span>
+                <p class="stat-value" id="statTodayTotal">0</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="sx-sv-stat">
+                <span class="stat-label">Currently Inside</span>
+                <p class="stat-value" id="statTodayInside">0</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="sx-sv-stat">
+                <span class="stat-label">Signed Out</span>
+                <p class="stat-value" id="statTodayOut">0</p>
+            </div>
+        </div>
+        <div class="col-md-3 col-sm-6">
+            <div class="sx-sv-stat">
+                <span class="stat-label">Not Yet Signed In</span>
+                <p class="stat-value" id="statTodayPending">0</p>
             </div>
         </div>
     </div>
-</div>
 
-<div class="content mt-3">
-    <div class="card">
-        <div class="card-header bg-primary-custom text-white d-flex justify-content-between align-items-center">
-            <strong>{{ $watchmanOnly ? 'Usajili wa Wageni wa Shule' : 'School Visitors Management' }}</strong>
-            @if($watchmanOnly)
-                <a href="{{ route('logout') }}" class="btn btn-light btn-sm">
-                    <i class="fa fa-sign-out"></i> Toka
-                </a>
-            @endif
-        </div>
+    <div class="card sx-sv-panel">
         <div class="card-body">
-            <ul class="nav nav-tabs visitor-tabs mb-3">
+            <ul class="nav visitor-tabs">
                 <li class="nav-item">
                     <a class="nav-link active" data-target="#section-record-visitors" href="#">
-                        <i class="fa fa-pencil-square-o"></i> {{ $watchmanOnly ? 'Sajili Mgeni wa Shule' : 'Record School Visitor' }}
+                        <i class="bi bi-pencil-square"></i> Record School Visitor
                     </a>
                 </li>
-                @unless($watchmanOnly)
-                    <li class="nav-item">
-                        <a class="nav-link" data-target="#section-view-visitors" href="#">
-                            <i class="fa fa-list"></i> View / Manage Visitors
-                        </a>
-                    </li>
-                @endunless
+                <li class="nav-item">
+                    <a class="nav-link" data-target="#section-view-visitors" href="#">
+                        <i class="bi bi-list-ul"></i> View / Manage Visitors
+                    </a>
+                </li>
             </ul>
+
             <div>
+                {{-- ===== Record visitors (today) ===== --}}
                 <div id="section-record-visitors" class="visitor-section">
-                        <div class="section-title">{{ $watchmanOnly ? 'Sajili Wageni (Leo)' : 'Record Visitors (Today)' }}</div>
-                        <div class="form-loading" id="recordLoading">
-                            <span><i class="fa fa-spinner fa-spin text-primary-custom"></i> {{ $watchmanOnly ? 'Inapakia...' : 'Loading...' }}</span>
-                            <div class="form-progress"></div>
+                    <div class="sx-sv-toolbar">
+                        <div class="section-title"><i class="bi bi-person-lines-fill me-1" style="color:#940000;"></i> Record Visitors (Today)</div>
+                    </div>
+                    <div class="form-loading" id="recordLoading">
+                        <span><i class="bi bi-hourglass-split" style="color:#940000;"></i> Loading...</span>
+                        <div class="form-progress"></div>
+                    </div>
+                    <form id="visitorForm">
+                        <div class="table-responsive sx-sv-record-wrap">
+                            <table class="table table-hover align-middle sx-sv-table" id="visitorTable">
+                                <thead>
+                                    <tr>
+                                        <th>Date</th>
+                                        <th class="sx-sv-col-name">Name</th>
+                                        <th class="sx-sv-col-contact">Phone / Email</th>
+                                        <th class="sx-sv-col-wide">Occupation / Institution</th>
+                                        <th class="sx-sv-col-wide">Reason for Visit</th>
+                                        <th class="sx-sv-col-wide">Office Visited</th>
+                                        <th>Signature</th>
+                                        <th>Sign In / Out</th>
+                                        <th>Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="visitorTableBody">
+                                    <tr>
+                                        <td colspan="9" class="text-center text-muted">Loading...</td>
+                                    </tr>
+                                </tbody>
+                            </table>
                         </div>
-                        <form id="visitorForm">
-                            <div class="table-responsive">
-                                <table class="table table-bordered" id="visitorTable">
-                                    <thead class="bg-primary-custom text-white">
-                                        <tr>
-                                            <th>{{ $watchmanOnly ? 'Tarehe' : 'Date' }}</th>
-                                            <th>{{ $watchmanOnly ? 'Jina' : 'Name' }}</th>
-                                            <th>{{ $watchmanOnly ? 'Simu / Barua pepe' : 'Phone / Email' }}</th>
-                                            <th>{{ $watchmanOnly ? 'Kazi / Taasisi' : 'Occupation / Institution' }}</th>
-                                            <th>{{ $watchmanOnly ? 'Sababu ya Ziara' : 'Reason for Visit' }}</th>
-                                            <th>{{ $watchmanOnly ? 'Ofisi' : 'Office Visited' }}</th>
-                                            <th>{{ $watchmanOnly ? 'Sahihi' : 'Signature' }}</th>
-                                            <th>{{ $watchmanOnly ? 'Ingia / Toka' : 'Sign In / Out' }}</th>
-                                            <th>{{ $watchmanOnly ? 'Kitendo' : 'Action' }}</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="visitorTableBody">
-                                        <tr>
-                                    <td colspan="9" class="text-center text-muted">{{ $watchmanOnly ? 'Inapakia...' : 'Loading...' }}</td>
-                                        </tr>
-                                    </tbody>
-                                </table>
-                            </div>
-                            <div class="d-flex align-items-center justify-content-between">
-                                <button type="button" class="btn btn-light" id="addVisitorRow">
-                                    <i class="fa fa-plus"></i> {{ $watchmanOnly ? 'Ongeza Mstari' : 'Add Row' }}
-                                </button>
-                                <button type="submit" class="btn btn-primary-custom">
-                                    <i class="fa fa-save"></i> {{ $watchmanOnly ? 'Hifadhi Wageni' : 'Save Visitors' }}
-                                </button>
-                            </div>
-                        </form>
+                        <div class="d-flex flex-wrap gap-2 align-items-center justify-content-between mt-3">
+                            <button type="button" class="btn btn-light" id="addVisitorRow">
+                                <i class="bi bi-plus-circle"></i> Add Row
+                            </button>
+                            <button type="submit" class="btn btn-primary-custom">
+                                <i class="bi bi-save"></i> Save Visitors
+                            </button>
+                        </div>
+                    </form>
                 </div>
-                @unless($watchmanOnly)
+
+                {{-- ===== View / manage visitors ===== --}}
                 <div id="section-view-visitors" class="visitor-section" style="display:none;">
-                        <div class="section-title">View / Manage Visitors</div>
+                    <div class="sx-sv-toolbar">
+                        <div class="section-title"><i class="bi bi-people-fill me-1" style="color:#940000;"></i> View / Manage Visitors</div>
+                    </div>
                     <div class="form-loading" id="viewLoading">
-                        <span><i class="fa fa-spinner fa-spin text-primary-custom"></i> Loading...</span>
+                        <span><i class="bi bi-hourglass-split" style="color:#940000;"></i> Loading...</span>
                         <div class="form-progress"></div>
                     </div>
                     <form id="visitorFilterForm" class="mb-3">
-                        <div class="form-row align-items-center">
-                            <div class="col-md-3 mb-2">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-2 col-sm-6">
+                                <label class="form-label" for="visitorDateFrom">From</label>
                                 <input type="date" class="form-control" name="date_from" id="visitorDateFrom">
                             </div>
-                            <div class="col-md-3 mb-2">
+                            <div class="col-md-2 col-sm-6">
+                                <label class="form-label" for="visitorDateTo">To</label>
                                 <input type="date" class="form-control" name="date_to" id="visitorDateTo">
                             </div>
-                            <div class="col-md-2 mb-2">
+                            <div class="col-md-2 col-sm-4">
                                 <button type="submit" class="btn btn-primary-custom w-100">
-                                    <i class="fa fa-search"></i> Filter
+                                    <i class="bi bi-search"></i> Filter
                                 </button>
                             </div>
-                            <div class="col-md-2 mb-2">
+                            <div class="col-md-2 col-sm-4">
                                 <button class="btn btn-light w-100" type="button" id="selectAllBtn">
                                     Select All
                                 </button>
                             </div>
-                            <div class="col-md-2 mb-2">
+                            <div class="col-md-2 col-sm-4">
                                 <button class="btn btn-primary-custom w-100" type="button" id="openSmsModal">
-                                    <i class="fa fa-envelope"></i> Send SMS
+                                    <i class="bi bi-envelope"></i> Send SMS
                                 </button>
                             </div>
+                            <div class="col-md-2 col-sm-12">
+                                <label class="form-label" for="visitorListSearch">Search</label>
+                                <input type="search" class="form-control" id="visitorListSearch" placeholder="Name, phone, reason...">
+                            </div>
                         </div>
-                        <div class="text-muted mt-1" id="smsLimitInfo">SMS limit: 200 / month</div>
+                        <div class="mt-2" id="smsLimitInfo">SMS limit: 200 / month</div>
                     </form>
                     <div class="table-responsive">
-                        <table class="table table-bordered">
-                            <thead class="bg-primary-custom text-white">
+                        <table class="table table-hover align-middle sx-sv-table" id="visitorListTable">
+                            <thead>
                                 <tr>
-                                    <th><input type="checkbox" id="selectAllVisitors"></th>
+                                    <th style="width:40px;"><input type="checkbox" id="selectAllVisitors"></th>
                                     <th>Date</th>
-                                    <th>Name</th>
-                                    <th>Phone / Email</th>
-                                    <th>Occupation</th>
-                                    <th>Reason</th>
+                                    <th class="sx-sv-col-name">Name</th>
+                                    <th class="sx-sv-col-contact">Phone / Email</th>
+                                    <th class="sx-sv-col-wide">Occupation</th>
+                                    <th class="sx-sv-col-wide">Reason</th>
                                     <th>Office</th>
                                     <th>Sign In</th>
                                     <th>Sign Out</th>
+                                    <th>Status</th>
                                     <th>Signature</th>
-                                    <th>Actions</th>
+                                    <th class="text-center" style="width:80px;">Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="visitorListBody">
                                 <tr>
-                                    <td colspan="11" class="text-center text-muted">No data loaded.</td>
+                                    <td colspan="12" class="text-center text-muted">No data loaded.</td>
                                 </tr>
                             </tbody>
                         </table>
                     </div>
-                    <div class="text-muted">
-                        Selected recipients: <span id="smsRecipientCountInline">0</span>
+                    <div class="mt-2">
+                        Selected recipients: <strong id="smsRecipientCountInline">0</strong>
                     </div>
                 </div>
-                @endunless
             </div>
         </div>
     </div>
 </div>
-</div>
 
-@unless($watchmanOnly)
-<div class="modal fade" id="editVisitorModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+<!-- Edit Visitor Modal -->
+<div class="modal fade sx-sv-modal" id="editVisitorModal" tabindex="-1" aria-labelledby="editVisitorModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Edit Visitor</h5>
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <div>
+                    <div class="sx-reg-kicker">School Visitors</div>
+                    <h5 class="modal-title" id="editVisitorModalLabel"><i class="bi bi-pencil-square"></i> Edit Visitor</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="editVisitorForm">
+            <form id="editVisitorForm" class="sx-sv-form">
                 <div class="modal-body">
                     <input type="hidden" name="visitorID" id="editVisitorID">
-                    <div class="form-group mb-2">
-                        <label>Name</label>
-                        <input type="text" class="form-control" name="name" id="editVisitorName" required>
-                    </div>
-                    <div class="form-group mb-2">
-                        <label>Phone / Email</label>
-                        <input type="text" class="form-control" name="contact" id="editVisitorContact">
-                    </div>
-                    <div class="form-group mb-2">
-                        <label>Occupation / Institution</label>
-                        <input type="text" class="form-control" name="occupation" id="editVisitorOccupation">
-                    </div>
-                    <div class="form-group mb-2">
-                        <label>Reason</label>
-                        <input type="text" class="form-control" name="reason" id="editVisitorReason">
-                    </div>
-                    <div class="form-group mb-2">
-                        <label>Office Visited</label>
-                        <input type="text" class="form-control" name="office_visited" id="editVisitorOffice">
+                    <div class="sx-sv-sec-title"><i class="bi bi-person"></i> Visitor Information</div>
+                    <div class="row g-3">
+                        <div class="col-12">
+                            <label class="form-label" for="editVisitorName">Name <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" name="name" id="editVisitorName" required>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="editVisitorContact">Phone / Email</label>
+                            <input type="text" class="form-control" name="contact" id="editVisitorContact" placeholder="255712345678 or email">
+                            <small class="text-muted">Phone format: 255 + 9 digits (e.g., 255712345678)</small>
+                            <div class="sx-sv-err" id="editVisitorContact_error"></div>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="editVisitorOccupation">Occupation / Institution</label>
+                            <input type="text" class="form-control" name="occupation" id="editVisitorOccupation">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="editVisitorReason">Reason</label>
+                            <input type="text" class="form-control" name="reason" id="editVisitorReason">
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label" for="editVisitorOffice">Office Visited</label>
+                            <input type="text" class="form-control" name="office_visited" id="editVisitorOffice">
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-primary-custom">Save Changes</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary-custom"><i class="bi bi-check-circle"></i> Save Changes</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
 
-<div class="modal fade" id="smsModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+<!-- Send SMS Modal -->
+<div class="modal fade sx-sv-modal" id="smsModal" tabindex="-1" aria-labelledby="smsModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Send SMS to Visitors</h5>
-                <button type="button" class="close" data-dismiss="modal">&times;</button>
+                <div>
+                    <div class="sx-reg-kicker">School Visitors</div>
+                    <h5 class="modal-title" id="smsModalLabel"><i class="bi bi-envelope"></i> Send SMS to Visitors</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="smsForm">
+            <form id="smsForm" class="sx-sv-form">
                 <div class="modal-body">
-                    <div class="form-group">
-                        <label>Message (max 163 chars, no emojis)</label>
+                    <div class="mb-3">
+                        <label class="form-label" for="smsMessage">Message (max 163 chars, no emojis)</label>
                         <textarea class="form-control" name="message" id="smsMessage" rows="3" maxlength="163" required>{{ $schoolName ?? 'School' }}: </textarea>
                         <small class="text-muted">Characters: <span id="smsCharCount">0</span>/163</small>
                     </div>
-                    <div class="alert alert-info">
+                    <div class="sx-sv-info">
                         Selected recipients: <span id="smsRecipientCount">0</span>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
-                    <button type="submit" class="btn btn-primary-custom">Send SMS</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+                    <button type="submit" class="btn btn-primary-custom"><i class="bi bi-send"></i> Send SMS</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
-@endunless
+@endsection
 
-@unless($watchmanOnly)
-    @include('includes.footer')
-@endunless
-
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+@push('scripts')
 <script>
-    const watchmanOnly = @json($watchmanOnly);
-    const labels = watchmanOnly ? {
-        saved: 'Imehifadhiwa',
-        successTitle: 'Imefanikiwa',
-        failedTitle: 'Imeshindikana',
-        failedSave: 'Imeshindikana kuhifadhi wageni.',
-        loading: 'Inapakia...',
-        signedIn: 'Ameingia',
-        signedOut: 'Ametoka',
-        signIn: 'Ingia',
-        signOut: 'Toka',
-        officePrompt: 'Ofisi anayotembelea (si lazima)',
-        noOffice: '-',
-        searchHint: 'Andika jina au simu kutafuta mgeni wa awali',
-        completed: 'Imekamilika',
-        noMatch: 'Hakuna mgeni wa awali'
-    } : {
+(function () {
+    'use strict';
+
+    var CSRF = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+    var labels = {
         saved: 'Saved',
         successTitle: 'Success',
         failedTitle: 'Failed',
@@ -399,70 +734,232 @@
         completed: 'Completed',
         noMatch: 'No previous visitor found'
     };
-    const menuLinks = document.querySelectorAll('.visitor-tabs .nav-link');
-    const sections = document.querySelectorAll('.visitor-section');
+    var TODAY = @json(date('Y-m-d'));
+    var SMS_PREFIX = @json(($schoolName ?? 'School') . ': ');
+    var ROUTES = {
+        today: @json(route('admin.school_visitors.today')),
+        store: @json(route('admin.school_visitors.store')),
+        signIn: @json(route('admin.school_visitors.sign_in')),
+        signOut: @json(route('admin.school_visitors.sign_out')),
+        search: @json(route('admin.school_visitors.search')),
+        list: @json(route('admin.school_visitors.list')),
+        update: @json(route('admin.school_visitors.update')),
+        remove: @json(route('admin.school_visitors.delete')),
+        sms: @json(route('admin.school_visitors.sms'))
+    };
 
-    menuLinks.forEach(link => {
-        link.addEventListener('click', () => {
-            menuLinks.forEach(item => item.classList.remove('active'));
-            link.classList.add('active');
-            sections.forEach(section => section.style.display = 'none');
-            const target = document.querySelector(link.getAttribute('data-target'));
-            if (target) target.style.display = 'block';
-            if (target && target.id === 'section-record-visitors') {
-                loadTodayVisitors();
+    // ===== Modal helpers (Bootstrap 5, hard unlock, z-index 1080) =====
+    var MODAL_IDS = ['editVisitorModal', 'smsModal'];
+
+    function hardUnlock() {
+        document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+        document.body.classList.remove('modal-open');
+        document.body.style.removeProperty('padding-right');
+        document.body.style.removeProperty('overflow');
+    }
+
+    function anyModalOpen() {
+        return !!document.querySelector('.modal.show');
+    }
+
+    // Move modals to <body> so they are never trapped under the layout wrappers
+    MODAL_IDS.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.parentElement !== document.body) document.body.appendChild(el);
+    });
+
+    function openModal(el) {
+        if (typeof el === 'string') el = document.getElementById(el);
+        if (!el) return;
+        if (!anyModalOpen()) hardUnlock();
+        if (el.parentElement !== document.body) document.body.appendChild(el);
+        if (window.bootstrap && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(el, { backdrop: 'static', keyboard: false }).show();
+            el.style.pointerEvents = 'auto';
+            el.style.zIndex = '1080';
+            return;
+        }
+        el.classList.add('show');
+        el.style.display = 'block';
+        el.style.zIndex = '1080';
+        el.removeAttribute('aria-hidden');
+        document.body.classList.add('modal-open');
+    }
+
+    function closeModal(el, hard) {
+        if (typeof el === 'string') el = document.getElementById(el);
+        if (!el) return;
+        if (window.bootstrap && bootstrap.Modal) {
+            var inst = bootstrap.Modal.getInstance(el);
+            if (inst) {
+                try { inst.hide(); } catch (e) {}
+                if (hard) { try { inst.dispose(); } catch (e2) {} }
             }
-            if (target && target.id === 'section-view-visitors') {
-                loadVisitorList();
-            }
+        }
+        if (hard || !(window.bootstrap && bootstrap.Modal)) {
+            el.classList.remove('show');
+            el.style.display = 'none';
+            el.setAttribute('aria-hidden', 'true');
+            if (!document.querySelectorAll('.modal.show').length) hardUnlock();
+        }
+        setTimeout(function () { if (!anyModalOpen()) hardUnlock(); }, 450);
+    }
+
+    // Fallback dismiss handling (only when bootstrap JS is not available)
+    if (!(window.bootstrap && bootstrap.Modal)) {
+        document.addEventListener('click', function (e) {
+            var d = e.target.closest('[data-bs-dismiss="modal"]');
+            if (d) closeModal(d.closest('.modal'), true);
+        });
+    }
+
+    MODAL_IDS.forEach(function (id) {
+        var el = document.getElementById(id);
+        if (!el) return;
+        el.addEventListener('hidden.bs.modal', function () {
+            if (!anyModalOpen()) hardUnlock();
         });
     });
 
+    // ===== 3-dot action menu (menu is moved to <body> while open so it never gets clipped) =====
+    var openMenu = null;
+
+    function closeActionMenus() {
+        if (!openMenu) return;
+        var menu = openMenu.menu, home = openMenu.home, toggle = openMenu.toggle;
+        menu.classList.remove('show');
+        if (home && document.body.contains(home)) {
+            home.appendChild(menu);
+            home.classList.remove('show');
+            if (toggle) toggle.setAttribute('aria-expanded', 'false');
+        } else if (menu.parentElement) {
+            menu.parentElement.removeChild(menu);
+        }
+        openMenu = null;
+    }
+
+    document.addEventListener('click', function (e) {
+        var toggle = e.target.closest('.sx-sv-action-toggle');
+        if (toggle) {
+            e.preventDefault();
+            e.stopPropagation();
+            var dropdown = toggle.closest('.sx-sv-action-dropdown');
+            var wasOpen = openMenu && openMenu.home === dropdown;
+            closeActionMenus();
+            if (wasOpen) return;
+            var menu = dropdown.querySelector('.sx-sv-action-menu');
+            if (!menu) return;
+            document.body.appendChild(menu);
+            menu.classList.add('show');
+            dropdown.classList.add('show');
+            toggle.setAttribute('aria-expanded', 'true');
+            var r = toggle.getBoundingClientRect();
+            var mw = menu.offsetWidth, mh = menu.offsetHeight;
+            var left = Math.max(8, Math.min(r.right - mw, window.innerWidth - mw - 8));
+            var top = r.bottom + 4;
+            if (top + mh > window.innerHeight - 8) top = Math.max(8, r.top - mh - 4);
+            menu.style.left = left + 'px';
+            menu.style.top = top + 'px';
+            openMenu = { menu: menu, home: dropdown, toggle: toggle };
+            return;
+        }
+        // Any other click closes the menu (item handlers are delegated on document and still fire)
+        closeActionMenus();
+    });
+    window.addEventListener('scroll', closeActionMenus, true);
+    window.addEventListener('resize', closeActionMenus);
+
+    // ===== Helpers =====
+    function escapeHtml(value) {
+        return String(value == null ? '' : value)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#039;');
+    }
+
+    function formatPhone(phone) {
+        var cleaned = String(phone || '').replace(/[^0-9]/g, '');
+        if (cleaned.length === 10 && cleaned.charAt(0) === '0') return '255' + cleaned.substring(1);
+        if (cleaned.length === 9) return '255' + cleaned;
+        return cleaned;
+    }
+
+    function validatePhone(phone) {
+        return /^255\d{9}$/.test(phone);
+    }
+
+    // Contact accepts a phone (255 + 9 digits) or an email. "255" alone (untouched default) and blank are allowed.
+    // Returns { ok: bool, value: string }
+    function normalizeContact(raw) {
+        var v = String(raw || '').trim();
+        if (v === '' || v === '255') return { ok: true, value: v };
+        if (v.indexOf('@') !== -1) return { ok: true, value: v };
+        var phone = formatPhone(v);
+        if (!validatePhone(phone)) return { ok: false, value: v };
+        return { ok: true, value: phone };
+    }
+
+    function swalErr(title, text) {
+        Swal.fire({ icon: 'error', title: title, text: text, confirmButtonColor: '#940000' });
+    }
+
+    // ===== Tabs =====
+    var menuLinks = document.querySelectorAll('.visitor-tabs .nav-link');
+    var sections = document.querySelectorAll('.visitor-section');
+
+    menuLinks.forEach(function (link) {
+        link.addEventListener('click', function (e) {
+            e.preventDefault();
+            menuLinks.forEach(function (item) { item.classList.remove('active'); });
+            link.classList.add('active');
+            sections.forEach(function (section) { section.style.display = 'none'; });
+            var target = document.querySelector(link.getAttribute('data-target'));
+            if (target) target.style.display = 'block';
+            if (target && target.id === 'section-record-visitors') loadTodayVisitors();
+            if (target && target.id === 'section-view-visitors') loadVisitorList();
+        });
+    });
+
+    // ===== Signature canvas =====
     function initSignatureCanvas(canvas, hiddenInput) {
         if (!canvas) return;
-        const ctx = canvas.getContext('2d');
-        let drawing = false;
+        var ctx = canvas.getContext('2d');
+        var drawing = false;
 
-        const resizeCanvas = () => {
-            const rect = canvas.getBoundingClientRect();
-            canvas.width = rect.width;
-            canvas.height = rect.height;
-            canvas.dataset.blank = canvas.toDataURL('image/png');
-        };
-        resizeCanvas();
+        var rect0 = canvas.getBoundingClientRect();
+        canvas.width = rect0.width;
+        canvas.height = rect0.height;
+        canvas.dataset.blank = canvas.toDataURL('image/png');
 
-        const getPos = (e) => {
-            const rect = canvas.getBoundingClientRect();
-            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
-            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+        function getPos(e) {
+            var rect = canvas.getBoundingClientRect();
+            var clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            var clientY = e.touches ? e.touches[0].clientY : e.clientY;
             return { x: clientX - rect.left, y: clientY - rect.top };
-        };
-
-        const startDraw = (e) => {
+        }
+        function startDraw(e) {
             drawing = true;
-            const pos = getPos(e);
+            var pos = getPos(e);
             ctx.beginPath();
             ctx.moveTo(pos.x, pos.y);
             e.preventDefault();
-        };
-
-        const draw = (e) => {
+        }
+        function draw(e) {
             if (!drawing) return;
-            const pos = getPos(e);
+            var pos = getPos(e);
             ctx.lineTo(pos.x, pos.y);
             ctx.strokeStyle = '#000';
             ctx.lineWidth = 1.5;
             ctx.lineCap = 'round';
             ctx.stroke();
             e.preventDefault();
-        };
-
-        const stopDraw = () => {
+        }
+        function stopDraw() {
             drawing = false;
-            if (hiddenInput) {
-                hiddenInput.value = canvas.toDataURL('image/png');
-            }
-        };
+            if (hiddenInput) hiddenInput.value = canvas.toDataURL('image/png');
+        }
 
         canvas.addEventListener('mousedown', startDraw);
         canvas.addEventListener('mousemove', draw);
@@ -471,57 +968,17 @@
         canvas.addEventListener('touchstart', startDraw, { passive: false });
         canvas.addEventListener('touchmove', draw, { passive: false });
         canvas.addEventListener('touchend', stopDraw);
-
-        return {
-            clear: () => {
-                ctx.clearRect(0, 0, canvas.width, canvas.height);
-            },
-            toData: () => canvas.toDataURL('image/png')
-        };
     }
 
     function wireSignatureRow(row) {
-        const canvas = row.querySelector('[data-signature]');
-        const hiddenInput = row.querySelector('input[type="hidden"][name="signature[]"]');
+        var canvas = row.querySelector('[data-signature]');
+        var hiddenInput = row.querySelector('input[type="hidden"][name="signature[]"]');
         initSignatureCanvas(canvas, hiddenInput);
     }
 
-    function createEditableRow() {
-        const row = document.createElement('tr');
-        row.innerHTML = `
-            <td><input type="date" class="form-control" value="{{ date('Y-m-d') }}" readonly></td>
-            <td>
-                <div class="visitor-suggest-wrap">
-                    <input type="text" class="form-control visitor-search-field" name="name[]" data-search-field="name" placeholder="${labels.searchHint}" autocomplete="off">
-                    <div class="visitor-suggest-list" data-suggest-list></div>
-                </div>
-            </td>
-            <td>
-                <div class="visitor-suggest-wrap">
-                    <input type="text" class="form-control visitor-search-field" name="contact[]" value="255" data-search-field="contact" autocomplete="off">
-                    <div class="visitor-suggest-list" data-suggest-list></div>
-                </div>
-            </td>
-            <td><input type="text" class="form-control" name="occupation[]" data-fill="occupation"></td>
-            <td><input type="text" class="form-control" name="reason[]"></td>
-            <td><input type="text" class="form-control" name="office_visited[]" data-fill="office" placeholder="${labels.officePrompt}"></td>
-            <td>
-                <canvas class="signature-box" data-signature></canvas>
-                <input type="hidden" name="signature[]">
-            </td>
-            <td class="text-muted small">-</td>
-            <td>
-                <button type="button" class="btn btn-sm btn-danger remove-row">
-                    <i class="fa fa-trash"></i>
-                </button>
-            </td>
-        `;
-        wireVisitorSearch(row);
-        return row;
-    }
-
+    // ===== Visitor suggestions =====
     function hideSuggestLists(scope) {
-        (scope || document).querySelectorAll('[data-suggest-list]').forEach(list => {
+        (scope || document).querySelectorAll('[data-suggest-list]').forEach(function (list) {
             list.classList.remove('show');
             list.innerHTML = '';
         });
@@ -529,10 +986,10 @@
 
     function applyVisitorSuggestion(row, item) {
         if (!row || !item) return;
-        const nameInput = row.querySelector('input[name="name[]"]');
-        const contactInput = row.querySelector('input[name="contact[]"]');
-        const occupationInput = row.querySelector('input[name="occupation[]"]');
-        const officeInput = row.querySelector('input[name="office_visited[]"]');
+        var nameInput = row.querySelector('input[name="name[]"]');
+        var contactInput = row.querySelector('input[name="contact[]"]');
+        var occupationInput = row.querySelector('input[name="occupation[]"]');
+        var officeInput = row.querySelector('input[name="office_visited[]"]');
         if (nameInput) nameInput.value = item.name || '';
         if (contactInput) contactInput.value = item.contact || '255';
         if (occupationInput) occupationInput.value = item.occupation || '';
@@ -541,43 +998,43 @@
     }
 
     function wireVisitorSearch(row) {
-        let timer = null;
-        let suppressBlurHide = false;
-        row.querySelectorAll('.visitor-search-field').forEach(input => {
-            const wrap = input.closest('.visitor-suggest-wrap');
-            const list = wrap ? wrap.querySelector('[data-suggest-list]') : null;
+        var timer = null;
+        var suppressBlurHide = false;
+        row.querySelectorAll('.visitor-search-field').forEach(function (input) {
+            var wrap = input.closest('.visitor-suggest-wrap');
+            var list = wrap ? wrap.querySelector('[data-suggest-list]') : null;
             if (!list) return;
 
-            input.addEventListener('input', () => {
+            input.addEventListener('input', function () {
                 clearTimeout(timer);
-                const q = (input.value || '').trim();
+                var q = (input.value || '').trim();
                 if (q.length < 2 || (input.dataset.searchField === 'contact' && q.replace(/\D/g, '').length < 4)) {
                     hideSuggestLists(row);
                     return;
                 }
-                timer = setTimeout(() => {
-                    fetch(`{{ $searchRoute }}?q=${encodeURIComponent(q)}`, {
+                timer = setTimeout(function () {
+                    fetch(ROUTES.search + '?q=' + encodeURIComponent(q), {
                         headers: { 'X-Requested-With': 'XMLHttpRequest' }
                     })
-                    .then(res => res.json())
-                    .then(data => {
+                    .then(function (res) { return res.json(); })
+                    .then(function (data) {
                         list.innerHTML = '';
                         if (!data.success || !data.data || data.data.length === 0) {
-                            list.innerHTML = `<div class="visitor-suggest-item text-muted">${labels.noMatch}</div>`;
+                            list.innerHTML = '<div class="visitor-suggest-item text-muted">' + labels.noMatch + '</div>';
                             list.classList.add('show');
                             return;
                         }
-                        data.data.forEach(item => {
-                            const btn = document.createElement('button');
+                        data.data.forEach(function (item) {
+                            var btn = document.createElement('button');
                             btn.type = 'button';
                             btn.className = 'visitor-suggest-item';
                             btn.dataset.name = item.name || '';
                             btn.dataset.contact = item.contact || '';
                             btn.dataset.occupation = item.occupation || '';
                             btn.dataset.office = item.officeVisited || '';
-                            btn.innerHTML = `<strong>${escapeHtml(item.name || '')}</strong><small>${escapeHtml(item.contact || '')}${item.occupation ? ' · ' + escapeHtml(item.occupation) : ''}</small>`;
+                            btn.innerHTML = '<strong>' + escapeHtml(item.name || '') + '</strong><small>' + escapeHtml(item.contact || '') + (item.occupation ? ' &middot; ' + escapeHtml(item.occupation) : '') + '</small>';
                             // mousedown + preventDefault: stop input blur from wiping list before select
-                            btn.addEventListener('mousedown', (e) => {
+                            btn.addEventListener('mousedown', function (e) {
                                 e.preventDefault();
                                 e.stopPropagation();
                                 suppressBlurHide = true;
@@ -587,205 +1044,305 @@
                                     occupation: btn.dataset.occupation,
                                     officeVisited: btn.dataset.office
                                 });
-                                setTimeout(() => { suppressBlurHide = false; }, 50);
+                                setTimeout(function () { suppressBlurHide = false; }, 50);
                             });
                             list.appendChild(btn);
                         });
                         list.classList.add('show');
                     })
-                    .catch(() => hideSuggestLists(row));
+                    .catch(function () { hideSuggestLists(row); });
                 }, 280);
             });
 
-            input.addEventListener('blur', () => {
-                setTimeout(() => {
+            input.addEventListener('blur', function () {
+                setTimeout(function () {
                     if (!suppressBlurHide) hideSuggestLists(row);
                 }, 250);
             });
         });
     }
 
-    function escapeHtml(value) {
-        return String(value ?? '')
-            .replace(/&/g, '&amp;')
-            .replace(/</g, '&lt;')
-            .replace(/>/g, '&gt;')
-            .replace(/"/g, '&quot;')
-            .replace(/'/g, '&#039;');
+    // ===== Record (today) table =====
+    function createEditableRow() {
+        var row = document.createElement('tr');
+        row.className = 'sx-sv-new-row';
+        row.innerHTML =
+            '<td><input type="date" class="form-control" value="' + TODAY + '" readonly></td>' +
+            '<td class="sx-sv-col-name">' +
+                '<div class="visitor-suggest-wrap">' +
+                    '<input type="text" class="form-control visitor-search-field" name="name[]" data-search-field="name" placeholder="' + escapeHtml(labels.searchHint) + '" autocomplete="off">' +
+                    '<div class="visitor-suggest-list" data-suggest-list></div>' +
+                '</div>' +
+            '</td>' +
+            '<td class="sx-sv-col-contact">' +
+                '<div class="visitor-suggest-wrap">' +
+                    '<input type="text" class="form-control visitor-search-field" name="contact[]" value="255" data-search-field="contact" autocomplete="off">' +
+                    '<div class="visitor-suggest-list" data-suggest-list></div>' +
+                '</div>' +
+                '<div class="sx-sv-err sx-sv-contact-err"></div>' +
+            '</td>' +
+            '<td><input type="text" class="form-control" name="occupation[]" data-fill="occupation"></td>' +
+            '<td><input type="text" class="form-control" name="reason[]"></td>' +
+            '<td><input type="text" class="form-control" name="office_visited[]" data-fill="office" placeholder="' + escapeHtml(labels.officePrompt) + '"></td>' +
+            '<td>' +
+                '<canvas class="signature-box" data-signature></canvas>' +
+                '<input type="hidden" name="signature[]">' +
+            '</td>' +
+            '<td class="text-muted small">-</td>' +
+            '<td>' +
+                '<button type="button" class="btn btn-sm btn-danger remove-row" title="Remove row">' +
+                    '<i class="bi bi-trash"></i>' +
+                '</button>' +
+            '</td>';
+        wireVisitorSearch(row);
+        return row;
     }
 
     function visitorAttendanceCell(item) {
-        const signedIn = item.signedInAt || '';
-        const signedOut = item.signedOutAt || '';
-        const canSignIn = !signedIn;
-        const canSignOut = !!signedIn && !signedOut;
-        let actions = '';
+        var signedIn = item.signedInAt || '';
+        var signedOut = item.signedOutAt || '';
+        var canSignIn = !signedIn;
+        var canSignOut = !!signedIn && !signedOut;
+        var actions = '';
         if (canSignIn) {
-            actions += `<button type="button" class="btn btn-sm btn-primary-custom visitor-sign-in" data-visitor-id="${item.visitorID}">${labels.signIn}</button> `;
+            actions += '<button type="button" class="btn btn-sm btn-primary-custom visitor-sign-in" data-visitor-id="' + escapeHtml(item.visitorID) + '" data-office="' + escapeHtml(item.officeVisited || '') + '">' + labels.signIn + '</button> ';
         }
         if (canSignOut) {
-            actions += `<button type="button" class="btn btn-sm btn-warning visitor-sign-out" data-visitor-id="${item.visitorID}">${labels.signOut}</button>`;
+            actions += '<button type="button" class="btn btn-sm btn-out visitor-sign-out" data-visitor-id="' + escapeHtml(item.visitorID) + '">' + labels.signOut + '</button>';
         }
         if (!canSignIn && !canSignOut) {
-            actions = `<span class="badge bg-secondary">${labels.completed}</span>`;
+            actions = '<span class="badge sx-sv-badge sx-sv-badge-dark">' + labels.completed + '</span>';
         }
-        return `
-            <div class="small mb-1"><strong>${labels.signedIn}:</strong> ${escapeHtml(signedIn || labels.noOffice)}</div>
-            <div class="small mb-1"><strong>${labels.signedOut}:</strong> ${escapeHtml(signedOut || labels.noOffice)}</div>
-            <div>${actions}</div>
-        `;
+        return '' +
+            '<div class="small mb-1"><strong>' + labels.signedIn + ':</strong> ' + escapeHtml(signedIn || labels.noOffice) + '</div>' +
+            '<div class="small mb-1"><strong>' + labels.signedOut + ':</strong> ' + escapeHtml(signedOut || labels.noOffice) + '</div>' +
+            '<div>' + actions + '</div>';
+    }
+
+    function updateTodayStats(items) {
+        items = items || [];
+        var total = items.length;
+        var inside = 0, out = 0, pending = 0;
+        items.forEach(function (i) {
+            if (!i.signedInAt) pending++;
+            else if (!i.signedOutAt) inside++;
+            else out++;
+        });
+        var set = function (id, v) { var el = document.getElementById(id); if (el) el.textContent = v; };
+        set('statTodayTotal', total);
+        set('statTodayInside', inside);
+        set('statTodayOut', out);
+        set('statTodayPending', pending);
     }
 
     function renderTodayVisitors(items) {
-        const tbody = document.getElementById('visitorTableBody');
+        var tbody = document.getElementById('visitorTableBody');
         tbody.innerHTML = '';
-        if (!items || items.length === 0) {
-            const row = createEditableRow();
-            tbody.appendChild(row);
-            wireSignatureRow(row);
-            return;
+        updateTodayStats(items);
+        if (items && items.length) {
+            items.forEach(function (item) {
+                var row = document.createElement('tr');
+                row.dataset.visitorId = item.visitorID;
+                row.dataset.office = item.officeVisited || '';
+                row.innerHTML =
+                    '<td>' + escapeHtml(item.visitDate || '') + '</td>' +
+                    '<td class="sx-sv-col-name"><span class="sx-sv-name">' + escapeHtml(item.name || '') + '</span></td>' +
+                    '<td>' + escapeHtml(item.contact || '') + '</td>' +
+                    '<td>' + escapeHtml(item.occupation || '') + '</td>' +
+                    '<td>' + escapeHtml(item.reason || '') + '</td>' +
+                    '<td>' + escapeHtml(item.officeVisited || '') + '</td>' +
+                    '<td>' + (item.signature ? '<img src="' + escapeHtml(item.signature) + '" alt="Signature" style="max-height:50px;">' : 'N/A') + '</td>' +
+                    '<td>' + visitorAttendanceCell(item) + '</td>' +
+                    '<td><span class="badge sx-sv-badge sx-sv-badge-green">' + labels.saved + '</span></td>';
+                tbody.appendChild(row);
+            });
         }
-        items.forEach(item => {
-            const row = document.createElement('tr');
-            row.dataset.visitorId = item.visitorID;
-            row.dataset.office = item.officeVisited || '';
-            row.innerHTML = `
-                <td><input type="date" class="form-control" value="${escapeHtml(item.visitDate || '')}" readonly></td>
-                <td><input type="text" class="form-control" value="${escapeHtml(item.name || '')}" readonly></td>
-                <td><input type="text" class="form-control" value="${escapeHtml(item.contact || '')}" readonly></td>
-                <td><input type="text" class="form-control" value="${escapeHtml(item.occupation || '')}" readonly></td>
-                <td><input type="text" class="form-control" value="${escapeHtml(item.reason || '')}" readonly></td>
-                <td><input type="text" class="form-control" value="${escapeHtml(item.officeVisited || '')}" readonly></td>
-                <td>
-                    ${item.signature ? `<img src="${item.signature}" alt="Signature" style="max-height:50px;">` : 'N/A'}
-                </td>
-                <td>${visitorAttendanceCell(item)}</td>
-                <td><span class="text-muted">${labels.saved}</span></td>
-            `;
-            tbody.appendChild(row);
-        });
-        const newRow = createEditableRow();
+        var newRow = createEditableRow();
         tbody.appendChild(newRow);
         wireSignatureRow(newRow);
     }
 
     function loadTodayVisitors() {
-        const loading = document.getElementById('recordLoading');
+        var loading = document.getElementById('recordLoading');
         if (loading) loading.style.display = 'flex';
-        fetch(`{{ $todayRoute }}`, {
-            headers: { 'X-Requested-With': 'XMLHttpRequest' }
+        fetch(ROUTES.today, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
+            renderTodayVisitors(data.success ? data.data : []);
         })
-        .then(res => res.json())
-        .then(data => {
-            if (data.success) {
-                renderTodayVisitors(data.data);
-            } else {
-                renderTodayVisitors([]);
-            }
-        })
-        .catch(() => renderTodayVisitors([]))
-        .finally(() => {
+        .catch(function () { renderTodayVisitors([]); })
+        .finally(function () {
             if (loading) loading.style.display = 'none';
         });
     }
 
-    document.getElementById('addVisitorRow').addEventListener('click', () => {
-        const tbody = document.getElementById('visitorTableBody');
-        const row = createEditableRow();
+    document.getElementById('addVisitorRow').addEventListener('click', function () {
+        var tbody = document.getElementById('visitorTableBody');
+        var row = createEditableRow();
         tbody.appendChild(row);
         wireSignatureRow(row);
     });
 
-    document.addEventListener('click', (e) => {
+    document.addEventListener('click', function (e) {
         if (e.target.closest('.remove-row')) {
-            const row = e.target.closest('tr');
-            if (row) {
-                row.remove();
-            }
+            var row = e.target.closest('tr');
+            if (row) row.remove();
         }
     });
 
-    document.getElementById('visitorForm').addEventListener('submit', (e) => {
+    document.getElementById('visitorForm').addEventListener('submit', function (e) {
         e.preventDefault();
-        document.querySelectorAll('[data-signature]').forEach(canvas => {
-            const hidden = canvas.parentElement.querySelector('input[type="hidden"][name="signature[]"]');
+
+        // Validate phone/email contacts (255 + 9 digits, or an email)
+        var contactsOk = true;
+        document.querySelectorAll('#visitorTableBody tr.sx-sv-new-row').forEach(function (row) {
+            var input = row.querySelector('input[name="contact[]"]');
+            var err = row.querySelector('.sx-sv-contact-err');
+            if (!input) return;
+            if (err) { err.style.display = 'none'; err.textContent = ''; }
+            input.classList.remove('is-invalid');
+            var nameVal = (row.querySelector('input[name="name[]"]').value || '').trim();
+            if (nameVal === '') return;
+            var res = normalizeContact(input.value);
+            if (!res.ok) {
+                contactsOk = false;
+                input.classList.add('is-invalid');
+                if (err) { err.textContent = 'Phone must be 255 followed by 9 digits (e.g., 255712345678) or a valid email'; err.style.display = 'block'; }
+            } else {
+                input.value = res.value;
+            }
+        });
+        if (!contactsOk) return;
+
+        document.querySelectorAll('[data-signature]').forEach(function (canvas) {
+            var hidden = canvas.parentElement.querySelector('input[type="hidden"][name="signature[]"]');
             if (!hidden) return;
-            const data = canvas.toDataURL('image/png');
+            var data = canvas.toDataURL('image/png');
             hidden.value = data !== canvas.dataset.blank ? data : '';
         });
-        const formData = new FormData(e.target);
-        const loading = document.getElementById('recordLoading');
+        var formData = new FormData(e.target);
+        var loading = document.getElementById('recordLoading');
         if (loading) loading.style.display = 'flex';
-        fetch(`{{ $storeRoute }}`, {
+        fetch(ROUTES.store, {
             method: 'POST',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                'X-CSRF-TOKEN': CSRF
             },
             body: formData
         })
-        .then(res => res.json())
-        .then(data => {
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
             if (data.success) {
                 Swal.fire({ icon: 'success', title: labels.successTitle, text: data.message, confirmButtonColor: '#940000' });
                 loadTodayVisitors();
             } else {
-                Swal.fire({ icon: 'error', title: labels.failedTitle, text: data.message || labels.failedSave, confirmButtonColor: '#940000' });
+                swalErr(labels.failedTitle, data.message || labels.failedSave);
             }
         })
-        .catch(() => {
-            Swal.fire({ icon: 'error', title: labels.failedTitle, text: labels.failedSave, confirmButtonColor: '#940000' });
-        })
-        .finally(() => {
+        .catch(function () { swalErr(labels.failedTitle, labels.failedSave); })
+        .finally(function () {
             if (loading) loading.style.display = 'none';
         });
     });
 
+    // ===== Manage list =====
     function renderVisitorList(items) {
-        const tbody = document.getElementById('visitorListBody');
-        tbody.innerHTML = '';
+        closeActionMenus();
+        var tbody = document.getElementById('visitorListBody');
+        var selectAll = document.getElementById('selectAllVisitors');
+        if (selectAll) selectAll.checked = false;
+        updateRecipientCounts();
         if (!items || items.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="11" class="text-center">No visitors found.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="12" class="text-center">No visitors found.</td></tr>';
             return;
         }
-        tbody.innerHTML = items.map(item => {
-            const canSignIn = !item.signedInAt;
-            const canSignOut = !!item.signedInAt && !item.signedOutAt;
-            let attendanceBtns = '';
+        tbody.innerHTML = items.map(function (item) {
+            var canSignIn = !item.signedInAt;
+            var canSignOut = !!item.signedInAt && !item.signedOutAt;
+            var statusBadge;
+            if (canSignIn) statusBadge = '<span class="badge sx-sv-badge sx-sv-badge-grey">Pending</span>';
+            else if (canSignOut) statusBadge = '<span class="badge sx-sv-badge sx-sv-badge-green">Inside</span>';
+            else statusBadge = '<span class="badge sx-sv-badge sx-sv-badge-dark">' + labels.completed + '</span>';
+
+            var id = escapeHtml(item.visitorID);
+            var menuItems = '';
             if (canSignIn) {
-                attendanceBtns += `<button type="button" class="btn btn-sm btn-primary-custom visitor-sign-in mb-1" data-visitor-id="${item.visitorID}">${labels.signIn}</button> `;
+                menuItems += '<button type="button" class="dropdown-item visitor-sign-in" role="menuitem" data-visitor-id="' + id + '" data-office="' + escapeHtml(item.officeVisited || '') + '"><i class="bi bi-box-arrow-in-right"></i> ' + labels.signIn + '</button>';
             }
             if (canSignOut) {
-                attendanceBtns += `<button type="button" class="btn btn-sm btn-warning visitor-sign-out mb-1" data-visitor-id="${item.visitorID}">${labels.signOut}</button>`;
+                menuItems += '<button type="button" class="dropdown-item visitor-sign-out" role="menuitem" data-visitor-id="' + id + '"><i class="bi bi-box-arrow-right"></i> ' + labels.signOut + '</button>';
             }
-            if (!canSignIn && !canSignOut) {
-                attendanceBtns = `<span class="badge bg-secondary mb-1">${labels.completed}</span><br>`;
-            }
-            return `
-            <tr data-visitor-id="${item.visitorID}"
-                data-name="${escapeHtml(item.name || '')}"
-                data-contact="${escapeHtml(item.contact || '')}"
-                data-occupation="${escapeHtml(item.occupation || '')}"
-                data-reason="${escapeHtml(item.reason || '')}"
-                data-office="${escapeHtml(item.officeVisited || '')}">
-                <td><input type="checkbox" class="visitor-checkbox" value="${item.visitorID}"></td>
-                <td>${escapeHtml(item.visitDate || '')}</td>
-                <td>${escapeHtml(item.name || '')}</td>
-                <td>${escapeHtml(item.contact || '')}</td>
-                <td>${escapeHtml(item.occupation || '')}</td>
-                <td>${escapeHtml(item.reason || '')}</td>
-                <td>${escapeHtml(item.officeVisited || labels.noOffice)}</td>
-                <td>${escapeHtml(item.signedInAt || labels.noOffice)}</td>
-                <td>${escapeHtml(item.signedOutAt || labels.noOffice)}</td>
-                <td>${item.signature ? `<img src="${item.signature}" alt="Signature" style="max-height:40px;">` : 'N/A'}</td>
-                <td>
-                    ${attendanceBtns}
-                    <button class="btn btn-sm btn-light edit-visitor">Edit</button>
-                    <button class="btn btn-sm btn-danger delete-visitor">Delete</button>
-                </td>
-            </tr>
-        `;
+            menuItems +=
+                '<button type="button" class="dropdown-item edit-visitor" role="menuitem"' +
+                    ' data-visitor-id="' + id + '"' +
+                    ' data-name="' + escapeHtml(item.name || '') + '"' +
+                    ' data-contact="' + escapeHtml(item.contact || '') + '"' +
+                    ' data-occupation="' + escapeHtml(item.occupation || '') + '"' +
+                    ' data-reason="' + escapeHtml(item.reason || '') + '"' +
+                    ' data-office="' + escapeHtml(item.officeVisited || '') + '"><i class="bi bi-pencil-square"></i> Edit</button>' +
+                '<button type="button" class="dropdown-item text-danger delete-visitor" role="menuitem" data-visitor-id="' + id + '" data-name="' + escapeHtml(item.name || '') + '"><i class="bi bi-trash"></i> Delete</button>';
+
+            var search = [item.name, item.contact, item.occupation, item.reason, item.officeVisited, item.visitDate].join(' ').toLowerCase();
+
+            return '' +
+            '<tr data-visitor-id="' + id + '" data-search="' + escapeHtml(search) + '"' +
+                ' data-name="' + escapeHtml(item.name || '') + '"' +
+                ' data-contact="' + escapeHtml(item.contact || '') + '"' +
+                ' data-occupation="' + escapeHtml(item.occupation || '') + '"' +
+                ' data-reason="' + escapeHtml(item.reason || '') + '"' +
+                ' data-office="' + escapeHtml(item.officeVisited || '') + '">' +
+                '<td><input type="checkbox" class="visitor-checkbox" value="' + id + '"></td>' +
+                '<td>' + escapeHtml(item.visitDate || '') + '</td>' +
+                '<td class="sx-sv-col-name"><span class="sx-sv-name">' + escapeHtml(item.name || '') + '</span></td>' +
+                '<td>' + escapeHtml(item.contact || '') + '</td>' +
+                '<td>' + escapeHtml(item.occupation || '') + '</td>' +
+                '<td>' + escapeHtml(item.reason || '') + '</td>' +
+                '<td>' + escapeHtml(item.officeVisited || labels.noOffice) + '</td>' +
+                '<td>' + escapeHtml(item.signedInAt || labels.noOffice) + '</td>' +
+                '<td>' + escapeHtml(item.signedOutAt || labels.noOffice) + '</td>' +
+                '<td>' + statusBadge + '</td>' +
+                '<td>' + (item.signature ? '<img src="' + escapeHtml(item.signature) + '" alt="Signature" style="max-height:40px;">' : 'N/A') + '</td>' +
+                '<td class="text-center">' +
+                    '<div class="sx-sv-action-dropdown">' +
+                        '<button type="button" class="sx-sv-action-toggle" title="Actions" aria-haspopup="true" aria-expanded="false"><i class="bi bi-three-dots-vertical"></i></button>' +
+                        '<div class="sx-sv-action-menu" role="menu">' + menuItems + '</div>' +
+                    '</div>' +
+                '</td>' +
+            '</tr>';
         }).join('');
+        applyListSearch();
+    }
+
+    function applyListSearch() {
+        var input = document.getElementById('visitorListSearch');
+        var q = input ? (input.value || '').trim().toLowerCase() : '';
+        document.querySelectorAll('#visitorListBody tr[data-visitor-id]').forEach(function (tr) {
+            tr.style.display = (q === '' || (tr.dataset.search || '').indexOf(q) !== -1) ? '' : 'none';
+        });
+    }
+
+    var listSearchInput = document.getElementById('visitorListSearch');
+    if (listSearchInput) {
+        listSearchInput.addEventListener('input', applyListSearch);
+        listSearchInput.addEventListener('keydown', function (e) {
+            if (e.key === 'Enter') e.preventDefault();
+        });
+    }
+
+    function visibleVisitorCheckboxes() {
+        return Array.prototype.filter.call(document.querySelectorAll('.visitor-checkbox'), function (cb) {
+            var tr = cb.closest('tr');
+            return !tr || tr.style.display !== 'none';
+        });
+    }
+
+    function updateRecipientCounts() {
+        var count = document.querySelectorAll('.visitor-checkbox:checked').length;
+        var a = document.getElementById('smsRecipientCount');
+        var b = document.getElementById('smsRecipientCountInline');
+        if (a) a.textContent = count;
+        if (b) b.textContent = count;
     }
 
     function postVisitorAttendance(url, payload) {
@@ -793,107 +1350,53 @@
             method: 'POST',
             headers: {
                 'X-Requested-With': 'XMLHttpRequest',
-                'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                'X-CSRF-TOKEN': CSRF,
                 'Content-Type': 'application/x-www-form-urlencoded; charset=UTF-8'
             },
             body: new URLSearchParams(payload)
-        }).then(res => res.json());
+        }).then(function (res) { return res.json(); });
     }
 
     function loadVisitorList() {
-        const loading = document.getElementById('viewLoading');
+        var loading = document.getElementById('viewLoading');
         if (loading) loading.style.display = 'flex';
-        const form = document.getElementById('visitorFilterForm');
-        const params = new URLSearchParams(new FormData(form));
-        fetch(`{{ route('admin.school_visitors.list') }}?${params.toString()}`, {
+        var form = document.getElementById('visitorFilterForm');
+        var params = new URLSearchParams(new FormData(form));
+        params.delete('visitorListSearch');
+        fetch(ROUTES.list + '?' + params.toString(), {
             headers: { 'X-Requested-With': 'XMLHttpRequest' }
         })
-        .then(res => res.json())
-        .then(data => {
+        .then(function (res) { return res.json(); })
+        .then(function (data) {
             if (data.success) {
                 renderVisitorList(data.data);
                 if (typeof data.used !== 'undefined') {
-                    document.getElementById('smsLimitInfo').textContent = `SMS limit: ${data.used} / 200 (this month)`;
+                    document.getElementById('smsLimitInfo').textContent = 'SMS limit: ' + data.used + ' / 200 (this month)';
                 }
             } else {
                 renderVisitorList([]);
             }
         })
-        .catch(() => renderVisitorList([]))
-        .finally(() => {
+        .catch(function () { renderVisitorList([]); })
+        .finally(function () {
             if (loading) loading.style.display = 'none';
         });
     }
 
-    function openModal(modalId) {
-        const modalEl = document.getElementById(modalId);
-        if (!modalEl) return;
-        if (window.bootstrap && window.bootstrap.Modal) {
-            if (typeof bootstrap.Modal.getOrCreateInstance === 'function') {
-                const instance = bootstrap.Modal.getOrCreateInstance(modalEl);
-                instance.show();
-                return;
-            }
-            const instance = new bootstrap.Modal(modalEl);
-            instance.show();
-            return;
-        }
-        if (window.$ && $.fn && $.fn.modal) {
-            $(modalEl).modal('show');
-            return;
-        }
-        modalEl.classList.add('show');
-        modalEl.style.display = 'block';
-        modalEl.removeAttribute('aria-hidden');
-        modalEl.setAttribute('aria-modal', 'true');
-        let backdrop = document.querySelector('.modal-backdrop');
-        if (!backdrop) {
-            backdrop = document.createElement('div');
-            backdrop.className = 'modal-backdrop fade show';
-            document.body.appendChild(backdrop);
-        }
-        document.body.classList.add('modal-open');
-    }
-
-    function closeModal(modalId) {
-        const modalEl = document.getElementById(modalId);
-        if (!modalEl) return;
-        if (window.bootstrap && window.bootstrap.Modal) {
-            if (typeof bootstrap.Modal.getOrCreateInstance === 'function') {
-                const instance = bootstrap.Modal.getOrCreateInstance(modalEl);
-                instance.hide();
-                return;
-            }
-            const instance = new bootstrap.Modal(modalEl);
-            instance.hide();
-            return;
-        }
-        if (window.$ && $.fn && $.fn.modal) {
-            $(modalEl).modal('hide');
-            return;
-        }
-        modalEl.classList.remove('show');
-        modalEl.style.display = 'none';
-        modalEl.setAttribute('aria-hidden', 'true');
-        modalEl.removeAttribute('aria-modal');
-        const backdrop = document.querySelector('.modal-backdrop');
-        if (backdrop) backdrop.remove();
-        document.body.classList.remove('modal-open');
-    }
-
-    const visitorFilterForm = document.getElementById('visitorFilterForm');
+    var visitorFilterForm = document.getElementById('visitorFilterForm');
     if (visitorFilterForm) {
-        visitorFilterForm.addEventListener('submit', (e) => {
+        visitorFilterForm.addEventListener('submit', function (e) {
             e.preventDefault();
             loadVisitorList();
         });
     }
 
-    document.addEventListener('click', (e) => {
-        if (e.target.closest('.visitor-sign-in')) {
-            const btn = e.target.closest('.visitor-sign-in');
-            const visitorID = btn.dataset.visitorId;
-            const currentOffice = btn.closest('tr')?.dataset?.office || '';
+    // ===== Row actions (sign in / sign out / edit / delete) =====
+    document.addEventListener('click', function (e) {
+        var signInBtn = e.target.closest('.visitor-sign-in');
+        if (signInBtn) {
+            var visitorID = signInBtn.dataset.visitorId;
+            var currentOffice = signInBtn.dataset.office || (signInBtn.closest('tr') && signInBtn.closest('tr').dataset.office) || '';
             Swal.fire({
                 title: labels.signIn,
                 input: 'text',
@@ -902,222 +1405,226 @@
                 showCancelButton: true,
                 confirmButtonColor: '#940000',
                 confirmButtonText: labels.signIn
-            }).then(result => {
+            }).then(function (result) {
                 if (!result.isConfirmed) return;
-                postVisitorAttendance(`{{ $signInRoute }}`, {
-                    visitorID,
+                postVisitorAttendance(ROUTES.signIn, {
+                    visitorID: visitorID,
                     office_visited: result.value || ''
-                }).then(data => {
+                }).then(function (data) {
                     if (data.success) {
                         Swal.fire({ icon: 'success', title: labels.successTitle, text: data.message, confirmButtonColor: '#940000' });
                         loadTodayVisitors();
-                        if (!watchmanOnly && document.getElementById('visitorListBody')) loadVisitorList();
+                        if (document.getElementById('visitorListBody')) loadVisitorList();
                     } else {
-                        Swal.fire({ icon: 'error', title: labels.failedTitle, text: data.message || labels.failedSave, confirmButtonColor: '#940000' });
+                        swalErr(labels.failedTitle, data.message || labels.failedSave);
                     }
-                }).catch(() => {
-                    Swal.fire({ icon: 'error', title: labels.failedTitle, text: labels.failedSave, confirmButtonColor: '#940000' });
-                });
+                }).catch(function () { swalErr(labels.failedTitle, labels.failedSave); });
             });
             return;
         }
 
-        if (e.target.closest('.visitor-sign-out')) {
-            const btn = e.target.closest('.visitor-sign-out');
-            const visitorID = btn.dataset.visitorId;
+        var signOutBtn = e.target.closest('.visitor-sign-out');
+        if (signOutBtn) {
+            var outID = signOutBtn.dataset.visitorId;
             Swal.fire({
                 icon: 'question',
                 title: labels.signOut + '?',
                 showCancelButton: true,
                 confirmButtonColor: '#940000',
                 confirmButtonText: labels.signOut
-            }).then(result => {
+            }).then(function (result) {
                 if (!result.isConfirmed) return;
-                postVisitorAttendance(`{{ $signOutRoute }}`, { visitorID }).then(data => {
+                postVisitorAttendance(ROUTES.signOut, { visitorID: outID }).then(function (data) {
                     if (data.success) {
                         Swal.fire({ icon: 'success', title: labels.successTitle, text: data.message, confirmButtonColor: '#940000' });
                         loadTodayVisitors();
-                        if (!watchmanOnly && document.getElementById('visitorListBody')) loadVisitorList();
+                        if (document.getElementById('visitorListBody')) loadVisitorList();
                     } else {
-                        Swal.fire({ icon: 'error', title: labels.failedTitle, text: data.message || labels.failedSave, confirmButtonColor: '#940000' });
+                        swalErr(labels.failedTitle, data.message || labels.failedSave);
                     }
-                }).catch(() => {
-                    Swal.fire({ icon: 'error', title: labels.failedTitle, text: labels.failedSave, confirmButtonColor: '#940000' });
-                });
+                }).catch(function () { swalErr(labels.failedTitle, labels.failedSave); });
             });
             return;
         }
 
-        if (e.target.classList.contains('edit-visitor')) {
-            const row = e.target.closest('tr');
-            document.getElementById('editVisitorID').value = row.dataset.visitorId;
-            document.getElementById('editVisitorName').value = row.dataset.name || '';
-            document.getElementById('editVisitorContact').value = row.dataset.contact || '';
-            document.getElementById('editVisitorOccupation').value = row.dataset.occupation || '';
-            document.getElementById('editVisitorReason').value = row.dataset.reason || '';
-            const officeField = document.getElementById('editVisitorOffice');
-            if (officeField) officeField.value = row.dataset.office || '';
+        var editBtn = e.target.closest('.edit-visitor');
+        if (editBtn) {
+            var d = editBtn.dataset;
+            document.getElementById('editVisitorID').value = d.visitorId;
+            document.getElementById('editVisitorName').value = d.name || '';
+            document.getElementById('editVisitorContact').value = d.contact || '';
+            document.getElementById('editVisitorOccupation').value = d.occupation || '';
+            document.getElementById('editVisitorReason').value = d.reason || '';
+            var officeField = document.getElementById('editVisitorOffice');
+            if (officeField) officeField.value = d.office || '';
+            var cErr = document.getElementById('editVisitorContact_error');
+            if (cErr) { cErr.style.display = 'none'; cErr.textContent = ''; }
+            document.getElementById('editVisitorContact').classList.remove('is-invalid');
             openModal('editVisitorModal');
+            return;
         }
-        if (e.target.classList.contains('delete-visitor')) {
-            const row = e.target.closest('tr');
-            const visitorID = row.dataset.visitorId;
+
+        var delBtn = e.target.closest('.delete-visitor');
+        if (delBtn) {
+            var delID = delBtn.dataset.visitorId;
             Swal.fire({
                 icon: 'warning',
                 title: 'Delete visitor?',
+                text: delBtn.dataset.name ? 'Delete "' + delBtn.dataset.name + '"?' : '',
                 showCancelButton: true,
                 confirmButtonColor: '#940000',
                 confirmButtonText: 'Delete'
-            }).then(result => {
+            }).then(function (result) {
                 if (!result.isConfirmed) return;
-                fetch(`{{ route('admin.school_visitors.delete') }}`, {
+                fetch(ROUTES.remove, {
                     method: 'POST',
                     headers: {
                         'X-Requested-With': 'XMLHttpRequest',
-                        'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                        'X-CSRF-TOKEN': CSRF
                     },
-                    body: new URLSearchParams({ visitorID })
+                    body: new URLSearchParams({ visitorID: delID })
                 })
-                .then(res => res.json())
-                .then(data => {
+                .then(function (res) { return res.json(); })
+                .then(function (data) {
                     if (data.success) {
                         Swal.fire({ icon: 'success', title: 'Deleted', text: data.message, confirmButtonColor: '#940000' });
                         loadVisitorList();
                     } else {
-                        Swal.fire({ icon: 'error', title: 'Failed', text: data.message || 'Delete failed.', confirmButtonColor: '#940000' });
+                        swalErr('Failed', data.message || 'Delete failed.');
                     }
                 })
-                .catch(() => Swal.fire({ icon: 'error', title: 'Failed', text: 'Delete failed.', confirmButtonColor: '#940000' }));
+                .catch(function () { swalErr('Failed', 'Delete failed.'); });
             });
         }
     });
 
-    const editVisitorForm = document.getElementById('editVisitorForm');
+    // ===== Edit visitor submit =====
+    var editVisitorForm = document.getElementById('editVisitorForm');
     if (editVisitorForm) {
-        editVisitorForm.addEventListener('submit', (e) => {
+        editVisitorForm.addEventListener('submit', function (e) {
             e.preventDefault();
-            const formData = new FormData(e.target);
-            fetch(`{{ route('admin.school_visitors.update') }}`, {
+            var contactInput = document.getElementById('editVisitorContact');
+            var cErr = document.getElementById('editVisitorContact_error');
+            if (cErr) { cErr.style.display = 'none'; cErr.textContent = ''; }
+            contactInput.classList.remove('is-invalid');
+            var res = normalizeContact(contactInput.value);
+            if (!res.ok) {
+                contactInput.classList.add('is-invalid');
+                if (cErr) { cErr.textContent = 'Phone must be 255 followed by 9 digits (e.g., 255712345678) or a valid email'; cErr.style.display = 'block'; }
+                return;
+            }
+            contactInput.value = res.value;
+
+            var formData = new FormData(e.target);
+            fetch(ROUTES.update, {
                 method: 'POST',
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content')
+                    'X-CSRF-TOKEN': CSRF
                 },
                 body: formData
             })
-            .then(res => res.json())
-            .then(data => {
+            .then(function (r) { return r.json(); })
+            .then(function (data) {
                 if (data.success) {
-                    Swal.fire({ icon: 'success', title: 'Updated', text: data.message, confirmButtonColor: '#940000' });
                     closeModal('editVisitorModal');
+                    Swal.fire({ icon: 'success', title: 'Updated', text: data.message, confirmButtonColor: '#940000' });
                     loadVisitorList();
                 } else {
-                    Swal.fire({ icon: 'error', title: 'Failed', text: data.message || 'Update failed.', confirmButtonColor: '#940000' });
+                    swalErr('Failed', data.message || 'Update failed.');
                 }
             })
-            .catch(() => Swal.fire({ icon: 'error', title: 'Failed', text: 'Update failed.', confirmButtonColor: '#940000' }));
+            .catch(function () { swalErr('Failed', 'Update failed.'); });
         });
     }
 
-    const selectAllVisitors = document.getElementById('selectAllVisitors');
+    // ===== Selection + SMS =====
+    var selectAllVisitors = document.getElementById('selectAllVisitors');
     if (selectAllVisitors) {
-        selectAllVisitors.addEventListener('change', (e) => {
-            document.querySelectorAll('.visitor-checkbox').forEach(cb => {
-                cb.checked = e.target.checked;
-            });
-            const count = document.querySelectorAll('.visitor-checkbox:checked').length;
-            const smsRecipientCount = document.getElementById('smsRecipientCount');
-            const smsRecipientCountInline = document.getElementById('smsRecipientCountInline');
-            if (smsRecipientCount) smsRecipientCount.textContent = count;
-            if (smsRecipientCountInline) smsRecipientCountInline.textContent = count;
+        selectAllVisitors.addEventListener('change', function (e) {
+            visibleVisitorCheckboxes().forEach(function (cb) { cb.checked = e.target.checked; });
+            updateRecipientCounts();
         });
     }
 
-    const openSmsModal = document.getElementById('openSmsModal');
-    if (openSmsModal) {
-        openSmsModal.addEventListener('click', (e) => {
-            e.preventDefault();
-            const selected = document.querySelectorAll('.visitor-checkbox:checked');
-            const smsRecipientCount = document.getElementById('smsRecipientCount');
-            const smsRecipientCountInline = document.getElementById('smsRecipientCountInline');
-            if (smsRecipientCount) smsRecipientCount.textContent = selected.length;
-            if (smsRecipientCountInline) smsRecipientCountInline.textContent = selected.length;
-            const defaultPrefix = '{{ $schoolName ?? 'School' }}: ';
-            const smsMessage = document.getElementById('smsMessage');
-            const smsCharCount = document.getElementById('smsCharCount');
-            if (smsMessage) smsMessage.value = defaultPrefix;
-            if (smsCharCount) smsCharCount.textContent = defaultPrefix.length;
+    var openSmsModalBtn = document.getElementById('openSmsModal');
+    if (openSmsModalBtn) {
+        openSmsModalBtn.addEventListener('click', function (ev) {
+            ev.preventDefault();
+            updateRecipientCounts();
+            var smsMessage = document.getElementById('smsMessage');
+            var smsCharCount = document.getElementById('smsCharCount');
+            if (smsMessage) smsMessage.value = SMS_PREFIX;
+            if (smsCharCount) smsCharCount.textContent = SMS_PREFIX.length;
             openModal('smsModal');
         });
     }
 
-    const selectAllBtn = document.getElementById('selectAllBtn');
+    var selectAllBtn = document.getElementById('selectAllBtn');
     if (selectAllBtn) {
-        selectAllBtn.addEventListener('click', () => {
-            const checkboxes = document.querySelectorAll('.visitor-checkbox');
-            const allSelected = Array.from(checkboxes).every(cb => cb.checked);
-            checkboxes.forEach(cb => { cb.checked = !allSelected; });
-            const selectAllVisitorsBox = document.getElementById('selectAllVisitors');
-            if (selectAllVisitorsBox) selectAllVisitorsBox.checked = !allSelected;
-            const count = document.querySelectorAll('.visitor-checkbox:checked').length;
-            const smsRecipientCount = document.getElementById('smsRecipientCount');
-            const smsRecipientCountInline = document.getElementById('smsRecipientCountInline');
-            if (smsRecipientCount) smsRecipientCount.textContent = count;
-            if (smsRecipientCountInline) smsRecipientCountInline.textContent = count;
+        selectAllBtn.addEventListener('click', function () {
+            var checkboxes = visibleVisitorCheckboxes();
+            var allSelected = checkboxes.length > 0 && checkboxes.every(function (cb) { return cb.checked; });
+            checkboxes.forEach(function (cb) { cb.checked = !allSelected; });
+            var box = document.getElementById('selectAllVisitors');
+            if (box) box.checked = !allSelected && checkboxes.length > 0;
+            updateRecipientCounts();
         });
     }
 
-    document.addEventListener('change', (e) => {
-        if (e.target.classList.contains('visitor-checkbox')) {
-            const total = document.querySelectorAll('.visitor-checkbox').length;
-            const checked = document.querySelectorAll('.visitor-checkbox:checked').length;
-            document.getElementById('selectAllVisitors').checked = total > 0 && checked === total;
-            document.getElementById('smsRecipientCount').textContent = checked;
-            document.getElementById('smsRecipientCountInline').textContent = checked;
+    document.addEventListener('change', function (e) {
+        if (e.target.classList && e.target.classList.contains('visitor-checkbox')) {
+            var all = visibleVisitorCheckboxes();
+            var checkedVisible = all.filter(function (cb) { return cb.checked; }).length;
+            var box = document.getElementById('selectAllVisitors');
+            if (box) box.checked = all.length > 0 && checkedVisible === all.length;
+            updateRecipientCounts();
         }
     });
 
-    const smsMessage = document.getElementById('smsMessage');
-    if (smsMessage) {
-        smsMessage.addEventListener('input', (e) => {
-            const smsCharCount = document.getElementById('smsCharCount');
+    var smsMessageEl = document.getElementById('smsMessage');
+    if (smsMessageEl) {
+        smsMessageEl.addEventListener('input', function (e) {
+            var smsCharCount = document.getElementById('smsCharCount');
             if (smsCharCount) smsCharCount.textContent = e.target.value.length;
         });
     }
 
-    const smsForm = document.getElementById('smsForm');
+    var smsForm = document.getElementById('smsForm');
     if (smsForm) {
-        smsForm.addEventListener('submit', (e) => {
+        smsForm.addEventListener('submit', function (e) {
             e.preventDefault();
-            const selected = Array.from(document.querySelectorAll('.visitor-checkbox:checked')).map(cb => cb.value);
+            var selected = Array.prototype.map.call(document.querySelectorAll('.visitor-checkbox:checked'), function (cb) { return cb.value; });
             if (selected.length === 0) {
                 Swal.fire({ icon: 'warning', title: 'Select recipients', text: 'Please select at least one visitor.', confirmButtonColor: '#940000' });
                 return;
             }
-            const message = document.getElementById('smsMessage').value.trim();
-            Swal.fire({ icon: 'info', title: 'Sending...', text: 'Please wait', allowOutsideClick: false, didOpen: () => Swal.showLoading() });
-            fetch(`{{ route('admin.school_visitors.sms') }}`, {
+            var message = document.getElementById('smsMessage').value.trim();
+            Swal.fire({ icon: 'info', title: 'Sending...', text: 'Please wait', allowOutsideClick: false, didOpen: function () { Swal.showLoading(); } });
+            fetch(ROUTES.sms, {
                 method: 'POST',
                 headers: {
                     'X-Requested-With': 'XMLHttpRequest',
-                    'X-CSRF-TOKEN': document.querySelector('meta[name="csrf-token"]').getAttribute('content'),
+                    'X-CSRF-TOKEN': CSRF,
                     'Content-Type': 'application/json'
                 },
-                body: JSON.stringify({ message, visitor_ids: selected }),
+                body: JSON.stringify({ message: message, visitor_ids: selected })
             })
-            .then(res => res.json())
-            .then(data => {
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
                 if (data.success) {
-                    Swal.fire({ icon: 'success', title: 'Sent', text: data.message, confirmButtonColor: '#940000' });
                     closeModal('smsModal');
+                    Swal.fire({ icon: 'success', title: 'Sent', text: data.message, confirmButtonColor: '#940000' });
                     loadVisitorList();
                 } else {
-                    Swal.fire({ icon: 'error', title: 'Failed', text: data.message || 'SMS failed.', confirmButtonColor: '#940000' });
+                    swalErr('Failed', data.message || 'SMS failed.');
                 }
             })
-            .catch(() => Swal.fire({ icon: 'error', title: 'Failed', text: 'SMS failed.', confirmButtonColor: '#940000' }));
+            .catch(function () { swalErr('Failed', 'SMS failed.'); });
         });
     }
 
     loadTodayVisitors();
+})();
 </script>
+@endpush

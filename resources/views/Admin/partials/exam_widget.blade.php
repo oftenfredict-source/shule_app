@@ -99,9 +99,9 @@
         @endif
 
         @if(($exam->approval_status ?? 'Pending') == 'Pending')
-        <span class="badge bg-warning text-dark w-100 py-2 mb-1 d-block"><i class="bi bi-clock-history"></i> Pending Approval</span>
+        <span class="badge exam-widget-status w-100 py-2 mb-1 d-block"><i class="bi bi-clock-history"></i> Pending approval</span>
         @elseif(($exam->approval_status ?? 'Pending') == 'Rejected')
-        <span class="badge bg-danger text-white w-100 py-2 mb-1 d-block"><i class="bi bi-x-circle"></i> Rejected</span>
+        <span class="badge w-100 py-2 mb-1 d-block" style="border-radius:0;background:#fdecea;color:#b71c1c;border:1px solid #f5c6cb;font-weight:700;"><i class="bi bi-x-circle"></i> Rejected</span>
         @endif
     </div>
 </div>

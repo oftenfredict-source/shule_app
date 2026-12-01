@@ -1,59 +1,331 @@
-@php
-    $user_type = $user_type ?? Session::get('user_type');
-@endphp
-@if($user_type == 'Admin')
-    @include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-    @include('includes.staff_nav')
-@else
-    @include('includes.teacher_nav')
-@endif
+@extends('layouts.admin_corp')
+@section('title', 'Meetings - ShuleXpert')
+@section('page_title', 'Meetings')
+@section('page_breadcrumb', 'School Board')
 
-<meta name="csrf-token" content="{{ csrf_token() }}">
-
+@push('styles')
 <style>
-    body, .content, .card, .btn, .table, .form-control, .form-select, .modal {
+
+    .sx-board-page,
+    .sx-board-page .btn,
+    .sx-board-page .form-control,
+    .sx-board-page .form-select,
+    .sx-board-page .table,
+    .sx-board-modal,
+    .sx-board-modal .btn,
+    .sx-board-modal .form-control,
+    .sx-board-modal .form-select {
         font-family: "Century Gothic", Arial, sans-serif;
     }
-    .sx-board-wrap { padding: 1rem 1.25rem 2rem; }
-    .sx-board-hero {
-        background: linear-gradient(135deg, #940000 0%, #6b0000 100%);
-        color: #fff;
-        padding: 1.25rem 1.5rem;
-        margin-bottom: 1rem;
+    .sx-board-page .fa,
+    .sx-board-modal .fa { font-family: FontAwesome !important; }
+    .sx-board-page,
+    .sx-board-page label,
+    .sx-board-page p,
+    .sx-board-page small,
+    .sx-board-page .text-muted,
+    .sx-board-page strong,
+    .sx-board-page h2,
+    .sx-board-page h5,
+    .sx-board-page td,
+    .sx-board-page th,
+    .sx-board-modal,
+    .sx-board-modal label,
+    .sx-board-modal p,
+    .sx-board-modal small { color: #000; }
+    .sx-board-page .btn,
+    .sx-board-page .form-control,
+    .sx-board-page .form-select,
+    .sx-board-page .card,
+    .sx-board-modal .btn,
+    .sx-board-modal .form-control,
+    .sx-board-modal .form-select,
+    .sx-board-modal .modal-content { border-radius: 0 !important; }
+
+    .sx-board-toolbar,
+    .sx-board-panel,
+    .sx-board-nav-wrap {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
     }
-    .sx-board-hero h1 { font-size: 1.35rem; font-weight: 800; margin: 0 0 0.35rem; }
-    .sx-board-hero p { margin: 0; opacity: 0.9; font-size: 0.92rem; }
-    .sx-board-nav { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 1rem; }
+    .sx-board-toolbar { padding: 1rem 1.15rem; }
+    .sx-board-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-board-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-board-toolbar .section-hint { font-size: 0.82rem; margin: 0; color: #000 !important; }
+    .sx-board-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+
+    .sx-board-nav-wrap { padding: 0.75rem 1rem; }
+    .sx-board-nav { display: flex; flex-wrap: wrap; gap: 8px; }
     .sx-board-nav a {
         display: inline-flex; align-items: center; gap: 6px;
-        padding: 8px 12px; border: 1px solid #e8e8e8; background: #fff;
-        color: #333; text-decoration: none; font-size: 0.85rem; font-weight: 600;
+        padding: 8px 12px; border: 1px solid #f0e4e4; background: #fff;
+        color: #000 !important; -webkit-text-fill-color: #000 !important;
+        text-decoration: none; font-size: 0.82rem; font-weight: 700;
     }
-    .sx-board-nav a:hover { border-color: #940000; color: #940000; }
-    .sx-board-nav a.active { background: #940000; border-color: #940000; color: #fff; }
-    .btn-primary-custom { background: #940000; border-color: #940000; color: #fff; border-radius: 0 !important; }
-    .btn-primary-custom:hover { background: #b30000; border-color: #b30000; color: #fff; }
-    .bg-primary-custom { background: #940000 !important; }
-    .card, .btn, .form-control, .form-select, .modal-content { border-radius: 0 !important; }
-    .member-stats { display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 1rem; }
-    .member-stat {
-        background: #fff; border: 1px solid #eee; padding: 12px 16px; min-width: 140px;
+    .sx-board-nav a:hover { border-color: #940000; color: #940000 !important; -webkit-text-fill-color: #940000 !important; }
+    .sx-board-nav a.active,
+    .sx-board-nav a.active i {
+        background: #940000 !important; border-color: #940000 !important;
+        color: #fff !important; -webkit-text-fill-color: #fff !important;
     }
-    .member-stat .label { font-size: 0.75rem; color: #777; text-transform: uppercase; font-weight: 700; }
-    .member-stat .value { font-size: 1.4rem; font-weight: 800; color: #940000; }
-    .table thead th { white-space: nowrap; }
-    .meeting-agenda { max-width: 280px; white-space: pre-wrap; font-size: 0.82rem; color: #555; }
-    .attendee-list { font-size: 0.8rem; }
-    .attendee-list .badge { margin: 2px; }
-    .attendees-checkboxes {
-        max-height: 180px; overflow-y: auto; border: 1px solid #e8e8e8; padding: 10px;
+
+    .sx-board-stats {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+        gap: 0.75rem;
+        margin-bottom: 1.25rem;
     }
-    .attendees-checkboxes label {
-        display: block; margin-bottom: 6px; font-weight: 500; font-size: 0.88rem;
+    @media (max-width: 767.98px) { .sx-board-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 420px) { .sx-board-stats { grid-template-columns: 1fr; } }
+    .sx-board-stat {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        padding: 0.85rem 1rem;
+    }
+    .sx-board-stat .stat-label {
+        display: block; font-size: 0.68rem; font-weight: 800;
+        letter-spacing: 0.06em; text-transform: uppercase;
+        color: #940000; margin-bottom: 0.2rem;
+    }
+    .sx-board-stat .stat-value {
+        font-size: 1.25rem; font-weight: 800; color: #000; margin: 0;
+    }
+
+    .sx-board-page .btn-primary-custom,
+    .sx-board-page .btn-primary,
+    .sx-board-modal .btn-primary-custom,
+    .sx-board-modal .btn-primary {
+        background: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+        border-radius: 0;
+        font-weight: 700;
+    }
+    .sx-board-page .btn-outline-secondary,
+    .sx-board-modal .btn-secondary,
+    .sx-board-modal .btn-light {
+        background: #fff !important;
+        border: 1px solid #ddd !important;
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+        border-radius: 0 !important;
+        font-weight: 700;
+    }
+    .sx-board-page .sx-board-action {
+        width: 34px; height: 34px; padding: 0;
+        display: inline-flex; align-items: center; justify-content: center;
+        border: 1px solid #940000 !important;
+        background: #fff !important;
+        color: #940000 !important;
+        -webkit-text-fill-color: #940000 !important;
+        border-radius: 0 !important;
+    }
+    .sx-board-page .sx-board-action i {
+        color: #940000 !important;
+        -webkit-text-fill-color: #940000 !important;
+    }
+    .sx-board-page .sx-board-action:hover,
+    .sx-board-page .sx-board-action:hover i {
+        background: #940000 !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    .sx-board-page label,
+    .sx-board-modal label {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em;
+        text-transform: uppercase; margin-bottom: 0.3rem; display: block; color: #000;
+    }
+    .sx-board-page .form-control,
+    .sx-board-page .form-select,
+    .sx-board-modal .form-control,
+    .sx-board-modal .form-select,
+    .sx-board-modal textarea {
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+        min-height: 42px;
+        border: 1px solid #d4caca;
+        font-weight: 600;
+        border-radius: 0 !important;
+    }
+    .sx-board-panel-body { padding: 1rem 1.1rem 1.15rem; }
+    .sx-board-panel-head {
+        display: flex; flex-wrap: wrap; justify-content: space-between;
+        align-items: center; gap: 0.75rem; margin-bottom: 0.85rem;
+    }
+    .sx-board-panel-head h5 {
+        margin: 0; font-weight: 800; font-size: 0.95rem; color: #000;
+    }
+    .sx-board-panel-head h5 i { color: #940000; margin-right: 0.35rem; }
+
+    .sx-board-page .table-responsive {
+        display: block; width: 100%; max-width: 100%;
+        overflow-x: auto; -webkit-overflow-scrolling: touch;
+    }
+    .sx-board-page .table-responsive > .table { margin-bottom: 0; min-width: 920px; }
+    .sx-board-page .table thead th,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-board-page .table thead th {
+        background: #fcf7f7 !important;
+        color: #940000 !important;
+        -webkit-text-fill-color: #940000 !important;
+        font-weight: 800;
+        font-size: 0.72rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        border-bottom: 1px solid #f0e4e4 !important;
+        white-space: nowrap;
+    }
+    .sx-board-page .table td {
+        vertical-align: middle; border-color: #f3eaea; color: #000; font-size: 0.9rem;
+    }
+    .sx-board-page #boardMembersTable .col-email {
+        max-width: 160px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    }
+    .sx-board-page #boardMembersTable th.col-actions,
+    .sx-board-page #boardMembersTable td.col-actions {
+        position: sticky; right: 0; z-index: 2; min-width: 168px;
+        background: #fff; box-shadow: -6px 0 10px rgba(0,0,0,0.06);
+    }
+    .sx-board-page #boardMembersTable thead th.col-actions {
+        background: #fcf7f7 !important; z-index: 3;
+    }
+    .sx-board-page #boardMembersTable tbody tr:hover td.col-actions { background: #faf6f6; }
+    .sx-board-page .table-scroll-hint {
+        font-size: 0.78rem; color: #000; opacity: 0.65; margin-top: 6px; text-align: right;
+    }
+    @media (min-width: 1201px) { .sx-board-page .table-scroll-hint { display: none; } }
+
+    .sx-board-chip {
+        display: inline-block;
+        border: 1px solid #940000;
+        color: #940000 !important;
+        -webkit-text-fill-color: #940000 !important;
+        background: rgba(148,0,0,0.05);
+        font-weight: 800; font-size: 0.72rem;
+        padding: 0.15rem 0.45rem; border-radius: 0; white-space: nowrap;
+    }
+    .sx-board-chip.is-ok {
+        border-color: #198754; color: #198754 !important; -webkit-text-fill-color: #198754 !important;
+        background: rgba(25,135,84,0.08);
+    }
+    .sx-board-chip.is-muted {
+        border-color: #999; color: #555 !important; -webkit-text-fill-color: #555 !important;
+        background: #f5f5f5;
+    }
+    .swal2-container { z-index: 30000 !important; }
+
+    .sx-board-modal { z-index: 1080 !important; overflow: visible !important; }
+    .sx-board-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem); margin: 0.75rem auto;
+        display: flex; align-items: flex-start;
+    }
+    .sx-board-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem); width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-board-modal .modal-content > form {
+        display: flex !important; flex-direction: column; flex: 1 1 auto;
+        min-height: 0; overflow: hidden; margin: 0;
+    }
+    .sx-board-modal .modal-header {
+        background: #fff !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
+    }
+    .sx-board-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-board-modal .modal-title {
+        background: transparent !important; color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+        font-weight: 700; font-size: 1.05rem; margin: 0;
+    }
+    .sx-board-modal .btn-close { color: #000 !important; opacity: 1; margin-left: auto; }
+    .sx-board-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        max-height: calc(100vh - 11rem); background: #fcfcfc !important;
+        color: #000 !important; padding: 1.15rem 1.25rem;
+    }
+    .sx-board-modal .modal-footer {
+        flex: 0 0 auto !important; background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+        display: flex !important; flex-wrap: wrap; justify-content: flex-end;
+    }
+    .sx-board-modal .list-group-item {
+        border-radius: 0 !important; border-color: #f0e4e4; color: #000;
+    }
+    .sx-board-modal .text-danger { color: #940000 !important; }
+    .sx-board-login-box {
+        border: 1px solid #f0e4e4; background: #fff; padding: 0.75rem 1rem;
+    }
+    .sx-board-chip.is-info {
+        border-color: #0d6efd; color: #0d6efd !important; -webkit-text-fill-color: #0d6efd !important;
+        background: rgba(13,110,253,0.08);
+    }
+    .sx-board-chip.is-warn {
+        border-color: #b35a00; color: #b35a00 !important; -webkit-text-fill-color: #b35a00 !important;
+        background: rgba(179,90,0,0.08);
+    }
+    .sx-board-chip.is-danger {
+        border-color: #dc3545; color: #dc3545 !important; -webkit-text-fill-color: #dc3545 !important;
+        background: rgba(220,53,69,0.08);
+    }
+    .sx-board-chip.is-chair {
+        border-color: #940000; background: #940000;
+        color: #fff !important; -webkit-text-fill-color: #fff !important;
+    }
+    .sx-board-chip.is-secretary {
+        border-color: #b35a00; color: #b35a00 !important; -webkit-text-fill-color: #b35a00 !important;
+        background: #fff0e6;
+    }
+
+    .sx-board-stats.is-five { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+    @media (max-width: 991.98px) { .sx-board-stats.is-five { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+    @media (max-width: 767.98px) { .sx-board-stats.is-five { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    @media (max-width: 420px) { .sx-board-stats.is-five { grid-template-columns: 1fr; } }
+
+    .sx-board-page #boardMeetingsTable th.col-actions,
+    .sx-board-page #boardMeetingsTable td.col-actions {
+        position: sticky; right: 0; z-index: 2; min-width: 96px;
+        background: #fff; box-shadow: -6px 0 10px rgba(0,0,0,0.06);
+    }
+    .sx-board-page #boardMeetingsTable thead th.col-actions {
+        background: #fcf7f7 !important; z-index: 3;
+    }
+    .sx-board-page #boardMeetingsTable tbody tr:hover td.col-actions { background: #faf6f6; }
+    .sx-board-page .meeting-agenda {
+        max-width: 280px; white-space: pre-wrap; font-size: 0.82rem; color: #000;
+    }
+    .sx-board-page .attendee-list { font-size: 0.8rem; }
+    .sx-board-page .attendee-list .sx-board-chip { margin: 2px; cursor: pointer; }
+    .sx-board-modal .attendees-checkboxes {
+        max-height: 180px; overflow-y: auto; border: 1px solid #d4caca; padding: 10px; background: #fff;
+    }
+    .sx-board-modal .attendees-checkboxes label {
+        display: block; margin-bottom: 6px; font-weight: 600; font-size: 0.88rem;
+        text-transform: none; letter-spacing: 0;
     }
 </style>
+@endpush
 
+@section('content')
 @php
     $today = now()->toDateString();
     $upcoming = $meetings->where('status', 'Scheduled')->count();
@@ -61,70 +333,73 @@
     $completed = $meetings->where('status', 'Completed')->count();
     $cancelled = $meetings->whereIn('status', ['Cancelled', 'Postponed'])->count();
 @endphp
-
-<div class="sx-board-wrap">
-    <div class="sx-board-hero">
-        <h1><i class="fa fa-university"></i> School Board</h1>
-        <p>{{ $subtitle }}</p>
-    </div>
-
-    <div class="sx-board-nav">
-        @foreach($menu as $item)
-            <a href="{{ route($item['route']) }}" class="{{ $section === $item['key'] ? 'active' : '' }}">
-                <i class="fa {{ $item['icon'] }}"></i> {{ $item['label'] }}
-            </a>
-        @endforeach
-    </div>
-
-    <div class="member-stats">
-        <div class="member-stat">
-            <div class="label">Total Meetings</div>
-            <div class="value">{{ $meetings->count() }}</div>
-        </div>
-        <div class="member-stat">
-            <div class="label">Upcoming</div>
-            <div class="value">{{ $upcoming }}</div>
-        </div>
-        <div class="member-stat">
-            <div class="label">Ongoing</div>
-            <div class="value">{{ $ongoing }}</div>
-        </div>
-        <div class="member-stat">
-            <div class="label">Completed</div>
-            <div class="value">{{ $completed }}</div>
-        </div>
-        <div class="member-stat">
-            <div class="label">Cancelled / Postponed</div>
-            <div class="value">{{ $cancelled }}</div>
+<div class="sx-board-page">
+    <div class="sx-board-toolbar">
+        <div class="sx-board-toolbar-row">
+            <div>
+                <h2 class="section-title">{{ $title ?? 'Meetings' }}</h2>
+                <p class="section-hint">{{ $subtitle ?? 'Schedule and track school board meetings and agendas.' }}</p>
+            </div>
+            <div class="sx-board-btns">
+                <button type="button" class="btn btn-primary-custom btn-sm" id="openAddMeetingBtn">
+                    <i class="fa fa-plus"></i> Schedule Meeting
+                </button>
+            </div>
         </div>
     </div>
 
-    <div class="card border-0 shadow-sm mb-3">
-        <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
-            <h5 class="mb-0" style="color:#940000;font-weight:800;">
-                <i class="fa fa-calendar"></i> Meetings
-            </h5>
-            <button type="button" class="btn btn-primary-custom btn-sm" id="openAddMeetingBtn">
-                <i class="fa fa-plus"></i> Schedule Meeting
-            </button>
+    <div class="sx-board-nav-wrap">
+        <div class="sx-board-nav">
+            @foreach($menu as $item)
+                <a href="{{ route($item['route']) }}" class="{{ $section === $item['key'] ? 'active' : '' }}">
+                    <i class="fa {{ $item['icon'] }}"></i> {{ $item['label'] }}
+                </a>
+            @endforeach
         </div>
     </div>
 
-    <div class="card border-0 shadow-sm">
-        <div class="card-body">
+    <div class="sx-board-stats is-five">
+        <div class="sx-board-stat">
+            <span class="stat-label">Total Meetings</span>
+            <p class="stat-value">{{ $meetings->count() }}</p>
+        </div>
+        <div class="sx-board-stat">
+            <span class="stat-label">Upcoming</span>
+            <p class="stat-value">{{ $upcoming }}</p>
+        </div>
+        <div class="sx-board-stat">
+            <span class="stat-label">Ongoing</span>
+            <p class="stat-value">{{ $ongoing }}</p>
+        </div>
+        <div class="sx-board-stat">
+            <span class="stat-label">Completed</span>
+            <p class="stat-value">{{ $completed }}</p>
+        </div>
+        <div class="sx-board-stat">
+            <span class="stat-label">Cancelled / Postponed</span>
+            <p class="stat-value">{{ $cancelled }}</p>
+        </div>
+    </div>
+
+    <div class="sx-board-panel">
+        <div class="sx-board-panel-body">
+            <div class="sx-board-panel-head">
+                <h5><i class="fa fa-calendar"></i> Meetings</h5>
+            </div>
             <div class="table-responsive">
                 <table class="table table-bordered table-hover mb-0" id="boardMeetingsTable">
-                    <thead class="bg-primary-custom text-white">
+                    <thead>
                         <tr>
                             <th>#</th>
                             <th>Title</th>
-                            <th>Date & Time</th>
+                            <th>Date &amp; Time</th>
                             <th>Type</th>
                             <th>Venue</th>
                             <th>Chair</th>
                             <th>Attendees</th>
                             <th>Status</th>
-                            <th>Actions</th>
+                            <th>Comments</th>
+                            <th class="col-actions">Actions</th>
                         </tr>
                     </thead>
                     <tbody>
@@ -134,13 +409,24 @@
                                 $end = $meeting->end_time ? substr((string) $meeting->end_time, 0, 5) : '';
                                 $attendeeIds = $meeting->attendees->pluck('memberID')->implode(',');
                                 $statusClass = match($meeting->status) {
-                                    'Completed' => 'bg-success',
-                                    'Ongoing' => 'bg-info text-dark',
-                                    'Cancelled' => 'bg-danger',
-                                    'Postponed' => 'bg-warning text-dark',
-                                    default => 'bg-primary',
+                                    'Completed' => 'is-ok',
+                                    'Ongoing' => 'is-info',
+                                    'Cancelled' => 'is-danger',
+                                    'Postponed' => 'is-warn',
+                                    default => '',
                                 };
                                 $statusLabel = $meeting->status === 'Scheduled' ? 'Upcoming' : $meeting->status;
+                                $meetingCommentsList = ($meeting->relationLoaded('comments')
+                                    ? $meeting->comments
+                                    : collect())->sortBy('created_at')->values();
+                                // Fallback if count exists but eager-load came back empty
+                                if ($meetingCommentsList->isEmpty() && (int) ($meeting->comments_count ?? 0) > 0) {
+                                    $meetingCommentsList = $meeting->comments()
+                                        ->with(['member.position'])
+                                        ->orderBy('created_at')
+                                        ->get()
+                                        ->values();
+                                }
                             @endphp
                             <tr>
                                 <td>{{ $index + 1 }}</td>
@@ -159,9 +445,7 @@
                                 <td>
                                     {{ $meeting->meeting_type }}
                                     @if($meeting->committee)
-                                        <br><span class="badge" style="background:#fff5f5;color:#940000;border:1px solid rgba(148,0,0,.25);">
-                                            {{ $meeting->committee->committee_name }}
-                                        </span>
+                                        <br><span class="sx-board-chip">{{ $meeting->committee->committee_name }}</span>
                                     @endif
                                 </td>
                                 <td>{{ $meeting->venue ?: '-' }}</td>
@@ -174,13 +458,13 @@
                                             @php
                                                 $aStatus = $att->pivot->attendance_status ?? 'Expected';
                                                 $aClass = match($aStatus) {
-                                                    'Present' => 'bg-success',
-                                                    'Absent' => 'bg-danger',
-                                                    'Excused' => 'bg-secondary',
-                                                    default => 'bg-light text-dark border',
+                                                    'Present' => 'is-ok',
+                                                    'Absent' => 'is-danger',
+                                                    'Excused' => 'is-muted',
+                                                    default => 'is-info',
                                                 };
                                             @endphp
-                                            <span class="badge {{ $aClass }}"
+                                            <span class="sx-board-chip {{ $aClass }}"
                                                 title="Click to change attendance"
                                                 style="cursor:pointer;"
                                                 data-meeting="{{ $meeting->meetingID }}"
@@ -193,9 +477,69 @@
                                         @endforeach
                                     @endif
                                 </td>
-                                <td><span class="badge {{ $statusClass }}">{{ $statusLabel }}</span></td>
-                                <td class="text-nowrap">
-                                    <button type="button" class="btn btn-sm btn-warning edit-meeting-btn"
+                                <td><span class="sx-board-chip {{ $statusClass }}">{{ $statusLabel }}</span></td>
+                                <td>
+                                    <strong>{{ $meeting->comments_count ?? 0 }}</strong>
+                                    @if(($meeting->absent_comments_count ?? 0) > 0)
+                                        <div class="small mt-1"><span class="sx-board-chip is-danger">{{ $meeting->absent_comments_count }} absent</span></div>
+                                    @endif
+                                    @if(($meeting->comments_count ?? 0) > 0 || $meetingCommentsList->isNotEmpty())
+                                        <button type="button"
+                                            class="btn btn-sm btn-outline-secondary mt-1 view-meeting-comments-btn"
+                                            data-title="{{ $meeting->title }}"
+                                            data-target="#meetingCommentsPanel{{ $meeting->meetingID }}">
+                                            <i class="fa fa-comments"></i> View
+                                        </button>
+                                        <div id="meetingCommentsPanel{{ $meeting->meetingID }}" class="d-none">
+                                            @php
+                                                $absentList = $meetingCommentsList->where('was_absent', true)->values();
+                                                $otherList = $meetingCommentsList->where('was_absent', false)->values();
+                                            @endphp
+                                            @if($absentList->isNotEmpty())
+                                                <div class="mb-3 p-3" style="border:1px solid #f0caca;background:#fff8f8;">
+                                                    <div class="small fw-bold text-uppercase mb-2" style="color:#940000;letter-spacing:.04em;">
+                                                        Absent member notes ({{ $absentList->count() }})
+                                                    </div>
+                                                    @foreach($absentList as $c)
+                                                        <div class="mb-2 p-2" style="background:#fff;border:1px solid #f0caca;border-left:4px solid #940000;">
+                                                            <div class="small mb-1">
+                                                                <strong>{{ $c->member->full_name ?? 'Member' }}</strong>
+                                                                @if($c->member && $c->member->position)
+                                                                    · {{ $c->member->position->position_name }}
+                                                                @endif
+                                                                @if($c->created_at)
+                                                                    · {{ $c->created_at->format('d M Y H:i') }}
+                                                                @endif
+                                                                · <span class="sx-board-chip is-danger">Absent</span>
+                                                            </div>
+                                                            <div style="white-space:pre-wrap;color:#000;">{{ $c->body }}</div>
+                                                        </div>
+                                                    @endforeach
+                                                </div>
+                                            @endif
+                                            @forelse($otherList as $c)
+                                                <div class="mb-2 p-2" style="background:#fff;border:1px solid #f0e4e4;">
+                                                    <div class="small mb-1">
+                                                        <strong>{{ $c->member->full_name ?? 'Member' }}</strong>
+                                                        @if($c->member && $c->member->position)
+                                                            · {{ $c->member->position->position_name }}
+                                                        @endif
+                                                        @if($c->created_at)
+                                                            · {{ $c->created_at->format('d M Y H:i') }}
+                                                        @endif
+                                                    </div>
+                                                    <div style="white-space:pre-wrap;color:#000;">{{ $c->body }}</div>
+                                                </div>
+                                            @empty
+                                                @if($absentList->isEmpty())
+                                                    <div class="text-muted py-3">No comments yet.</div>
+                                                @endif
+                                            @endforelse
+                                        </div>
+                                    @endif
+                                </td>
+                                <td class="text-nowrap col-actions">
+                                    <button type="button" class="btn btn-sm sx-board-action edit-meeting-btn"
                                         data-id="{{ $meeting->meetingID }}"
                                         data-title="{{ $meeting->title }}"
                                         data-type="{{ $meeting->meeting_type }}"
@@ -208,19 +552,21 @@
                                         data-status="{{ $meeting->status }}"
                                         data-chair="{{ $meeting->chair_memberID }}"
                                         data-notes="{{ $meeting->notes }}"
-                                        data-attendees="{{ $attendeeIds }}">
+                                        data-attendees="{{ $attendeeIds }}"
+                                        title="Edit">
                                         <i class="fa fa-pencil"></i>
                                     </button>
-                                    <button type="button" class="btn btn-sm btn-danger delete-meeting-btn"
+                                    <button type="button" class="btn btn-sm sx-board-action delete-meeting-btn"
                                         data-id="{{ $meeting->meetingID }}"
-                                        data-title="{{ $meeting->title }}">
+                                        data-title="{{ $meeting->title }}"
+                                        title="Delete">
                                         <i class="fa fa-trash"></i>
                                     </button>
                                 </td>
                             </tr>
                         @empty
                             <tr>
-                                <td colspan="9" class="text-center text-muted py-4">
+                                <td colspan="10" class="text-center text-muted py-4">
                                     No meetings yet. Click <strong>Schedule Meeting</strong> to add the first one.
                                 </td>
                             </tr>
@@ -228,17 +574,43 @@
                     </tbody>
                 </table>
             </div>
+            <p class="table-scroll-hint mb-0"><i class="fa fa-arrows-h"></i> Scroll table sideways to see all columns — action buttons stay on the right.</p>
         </div>
     </div>
 </div>
 
 {{-- Schedule / Edit Meeting Modal --}}
-<div class="modal fade" id="meetingModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+{{-- Shared meeting comments (from board portal, including absent notes) --}}
+<div class="modal fade sx-board-modal" id="meetingCommentsModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="meetingModalTitle">Schedule Meeting</h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close"></button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">School Board</div>
+                    <h5 class="modal-title" id="meetingCommentsModalTitle">Meeting Comments</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="small mb-3" style="color:#000;">Comments posted in the Board Portal are visible to all members. Absent-member notes are highlighted.</p>
+                <div id="meetingCommentsModalBody"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal" data-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade sx-board-modal" id="meetingModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">School Board</div>
+                    <h5 class="modal-title" id="meetingModalTitle">Schedule Meeting</h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="meetingForm">
                 @csrf
@@ -251,7 +623,7 @@
                         </div>
                         <div class="col-md-4 mb-3">
                             <label class="form-label">Status</label>
-                            <select class="form-control" name="status" id="status">
+                            <select class="form-select" name="status" id="status">
                                 <option value="Scheduled">Upcoming (Scheduled)</option>
                                 <option value="Ongoing">Ongoing</option>
                                 <option value="Completed">Completed</option>
@@ -261,14 +633,14 @@
                         </div>
                         <div class="col-md-4 mb-3">
                             <label class="form-label">Meeting Type <span class="text-danger">*</span></label>
-                            <select class="form-control" name="meeting_type" id="meeting_type" required>
+                            <select class="form-select" name="meeting_type" id="meeting_type" required>
                                 <option value="Full Board">Full Board</option>
                                 <option value="Committee">Committee</option>
                             </select>
                         </div>
                         <div class="col-md-8 mb-3" id="committeeWrap" style="display:none;">
                             <label class="form-label">Committee <span class="text-danger">*</span></label>
-                            <select class="form-control" name="committeeID" id="committeeID">
+                            <select class="form-select" name="committeeID" id="committeeID">
                                 <option value="">- Select committee -</option>
                                 @foreach($committees as $c)
                                     <option value="{{ $c->committeeID }}">{{ $c->committee_name }}</option>
@@ -293,7 +665,7 @@
                         </div>
                         <div class="col-md-6 mb-3">
                             <label class="form-label">Chairperson</label>
-                            <select class="form-control" name="chair_memberID" id="chair_memberID">
+                            <select class="form-select" name="chair_memberID" id="chair_memberID">
                                 <option value="">- Select -</option>
                                 @foreach($boardMembers as $bm)
                                     <option value="{{ $bm->memberID }}">{{ $bm->full_name }}</option>
@@ -327,16 +699,38 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal" data-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom" id="meetingSubmitBtn">Save Meeting</button>
                 </div>
             </form>
         </div>
     </div>
 </div>
+@endsection
 
-@include('includes.footer')
+@push('scripts')
+<meta name="csrf-token" content="{{ csrf_token() }}">
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+(function () {
+    if (typeof jQuery !== 'undefined' && typeof bootstrap !== 'undefined') {
+        var $ = jQuery;
+        if (!($.fn.modal && $.fn.modal._sxShim)) {
+            $.fn.modal = function (action) {
+                return this.each(function () {
+                    var el = this;
+                    var instance = bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el);
+                    if (action === 'show') instance.show();
+                    else if (action === 'hide') instance.hide();
+                    else if (action === 'toggle') instance.toggle();
+                });
+            };
+            $.fn.modal._sxShim = true;
+        }
+    }
+})();
+</script>
 <script>
 (function () {
     function ready(fn) {
@@ -345,6 +739,32 @@
     }
 
     const attendanceCycle = ['Expected', 'Present', 'Absent', 'Excused'];
+
+    document.querySelectorAll('.view-meeting-comments-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+            const title = btn.getAttribute('data-title') || 'Meeting';
+            const targetSel = btn.getAttribute('data-target');
+            const panel = targetSel ? document.querySelector(targetSel) : null;
+            const titleEl = document.getElementById('meetingCommentsModalTitle');
+            const bodyEl = document.getElementById('meetingCommentsModalBody');
+            if (titleEl) titleEl.textContent = 'Comments: ' + title;
+            if (!bodyEl) return;
+
+            if (panel && panel.innerHTML.trim()) {
+                bodyEl.innerHTML = panel.innerHTML;
+            } else {
+                bodyEl.innerHTML = '<div class="text-muted py-3">No comments yet.</div>';
+            }
+
+            const modalEl = document.getElementById('meetingCommentsModal');
+            if (!modalEl) return;
+            if (window.jQuery && jQuery.fn && typeof jQuery.fn.modal === 'function') {
+                jQuery(modalEl).modal('show');
+            } else if (window.bootstrap && bootstrap.Modal) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            }
+        });
+    });
 
     window.cycleAttendance = function (el) {
         const csrfMeta = document.querySelector('meta[name="csrf-token"]');
@@ -558,3 +978,4 @@
     });
 })();
 </script>
+@endpush

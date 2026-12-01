@@ -1,10 +1,8 @@
-@if(($user_type ?? Session::get('user_type')) == 'Admin')
-@include('includes.Admin_nav')
-@elseif(($user_type ?? Session::get('user_type')) == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
+@extends(Session::get('user_type') === 'Admin' ? 'layouts.admin_corp' : (Session::get('user_type') === 'Staff' ? 'layouts.admin_corp' : 'layouts.teacher_corp'))
+@section('title', 'Online Admission - ShuleXpert')
+@section('page_title', 'Online Admission')
+@section('page_breadcrumb', 'Academic Management')
+@section('content')
 
 <meta name="csrf-token" content="{{ csrf_token() }}">
 
@@ -12,6 +10,221 @@
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.8/css/dataTables.bootstrap4.min.css">
 
 <style>
+    /* ===== Online Admission - premium shell (Century Gothic, black text, #940000 accents) ===== */
+    .sx-oa-page,
+    .sx-oa-page .card,
+    .sx-oa-page .btn,
+    .sx-oa-page .form-control,
+    .sx-oa-page .form-select,
+    .sx-oa-page .table,
+    .sx-oa-page .modal-content {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-oa-page,
+    .sx-oa-page .form-label,
+    .sx-oa-page .card-body,
+    .sx-oa-page .table,
+    .sx-oa-page .table th,
+    .sx-oa-page .table td,
+    .sx-oa-page .text-muted,
+    .sx-oa-page p,
+    .sx-oa-page label,
+    .sx-oa-page strong {
+        color: #000 !important;
+    }
+    .sx-oa-page .text-danger { color: #dc3545 !important; }
+    .sx-oa-page .text-white,
+    .sx-oa-page .bg-primary-custom,
+    .sx-oa-page .bg-primary-custom * { color: #fff !important; }
+    .sx-oa-page .oa-status-pending { color: #856404 !important; }
+    .sx-oa-page .oa-status-confirmed { color: #155724 !important; }
+    .sx-oa-page .oa-status-rejected { color: #721c24 !important; }
+    .sx-oa-page .btn,
+    .sx-oa-page .form-control,
+    .sx-oa-page .form-select {
+        border-radius: 0 !important;
+    }
+    .sx-oa-page > .container-fluid > .card,
+    .sx-oa-panel,
+    .sx-oa-toolbar {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        border-radius: 0;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+    }
+    .sx-oa-toolbar { padding: 1rem 1.15rem; }
+    .sx-oa-toolbar-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.85rem;
+    }
+    .sx-oa-toolbar .section-title {
+        font-weight: 700;
+        font-size: 1.05rem;
+        margin: 0 0 0.2rem;
+        color: #000 !important;
+    }
+    .sx-oa-toolbar .section-hint {
+        font-size: 0.82rem;
+        color: #000 !important;
+    }
+    .sx-oa-btns {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.45rem;
+    }
+    .sx-oa-toolbar .btn,
+    .sx-oa-share .btn {
+        font-weight: 700;
+        font-size: 0.84rem;
+        min-height: 38px;
+        border-radius: 0 !important;
+    }
+    .sx-oa-toolbar .btn-outline-dark,
+    .sx-oa-share .btn-outline-dark {
+        border-color: #ddd;
+        color: #000 !important;
+        background: #fff;
+    }
+    .sx-oa-toolbar .btn-outline-dark:hover,
+    .sx-oa-share .btn-outline-dark:hover {
+        border-color: #940000;
+        color: #940000 !important;
+        background: #fff5f5;
+    }
+    .sx-oa-share {
+        border-top: 1px solid #f0e4e4;
+        padding-top: 0.95rem;
+    }
+    .sx-oa-share-label .sx-reg-kicker {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #940000 !important;
+        margin-bottom: 0.15rem;
+    }
+    .sx-oa-share-label strong { color: #000 !important; }
+    .sx-oa-share-label .small { color: #000 !important; }
+    .sx-oa-share-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-top: 0.55rem;
+    }
+    .sx-oa-share-row .form-control {
+        flex: 1 1 220px;
+        min-width: 0;
+        font-size: 0.78rem;
+        color: #000 !important;
+        border-radius: 0 !important;
+        border-color: #ddd;
+        min-height: 38px;
+    }
+    .sx-oa-panel .card-body { padding: 1rem 1.15rem; }
+    .sx-oa-page .card .card {
+        border-top: none;
+        box-shadow: none;
+    }
+
+    /* Premium modals */
+    .sx-oa-modal,
+    .sx-oa-modal .btn,
+    .sx-oa-modal .form-control,
+    .sx-oa-modal .modal-content {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-oa-modal { z-index: 1080 !important; }
+    .sx-oa-modal .modal-content {
+        border: 0 !important;
+        border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        color: #000 !important;
+        max-height: calc(100vh - 2rem);
+        display: flex !important;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .sx-oa-modal .modal-header {
+        background: #fff !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start;
+        padding: 1rem 1.25rem;
+        flex: 0 0 auto;
+    }
+    .sx-oa-modal .sx-reg-kicker {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #940000 !important;
+        margin-bottom: 0.2rem;
+    }
+    .sx-oa-modal .modal-title { color: #000 !important; font-weight: 700; font-size: 1.15rem; margin: 0; }
+    .sx-oa-modal .modal-title i { color: #940000 !important; }
+    .sx-oa-modal .modal-body {
+        flex: 1 1 auto;
+        overflow-y: auto !important;
+        min-height: 0;
+        background: #fcfcfc !important;
+        color: #000 !important;
+        padding: 1.15rem 1.25rem;
+    }
+    .sx-oa-modal .modal-body,
+    .sx-oa-modal .modal-body label,
+    .sx-oa-modal .modal-body p,
+    .sx-oa-modal .modal-body small,
+    .sx-oa-modal .modal-body .text-muted,
+    .sx-oa-modal .modal-body strong,
+    .sx-oa-modal .modal-body h6 { color: #000 !important; }
+    .sx-oa-modal .modal-body .text-danger { color: #dc3545 !important; }
+    .sx-oa-modal .modal-footer {
+        flex: 0 0 auto;
+        background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important;
+        gap: 0.5rem;
+    }
+    .sx-oa-modal .btn { border-radius: 0 !important; font-weight: 700; }
+    .sx-oa-modal .btn-secondary {
+        background: #fff !important;
+        border: 1px solid #ddd !important;
+        color: #000 !important;
+    }
+    .sx-oa-modal .form-control,
+    .sx-oa-modal .form-select { border-radius: 0 !important; color: #000 !important; }
+    /* Solid status badges */
+    .sx-oa-page .badge,
+    .sx-oa-page .oa-type-badge,
+    .sx-oa-page .oa-step-badge {
+        border-radius: 0 !important;
+        font-weight: 800;
+    }
+    .sx-oa-page .badge.badge-secondary,
+    .sx-oa-page .badge.badge-danger,
+    .sx-oa-page .badge.badge-success,
+    .sx-oa-page .badge.badge-primary,
+    .sx-oa-page .badge.badge-info {
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    .sx-oa-page .badge.badge-warning {
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+    }
+    .sx-oa-page .badge.badge-light {
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+        background: #f8f9fa !important;
+    }
+
     .bg-primary-custom { background-color: #940000 !important; }
     .text-primary-custom { color: #940000 !important; }
     .btn-primary-custom {
@@ -397,35 +610,99 @@
         border: none;
         letter-spacing: 0.02em;
     }
+    /* Slim premium loader (non-blocking) */
     .oa-loading-overlay {
         position: fixed;
-        inset: 0;
-        background: rgba(255, 255, 255, 0.88);
-        display: none;
-        align-items: center;
-        justify-content: center;
+        inset: auto 0 0 0;
+        top: auto;
+        height: 0;
+        background: transparent;
+        display: block;
+        pointer-events: none;
         z-index: 20000;
-        backdrop-filter: blur(2px);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.18s ease, visibility 0.18s ease;
     }
     .oa-loading-overlay.show {
-        display: flex;
+        opacity: 1;
+        visibility: visible;
+    }
+    .oa-loading-bar {
+        position: fixed;
+        top: 0;
+        left: 0;
+        right: 0;
+        height: 3px;
+        background: #f0e4e4;
+        overflow: hidden;
+        z-index: 20001;
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.15s ease;
+    }
+    .oa-loading-overlay.show .oa-loading-bar,
+    .oa-loading-bar.is-on {
+        opacity: 1;
+        visibility: visible;
+    }
+    .oa-loading-bar::after {
+        content: "";
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 100%;
+        width: 35%;
+        background: #940000;
+        animation: oaLoadSlide 1s ease-in-out infinite;
+    }
+    @keyframes oaLoadSlide {
+        0% { left: -35%; width: 35%; }
+        50% { left: 30%; width: 45%; }
+        100% { left: 100%; width: 35%; }
     }
     .oa-loading-box {
-        text-align: center;
-        padding: 1.5rem 2rem;
+        position: fixed;
+        bottom: 1.25rem;
+        left: 50%;
+        transform: translateX(-50%) translateY(8px);
+        display: inline-flex;
+        align-items: center;
+        gap: 0.65rem;
+        text-align: left;
+        padding: 0.65rem 1rem;
         background: #fff;
-        border: 2px solid #940000;
-        min-width: 220px;
+        border: 1px solid #f0e4e4;
+        border-top: 3px solid #940000;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+        min-width: 0;
+        max-width: min(420px, calc(100vw - 2rem));
+        font-family: "Century Gothic", Arial, sans-serif;
+        transition: transform 0.18s ease;
+        pointer-events: none;
     }
-    .oa-loading-box .spinner-border {
-        color: #940000;
-        width: 2.5rem;
-        height: 2.5rem;
+    .oa-loading-overlay.show .oa-loading-box {
+        transform: translateX(-50%) translateY(0);
     }
+    .oa-loading-box .oa-loading-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #940000;
+        flex-shrink: 0;
+        animation: oaLoadPulse 0.9s ease-in-out infinite;
+    }
+    @keyframes oaLoadPulse {
+        0%, 100% { opacity: 0.35; transform: scale(0.85); }
+        50% { opacity: 1; transform: scale(1); }
+    }
+    .oa-loading-box .spinner-border { display: none; }
     .oa-loading-box .oa-loading-text {
-        margin-top: 0.75rem;
+        margin: 0;
         font-weight: 700;
-        color: #940000;
+        font-size: 0.88rem;
+        color: #000 !important;
+        line-height: 1.3;
     }
     .oa-copy-toast-fallback {
         position: fixed;
@@ -455,67 +732,77 @@
     }
 </style>
 
+<div class="sx-oa-page">
 <div class="container-fluid mt-4">
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body bg-light rounded">
-            <div class="d-flex flex-wrap justify-content-between align-items-center gap-3">
-                <div>
-                    <h4 class="mb-1 text-primary-custom">
-                        <i class="bi bi-wpforms"></i> Online Admission
-                    </h4>
-                    <p class="text-muted mb-0 small">
-                        Review applications, configure the admission form, and manage class spaces for the active academic year.
-                    </p>
+    <div class="sx-oa-toolbar mb-3">
+        <div class="sx-oa-toolbar-row">
+            <div>
+                <h2 class="section-title">Online Admission</h2>
+                <p class="section-hint mb-0">
+                    Applications for <strong>{{ $schoolName ?? 'your school' }}</strong>
                     @if($activeYear)
-                        <p class="mb-0 mt-2"><strong>Active year:</strong> {{ $activeYear->year_name ?? $activeYear->year }}</p>
-                    @else
-                        <p class="text-danger mb-0 mt-2">No active academic year, set one before configuring spaces.</p>
+                        · Active year: {{ $activeYear->year_name ?? $activeYear->year }}
                     @endif
-                    @if(!empty($publicApplicationUrl))
-                        <div class="mt-3 d-flex flex-wrap align-items-center gap-2">
-                            <input type="text" readonly class="form-control form-control-sm" id="oaPublicAppLink"
-                                value="{{ $publicApplicationUrl }}" style="max-width: 420px; font-size: 12px;">
-                            <button type="button" class="btn btn-sm btn-outline-primary-custom" id="oaCopyPublicLink">
-                                <i class="bi bi-clipboard"></i> Copy application link
-                            </button>
-                        </div>
-                        <p class="text-muted small mb-0 mt-1">Forward this link to parents. It opens your school’s online application page.</p>
-                    @endif
-                </div>
+                </p>
+                @unless($activeYear)
+                    <p class="text-danger small mb-0 mt-1">No active academic year — set one before configuring spaces.</p>
+                @endunless
+            </div>
+            <div class="sx-oa-btns">
+                <button type="button" class="btn btn-outline-dark" data-action="configure-form">
+                    <i class="bi bi-ui-checks-grid"></i> Form
+                </button>
+                <button type="button" class="btn btn-outline-dark" data-action="configure-sections">
+                    <i class="bi bi-diagram-3"></i> Sections
+                </button>
+                <button type="button" class="btn btn-outline-dark" data-action="configure-spaces">
+                    <i class="bi bi-sliders"></i> Spaces
+                </button>
+                <button type="button" class="btn btn-outline-dark" data-action="view-fees">
+                    <i class="bi bi-cash-coin"></i> Fees
+                </button>
                 <div class="oa-actions-dropdown" id="oaActionsDropdown">
-                    <button type="button" class="oa-actions-toggle" id="oaActionsToggle" title="Admission actions" aria-haspopup="true" aria-expanded="false">
+                    <button type="button" class="oa-actions-toggle" id="oaActionsToggle" title="More actions" aria-haspopup="true" aria-expanded="false">
                         <i class="bi bi-three-dots-vertical"></i>
                     </button>
                     <div class="oa-actions-menu" role="menu">
                         <button type="button" class="dropdown-item" id="oaMenuCopyLink" data-url="{{ $publicApplicationUrl ?? '' }}">
-                            <i class="bi bi-link-45deg"></i> Copy public application link
-                        </button>
-                        <button type="button" class="dropdown-item" data-action="configure-form">
-                            <i class="bi bi-ui-checks-grid"></i> Configure form
-                        </button>
-                        <button type="button" class="dropdown-item" data-action="configure-sections">
-                            <i class="bi bi-diagram-3"></i> Admission form sections
+                            <i class="bi bi-link-45deg"></i> Copy school application link
                         </button>
                         <button type="button" class="dropdown-item" data-action="view-form">
                             <i class="bi bi-eye"></i> View configured form
                         </button>
-                        <button type="button" class="dropdown-item" data-action="configure-spaces">
-                            <i class="bi bi-sliders"></i> Configure application spaces
-                        </button>
                         <button type="button" class="dropdown-item" data-action="view-spaces">
                             <i class="bi bi-table"></i> View application spaces
-                        </button>
-                        <button type="button" class="dropdown-item" data-action="view-fees">
-                            <i class="bi bi-cash-coin"></i> View fee structure
                         </button>
                     </div>
                 </div>
             </div>
         </div>
+
+        @if(!empty($publicApplicationUrl))
+        <div class="sx-oa-share mt-3">
+            <div class="sx-oa-share-label">
+                <span class="sx-reg-kicker">School application link</span>
+                <strong>{{ $schoolName ?? 'Your school' }}</strong>
+                <span class="small d-block">Link includes your school name so parents know where they are applying.</span>
+            </div>
+            <div class="sx-oa-share-row">
+                <input type="text" readonly class="form-control" id="oaPublicAppLink"
+                    value="{{ $publicApplicationUrl }}" title="{{ $publicApplicationUrl }}">
+                <button type="button" class="btn btn-outline-dark" id="oaCopyPublicLink" data-url="{{ $publicApplicationUrl }}">
+                    <i class="bi bi-clipboard"></i> Copy
+                </button>
+                <a class="btn btn-primary-custom text-white" href="{{ $localApplicationUrl ?? $publicApplicationUrl }}" target="_blank" rel="noopener">
+                    <i class="bi bi-box-arrow-up-right"></i> Open
+                </a>
+            </div>
+        </div>
+        @endif
     </div>
 
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body">
+    <div class="sx-oa-panel mb-3">
+        <div class="card-body py-3">
             <div class="row g-2 align-items-end">
                 <div class="col-md-3">
                     <label class="small font-weight-bold">Status</label>
@@ -554,7 +841,7 @@
         </div>
     </div>
 
-    <div class="card border-0 shadow-sm">
+    <div class="sx-oa-panel">
         <div class="card-body">
             <div id="oaAppsViewRoot" class="oa-apps-view-root is-empty">
                 <div id="oaAppsListWrap" class="table-responsive oa-apps-list-wrap">
@@ -585,12 +872,15 @@
 </div>
 
 {{-- Configure form (PangishaPro-style form builder) --}}
-<div class="modal fade" id="configureFormModal" tabindex="-1">
+<div class="modal fade sx-oa-modal" id="configureFormModal" tabindex="-1">
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title"><i class="bi bi-ui-checks-grid"></i> Configure Admission Form</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Online Admission</div>
+                    <h5 class="modal-title"><i class="bi bi-ui-checks-grid"></i> Configure Admission Form</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="form-group mb-3">
@@ -640,7 +930,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                 <button type="button" class="btn btn-primary-custom" id="btnSaveAdmissionForm" disabled>
                     <i class="bi bi-check-lg"></i> Save form
                 </button>
@@ -709,12 +999,15 @@
 </template>
 
 {{-- View configured form (applicant preview only) --}}
-<div class="modal fade" id="viewFormModal" tabindex="-1">
+<div class="modal fade sx-oa-modal" id="viewFormModal" tabindex="-1">
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title"><i class="bi bi-eye"></i> View Configured Form</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Online Admission</div>
+                    <h5 class="modal-title"><i class="bi bi-eye"></i> View Configured Form</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="form-group mb-3">
@@ -734,7 +1027,7 @@
                 <button type="button" class="btn btn-outline-primary-custom" id="btnOpenBuilderFromPreview">
                     <i class="bi bi-pencil-square"></i> Edit form
                 </button>
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -742,12 +1035,15 @@
 
 
 {{-- Admission form sections --}}
-<div class="modal fade" id="configureSectionsModal" tabindex="-1">
+<div class="modal fade sx-oa-modal" id="configureSectionsModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title"><i class="bi bi-diagram-3"></i> Admission Form Sections</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Online Admission</div>
+                    <h5 class="modal-title"><i class="bi bi-diagram-3"></i> Admission Form Sections</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="form-group mb-3">
@@ -799,24 +1095,27 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
 </div>
 {{-- Configure application spaces --}}
-<div class="modal fade" id="configureSpacesModal" tabindex="-1">
+<div class="modal fade sx-oa-modal" id="configureSpacesModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title"><i class="bi bi-sliders"></i> Configure Application Spaces</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Online Admission</div>
+                    <h5 class="modal-title"><i class="bi bi-sliders"></i> Configure Application Spaces</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="configureSpacesBody">
                 <p class="text-muted mb-0">Loading...</p>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                 <button type="button" class="btn btn-primary-custom" id="btnSaveSpaces">
                     <i class="bi bi-check-lg"></i> Save spaces
                 </button>
@@ -826,12 +1125,15 @@
 </div>
 
 {{-- View application spaces (read-only) --}}
-<div class="modal fade" id="viewSpacesModal" tabindex="-1">
+<div class="modal fade sx-oa-modal" id="viewSpacesModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title"><i class="bi bi-table"></i> Application Spaces</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Online Admission</div>
+                    <h5 class="modal-title"><i class="bi bi-table"></i> Application Spaces</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="viewSpacesBody">
                 <p class="text-muted mb-0">Loading...</p>
@@ -841,12 +1143,15 @@
 </div>
 
 {{-- View configured fees --}}
-<div class="modal fade" id="viewFeesModal" tabindex="-1">
+<div class="modal fade sx-oa-modal" id="viewFeesModal" tabindex="-1">
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title"><i class="bi bi-cash-coin"></i> Configured Fee Structure</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Online Admission</div>
+                    <h5 class="modal-title"><i class="bi bi-cash-coin"></i> Configured Fee Structure</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
 
             <div class="modal-body">
@@ -903,12 +1208,15 @@
 </div>
 
 {{-- Application details --}}
-<div class="modal fade" id="viewAppModal" tabindex="-1">
+<div class="modal fade sx-oa-modal" id="viewAppModal" tabindex="-1">
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title">Application Details</h5>
-                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+                <div>
+                    <div class="sx-reg-kicker">Online Admission</div>
+                    <h5 class="modal-title">Application Details</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="viewAppBody"></div>
             <div class="modal-footer" id="viewAppActions"></div>
@@ -917,7 +1225,7 @@
 </div>
 
 {{-- Application PDF progress --}}
-<div class="modal fade" id="oaAppPdfProgressModal" data-backdrop="static" tabindex="-1" style="z-index: 10000;">
+<div class="modal fade sx-oa-modal" id="oaAppPdfProgressModal" data-backdrop="static" tabindex="-1" style="z-index: 10000;">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 0 !important;">
             <div class="modal-body p-4 text-center">
@@ -938,18 +1246,73 @@
     </div>
 </div>
 
-@include('includes.footer')
-
-<div class="oa-loading-overlay" id="oaLoadingOverlay" aria-live="polite" aria-busy="true">
+<div class="oa-loading-overlay" id="oaLoadingOverlay" aria-live="polite" aria-busy="false" aria-hidden="true">
+    <div class="oa-loading-bar" aria-hidden="true"></div>
     <div class="oa-loading-box">
-        <div class="spinner-border" role="status"><span class="sr-only">Loading...</span></div>
+        <span class="oa-loading-dot" aria-hidden="true"></span>
         <div class="oa-loading-text" id="oaLoadingText">Please wait...</div>
     </div>
 </div>
+</div>
+@endsection
 
+@push('scripts')
 <script src="https://cdn.datatables.net/1.13.8/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.8/js/dataTables.bootstrap4.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+    [
+        'configureFormModal', 'viewFormModal', 'configureSectionsModal', 'configureSpacesModal',
+        'viewSpacesModal', 'viewFeesModal', 'viewAppModal', 'oaAppPdfProgressModal'
+    ].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.parentElement !== document.body) document.body.appendChild(el);
+    });
+    if (window.jQuery && typeof bootstrap !== 'undefined') {
+        var $sx = window.jQuery;
+        if (!$sx.fn.modal || !$sx.fn.modal._sxBs5) {
+            $sx.fn.modal = function (action) {
+                return this.each(function () {
+                    var opts = { backdrop: true, keyboard: true, focus: true };
+                    var cmd = action;
+                    if (action && typeof action === 'object') {
+                        if (action.backdrop !== undefined) opts.backdrop = action.backdrop;
+                        if (action.keyboard !== undefined) opts.keyboard = action.keyboard;
+                        if (action.focus !== undefined) opts.focus = action.focus;
+                        cmd = (action.show === false) ? null : 'show';
+                    }
+                    var existing = bootstrap.Modal.getInstance(this);
+                    if (existing && cmd === 'show' && action && typeof action === 'object') {
+                        try { existing.dispose(); } catch (e) {}
+                        existing = null;
+                    }
+                    var inst = existing || bootstrap.Modal.getOrCreateInstance(this, opts);
+                    if (cmd === 'show') inst.show();
+                    else if (cmd === 'hide') inst.hide();
+                    else if (cmd === 'toggle') inst.toggle();
+                    else if (cmd == null && (!action || typeof action !== 'object')) inst.show();
+                });
+            };
+            $sx.fn.modal._sxBs5 = true;
+        }
+    }
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.sx-oa-modal [data-bs-dismiss="modal"], .sx-oa-modal .btn-close');
+        if (!btn) return;
+        var modalEl = btn.closest('.modal');
+        if (!modalEl || typeof bootstrap === 'undefined') return;
+        e.preventDefault();
+        (bootstrap.Modal.getInstance(modalEl) || bootstrap.Modal.getOrCreateInstance(modalEl)).hide();
+        setTimeout(function () {
+            if (!document.querySelector('.modal.show')) {
+                document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+                document.body.classList.remove('modal-open');
+                document.body.style.removeProperty('padding-right');
+                document.body.style.removeProperty('overflow');
+            }
+        }, 400);
+    });
+</script>
 <script>
 (function () {
     if (typeof jQuery === 'undefined') return;
@@ -1048,12 +1411,16 @@
     }
 
     function showOverlay(text) {
+        var $ov = $('#oaLoadingOverlay');
+        if ($ov.parent()[0] !== document.body) {
+            document.body.appendChild($ov[0]);
+        }
         $('#oaLoadingText').text(text || 'Please wait...');
-        $('#oaLoadingOverlay').addClass('show');
+        $ov.addClass('show').attr({'aria-busy': 'true', 'aria-hidden': 'false'});
     }
 
     function hideOverlay() {
-        $('#oaLoadingOverlay').removeClass('show');
+        $('#oaLoadingOverlay').removeClass('show').attr({'aria-busy': 'false', 'aria-hidden': 'true'});
     }
 
     function setBtnLoading($btn, loading, idleHtml) {
@@ -1236,6 +1603,31 @@
         return html;
     }
 
+    /** Fill <select> options without jQuery .html() (avoids DocumentFragment / contains null crash). */
+    function fillSectionSelect($select, selectedId) {
+        if (!$select || !$select.length) return;
+        var el = $select.get(0);
+        el.innerHTML = '';
+        var added = 0;
+        (cachedSections || []).forEach(function (s) {
+            if (s.is_active === false || s.is_active === 0) return;
+            var opt = document.createElement('option');
+            opt.value = s.id != null ? String(s.id) : '';
+            opt.textContent = s.title != null ? String(s.title) : '';
+            if (String(selectedId) === String(s.id)) {
+                opt.selected = true;
+            }
+            el.appendChild(opt);
+            added++;
+        });
+        if (!added) {
+            var empty = document.createElement('option');
+            empty.value = '';
+            empty.textContent = 'No sections yet';
+            el.appendChild(empty);
+        }
+    }
+
     function renderSectionsList() {
         var $c = $('#sectionsListContainer').empty();
         if (!cachedSections.length) {
@@ -1380,13 +1772,22 @@
 
     function addBuilderRow(data) {
         var tpl = document.getElementById('oaFieldRowTemplate');
-        if (!tpl) return;
-        var node = tpl.content.cloneNode(true);
-        var $row = $(node).find('.oa-field-row');
+        if (!tpl || !tpl.content || !tpl.content.firstElementChild) return;
+
+        // Clone the element itself (not via $(DocumentFragment).find) — jQuery .html()
+        // on nodes still owned by a fragment throws: Cannot read properties of null (contains).
+        var $row = $(tpl.content.firstElementChild.cloneNode(true));
+        if (!$row.length || !$row.hasClass('oa-field-row')) {
+            $row = $(tpl.content.cloneNode(true)).children('.oa-field-row').first();
+        }
+        if (!$row.length) return;
+
         var isSystem = !!(data && data.is_system);
         var sectionId = data ? (data.section_id || (data.section && data.section.id) || '') : '';
 
-        $row.find('.oa-f-section').html(sectionOptionsHtml(sectionId));
+        // Attach first so the select lives in a real document context, then fill options.
+        $('#oaBuilderFields').append($row);
+        fillSectionSelect($row.find('.oa-f-section'), sectionId);
 
         if (data) {
             $row.find('.oa-f-id').val(data.id || '');
@@ -1398,12 +1799,14 @@
             $row.find('.oa-f-active').prop('checked', data.is_active !== false && data.is_active !== 0);
             if (Array.isArray(data.options)) {
                 $row.find('.oa-f-options').val(data.options.join('\n'));
+            } else if (data.options != null && data.options !== '') {
+                $row.find('.oa-f-options').val(String(data.options));
             }
         } else if (cachedSections.length) {
             // Prefer student_details for new custom questions when available
             var student = cachedSections.find(function (s) { return s.section_key === 'student_details'; });
             if (student) {
-                $row.find('.oa-f-section').val(student.id);
+                $row.find('.oa-f-section').val(String(student.id));
             }
         }
 
@@ -1431,7 +1834,6 @@
             reindexBuilderRows();
         });
 
-        $('#oaBuilderFields').append($row);
         toggleBuilderOptions($row);
         reindexBuilderRows();
     }
@@ -1466,10 +1868,18 @@
             $('#oaConfigureFormHint').addClass('d-none');
             $('#oaConfigureFormBody').removeClass('d-none');
             $('#btnSaveAdmissionForm').prop('disabled', false);
-            if (fields && fields.length) {
-                fields.forEach(function (f) { addBuilderRow(f); });
-            } else {
-                addBuilderRow(null);
+            try {
+                if (fields && fields.length) {
+                    fields.forEach(function (f) { addBuilderRow(f); });
+                } else {
+                    addBuilderRow(null);
+                }
+            } catch (err) {
+                console.error('addBuilderRow failed', err);
+                swalErr('Could not render form builder fields. Please refresh and try again.');
+                $('#oaConfigureFormBody').addClass('d-none');
+                $('#oaConfigureFormHint').removeClass('d-none');
+                $('#btnSaveAdmissionForm').prop('disabled', true);
             }
         }).fail(function (xhr) {
             swalErr((xhr && xhr.responseJSON && xhr.responseJSON.message) || 'Could not load form fields.');
@@ -1733,8 +2143,9 @@
         e.stopPropagation();
     });
 
-    $(document).on('click', '.oa-actions-menu .dropdown-item', function () {
+    $(document).on('click', '.oa-actions-menu .dropdown-item, .sx-oa-btns [data-action]', function () {
         var action = $(this).data('action');
+        if (!action) return;
         closeActionsMenu();
 
         if (action === 'configure-form') {
@@ -2097,7 +2508,7 @@
                 ? '<button type="button" class="btn btn-outline-primary-custom btn-view-fee" data-class-id="' + classID + '">View fee</button>'
                 : '';
             var pdfBtn = '<button type="button" class="btn btn-outline-danger btn-download-app-pdf" data-id="' + id + '" data-ref="' + escapeHtml(meta.application_number || d.application_number || '') + '"><i class="fa fa-file-pdf-o"></i> Download PDF</button>';
-            var actions = pdfBtn + viewFeeBtn + '<button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>';
+            var actions = pdfBtn + viewFeeBtn + '<button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>';
             if (d.status === 'Pending') {
                 actions = '<button type="button" class="btn btn-success btn-confirm-app" data-id="' + id + '">Confirm</button>' +
                     '<button type="button" class="btn btn-warning btn-reject-app" data-id="' + id + '">Reject</button>' +
@@ -2189,4 +2600,5 @@
     loadApplications();
 })();
 </script>
+@endpush
 

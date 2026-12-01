@@ -1074,7 +1074,20 @@ class SchoolBoardController extends Controller
 
         SchoolBoardMeeting::syncOngoingStatusesForSchool((int) $schoolID);
 
-        $meetings = SchoolBoardMeeting::with(['committee', 'chair', 'attendees'])
+        $meetings = SchoolBoardMeeting::with([
+                'committee',
+                'chair',
+                'attendees',
+                'comments' => function ($q) {
+                    $q->with(['member.position'])->orderByDesc('created_at');
+                },
+            ])
+            ->withCount('comments')
+            ->withCount([
+                'comments as absent_comments_count' => function ($q) {
+                    $q->where('was_absent', true);
+                },
+            ])
             ->where('schoolID', $schoolID)
             ->orderByDesc('meeting_date')
             ->orderByDesc('start_time')
@@ -1095,7 +1108,7 @@ class SchoolBoardController extends Controller
         return view('Admin.school_board.meetings', [
             'section' => 'meetings',
             'title' => 'Meetings',
-            'subtitle' => 'Schedule and track school board meetings and agendas.',
+            'subtitle' => 'Schedule and track school board meetings, agendas, and member comments.',
             'menu' => $this->menuItems(),
             'meetings' => $meetings,
             'committees' => $committees,

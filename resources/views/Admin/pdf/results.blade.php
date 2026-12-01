@@ -166,6 +166,9 @@
         if (!function_exists('getSubjectRemarkInfo')) {
             function getSubjectRemarkInfo($grade, $isSecondary, $isALevel = false) {
                 $normalizedGrade = strtoupper(trim((string) ($grade ?? '')));
+                if ($normalizedGrade === 'ABSENT' || $normalizedGrade === 'ABS') {
+                    return ['text' => 'Hajafika', 'class' => 'remark-inc'];
+                }
                 if ($grade === null || $grade === '' || $normalizedGrade === 'N/A' || $normalizedGrade === 'INCOMPLETE' || $normalizedGrade === '-') {
                     return ['text' => 'Haijakamilika', 'class' => 'remark-inc'];
                 }
@@ -226,6 +229,12 @@
             /** Short grade for narrow Daraja cells (avoid "Incomplete" overflow). */
             function pdfDisplayGrade($grade) {
                 $g = trim((string) ($grade ?? ''));
+                if (
+                    strcasecmp($g, 'Absent') === 0 ||
+                    strcasecmp($g, 'Abs') === 0
+                ) {
+                    return 'Abs';
+                }
                 if (
                     $g === '' ||
                     strcasecmp($g, 'Incomplete') === 0 ||
@@ -1597,6 +1606,23 @@
                 $pdfStudentClassName = $student->subclass->class->class_name
                     ?? ($student->oldSubclass->class->class_name ?? '');
                 $isALevelPdf = $isSecondaryPdf && pdfIsALevelClassName($pdfStudentClassName);
+                $pdfResultFormat = strtolower((string) ($filters['result_format'] ?? ($resultFormat ?? 'both')));
+                if (!in_array($pdfResultFormat, ['average', 'division', 'both'], true)) {
+                    $pdfResultFormat = 'both';
+                }
+                $showPdfAverage = array_key_exists('show_average', $filters ?? [])
+                    ? (bool) $filters['show_average']
+                    : (isset($showAverage) ? (bool) $showAverage : in_array($pdfResultFormat, ['average', 'both'], true));
+                $showPdfDivision = array_key_exists('show_division', $filters ?? [])
+                    ? (bool) $filters['show_division']
+                    : (isset($showDivision) ? (bool) $showDivision : in_array($pdfResultFormat, ['division', 'both'], true));
+                if (!$isSecondaryPdf) {
+                    $showPdfAverage = true;
+                    $showPdfDivision = false;
+                    $pdfResultFormat = 'average';
+                } else {
+                    $showPdfDivision = $showPdfDivision && $isSecondaryPdf;
+                }
             @endphp
             <div class="remark-color-legend">
                 <div class="remark-color-legend-title">Maelezo ya Maoni</div>
@@ -1685,8 +1711,16 @@
                     <tbody>
                         @foreach($detailedSingleData['subjects'] as $i => $subj)
                             @php
-                                $isIncompleteSubj = !empty($subj['is_incomplete']) || strtoupper(trim((string)($subj['grade'] ?? ''))) === 'INCOMPLETE';
-                                $subjGradeRaw = $isIncompleteSubj ? 'Incomplete' : ($subj['grade'] ?? 'N/A');
+                                $isAbsentSubj = !empty($subj['is_absent'])
+                                    || strcasecmp((string)($subj['display_marks'] ?? ''), 'Absent') === 0
+                                    || strcasecmp((string)($subj['marks'] ?? ''), 'Absent') === 0
+                                    || strcasecmp((string)($subj['grade'] ?? ''), 'Absent') === 0;
+                                $isIncompleteSubj = !$isAbsentSubj && (
+                                    !empty($subj['is_incomplete']) || strtoupper(trim((string)($subj['grade'] ?? ''))) === 'INCOMPLETE'
+                                );
+                                $subjGradeRaw = $isAbsentSubj
+                                    ? 'Absent'
+                                    : ($isIncompleteSubj ? 'Incomplete' : ($subj['grade'] ?? 'N/A'));
                                 $subjGrade = pdfDisplayGrade($subjGradeRaw);
                                 $remarkInfo = getSubjectRemarkInfo($subjGradeRaw, $isSecondaryPdf, $isALevelPdf);
                                 $subjExams = $subj['exams'] ?? [];
@@ -1790,14 +1824,18 @@
                             <span class="sg-k">Jumla ya Alama</span> :
                             <span class="sg-v">{{ number_format($detailedSingleData['totalMarks'] ?? 0, 1) }}</span>
                         </td>
+                        @if($showPdfAverage)
                         <td>
                             <span class="sg-k">Wastani</span> :
                             <span class="sg-v">{{ pdfFormatAverageMarks($detailedSingleData['averageMarks'] ?? 0) }}</span>
                         </td>
+                        @endif
+                        @if(!$isSecondaryPdf || $showPdfAverage)
                         <td>
                             <span class="sg-k">Daraja</span> :
                             <span class="sg-v">{{ $sumGradeLetter }}</span>
                         </td>
+                        @endif
                         <td>
                             @if($isALevelPdf)
                                 <span class="sg-k">Nafasi (Mchepuo)</span> :
@@ -1813,16 +1851,16 @@
                         </td>
                     </tr>
                     <tr>
-                        @if($isSecondaryPdf)
+                        @if($isSecondaryPdf && $showPdfDivision)
                             <td>
-                                <span class="sg-k">Daraja</span> :
-                                <span class="sg-v">{{ $sumDivisionRoman !== '' ? $sumDivisionRoman : '0' }}</span>
+                                <span class="sg-k">Divisheni</span> :
+                                <span class="sg-v">{{ ($sumDivisionFull !== '' && $sumDivisionFull !== '-') ? $sumDivisionFull : ($sumDivisionRoman !== '' ? $sumDivisionRoman : '0') }}</span>
                             </td>
                             <td>
                                 <span class="sg-k">Pointi</span> :
                                 <span class="sg-v">{{ $detailedSingleData['totalPoints'] ?? '-' }}</span>
                             </td>
-                        @else
+                        @elseif(!$isSecondaryPdf)
                             <td>
                                 <span class="sg-k">Daraja</span> :
                                 <span class="sg-v">{{ $detailedSingleData['grade'] ?? 'N/A' }}</span>
@@ -1948,8 +1986,16 @@
                     <tbody>
                         @foreach($detailedSingleData['subjects'] as $i => $subj)
                             @php
-                                $isIncompleteSubj = !empty($subj['is_incomplete']) || strtoupper(trim((string)($subj['grade'] ?? ''))) === 'INCOMPLETE';
-                                $subjGradeRaw = $isIncompleteSubj ? 'Incomplete' : ($subj['grade'] ?? 'N/A');
+                                $isAbsentSubj = !empty($subj['is_absent'])
+                                    || strcasecmp((string)($subj['display_marks'] ?? ''), 'Absent') === 0
+                                    || strcasecmp((string)($subj['marks'] ?? ''), 'Absent') === 0
+                                    || strcasecmp((string)($subj['grade'] ?? ''), 'Absent') === 0;
+                                $isIncompleteSubj = !$isAbsentSubj && (
+                                    !empty($subj['is_incomplete']) || strtoupper(trim((string)($subj['grade'] ?? ''))) === 'INCOMPLETE'
+                                );
+                                $subjGradeRaw = $isAbsentSubj
+                                    ? 'Absent'
+                                    : ($isIncompleteSubj ? 'Incomplete' : ($subj['grade'] ?? 'N/A'));
                                 $subjGrade = pdfDisplayGrade($subjGradeRaw);
                                 $remarkInfo = getSubjectRemarkInfo($subjGradeRaw, $isSecondaryPdf, $isALevelPdf);
                             @endphp
@@ -2021,10 +2067,12 @@
                     </tbody>
                 </table>
                 <div class="result-bar">
-                    <strong>Jumla:</strong> {{ number_format($detailedSingleData['totalMarks'] ?? 0, 0) }} &nbsp;|&nbsp;
-                    <strong>Wastani:</strong> {{ pdfFormatAverageMarks($detailedSingleData['averageMarks'] ?? 0) }} &nbsp;|&nbsp;
-                    <strong>Daraja:</strong> {{ $detailedSingleData['grade'] ?? 'N/A' }}
-                    @if(isset($detailedSingleData['division']))
+                    <strong>Jumla:</strong> {{ number_format($detailedSingleData['totalMarks'] ?? 0, 0) }}
+                    @if($showPdfAverage)
+                        &nbsp;|&nbsp; <strong>Wastani:</strong> {{ pdfFormatAverageMarks($detailedSingleData['averageMarks'] ?? 0) }}
+                        &nbsp;|&nbsp; <strong>Daraja:</strong> {{ $detailedSingleData['grade'] ?? 'N/A' }}
+                    @endif
+                    @if($showPdfDivision && isset($detailedSingleData['division']))
                         &nbsp;|&nbsp; <strong>Divisheni:</strong> {{ pdfNormalizeDivision($detailedSingleData['division'] ?? '', $detailedSingleData['totalPoints'] ?? null) }}
                     @endif
                     @if(isset($detailedSingleData['position']))
@@ -2040,14 +2088,33 @@
             @endif
 
         @elseif($filters['type'] === 'report')
+            @php
+                $pdfResultFormat = strtolower((string) ($filters['result_format'] ?? ($resultFormat ?? 'both')));
+                if (!in_array($pdfResultFormat, ['average', 'division', 'both'], true)) {
+                    $pdfResultFormat = 'both';
+                }
+                $isSecondaryReportPdf = strtolower($schoolType ?? 'Secondary') === 'secondary';
+                $showPdfAverage = array_key_exists('show_average', $filters ?? [])
+                    ? (bool) $filters['show_average']
+                    : in_array($pdfResultFormat, ['average', 'both'], true);
+                $showPdfDivision = $isSecondaryReportPdf && (
+                    array_key_exists('show_division', $filters ?? [])
+                        ? (bool) $filters['show_division']
+                        : in_array($pdfResultFormat, ['division', 'both'], true)
+                );
+                if (!$isSecondaryReportPdf) {
+                    $showPdfAverage = true;
+                    $showPdfDivision = false;
+                }
+            @endphp
             <div class="section-title">Term Performance Summary</div>
             <table class="data">
                 <thead>
                     <tr>
                         <th>Total Marks</th>
-                        <th class="tc">Average (%)</th>
-                        <th class="tc">Grade</th>
-                        <th class="tc">Division</th>
+                        @if($showPdfAverage)<th class="tc">Average (%)</th>@endif
+                        @if($showPdfAverage)<th class="tc">Grade</th>@endif
+                        @if($showPdfDivision)<th class="tc">Division</th>@endif
                         <th class="tc">Position</th>
                         <th class="tc">Exams</th>
                     </tr>
@@ -2055,9 +2122,13 @@
                 <tbody>
                     <tr>
                         <td class="bold">{{ number_format($result['total_marks'], 0) }}</td>
-                        <td class="tc bold">{{ pdfFormatAverageMarks($result['average_marks'] ?? 0) }}</td>
-                        <td class="tc"><span class="badge-pale">{{ $result['grade'] ?? 'N/A' }}</span></td>
-                        <td class="tc"><span class="badge-red">{{ pdfNormalizeDivision($result['division'] ?? '', $result['total_points'] ?? null) }}</span></td>
+                        @if($showPdfAverage)
+                            <td class="tc bold">{{ pdfFormatAverageMarks($result['average_marks'] ?? 0) }}</td>
+                            <td class="tc"><span class="badge-pale">{{ $result['grade'] ?? 'N/A' }}</span></td>
+                        @endif
+                        @if($showPdfDivision)
+                            <td class="tc"><span class="badge-red">{{ pdfNormalizeDivision($result['division'] ?? '', $result['total_points'] ?? null) }}</span></td>
+                        @endif
                         <td class="tc"><span class="badge-grn">{{ $result['position'] ?? 'N/A' }}</span></td>
                         <td class="tc">{{ $result['exam_count'] ?? 0 }}</td>
                     </tr>
@@ -2069,6 +2140,22 @@
                 $pdfExamClassName = $student->subclass->class->class_name
                     ?? ($student->oldSubclass->class->class_name ?? '');
                 $isALevelExamPdf = $isSecondaryExamPdf && pdfIsALevelClassName($pdfExamClassName);
+                $pdfResultFormat = strtolower((string) ($filters['result_format'] ?? ($resultFormat ?? 'both')));
+                if (!in_array($pdfResultFormat, ['average', 'division', 'both'], true)) {
+                    $pdfResultFormat = 'both';
+                }
+                $showPdfAverage = array_key_exists('show_average', $filters ?? [])
+                    ? (bool) $filters['show_average']
+                    : in_array($pdfResultFormat, ['average', 'both'], true);
+                $showPdfDivision = $isSecondaryExamPdf && (
+                    array_key_exists('show_division', $filters ?? [])
+                        ? (bool) $filters['show_division']
+                        : in_array($pdfResultFormat, ['division', 'both'], true)
+                );
+                if (!$isSecondaryExamPdf) {
+                    $showPdfAverage = true;
+                    $showPdfDivision = false;
+                }
             @endphp
             <div class="remark-color-legend">
                 <div class="remark-color-legend-title">Maelezo ya Maoni</div>
@@ -2107,14 +2194,26 @@
                     <tbody>
                         @foreach($examResult['subjects'] as $i => $subject)
                             @php
-                                $examSubjGradeRaw = $subject['grade'] ?? 'N/A';
+                                $examIsAbsent = !empty($subject['is_absent'])
+                                    || strcasecmp((string)($subject['display_marks'] ?? ''), 'Absent') === 0
+                                    || strcasecmp((string)($subject['marks'] ?? ''), 'Absent') === 0;
+                                $examSubjGradeRaw = $examIsAbsent
+                                    ? 'Absent'
+                                    : ($subject['display_grade'] ?? $subject['grade'] ?? 'N/A');
                                 $examSubjGrade = pdfDisplayGrade($examSubjGradeRaw);
                                 $examRemarkInfo = getSubjectRemarkInfo($examSubjGradeRaw, $isSecondaryExamPdf, $isALevelExamPdf);
+                                $examMarksDisplay = $examIsAbsent
+                                    ? 'Absent'
+                                    : (isset($subject['marks']) && is_numeric($subject['marks'])
+                                        ? number_format((float)$subject['marks'], 0)
+                                        : (isset($subject['marks']) && $subject['marks'] !== '' && $subject['marks'] !== null
+                                            ? (string)$subject['marks']
+                                            : 'N/A'));
                             @endphp
                             <tr class="{{ $i % 2 == 0 ? '' : 'even' }}">
                                 <td>
                                     {{ $subject['subject_name'] }}
-                                    @if(!empty($subject['is_duo']) && !empty($subject['papers']))
+                                    @if(!empty($subject['is_duo']) && !empty($subject['papers']) && !$examIsAbsent)
                                         <div style="font-size:11px; color:#555; margin-top:2px;">
                                             @foreach($subject['papers'] as $paper)
                                                 @php
@@ -2124,22 +2223,26 @@
                                                 @endphp
                                                 <div>{{ $paper['component_name'] ?? 'Paper' }}: {{ $pm }}</div>
                                             @endforeach
-                                            <div><strong>Jumla: {{ isset($subject['marks']) ? number_format((float)$subject['marks'], 0) : 'N/A' }}%</strong></div>
+                                            <div><strong>Jumla: {{ isset($subject['marks']) && is_numeric($subject['marks']) ? number_format((float)$subject['marks'], 0) : 'N/A' }}%</strong></div>
                                         </div>
                                     @endif
                                 </td>
-                                <td class="tc bold">{{ isset($subject['marks']) ? number_format((float)$subject['marks'], 0) : 'N/A' }}</td>
-                                <td class="daraja-cell">{{ $examSubjGrade }}</td>
+                                <td class="tc bold">{{ $examMarksDisplay }}</td>
+                                <td class="daraja-cell">{{ $examIsAbsent ? 'Abs' : $examSubjGrade }}</td>
                                 <td class="tc remark-cell {{ $examRemarkInfo['class'] }}">{{ $examRemarkInfo['text'] }}</td>
                             </tr>
                         @endforeach
                     </tbody>
                 </table>
                 <div class="result-bar">
-                    <strong>Jumla:</strong> {{ number_format($examResult['total_marks'], 0) }} &nbsp;|&nbsp;
-                    <strong>Wastani:</strong> {{ pdfFormatAverageMarks($examResult['average_marks'] ?? 0) }} &nbsp;|&nbsp;
-                    <strong>Daraja:</strong> {{ $examResult['grade'] ?? 'N/A' }} &nbsp;|&nbsp;
-                    <strong>Divisheni:</strong> {{ pdfNormalizeDivision($examResult['division'] ?? '', $examResult['total_points'] ?? null) }}
+                    <strong>Jumla:</strong> {{ number_format($examResult['total_marks'], 0) }}
+                    @if($showPdfAverage)
+                        &nbsp;|&nbsp; <strong>Wastani:</strong> {{ pdfFormatAverageMarks($examResult['average_marks'] ?? 0) }}
+                        &nbsp;|&nbsp; <strong>Daraja:</strong> {{ $examResult['grade'] ?? 'N/A' }}
+                    @endif
+                    @if($showPdfDivision)
+                        &nbsp;|&nbsp; <strong>Divisheni:</strong> {{ pdfNormalizeDivision($examResult['division'] ?? '', $examResult['total_points'] ?? null) }}
+                    @endif
                 </div>
             @endforeach
         @endif

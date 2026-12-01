@@ -581,18 +581,22 @@ a#menuToggle.menutoggle,
     color: #2f2f2f !important;
 }
 #header .sx-theme-toggle {
-    width: 36px !important;
-    height: 36px !important;
-    border: 1px solid rgba(255,255,255,0.35) !important;
+    width: auto !important;
+    height: auto !important;
+    border: none !important;
     background: transparent !important;
+    box-shadow: none !important;
     color: #fff !important;
     border-radius: 0 !important;
+    padding: 0.4rem 0.45rem !important;
     flex-shrink: 0;
 }
 #header .sx-theme-toggle i { color: #fff !important; }
 #header .sx-theme-toggle:hover {
-    background: rgba(255,255,255,0.12) !important;
+    background: transparent !important;
+    border: none !important;
     color: #fff !important;
+    opacity: 0.85;
 }
 #header .header-academic-year { margin-left: 8px !important; }
 #header .header-academic-year .ay-label { color: rgba(255,255,255,0.9) !important; }
@@ -682,6 +686,7 @@ html[data-sx-theme="dark"] #header .admin-header-brand img {
 </style>
 @include('includes.mobile_app_bar_styles')
 @include('includes.shulexpert_theme_css')
+@include('includes.header_notification_bell_styles')
 </head>
 <body>
     {{-- Fixed mobile top bar (same UX as Admin/Staff when sidebar is off-canvas) --}}
@@ -1203,6 +1208,8 @@ html[data-sx-theme="dark"] #header .admin-header-brand img {
                             $hasClassesPermission = false;
                             $hasResultPermission = false;
                             $hasAttendancePermission = false;
+                            $hasStudentAttendancePermission = false;
+                            $hasTeacherAttendancePermission = false;
                             $hasStudentPermission = false;
                             $hasParentPermission = false;
                             $hasTimetablePermission = false;
@@ -1285,17 +1292,38 @@ html[data-sx-theme="dark"] #header .admin-header-brand img {
                                     });
                                 }
 
-                                // Check attendance category
-                                if ($teacherPermissionsByCategory->has('attendance')) {
-                                    $hasAttendancePermission = $teacherPermissionsByCategory->get('attendance')->count() > 0;
+                                // Student / teacher attendance (legacy `attendance` grants both)
+                                if ($teacherPermissionsByCategory->has('attendance')
+                                    && $teacherPermissionsByCategory->get('attendance')->count() > 0) {
+                                    $hasAttendancePermission = true;
+                                    $hasStudentAttendancePermission = true;
+                                    $hasTeacherAttendancePermission = true;
                                 }
-
-                                // Fallback
-                                if (!$hasAttendancePermission && isset($teacherPermissions)) {
-                                    $hasAttendancePermission = $teacherPermissions->contains(function($p) {
-                                        return strpos(strtolower($p), 'attendance') !== false;
-                                    });
+                                if ($teacherPermissionsByCategory->has('student_attendance')
+                                    && $teacherPermissionsByCategory->get('student_attendance')->count() > 0) {
+                                    $hasStudentAttendancePermission = true;
                                 }
+                                if ($teacherPermissionsByCategory->has('teacher_attendance')
+                                    && $teacherPermissionsByCategory->get('teacher_attendance')->count() > 0) {
+                                    $hasTeacherAttendancePermission = true;
+                                }
+                                if (isset($teacherPermissions)) {
+                                    if (!$hasStudentAttendancePermission) {
+                                        $hasStudentAttendancePermission = $teacherPermissions->contains(function ($p) {
+                                            $p = strtolower((string) $p);
+                                            return strpos($p, 'student_attendance') !== false
+                                                || preg_match('/^attendance_/', $p);
+                                        });
+                                    }
+                                    if (!$hasTeacherAttendancePermission) {
+                                        $hasTeacherAttendancePermission = $teacherPermissions->contains(function ($p) {
+                                            $p = strtolower((string) $p);
+                                            return strpos($p, 'teacher_attendance') !== false
+                                                || preg_match('/^attendance_/', $p);
+                                        });
+                                    }
+                                }
+                                $hasAttendancePermission = $hasStudentAttendancePermission || $hasTeacherAttendancePermission;
 
                                 // Check student category
                                 if ($teacherPermissionsByCategory->has('student')) {
@@ -1506,8 +1534,11 @@ html[data-sx-theme="dark"] #header .admin-header-brand img {
                                     <li><a href="{{ route('manageResults') }}" class="nav-link"><i class="fa fa-trophy"></i> Results</a></li>
                                 @endif
 
-                                @if($hasAttendancePermission)
-                                    <li><a href="{{ route('manageAttendance') }}" class="nav-link"><i class="fa fa-check-square-o"></i> Attendance</a></li>
+                                @if($hasStudentAttendancePermission)
+                                    <li><a href="{{ route('manageAttendance') }}" class="nav-link"><i class="fa fa-check-square-o"></i> Student Attendance</a></li>
+                                @endif
+                                @if($hasTeacherAttendancePermission)
+                                    <li><a href="{{ route('manageTeacherStaffAttendance') }}" class="nav-link"><i class="fa fa-users"></i> Teacher Attendance</a></li>
                                 @endif
 
                                 @if($hasStudentPermission)
@@ -1552,10 +1583,6 @@ html[data-sx-theme="dark"] #header .admin-header-brand img {
 
                                 @if($hasPrintingUnitPermission)
                                     <li><a href="{{ route('admin.printing_unit') }}" class="nav-link"><i class="fa fa-print"></i> Printing Unit</a></li>
-                                @endif
-
-                                @if($hasWatchmanPermission)
-                                    <li><a href="{{ route('manage_watchman') }}" class="nav-link"><i class="fa fa-shield"></i> Watchman</a></li>
                                 @endif
 
                                 @if($hasSchoolVisitorsPermission)
@@ -1660,52 +1687,45 @@ html[data-sx-theme="dark"] #header .admin-header-brand img {
                                 $notifications = $teacherNotifications ?? collect();
                                 $notificationCount = $notifications->count();
                             @endphp
-                            <button class="btn btn-secondary dropdown-toggle position-relative" type="button" id="notification" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <button class="btn btn-secondary dropdown-toggle position-relative header-notif-toggle" type="button" id="notification" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 <i class="fa fa-bell-o header-icon-muted"></i>
                                 @if($notificationCount > 0)
                                     <span class="count bg-danger notification-count">{{ $notificationCount }}</span>
                                 @endif
                             </button>
-                            <div class="dropdown-menu" aria-labelledby="notification" style="max-width: 400px; min-width: 300px;">
-                                @if($notificationCount > 0)
-                                    <p class="red px-3 py-2 mb-0" style="font-weight: bold; border-bottom: 1px solid rgba(0,0,0,0.1);">
-                                        You have {{ $notificationCount }} Notification{{ $notificationCount > 1 ? 's' : '' }}
-                                    </p>
-                                    <div style="max-height: 400px; overflow-y: auto;">
-                                        @foreach($notifications as $notification)
-                                            @php
-                                                $bgClass = 'bg-flat-color-1';
-                                                if(isset($notification['color'])) {
-                                                    if($notification['color'] === 'danger') {
-                                                        $bgClass = 'bg-flat-color-5';
-                                                    } elseif($notification['color'] === 'warning') {
-                                                        $bgClass = 'bg-flat-color-4';
-                                                    } elseif($notification['color'] === 'info') {
-                                                        $bgClass = 'bg-flat-color-1';
-                                                    } elseif($notification['color'] === 'success') {
-                                                        $bgClass = 'bg-flat-color-2';
-                                                    }
-                                                }
-                                            @endphp
-                                            <a class="dropdown-item media {{ $bgClass }}" href="{{ $notification['link'] ?? '#' }}" style="padding: 12px 15px; border-bottom: 1px solid rgba(0,0,0,0.1); transition: background 0.2s;">
-                                                <i class="fa {{ $notification['icon'] ?? 'fa-bell' }}" style="margin-right: 12px; font-size: 1.2rem; color: #940000;"></i>
-                                                <div class="media-body" style="flex: 1;">
-                                                    <strong style="display: block; margin-bottom: 4px; color: #333; font-size: 0.9rem;">{{ $notification['title'] ?? 'Notification' }}</strong>
-                                                    <p style="margin: 0; font-size: 0.85rem; color: #666; line-height: 1.4;">{{ $notification['message'] ?? '' }}</p>
-                                                    @if(isset($notification['date']))
-                                                        <small style="font-size: 0.75rem; opacity: 0.7; color: #888; margin-top: 4px; display: block;">
-                                                            <i class="fa fa-clock-o"></i> {{ \Carbon\Carbon::parse($notification['date'])->diffForHumans() }}
-                                                        </small>
+                            <div class="dropdown-menu header-notif-menu" aria-labelledby="notification">
+                                <div class="perm-bell-head">
+                                    <p class="red">Notifications: {{ $notificationCount }}</p>
+                                </div>
+                                <div class="header-notif-list">
+                                    @forelse($notifications as $notification)
+                                        @php
+                                            $noteTime = !empty($notification['date'])
+                                                ? \Carbon\Carbon::parse($notification['date'])->diffForHumans()
+                                                : '';
+                                        @endphp
+                                        <a class="bell-note is-unread" href="{{ $notification['link'] ?? '#' }}">
+                                            <div class="bell-note-icon">
+                                                <i class="fa {{ $notification['icon'] ?? 'fa-bell' }}"></i>
+                                            </div>
+                                            <div class="bell-note-main">
+                                                <div class="bell-note-top">
+                                                    <div class="bell-note-title">{{ $notification['title'] ?? 'Notification' }}</div>
+                                                    @if($noteTime)
+                                                        <div class="bell-note-time">{{ $noteTime }}</div>
                                                     @endif
                                                 </div>
-                                            </a>
-                                        @endforeach
-                                    </div>
-                                @else
-                                    <p class="px-3 py-4 mb-0 text-muted" style="text-align: center;">
-                                        <i class="fa fa-bell-slash"></i> No notifications
-                                    </p>
-                                @endif
+                                                <div class="bell-note-meta">{{ $notification['message'] ?? '' }}</div>
+                                            </div>
+                                        </a>
+                                    @empty
+                                        <div class="bell-note is-read">
+                                            <div class="bell-note-main">
+                                                <div class="bell-note-title">No notifications.</div>
+                                            </div>
+                                        </div>
+                                    @endforelse
+                                </div>
                             </div>
                         </div>
 

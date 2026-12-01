@@ -2,60 +2,142 @@
     $bbRole = $bbAccess['role'] ?? 'admin';
     $bbPriv = $bbAccess['privileges'] ?? [];
     $canManageActors = !empty($bbAccess['can_manage_actors']);
+    $bbIsTeacherActor = (($bbAccess['actor_type'] ?? '') === 'teacher' && $bbRole !== 'admin');
 @endphp
-@if($bbRole === 'admin')
-    @include('includes.Admin_nav')
-@elseif(($bbAccess['actor_type'] ?? '') === 'teacher')
-    @include('includes.teacher_nav')
-@else
-    @include('includes.staff_nav')
-@endif
-<meta name="csrf-token" content="{{ csrf_token() }}">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/sweetalert2@11/dist/sweetalert2.min.css" />
+@extends($bbIsTeacherActor ? 'layouts.teacher_corp' : 'layouts.admin_corp')
+@section('title', 'Black Book - ShuleXpert')
+@section('page_title', 'Black Book')
+@section('page_breadcrumb', 'Discipline Management')
+@section('content')
+
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
 
 <style>
-    body, .content, .card, .btn, .form-control, .table { font-family: "Century Gothic", Arial, sans-serif; }
-    .card, .btn, .form-control { border-radius: 0 !important; }
-    .bg-primary-custom { background-color: #940000 !important; }
+    .sx-bb-page,
+    .sx-bb-page .card,
+    .sx-bb-page .btn,
+    .sx-bb-page .form-control,
+    .sx-bb-page .table,
+    .sx-bb-modal,
+    .sx-bb-modal .btn,
+    .sx-bb-modal .form-control {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-bb-page,
+    .sx-bb-page .card-body,
+    .sx-bb-page .table,
+    .sx-bb-page .table th,
+    .sx-bb-page .table td,
+    .sx-bb-page label,
+    .sx-bb-page p,
+    .sx-bb-page small,
+    .sx-bb-page .text-muted,
+    .sx-bb-page strong {
+        color: #000;
+    }
+    .sx-bb-page .btn,
+    .sx-bb-page .form-control,
+    .sx-bb-page .card,
+    .sx-bb-modal .btn,
+    .sx-bb-modal .form-control,
+    .sx-bb-modal .modal-content {
+        border-radius: 0 !important;
+    }
+    .sx-bb-page .form-control {
+        min-height: 40px;
+        border-color: #ddd;
+        color: #000 !important;
+    }
+    .sx-bb-page label {
+        font-weight: 700;
+        font-size: 0.78rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        color: #000 !important;
+    }
+
+    .sx-bb-toolbar,
+    .sx-bb-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
+    }
+    .sx-bb-toolbar { padding: 1rem 1.15rem; }
+    .sx-bb-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-bb-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-bb-toolbar .section-hint {
+        font-size: 0.82rem; margin: 0; color: #000 !important;
+    }
+    .sx-bb-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .sx-bb-panel-head {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 0.75rem; padding: 0.85rem 1.15rem; border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-bb-panel-head strong { font-size: 0.95rem; font-weight: 700; color: #000 !important; }
+    .sx-bb-panel .card-body { padding: 1rem 1.15rem 1.25rem; }
+
+    .bg-primary-custom { background-color: #940000 !important; color: #fff !important; }
     .text-primary-custom { color: #940000 !important; }
-    .btn-primary-custom { background: #940000; border-color: #940000; color: #fff; }
-    .btn-primary-custom:hover { background: #b30000; border-color: #b30000; color: #fff; }
-    /* Force horizontal tabs, teacher_nav uses legacy Bootstrap without list-group-horizontal */
-    .bb-menu {
-        display: flex !important;
-        flex-direction: row !important;
-        flex-wrap: wrap;
+    .btn-primary-custom {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
+        border-radius: 0; font-weight: 700;
     }
-    .bb-menu .list-group-item {
-        cursor: pointer;
-        border-left: 4px solid transparent;
-        text-align: center;
-        flex: 1 1 auto;
-        border-top-width: 1px;
-        border-bottom-width: 1px;
-        border-right-width: 0;
+    .btn-primary-custom:hover,
+    .btn-primary-custom:focus {
+        background: #7a0000 !important; border-color: #7a0000 !important; color: #fff !important;
     }
-    .bb-menu .list-group-item + .list-group-item {
-        border-left-width: 0;
+    .sx-bb-page .btn-secondary,
+    .sx-bb-modal .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+        border-radius: 0 !important; font-weight: 700;
     }
-    .bb-menu .list-group-item:first-child {
-        border-left-width: 1px;
+    .sx-bb-page .btn-secondary:hover,
+    .sx-bb-modal .btn-secondary:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
     }
-    .bb-menu .list-group-item.active {
-        border-left-color: #940000;
-        background: #fff5f5;
-        color: #940000;
-        font-weight: 600;
-        margin-top: 0;
+
+    .sx-bb-tabs {
+        display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 1rem; padding: 0; list-style: none;
     }
+    .sx-bb-tabs .sx-bb-tab {
+        border: 1px solid #ddd; background: #fff; color: #000; font-weight: 700;
+        padding: 0.45rem 0.75rem; cursor: pointer; border-radius: 0;
+        font-size: 0.82rem;
+    }
+    .sx-bb-tabs .sx-bb-tab:hover { border-color: #940000; color: #940000; background: #fff5f5; }
+    .sx-bb-tabs .sx-bb-tab.active {
+        background: #fff5f5; border-color: #940000; color: #940000;
+        border-bottom: 3px solid #940000;
+    }
+    .sx-bb-tabs .sx-bb-tab .badge {
+        border-radius: 0; font-weight: 700; margin-left: 0.25rem;
+    }
+
     .bb-section { display: none; }
     .bb-section.active { display: block; }
-    .bb-stat { background: #fff5f5; border: 1px solid #f0d0d0; padding: 1rem; text-align: center; height: 100%; }
+    .bb-stat {
+        background: #fff; border: 1px solid #f0e4e4; border-top: 3px solid #940000;
+        padding: 1rem; text-align: center; height: 100%;
+    }
     .bb-stat h3 { color: #940000; margin: 0; font-weight: 700; }
-    .bb-view-toggle .btn.active { background: #940000; color: #fff; border-color: #940000; }
-    /* Mobile-first grid/list */
+    .bb-stat .small { color: #000 !important; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.72rem; }
+
+    .bb-view-toggle .btn {
+        border-radius: 0 !important; border-color: #ddd; color: #000; font-weight: 700;
+    }
+    .bb-view-toggle .btn.active {
+        background: #940000 !important; color: #fff !important; border-color: #940000 !important;
+    }
+
     .bb-data-wrapper .bb-list-view { display: none; }
     .bb-data-wrapper .bb-grid-view { display: flex; flex-wrap: wrap; }
     @media (min-width: 768px) {
@@ -66,155 +148,198 @@
     .bb-data-wrapper[data-active-view="list"] .bb-grid-view { display: none !important; }
     .bb-data-wrapper[data-active-view="grid"] .bb-list-view { display: none !important; }
     .bb-data-wrapper[data-active-view="grid"] .bb-grid-view { display: flex !important; flex-wrap: wrap; }
+
     .bb-report-card {
-        border: 1px solid #eee; padding: 14px; margin-bottom: 12px;
-        background: #fff; height: 100%; border-left: 4px solid #940000;
+        border: 1px solid #f0e4e4; padding: 14px; margin-bottom: 12px;
+        background: #fff; height: 100%; border-top: 3px solid #940000;
     }
-    .bb-report-card .bb-report-meta { font-size: 0.8rem; color: #888; margin-bottom: 6px; }
-    .bb-report-card .bb-report-student { font-weight: 700; color: #333; font-size: 1rem; }
-    .bb-report-card .bb-report-class { font-size: 0.85rem; color: #666; }
+    .bb-report-card .bb-report-meta { font-size: 0.8rem; color: #555; margin-bottom: 6px; font-weight: 600; }
+    .bb-report-card .bb-report-student { font-weight: 800; color: #000; font-size: 1rem; }
+    .bb-report-card .bb-report-class { font-size: 0.85rem; color: #000; font-weight: 600; }
     .bb-report-card .bb-report-desc {
-        font-size: 0.88rem; color: #444; margin: 8px 0;
-        border-top: 1px dashed #eee; padding-top: 8px;
+        font-size: 0.88rem; color: #000; margin: 8px 0;
+        border-top: 1px solid #f0e4e4; padding-top: 8px;
     }
-    .bb-card-item { border: 1px solid #eee; padding: 12px; margin-bottom: 12px; background: #fff; height: 100%; }
+    .bb-card-item {
+        border: 1px solid #f0e4e4; padding: 12px; margin-bottom: 12px;
+        background: #fff; height: 100%; border-top: 3px solid #940000;
+    }
     .bb-weight-badge { background: #940000; color: #fff; padding: 2px 8px; font-size: 0.75rem; }
-    .bb-status-pending { color: #f39c12; font-weight: 600; }
-    .bb-status-viewed { color: #3498db; font-weight: 600; }
-    .bb-status-resolved { color: #27ae60; font-weight: 600; }
-    .bb-status-monitored { color: #8e44ad; font-weight: 600; }
+    .bb-status-pending { color: #b26a00; font-weight: 700; }
+    .bb-status-viewed { color: #0d47a1; font-weight: 700; }
+    .bb-status-resolved { color: #146c2e; font-weight: 700; }
+    .bb-status-monitored { color: #6a1b9a; font-weight: 700; }
     .bb-monitoring-switch.disabled { opacity: 0.65; pointer-events: none; }
     .bb-draft-table th, .bb-draft-table td { vertical-align: middle; }
-    .bb-draft-empty { color: #888; font-size: 0.9rem; }
-    @media (max-width: 768px) {
-        .bb-menu .list-group-item { font-size: 0.78rem; padding: 8px 4px; }
-        .bb-menu .list-group-item i { display: block; margin-bottom: 2px; }
+    .bb-draft-empty { color: #555; font-size: 0.9rem; }
+
+    .sx-bb-page .table thead th {
+        background: #fafafa !important; color: #000 !important; border-color: #eee !important;
+        font-weight: 700; white-space: nowrap;
     }
-    .select2-container--open { z-index: 10060 !important; }
-    .select2-dropdown { z-index: 10061 !important; }
-    .select2-container--bootstrap-5 .select2-selection { border-radius: 0 !important; min-height: 38px; }
+    .sx-bb-page .alert {
+        border-radius: 0 !important; border: 1px solid #f0e4e4 !important;
+        background: #fff5f5 !important; color: #000 !important;
+    }
+
+    .swal2-container { z-index: 30000 !important; }
+    .select2-container--open { z-index: 20060 !important; }
+    .select2-dropdown { z-index: 20061 !important; }
+    .select2-container--bootstrap-5 .select2-selection { border-radius: 0 !important; min-height: 40px; }
     .select2-search--dropdown .select2-search__field { border-radius: 0 !important; }
-    /* Black Book AJAX loader */
-    .bb-ajax-bar {
-        position: fixed; top: 0; left: 0; right: 0; height: 3px; z-index: 20000;
-        pointer-events: none; opacity: 0; transition: opacity 0.2s ease;
-        background: rgba(148, 0, 0, 0.08);
+
+    .sx-bb-modal { z-index: 1080 !important; }
+    .sx-bb-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem); margin: 0.75rem auto;
+        display: flex; align-items: flex-start;
     }
-    .bb-ajax-bar.is-active { opacity: 1; }
-    .bb-ajax-bar-fill {
-        height: 100%; width: 0;
-        background: linear-gradient(90deg, #940000, #ff4d4d, #940000);
-        background-size: 200% 100%;
-        box-shadow: 0 0 10px rgba(148, 0, 0, 0.55);
-        transition: width 0.25s ease;
+    .sx-bb-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem); width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important; color: #000 !important;
     }
-    .bb-ajax-bar.is-active .bb-ajax-bar-fill {
-        animation: bbBarRun 1.1s ease-in-out infinite, bbBarShine 1.2s linear infinite;
-        width: 70%;
+    .sx-bb-modal .modal-header {
+        background: #fff !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
     }
-    .bb-ajax-bar.is-finishing .bb-ajax-bar-fill {
-        animation: none; width: 100% !important; transition: width 0.2s ease;
+    .sx-bb-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
     }
-    @keyframes bbBarRun {
-        0% { margin-left: -40%; width: 30%; }
-        50% { margin-left: 20%; width: 55%; }
-        100% { margin-left: 100%; width: 30%; }
+    .sx-bb-modal .modal-title {
+        color: #000 !important; font-weight: 700; font-size: 1.05rem; margin: 0;
     }
-    @keyframes bbBarShine {
-        0% { background-position: 200% 0; }
-        100% { background-position: -200% 0; }
+    .sx-bb-modal .modal-title i { color: #940000 !important; }
+    .sx-bb-modal .btn-close { color: #000 !important; opacity: 1; }
+    .sx-bb-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        background: #fcfcfc !important; color: #000 !important; padding: 1.15rem 1.25rem;
     }
-    .bb-ajax-overlay {
-        position: fixed; inset: 0; z-index: 19999; display: none;
-        align-items: center; justify-content: center;
-        background: rgba(20, 0, 0, 0.28); backdrop-filter: blur(2px);
+    .sx-bb-modal .modal-body label,
+    .sx-bb-modal .modal-body p,
+    .sx-bb-modal .modal-body small,
+    .sx-bb-modal .modal-body .text-muted,
+    .sx-bb-modal .modal-body strong { color: #000 !important; }
+    .sx-bb-modal .modal-footer {
+        flex: 0 0 auto !important; background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+        display: flex !important; flex-wrap: wrap; justify-content: flex-end;
     }
-    .bb-ajax-overlay.is-active { display: flex; }
-    .bb-ajax-card {
-        min-width: 220px; max-width: 320px; background: #fff;
-        border: 2px solid #940000; box-shadow: 0 12px 40px rgba(148, 0, 0, 0.25);
-        padding: 22px 24px 18px; text-align: center;
+    .sx-bb-modal .nav-tabs { border-bottom: 1px solid #f0e4e4; }
+    .sx-bb-modal .nav-tabs .nav-link {
+        border-radius: 0; color: #000; font-weight: 700; border: 1px solid transparent;
     }
-    .bb-ajax-orbit { width: 52px; height: 52px; margin: 0 auto 12px; position: relative; }
-    .bb-ajax-orbit span {
-        position: absolute; inset: 0; border: 2px solid transparent;
-        border-top-color: #940000; border-radius: 50%;
-        animation: bbOrbit 0.9s linear infinite;
+    .sx-bb-modal .nav-tabs .nav-link.active {
+        color: #940000; border-color: #f0e4e4 #f0e4e4 #fff; border-bottom: 3px solid #940000;
+        background: #fff5f5;
     }
-    .bb-ajax-orbit span:nth-child(2) {
-        inset: 8px; border-top-color: #c44;
-        animation-duration: 0.7s; animation-direction: reverse;
+
+    .sx-bb-loading {
+        position: fixed; inset: auto 0 0 0; height: 0; background: transparent;
+        display: block; pointer-events: none; z-index: 20000;
+        opacity: 0; visibility: hidden;
+        transition: opacity 0.18s ease, visibility 0.18s ease;
     }
-    .bb-ajax-orbit span:nth-child(3) {
-        inset: 16px; border-top-color: #f0a0a0; animation-duration: 0.5s;
+    .sx-bb-loading.show { opacity: 1; visibility: visible; }
+    .sx-bb-loading .sx-bb-load-bar {
+        position: absolute; left: 0; right: 0; bottom: 0; height: 3px;
+        background: rgba(148,0,0,0.12); overflow: hidden;
     }
-    @keyframes bbOrbit { to { transform: rotate(360deg); } }
-    .bb-ajax-text { font-weight: 700; color: #940000; font-size: 0.95rem; }
-    .bb-ajax-sub {
-        font-size: 0.75rem; color: #888; margin-top: 4px;
-        letter-spacing: 0.04em; text-transform: uppercase;
+    .sx-bb-loading .sx-bb-load-bar::after {
+        content: ""; position: absolute; left: -40%; width: 40%; height: 100%;
+        background: #940000; animation: sxBbLoad 1s linear infinite;
+    }
+    @keyframes sxBbLoad {
+        0% { left: -40%; }
+        100% { left: 100%; }
+    }
+    .sx-bb-loading .sx-bb-load-box {
+        position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%) translateY(8px);
+        display: inline-flex; align-items: center; gap: 0.55rem;
+        background: #fff; border: 1px solid #f0e4e4; border-top: 3px solid #940000;
+        padding: 0.45rem 0.75rem; box-shadow: 0 6px 18px rgba(0,0,0,0.08);
+        transition: transform 0.18s ease;
+    }
+    .sx-bb-loading.show .sx-bb-load-box { transform: translateX(-50%) translateY(0); }
+    .sx-bb-loading .sx-bb-load-dot {
+        width: 8px; height: 8px; background: #940000;
+        animation: sxBbPulse 0.9s ease-in-out infinite;
+    }
+    @keyframes sxBbPulse {
+        0%, 100% { opacity: 1; transform: scale(1); }
+        50% { opacity: 0.45; transform: scale(0.85); }
+    }
+    .sx-bb-loading .sx-bb-load-text {
+        font-size: 0.78rem; font-weight: 700; color: #000; white-space: nowrap;
     }
     body.bb-ajax-busy { cursor: progress; }
     body.bb-ajax-busy .btn-primary-custom,
     body.bb-ajax-busy #saveProblemCatBtn,
     body.bb-ajax-busy #savePunishCatBtn,
-    body.bb-ajax-busy #confirmResolveBtn {
+    body.bb-ajax-busy #confirmResolveBtn,
+    body.bb-ajax-busy #confirmEndPunishmentBtn {
         pointer-events: none; opacity: 0.75;
     }
 </style>
 
-<div id="bbAjaxBar" class="bb-ajax-bar" aria-hidden="true">
-    <div class="bb-ajax-bar-fill"></div>
-</div>
-<div id="bbAjaxOverlay" class="bb-ajax-overlay" aria-hidden="true">
-    <div class="bb-ajax-card">
-        <div class="bb-ajax-orbit"><span></span><span></span><span></span></div>
-        <div class="bb-ajax-text" id="bbAjaxText">Working...</div>
-        <div class="bb-ajax-sub">Please wait</div>
-    </div>
-</div>
-
-<div class="content mt-3">
-    <div class="card">
-        <div class="card-header bg-primary-custom text-white d-flex justify-content-between align-items-center flex-wrap" style="gap:8px;">
-            <strong><i class="fa fa-book"></i> Black Book, Discipline Management</strong>
-            <div class="d-flex flex-wrap" style="gap:8px;">
+<div class="sx-bb-page">
+    <div class="sx-bb-toolbar">
+        <div class="sx-bb-toolbar-row">
+            <div>
+                <h2 class="section-title">Black Book</h2>
+                <p class="section-hint">Discipline records, categories, monitoring and resolution.</p>
+            </div>
+            <div class="sx-bb-btns">
                 @if($bbRole === 'admin' || ($bbAccess['actor_type'] ?? '') === 'teacher')
-                <a href="{{ route('black_book.report_student') }}" class="btn btn-light btn-sm">
-                    <i class="fa fa-exclamation-triangle"></i> Report Student
+                <a href="{{ route('black_book.report_student') }}" class="btn btn-secondary">
+                    <i class="fas fa-exclamation-triangle"></i> Report student
                 </a>
                 @endif
                 @if($canManageActors)
-                <button type="button" class="btn btn-light btn-sm" data-toggle="modal" data-target="#blackBookActorsModal">
-                    <i class="fa fa-users"></i> Actors
+                <button type="button" class="btn btn-primary-custom" data-toggle="modal" data-bs-toggle="modal" data-target="#blackBookActorsModal" data-bs-target="#blackBookActorsModal">
+                    <i class="fas fa-users"></i> Actors
                 </button>
                 @endif
             </div>
         </div>
+    </div>
+
+    <div class="sx-bb-panel">
+        <div class="sx-bb-panel-head">
+            <strong><i class="fas fa-book" style="color:#940000;"></i> Discipline management</strong>
+        </div>
         <div class="card-body">
             <div id="bbAlert" class="alert d-none"></div>
 
-            <div class="list-group list-group-horizontal bb-menu mb-3 flex-wrap">
+            <div class="sx-bb-tabs bb-menu" role="tablist">
                 @if(!empty($bbPriv['view_dashboard']))
-                <a class="list-group-item flex-fill {{ $section === 'dashboard' ? 'active' : '' }}" data-section="section-dashboard"><i class="fa fa-dashboard"></i> Dashboard</a>
+                <button type="button" class="sx-bb-tab {{ $section === 'dashboard' ? 'active' : '' }}" data-section="section-dashboard"><i class="fas fa-tachometer-alt"></i> Dashboard</button>
                 @endif
                 @if(!empty($bbPriv['manage_problem_categories']))
-                <a class="list-group-item flex-fill {{ $section === 'categories' ? 'active' : '' }}" data-section="section-categories"><i class="fa fa-tags"></i> Problem Categories</a>
+                <button type="button" class="sx-bb-tab {{ $section === 'categories' ? 'active' : '' }}" data-section="section-categories"><i class="fas fa-tags"></i> Problem categories</button>
                 @endif
                 @if(!empty($bbPriv['manage_punishment_categories']))
-                <a class="list-group-item flex-fill {{ $section === 'punishments' ? 'active' : '' }}" data-section="section-punishments"><i class="fa fa-gavel"></i> Punishments</a>
+                <button type="button" class="sx-bb-tab {{ $section === 'punishments' ? 'active' : '' }}" data-section="section-punishments"><i class="fas fa-gavel"></i> Punishments</button>
                 @endif
                 @if(!empty($bbPriv['manage_pending']))
-                <a class="list-group-item flex-fill {{ $section === 'pending' ? 'active' : '' }}" data-section="section-pending"><i class="fa fa-clock-o"></i> Pending <span class="badge badge-warning" id="pendingBadge">{{ $stats['pending'] }}</span></a>
-                <a class="list-group-item flex-fill {{ $section === 'monitoring' ? 'active' : '' }}" data-section="section-monitoring"><i class="fa fa-eye"></i> Monitoring <span class="badge badge-purple" id="monitoringBadge" style="background:#8e44ad;">{{ $stats['monitored'] ?? 0 }}</span></a>
+                <button type="button" class="sx-bb-tab {{ $section === 'pending' ? 'active' : '' }}" data-section="section-pending"><i class="fas fa-clock"></i> Pending <span class="badge bg-warning text-dark" id="pendingBadge">{{ $stats['pending'] }}</span></button>
+                <button type="button" class="sx-bb-tab {{ $section === 'monitoring' ? 'active' : '' }}" data-section="section-monitoring"><i class="fas fa-eye"></i> Monitoring <span class="badge" id="monitoringBadge" style="background:#8e44ad;color:#fff;">{{ $stats['monitored'] ?? 0 }}</span></button>
                 @endif
                 @if(!empty($bbPriv['view_resolved']))
-                <a class="list-group-item flex-fill {{ $section === 'resolved' ? 'active' : '' }}" data-section="section-resolved"><i class="fa fa-check"></i> Resolved</a>
+                <button type="button" class="sx-bb-tab {{ $section === 'resolved' ? 'active' : '' }}" data-section="section-resolved"><i class="fas fa-check"></i> Resolved</button>
                 @endif
                 @if(!empty($bbPriv['view_reports']))
-                <a class="list-group-item flex-fill {{ $section === 'reports' ? 'active' : '' }}" data-section="section-reports"><i class="fa fa-bar-chart"></i> Reports</a>
+                <button type="button" class="sx-bb-tab {{ $section === 'reports' ? 'active' : '' }}" data-section="section-reports"><i class="fas fa-chart-bar"></i> Reports</button>
                 @endif
             </div>
+
+
 
             {{-- Dashboard --}}
             <div id="section-dashboard" class="bb-section {{ $section === 'dashboard' ? 'active' : '' }}" @if(empty($bbPriv['view_dashboard'])) style="display:none;" @endif>
@@ -226,11 +351,10 @@
                 </div>
                 <div class="card mb-3">
                     <div class="card-body">
-                        <label class="font-weight-bold text-primary-custom">Search Student Report History</label>
+                        <label class="text-primary-custom">Search Student Report History</label>
                         <div class="input-group">
                             <input type="text" id="dashStudentSearch" class="form-control" placeholder="Search by name or admission number...">
                         </div>
-                        <small class="text-muted">Students enrolled for the academic year selected in the header (Active preferred).</small>
                         <div id="dashStudentResults" class="list-group mt-2" style="max-height:200px;overflow:auto;"></div>
                         <div id="dashStudentSummary" class="mt-3 d-none"></div>
                     </div>
@@ -238,8 +362,8 @@
                 <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap" style="gap:8px;">
                     <h6 class="text-primary-custom font-weight-bold mb-0">Most Reported Students</h6>
                     <div class="btn-group btn-group-sm bb-view-toggle" data-wrapper="dashboardTopWrapper">
-                        <button type="button" class="btn btn-outline-secondary" data-view="grid" title="Grid view"><i class="fa fa-th"></i></button>
-                        <button type="button" class="btn btn-outline-secondary" data-view="list" title="List view"><i class="fa fa-list"></i></button>
+                        <button type="button" class="btn btn-secondary" data-view="grid" title="Grid view"><i class="fas fa-th"></i></button>
+                        <button type="button" class="btn btn-secondary" data-view="list" title="List view"><i class="fas fa-list"></i></button>
                     </div>
                 </div>
                 <div class="bb-data-wrapper" id="dashboardTopWrapper">
@@ -261,10 +385,10 @@
                     <h6 class="text-primary-custom font-weight-bold mb-0">Problem Categories</h6>
                     <div class="d-flex" style="gap:8px;">
                         <div class="btn-group btn-group-sm bb-view-toggle" data-wrapper="problemCatsWrapper">
-                            <button type="button" class="btn btn-outline-secondary" data-view="grid" title="Grid view"><i class="fa fa-th"></i></button>
-                            <button type="button" class="btn btn-outline-secondary" data-view="list" title="List view"><i class="fa fa-list"></i></button>
+                            <button type="button" class="btn btn-secondary" data-view="grid" title="Grid view"><i class="fas fa-th"></i></button>
+                            <button type="button" class="btn btn-secondary" data-view="list" title="List view"><i class="fas fa-list"></i></button>
                         </div>
-                        <button class="btn btn-primary-custom btn-sm" data-toggle="collapse" data-target="#addProblemCatPanel"><i class="fa fa-plus"></i> Add Category</button>
+                        <button class="btn btn-primary-custom btn-sm" data-toggle="collapse" data-bs-toggle="collapse" data-target="#addProblemCatPanel" data-bs-target="#addProblemCatPanel"><i class="fas fa-plus"></i> Add Category</button>
                     </div>
                 </div>
                 <div id="addProblemCatPanel" class="collapse mb-3">
@@ -279,12 +403,12 @@
                                 <input type="number" id="newProblemWeight" class="form-control" min="1" max="100" value="50" placeholder="100 = very serious">
                             </div>
                             <div class="col-md-4 d-flex flex-wrap" style="gap:6px;">
-                                <button type="button" class="btn btn-outline-secondary" id="addProblemToDraftBtn"><i class="fa fa-plus"></i> Add Category</button>
-                                <button type="button" class="btn btn-outline-secondary" id="addAnotherProblemBtn"><i class="fa fa-plus-circle"></i> Add Another</button>
+                                <button type="button" class="btn btn-secondary" id="addProblemToDraftBtn"><i class="fas fa-plus"></i> Add Category</button>
+                                <button type="button" class="btn btn-secondary" id="addAnotherProblemBtn"><i class="fas fa-plus-circle"></i> Add Another</button>
                             </div>
                         </div>
                         <div class="mt-3">
-                            <label class="font-weight-bold text-primary-custom mb-2">Categories to Save</label>
+                            <label class="text-primary-custom mb-2">Categories to Save</label>
                             <div class="table-responsive">
                                 <table class="table table-bordered table-sm bb-draft-table mb-0">
                                     <thead class="bg-light">
@@ -298,7 +422,7 @@
                         </div>
                         <div class="mt-3 d-flex justify-content-between align-items-center flex-wrap" style="gap:8px;">
                             <small class="text-muted" id="problemDraftCount">0 categories ready to save</small>
-                            <button type="button" class="btn btn-primary-custom" id="saveProblemCatBtn" disabled><i class="fa fa-save"></i> Save All Categories</button>
+                            <button type="button" class="btn btn-primary-custom" id="saveProblemCatBtn" disabled><i class="fas fa-save"></i> Save All Categories</button>
                         </div>
                     </div>
                 </div>
@@ -314,10 +438,10 @@
                     <h6 class="text-primary-custom font-weight-bold mb-0">Punishment Categories</h6>
                     <div class="d-flex" style="gap:8px;">
                         <div class="btn-group btn-group-sm bb-view-toggle" data-wrapper="punishCatsWrapper">
-                            <button type="button" class="btn btn-outline-secondary" data-view="grid" title="Grid view"><i class="fa fa-th"></i></button>
-                            <button type="button" class="btn btn-outline-secondary" data-view="list" title="List view"><i class="fa fa-list"></i></button>
+                            <button type="button" class="btn btn-secondary" data-view="grid" title="Grid view"><i class="fas fa-th"></i></button>
+                            <button type="button" class="btn btn-secondary" data-view="list" title="List view"><i class="fas fa-list"></i></button>
                         </div>
-                        <button class="btn btn-primary-custom btn-sm" data-toggle="collapse" data-target="#addPunishCatPanel"><i class="fa fa-plus"></i> Add Punishment</button>
+                        <button class="btn btn-primary-custom btn-sm" data-toggle="collapse" data-bs-toggle="collapse" data-target="#addPunishCatPanel" data-bs-target="#addPunishCatPanel"><i class="fas fa-plus"></i> Add Punishment</button>
                     </div>
                 </div>
                 <div id="addPunishCatPanel" class="collapse mb-3">
@@ -342,12 +466,12 @@
                                 </div>
                             </div>
                             <div class="col-md-3 d-flex flex-wrap align-items-end" style="gap:6px;">
-                                <button type="button" class="btn btn-outline-secondary" id="addPunishToDraftBtn"><i class="fa fa-plus"></i> Add Category</button>
-                                <button type="button" class="btn btn-outline-secondary" id="addAnotherPunishBtn"><i class="fa fa-plus-circle"></i> Add Another</button>
+                                <button type="button" class="btn btn-secondary" id="addPunishToDraftBtn"><i class="fas fa-plus"></i> Add Category</button>
+                                <button type="button" class="btn btn-secondary" id="addAnotherPunishBtn"><i class="fas fa-plus-circle"></i> Add Another</button>
                             </div>
                         </div>
                         <div class="mt-3">
-                            <label class="font-weight-bold text-primary-custom mb-2">Punishments to Save</label>
+                            <label class="text-primary-custom mb-2">Punishments to Save</label>
                             <div class="table-responsive">
                                 <table class="table table-bordered table-sm bb-draft-table mb-0">
                                     <thead class="bg-light">
@@ -361,7 +485,7 @@
                         </div>
                         <div class="mt-3 d-flex justify-content-between align-items-center flex-wrap" style="gap:8px;">
                             <small class="text-muted" id="punishDraftCount">0 punishments ready to save</small>
-                            <button type="button" class="btn btn-primary-custom" id="savePunishCatBtn" disabled><i class="fa fa-save"></i> Save All Punishments</button>
+                            <button type="button" class="btn btn-primary-custom" id="savePunishCatBtn" disabled><i class="fas fa-save"></i> Save All Punishments</button>
                         </div>
                     </div>
                 </div>
@@ -376,8 +500,8 @@
                 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap" style="gap:8px;">
                     <h6 class="text-primary-custom font-weight-bold mb-0">Pending & Viewed Problems</h6>
                     <div class="btn-group btn-group-sm bb-view-toggle" data-wrapper="pendingWrapper">
-                        <button type="button" class="btn btn-outline-secondary" data-view="grid" title="Grid view"><i class="fa fa-th"></i></button>
-                        <button type="button" class="btn btn-outline-secondary" data-view="list" title="List view"><i class="fa fa-list"></i></button>
+                        <button type="button" class="btn btn-secondary" data-view="grid" title="Grid view"><i class="fas fa-th"></i></button>
+                        <button type="button" class="btn btn-secondary" data-view="list" title="List view"><i class="fas fa-list"></i></button>
                     </div>
                 </div>
                 <div class="bb-data-wrapper" id="pendingWrapper">
@@ -398,11 +522,10 @@
                 <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap" style="gap:8px;">
                     <div>
                         <h6 class="text-primary-custom font-weight-bold mb-0">Punishments Under Monitoring</h6>
-                        <p class="text-muted small mb-0">Continuous punishments stay here until you click <strong>End Punishment</strong>.</p>
                     </div>
                     <div class="btn-group btn-group-sm bb-view-toggle" data-wrapper="monitoringWrapper">
-                        <button type="button" class="btn btn-outline-secondary" data-view="grid" title="Grid view"><i class="fa fa-th"></i></button>
-                        <button type="button" class="btn btn-outline-secondary" data-view="list" title="List view"><i class="fa fa-list"></i></button>
+                        <button type="button" class="btn btn-secondary" data-view="grid" title="Grid view"><i class="fas fa-th"></i></button>
+                        <button type="button" class="btn btn-secondary" data-view="list" title="List view"><i class="fas fa-list"></i></button>
                     </div>
                 </div>
                 <div class="bb-data-wrapper" id="monitoringWrapper">
@@ -423,8 +546,8 @@
                 <div class="d-flex justify-content-between align-items-center mb-3 flex-wrap" style="gap:8px;">
                     <h6 class="text-primary-custom font-weight-bold mb-0">Resolved Problems</h6>
                     <div class="btn-group btn-group-sm bb-view-toggle" data-wrapper="resolvedWrapper">
-                        <button type="button" class="btn btn-outline-secondary" data-view="grid" title="Grid view"><i class="fa fa-th"></i></button>
-                        <button type="button" class="btn btn-outline-secondary" data-view="list" title="List view"><i class="fa fa-list"></i></button>
+                        <button type="button" class="btn btn-secondary" data-view="grid" title="Grid view"><i class="fas fa-th"></i></button>
+                        <button type="button" class="btn btn-secondary" data-view="list" title="List view"><i class="fas fa-list"></i></button>
                     </div>
                 </div>
                 <div class="bb-data-wrapper" id="resolvedWrapper">
@@ -467,18 +590,18 @@
                         </select>
                     </div>
                     <div class="col-md-2 d-flex align-items-end">
-                        <button class="btn btn-primary-custom btn-block" id="loadReportAnalyticsBtn"><i class="fa fa-search"></i> Load</button>
+                        <button class="btn btn-primary-custom btn-block" id="loadReportAnalyticsBtn"><i class="fas fa-search"></i> Load</button>
                     </div>
                     <div class="col-md-2 d-flex align-items-end">
-                        <a href="#" id="downloadReportPdfBtn" class="btn btn-outline-danger btn-block"><i class="fa fa-file-pdf-o"></i> PDF</a>
+                        <a href="#" id="downloadReportPdfBtn" class="btn btn-secondary btn-block"><i class="fas fa-file-pdf"></i> PDF</a>
                     </div>
                 </div>
                 <div id="reportAnalyticsMsg" class="alert alert-info d-none"></div>
                 <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap" style="gap:8px;">
                     <h6 class="text-primary-custom font-weight-bold mb-0">Report Results</h6>
                     <div class="btn-group btn-group-sm bb-view-toggle" data-wrapper="reportAnalyticsWrapper">
-                        <button type="button" class="btn btn-outline-secondary" data-view="grid" title="Grid view"><i class="fa fa-th"></i></button>
-                        <button type="button" class="btn btn-outline-secondary" data-view="list" title="List view"><i class="fa fa-list"></i></button>
+                        <button type="button" class="btn btn-secondary" data-view="grid" title="Grid view"><i class="fas fa-th"></i></button>
+                        <button type="button" class="btn btn-secondary" data-view="list" title="List view"><i class="fas fa-list"></i></button>
                     </div>
                 </div>
                 <div class="bb-data-wrapper" id="reportAnalyticsWrapper">
@@ -502,58 +625,60 @@
 @endif
 
 {{-- Resolve Modal --}}
-<div class="modal fade" id="resolveModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content" style="border-radius:0;">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title">Resolve Problem</h5>
-                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+<div class="modal fade sx-bb-modal" id="resolveModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Black Book</div>
+                    <h5 class="modal-title"><i class="fas fa-gavel"></i> Resolve problem</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="resolveReportID">
-                <div id="resolveReportInfo" class="mb-3 p-2 bg-light border"></div>
-                <div class="form-group">
-                    <label>Resolve Method</label>
+                <div id="resolveReportInfo" class="mb-3 p-2 border" style="background:#fff;border-color:#f0e4e4 !important;"></div>
+                <div class="form-group mb-3">
+                    <label>Resolve method</label>
                     <select id="resolveMethod" class="form-control">
                         <option value="parent_call">Call Parent</option>
                         <option value="punishment">Punishment</option>
                     </select>
                 </div>
                 <div id="punishmentFields" class="d-none">
-                    <div class="form-group">
-                        <label>Punishment Category</label>
+                    <div class="form-group mb-3">
+                        <label>Punishment category</label>
                         <select id="resolvePunishCategory" class="form-control bb-search-select">
                             <option value="">Search punishment category...</option>
                         </select>
                         <small class="text-muted" id="resolvePunishTypeHint"></small>
                     </div>
-                    <div class="form-group d-none" id="resolveDeadlineWrap">
-                        <label>Monitoring Deadline</label>
+                    <div class="form-group mb-3 d-none" id="resolveDeadlineWrap">
+                        <label>Monitoring deadline</label>
                         <input type="date" id="resolveMonitoringDeadline" class="form-control">
                         <small class="text-muted">Required for continuous punishments (daily/repeated tasks).</small>
                     </div>
-                    <div class="form-group">
-                        <label>Punishment Description</label>
+                    <div class="form-group mb-3">
+                        <label>Punishment description</label>
                         <textarea id="resolvePunishDesc" class="form-control" rows="3" placeholder="e.g. Bring 50 bricks, Clean lab daily..."></textarea>
                     </div>
                 </div>
 
                 <div id="resolveParentSmsSection" class="border-top pt-3 mt-3">
-                    <label class="font-weight-bold text-primary-custom d-block mb-2"><i class="fa fa-envelope"></i> Notify Parent via SMS</label>
-                    <div class="alert alert-secondary py-2 mb-2" id="parentInfoBox"></div>
+                    <label class="d-block mb-2"><i class="fas fa-envelope" style="color:#940000;"></i> Notify parent via SMS</label>
+                    <div class="alert py-2 mb-2" id="parentInfoBox"></div>
                     <div class="form-group mb-2">
-                        <label class="small font-weight-bold mb-1">SMS Message</label>
+                        <label class="small mb-1">SMS message</label>
                         <textarea id="parentSmsMessage" class="form-control" rows="3" placeholder="Ujumbe wa SMS kwa mzazi (Kiswahili)..."></textarea>
                     </div>
                     <div class="custom-control custom-switch">
                         <input type="checkbox" class="custom-control-input" id="sendParentSms" checked>
-                        <label class="custom-control-label font-weight-bold" for="sendParentSms" id="sendParentSmsLabel">Send SMS to parent, ON</label>
+                        <label class="custom-control-label" for="sendParentSms" id="sendParentSmsLabel">Send SMS to parent, ON</label>
                     </div>
-                    <small class="text-muted d-block mt-1">Turn OFF if you do not want the parent to receive an SMS for this resolution.</small>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-primary-custom" id="confirmResolveBtn">Resolve</button>
             </div>
         </div>
@@ -561,57 +686,101 @@
 </div>
 
 {{-- End Punishment Modal --}}
-<div class="modal fade" id="endPunishmentModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content" style="border-radius:0;">
-            <div class="modal-header bg-success text-white">
-                <h5 class="modal-title"><i class="fa fa-check"></i> End Punishment</h5>
-                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+<div class="modal fade sx-bb-modal" id="endPunishmentModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Monitoring</div>
+                    <h5 class="modal-title"><i class="fas fa-check"></i> End punishment</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <input type="hidden" id="endPunishmentReportID">
-                <div id="endPunishmentInfo" class="mb-3 p-2 bg-light border"></div>
-                <p class="text-muted small mb-3">The student will be marked as <strong>fully resolved</strong> after you confirm.</p>
+                <div id="endPunishmentInfo" class="mb-3 p-2 border" style="background:#fff;border-color:#f0e4e4 !important;"></div>
                 <div class="border-top pt-3">
-                    <label class="font-weight-bold text-primary-custom d-block mb-2"><i class="fa fa-envelope"></i> Notify Parent via SMS</label>
-                    <div class="alert alert-secondary py-2 mb-2" id="endPunishmentParentInfo"></div>
+                    <label class="d-block mb-2"><i class="fas fa-envelope" style="color:#940000;"></i> Notify parent via SMS</label>
+                    <div class="alert py-2 mb-2" id="endPunishmentParentInfo"></div>
                     <div class="form-group mb-2">
-                        <label class="small font-weight-bold mb-1">SMS Message</label>
+                        <label class="small mb-1">SMS message</label>
                         <textarea id="endPunishmentSmsMessage" class="form-control" rows="3" placeholder="Ujumbe wa SMS kwa mzazi (Kiswahili)..."></textarea>
                     </div>
                     <div class="custom-control custom-switch">
                         <input type="checkbox" class="custom-control-input" id="endPunishmentSendSms" checked>
-                        <label class="custom-control-label font-weight-bold" for="endPunishmentSendSms" id="endPunishmentSendSmsLabel">Send SMS to parent, ON</label>
+                        <label class="custom-control-label" for="endPunishmentSendSms" id="endPunishmentSendSmsLabel">Send SMS to parent, ON</label>
                     </div>
-                    <small class="text-muted d-block mt-1">Turn OFF if you do not want the parent to receive an SMS when punishment ends.</small>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
-                <button type="button" class="btn btn-success" id="confirmEndPunishmentBtn"><i class="fa fa-check"></i> End Punishment</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary-custom" id="confirmEndPunishmentBtn"><i class="fas fa-check"></i> End punishment</button>
             </div>
         </div>
     </div>
 </div>
 
 {{-- View More Modal --}}
-<div class="modal fade" id="viewMoreModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content" style="border-radius:0;">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="viewMoreTitle">Student Reports</h5>
-                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+<div class="modal fade sx-bb-modal" id="viewMoreModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Black Book</div>
+                    <h5 class="modal-title" id="viewMoreTitle"><i class="fas fa-list"></i> Student reports</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="viewMoreBody"></div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
+            </div>
         </div>
     </div>
 </div>
 
+<div class="sx-bb-loading" id="sxBbLoading" aria-live="polite" aria-busy="false" aria-hidden="true">
+    <div class="sx-bb-load-bar"></div>
+    <div class="sx-bb-load-box">
+        <span class="sx-bb-load-dot"></span>
+        <span class="sx-bb-load-text" id="sxBbLoadText">Loading…</span>
+    </div>
+</div>
+@endsection
+
+@push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+(function(){
+    var $sx = window.jQuery || window.$;
+    if (!$sx) return;
+    if (typeof $sx.fn.modal !== 'function') {
+        $sx.fn.modal = function(action){
+            return this.each(function(){
+                var el = this;
+                if (!(window.bootstrap && bootstrap.Modal)) return;
+                var opts = {};
+                if (el.getAttribute('data-backdrop') === 'static' || el.getAttribute('data-bs-backdrop') === 'static') {
+                    opts.backdrop = 'static';
+                    opts.keyboard = false;
+                }
+                var inst = bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el, opts);
+                if (action === 'hide' || action === 'dispose') inst.hide();
+                else inst.show();
+            });
+        };
+        $sx.fn.modal._sxBs5 = true;
+    }
+    document.querySelectorAll('.sx-bb-modal').forEach(function(m){
+        if (m.parentElement !== document.body) document.body.appendChild(m);
+    });
+})();
+</script>
 <script>
 (function() {
-    const csrf = document.querySelector('meta[name="csrf-token"]').content;
+
+    const csrfMeta = document.querySelector('meta[name="csrf-token"]');
+    const csrf = csrfMeta ? csrfMeta.content : '';
     const routes = {
         problemCats: @json(route('black_book.problem_categories.index')),
         storeProblem: @json(route('black_book.problem_categories.store')),
@@ -670,7 +839,7 @@
         }
         tbody.innerHTML = problemDraft.map((item, i) =>
             '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(item.name) + '</td><td>' + item.weight + '%</td>' +
-            '<td><button type="button" class="btn btn-sm btn-outline-danger remove-problem-draft" data-index="' + i + '"><i class="fa fa-times"></i></button></td></tr>'
+            '<td><button type="button" class="btn btn-sm btn-secondary remove-problem-draft" data-index="' + i + '"><i class="fas fa-times"></i></button></td></tr>'
         ).join('');
         saveBtn.disabled = false;
         countEl.textContent = problemDraft.length + ' categor' + (problemDraft.length === 1 ? 'y' : 'ies') + ' ready to save';
@@ -798,7 +967,7 @@
         tbody.innerHTML = punishDraft.map((item, i) =>
             '<tr><td>' + (i + 1) + '</td><td>' + escapeHtml(item.name) + '</td><td>' + punishmentTypeLabel(item.punishment_type) + '</td>' +
             '<td>' + (item.requires_monitoring ? 'On' : 'Off') + '</td>' +
-            '<td><button type="button" class="btn btn-sm btn-outline-danger remove-punish-draft" data-index="' + i + '"><i class="fa fa-times"></i></button></td></tr>'
+            '<td><button type="button" class="btn btn-sm btn-secondary remove-punish-draft" data-index="' + i + '"><i class="fas fa-times"></i></button></td></tr>'
         ).join('');
         saveBtn.disabled = false;
         countEl.textContent = punishDraft.length + ' punishment' + (punishDraft.length === 1 ? '' : 's') + ' ready to save';
@@ -907,13 +1076,13 @@
         list.innerHTML = topStudentsData.map(s =>
             '<tr><td>' + escapeHtml(s.student_name) + '</td><td>' + escapeHtml(s.class_name) + '</td>' +
             '<td><strong>' + s.report_count + '</strong></td>' +
-            '<td><button class="btn btn-sm btn-outline-danger view-student-reports" data-id="' + s.studentID + '">View More</button></td></tr>'
+            '<td><button class="btn btn-sm btn-secondary view-student-reports" data-id="' + s.studentID + '">View More</button></td></tr>'
         ).join('');
         grid.innerHTML = topStudentsData.map(s =>
             bbReportCard('<div class="bb-card-item"><div class="bb-report-student">' + escapeHtml(s.student_name) + '</div>' +
-                '<div class="bb-report-class"><i class="fa fa-graduation-cap"></i> ' + escapeHtml(s.class_name) + '</div>' +
+                '<div class="bb-report-class"><i class="fas fa-graduation-cap"></i> ' + escapeHtml(s.class_name) + '</div>' +
                 '<div class="mt-2"><span class="bb-weight-badge">' + s.report_count + ' report' + (s.report_count === 1 ? '' : 's') + '</span></div>' +
-                '<div class="mt-2"><button class="btn btn-sm btn-outline-danger view-student-reports" data-id="' + s.studentID + '">View More</button></div></div>')
+                '<div class="mt-2"><button class="btn btn-sm btn-secondary view-student-reports" data-id="' + s.studentID + '">View More</button></div></div>')
         ).join('');
         bindViewStudentReports();
     }
@@ -963,17 +1132,15 @@
         bbAjaxActive += 1;
         bbAjaxUseBarOnly = !!barOnly;
         clearTimeout(bbAjaxFinishTimer);
-        const bar = document.getElementById('bbAjaxBar');
-        const overlay = document.getElementById('bbAjaxOverlay');
-        bar.classList.remove('is-finishing');
-        bar.classList.add('is-active');
-        bar.setAttribute('aria-hidden', 'false');
-        document.getElementById('bbAjaxText').textContent = message || 'Working...';
-        if (!bbAjaxUseBarOnly) {
-            overlay.classList.add('is-active');
-            overlay.setAttribute('aria-hidden', 'false');
-            document.body.classList.add('bb-ajax-busy');
+        const el = document.getElementById('sxBbLoading');
+        const txt = document.getElementById('sxBbLoadText');
+        if (txt) txt.textContent = message || 'Working...';
+        if (el) {
+            el.classList.add('show');
+            el.setAttribute('aria-hidden', 'false');
+            el.setAttribute('aria-busy', 'true');
         }
+        if (!bbAjaxUseBarOnly) document.body.classList.add('bb-ajax-busy');
     }
 
     function bbLoadingStop() {
@@ -981,18 +1148,15 @@
         if (bbAjaxActive > 0) return;
         const barOnly = bbAjaxUseBarOnly;
         bbAjaxUseBarOnly = false;
-        const bar = document.getElementById('bbAjaxBar');
-        const overlay = document.getElementById('bbAjaxOverlay');
-        bar.classList.add('is-finishing');
-        if (!barOnly) {
-            overlay.classList.remove('is-active');
-            overlay.setAttribute('aria-hidden', 'true');
-            document.body.classList.remove('bb-ajax-busy');
-        }
+        const el = document.getElementById('sxBbLoading');
+        if (!barOnly) document.body.classList.remove('bb-ajax-busy');
         bbAjaxFinishTimer = setTimeout(function() {
-            bar.classList.remove('is-active', 'is-finishing');
-            bar.setAttribute('aria-hidden', 'true');
-        }, barOnly ? 120 : 220);
+            if (el) {
+                el.classList.remove('show');
+                el.setAttribute('aria-hidden', 'true');
+                el.setAttribute('aria-busy', 'false');
+            }
+        }, barOnly ? 120 : 180);
     }
 
     async function api(url, method, body, loadingOption) {
@@ -1022,11 +1186,11 @@
     }
 
     // Section tabs
-    document.querySelectorAll('.bb-menu .list-group-item').forEach(tab => {
+    document.querySelectorAll('.sx-bb-tabs .sx-bb-tab').forEach(tab => {
         tab.addEventListener('click', function(e) {
             e.preventDefault();
             const sec = this.getAttribute('data-section');
-            document.querySelectorAll('.bb-menu .list-group-item').forEach(t => t.classList.remove('active'));
+            document.querySelectorAll('.sx-bb-tabs .sx-bb-tab').forEach(t => t.classList.remove('active'));
             this.classList.add('active');
             document.querySelectorAll('.bb-section').forEach(s => s.classList.remove('active'));
             document.getElementById(sec).classList.add('active');
@@ -1047,8 +1211,8 @@
         grid.innerHTML = '';
         list.innerHTML = '';
         problemCategories.forEach(c => {
-            const actions = '<button class="btn btn-sm btn-outline-primary edit-problem" data-id="' + c.categoryID + '">Edit</button> ' +
-                '<button class="btn btn-sm btn-outline-danger del-problem" data-id="' + c.categoryID + '">Delete</button>';
+            const actions = '<button class="btn btn-sm btn-secondary edit-problem" data-id="' + c.categoryID + '">Edit</button> ' +
+                '<button class="btn btn-sm btn-secondary del-problem" data-id="' + c.categoryID + '">Delete</button>';
             grid.innerHTML += '<div class="col-md-4 col-sm-6"><div class="bb-card-item"><strong>' + c.name + '</strong> <span class="bb-weight-badge">' + c.weight + '%</span><div class="mt-2">' + actions + '</div></div></div>';
             list.innerHTML += '<tr><td>' + c.name + '</td><td>' + c.weight + '%</td><td>' + actions + '</td></tr>';
         });
@@ -1131,8 +1295,8 @@
         punishmentCategories.forEach(c => {
             const typeLabel = punishmentTypeLabel(c.punishment_type || 'one_time');
             const monLabel = c.requires_monitoring ? 'On' : 'Off';
-            const actions = '<button class="btn btn-sm btn-outline-primary edit-punish" data-id="' + c.punishmentCategoryID + '">Edit</button> ' +
-                '<button class="btn btn-sm btn-outline-danger del-punish" data-id="' + c.punishmentCategoryID + '">Delete</button>';
+            const actions = '<button class="btn btn-sm btn-secondary edit-punish" data-id="' + c.punishmentCategoryID + '">Edit</button> ' +
+                '<button class="btn btn-sm btn-secondary del-punish" data-id="' + c.punishmentCategoryID + '">Delete</button>';
             grid.innerHTML += '<div class="col-md-4 col-sm-6"><div class="bb-card-item"><strong>' + escapeHtml(c.name) + '</strong><div class="small text-muted">' + typeLabel + ' · Monitoring: ' + monLabel + '</div><div class="mt-2">' + actions + '</div></div></div>';
             list.innerHTML += '<tr><td>' + escapeHtml(c.name) + '</td><td>' + typeLabel + '</td><td>' + monLabel + '</td><td>' + actions + '</td></tr>';
         });
@@ -1249,15 +1413,15 @@
             '<td>' + escapeHtml(r.created_at) + '</td><td>' + escapeHtml(r.student_name) + '</td><td>' + escapeHtml(r.class_name) + '</td>' +
             '<td>' + escapeHtml(r.problem_category) + ' (' + r.problem_weight + '%)</td><td>' + escapeHtml(r.reported_by_name) + '</td>' +
             '<td>' + statusBadge(r.status) + '</td>' +
-            '<td><button class="btn btn-sm btn-outline-primary view-pending" data-id="' + r.reportID + '">View</button> ' +
+            '<td><button class="btn btn-sm btn-secondary view-pending" data-id="' + r.reportID + '">View</button> ' +
             '<button class="btn btn-sm btn-primary-custom resolve-btn" data-id="' + r.reportID + '">Resolve</button></td></tr>').join('');
         grid.innerHTML = all.map(r => {
-            const actions = '<button class="btn btn-sm btn-outline-primary view-pending" data-id="' + r.reportID + '">View</button> ' +
+            const actions = '<button class="btn btn-sm btn-secondary view-pending" data-id="' + r.reportID + '">View</button> ' +
                 '<button class="btn btn-sm btn-primary-custom resolve-btn" data-id="' + r.reportID + '">Resolve</button>';
             return bbReportCard('<div class="bb-report-card">' +
-                '<div class="bb-report-meta"><i class="fa fa-clock-o"></i> ' + escapeHtml(r.created_at) + '</div>' +
+                '<div class="bb-report-meta"><i class="fas fa-clock"></i> ' + escapeHtml(r.created_at) + '</div>' +
                 '<div class="bb-report-student">' + escapeHtml(r.student_name) + '</div>' +
-                '<div class="bb-report-class"><i class="fa fa-graduation-cap"></i> ' + escapeHtml(r.class_name) + '</div>' +
+                '<div class="bb-report-class"><i class="fas fa-graduation-cap"></i> ' + escapeHtml(r.class_name) + '</div>' +
                 '<div class="mt-2"><span class="badge badge-light border">' + escapeHtml(r.problem_category) + ' (' + r.problem_weight + '%)</span></div>' +
                 '<div class="small text-muted mt-1">By: ' + escapeHtml(r.reported_by_name) + '</div>' +
                 '<div class="mt-2">' + statusBadge(r.status) + '</div>' +
@@ -1306,17 +1470,17 @@
             '<tr><td>' + escapeHtml(r.resolved_at || r.created_at) + '</td><td>' + escapeHtml(r.student_name) + '</td><td>' + escapeHtml(r.class_name) + '</td>' +
             '<td>' + escapeHtml(r.punishment_category || '-') + ' (' + punishmentTypeLabel(r.punishment_type) + ')</td>' +
             '<td>' + escapeHtml(r.monitoring_deadline || '-') + '</td><td>' + escapeHtml(r.punishment_description || '') + '</td>' +
-            '<td><button class="btn btn-sm btn-success end-monitoring-btn" data-id="' + r.reportID + '"><i class="fa fa-check"></i> End Punishment</button></td></tr>'
+            '<td><button class="btn btn-sm btn-success end-monitoring-btn" data-id="' + r.reportID + '"><i class="fas fa-check"></i> End Punishment</button></td></tr>'
         ).join('');
         grid.innerHTML = rows.map(r =>
             bbReportCard('<div class="bb-report-card">' +
-                '<div class="bb-report-meta"><i class="fa fa-clock-o"></i> ' + escapeHtml(r.resolved_at || r.created_at) + '</div>' +
+                '<div class="bb-report-meta"><i class="fas fa-clock"></i> ' + escapeHtml(r.resolved_at || r.created_at) + '</div>' +
                 '<div class="bb-report-student">' + escapeHtml(r.student_name) + '</div>' +
-                '<div class="bb-report-class"><i class="fa fa-graduation-cap"></i> ' + escapeHtml(r.class_name) + '</div>' +
+                '<div class="bb-report-class"><i class="fas fa-graduation-cap"></i> ' + escapeHtml(r.class_name) + '</div>' +
                 '<div class="mt-2"><span class="badge badge-light border">' + escapeHtml(r.punishment_category || '-') + ' (' + punishmentTypeLabel(r.punishment_type) + ')</span></div>' +
-                '<div class="small text-muted mt-1"><i class="fa fa-calendar"></i> Deadline: ' + escapeHtml(r.monitoring_deadline || '-') + '</div>' +
+                '<div class="small text-muted mt-1"><i class="fas fa-calendar"></i> Deadline: ' + escapeHtml(r.monitoring_deadline || '-') + '</div>' +
                 '<div class="bb-report-desc">' + escapeHtml(r.punishment_description || '') + '</div>' +
-                '<div class="mt-2"><button class="btn btn-sm btn-success end-monitoring-btn" data-id="' + r.reportID + '"><i class="fa fa-check"></i> End Punishment</button></div></div>')
+                '<div class="mt-2"><button class="btn btn-sm btn-success end-monitoring-btn" data-id="' + r.reportID + '"><i class="fas fa-check"></i> End Punishment</button></div></div>')
         ).join('');
         document.querySelectorAll('.end-monitoring-btn').forEach(btn => {
             btn.onclick = () => openEndPunishmentModal(btn.getAttribute('data-id'));
@@ -1412,7 +1576,7 @@
             const details = getResolvedDetails(r);
             const method = r.resolve_method === 'parent_call' ? 'Parent Call' : 'Punishment';
             return bbReportCard('<div class="bb-report-card">' +
-                '<div class="bb-report-meta"><i class="fa fa-clock-o"></i> ' + escapeHtml(r.resolved_at || r.created_at) + '</div>' +
+                '<div class="bb-report-meta"><i class="fas fa-clock"></i> ' + escapeHtml(r.resolved_at || r.created_at) + '</div>' +
                 '<div class="bb-report-student">' + escapeHtml(r.student_name) + '</div>' +
                 '<div class="mt-2"><span class="badge badge-light border">' + escapeHtml(r.problem_category) + '</span></div>' +
                 '<div class="small text-muted mt-1">Resolved by: ' + escapeHtml(r.resolved_by_name || '-') + '</div>' +
@@ -1628,13 +1792,13 @@
             return;
         }
         tbody.innerHTML = rows.map(r => '<tr><td>' + escapeHtml(r.student_name) + '</td><td>' + escapeHtml(r.class_name) + '</td><td>' + escapeHtml(r.admission_number || '-') + '</td>' +
-            '<td><strong>' + r.report_count + '</strong></td><td><button class="btn btn-sm btn-outline-danger view-more-analytics" data-json=\'' + JSON.stringify(r.reports).replace(/'/g, '&#39;') + '\' data-name="' + escapeHtml(r.student_name) + '">View More</button></td></tr>').join('');
+            '<td><strong>' + r.report_count + '</strong></td><td><button class="btn btn-sm btn-secondary view-more-analytics" data-json=\'' + JSON.stringify(r.reports).replace(/'/g, '&#39;') + '\' data-name="' + escapeHtml(r.student_name) + '">View More</button></td></tr>').join('');
         grid.innerHTML = rows.map(r =>
             bbReportCard('<div class="bb-card-item"><div class="bb-report-student">' + escapeHtml(r.student_name) + '</div>' +
-                '<div class="bb-report-class"><i class="fa fa-graduation-cap"></i> ' + escapeHtml(r.class_name) + '</div>' +
+                '<div class="bb-report-class"><i class="fas fa-graduation-cap"></i> ' + escapeHtml(r.class_name) + '</div>' +
                 '<div class="small text-muted">Adm: ' + escapeHtml(r.admission_number || '-') + '</div>' +
                 '<div class="mt-2"><span class="bb-weight-badge">' + r.report_count + ' report' + (r.report_count === 1 ? '' : 's') + '</span></div>' +
-                '<div class="mt-2"><button class="btn btn-sm btn-outline-danger view-more-analytics" data-json=\'' + JSON.stringify(r.reports).replace(/'/g, '&#39;') + '\' data-name="' + escapeHtml(r.student_name) + '">View More</button></div></div>')
+                '<div class="mt-2"><button class="btn btn-sm btn-secondary view-more-analytics" data-json=\'' + JSON.stringify(r.reports).replace(/'/g, '&#39;') + '\' data-name="' + escapeHtml(r.student_name) + '">View More</button></div></div>')
         ).join('');
         bindViewMoreAnalytics();
     }
@@ -1713,6 +1877,8 @@
         });
     }
 
+    let bbSuppressAddTabReset = false;
+
     function resetBbActorForm() {
         const $ = window.jQuery;
         document.getElementById('bbActorEditId').value = '';
@@ -1733,8 +1899,15 @@
         document.getElementById('bbActorPersonSelect').innerHTML = '<option value="">Select type first...</option>';
         document.getElementById('bbActorPersonSelect').disabled = true;
         document.getElementById('bbActorPersonFields').style.display = '';
+        const editBanner = document.getElementById('bbActorEditBanner');
+        if (editBanner) {
+            editBanner.style.display = 'none';
+            editBanner.textContent = '';
+        }
         setBbActorPrivileges({});
-        document.getElementById('btnSaveBbActor').innerHTML = '<i class="fa fa-save"></i> Save Actor Access';
+        document.getElementById('btnSaveBbActor').innerHTML = '<i class="fas fa-save"></i> Save Actor Access';
+        const addTab = document.getElementById('bbActorTabAddLink');
+        if (addTab) addTab.textContent = 'Add actor';
         initBbActorPersonTypeSelect();
         initBbActorPersonSelect();
     }
@@ -1766,30 +1939,54 @@
     };
 
     $('#blackBookActorsModal').on('shown.bs.modal', function() {
-        document.getElementById('bbActorModalFooter').style.display = '';
         initBbActorPersonTypeSelect();
         initBbActorPersonSelect();
+        var onAdd = document.getElementById('bbActorTabAddLink') && document.getElementById('bbActorTabAddLink').classList.contains('active');
+        document.getElementById('bbActorModalFooter').style.display = onAdd ? '' : 'none';
     });
-    $('a[href="#bbActorTabAdd"], #bbActorTabAddLink').on('shown.bs.tab', function() {
-        resetBbActorForm();
+    $('#bbActorTabAddLink, a[href="#bbActorTabAdd"]').on('shown.bs.tab', function() {
+        // Edit opens this same form tab; do not wipe privileges that were just loaded.
+        if (bbSuppressAddTabReset) {
+            bbSuppressAddTabReset = false;
+        } else {
+            resetBbActorForm();
+        }
         document.getElementById('bbActorModalFooter').style.display = '';
     });
-    $('a[href="#bbActorTabList"]').on('shown.bs.tab', function() {
+    $('#bbActorTabListLink, a[href="#bbActorTabList"]').on('shown.bs.tab', function() {
         document.getElementById('bbActorModalFooter').style.display = 'none';
+        resetBbActorForm();
     });
 
-    document.querySelectorAll('.btn-edit-bb-actor').forEach(btn => {
-        btn.onclick = function() {
-            const id = this.getAttribute('data-id');
-            const actor = bbActorsState.find(a => a.actorID == id);
-            if (!actor) return;
-            document.getElementById('bbActorEditId').value = id;
-            document.getElementById('bbActorPersonFields').style.display = 'none';
-            setBbActorPrivileges(actor.privileges || {});
-            document.getElementById('btnSaveBbActor').innerHTML = '<i class="fa fa-save"></i> Update Privileges';
-            $('#bbActorTabAddLink').tab('show');
-            document.getElementById('bbActorModalFooter').style.display = '';
-        };
+    $(document).on('click', '.btn-edit-bb-actor', function() {
+        const id = this.getAttribute('data-id');
+        const actor = bbActorsState.find(a => String(a.actorID) === String(id));
+        if (!actor) return;
+
+        bbSuppressAddTabReset = true;
+        document.getElementById('bbActorEditId').value = id;
+        document.getElementById('bbActorPersonFields').style.display = 'none';
+        setBbActorPrivileges(actor.privileges || {});
+        document.getElementById('btnSaveBbActor').innerHTML = '<i class="fas fa-save"></i> Update Privileges';
+
+        const addTab = document.getElementById('bbActorTabAddLink');
+        if (addTab) addTab.textContent = 'Edit actor';
+
+        const editBanner = document.getElementById('bbActorEditBanner');
+        if (editBanner) {
+            editBanner.style.display = '';
+            editBanner.innerHTML = '<strong>Editing:</strong> ' + escapeHtml(actor.actor_name || '') +
+                ' <span class="text-muted">(' + escapeHtml(actor.actor_type_label || actor.actor_type || '') + ')</span>';
+        }
+
+        if (window.bootstrap && bootstrap.Tab && addTab) {
+            bootstrap.Tab.getOrCreateInstance(addTab).show();
+        } else if (window.jQuery && jQuery.fn.tab) {
+            jQuery('#bbActorTabAddLink').tab('show');
+        } else if (addTab) {
+            addTab.click();
+        }
+        document.getElementById('bbActorModalFooter').style.display = '';
     });
 
     document.querySelectorAll('.btn-delete-bb-actor').forEach(btn => {
@@ -1823,5 +2020,7 @@
         } else Swal.fire('Error', res.message, 'error');
     };
     @endif
+
 })();
 </script>
+@endpush

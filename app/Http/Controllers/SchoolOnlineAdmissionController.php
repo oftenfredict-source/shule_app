@@ -85,11 +85,21 @@ class SchoolOnlineAdmissionController extends Controller
 
         $activeYear = $this->spaceService->currentAcademicYearForSchool($schoolID);
         $classes = ClassModel::where('schoolID', $schoolID)->where('status', 'Active')->orderBy('class_name')->get();
-        $publicApplicationUrl = $this->applyTokens->schoolUrl($schoolID);
+        $school = \App\Models\School::where('schoolID', $schoolID)->first();
+        $schoolName = $school->school_name ?? 'Your school';
+        $publicApplicationUrl = $this->applyTokens->schoolUrl($schoolID, $schoolName);
+        $localApplicationUrl = url($this->applyTokens->localSchoolUrl($schoolID, $schoolName));
 
         $this->spaceService->ensureDefaultSpacesForSchool($schoolID, $this->defaultAdmissionSpaces);
 
-        return view('Admin.online_admission', compact('activeYear', 'classes', 'user_type', 'publicApplicationUrl'));
+        return view('Admin.online_admission', compact(
+            'activeYear',
+            'classes',
+            'user_type',
+            'publicApplicationUrl',
+            'localApplicationUrl',
+            'schoolName'
+        ));
     }
 
     public function formFields(Request $request)

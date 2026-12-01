@@ -1010,25 +1010,28 @@ a#menuToggle.menutoggle:hover {
 }
 
 #header .sx-theme-toggle {
-    width: 36px !important;
-    height: 36px !important;
-    border: 1px solid rgba(255,255,255,0.35) !important;
+    width: auto !important;
+    height: auto !important;
+    border: none !important;
     background: transparent !important;
+    box-shadow: none !important;
     color: #fff !important;
     border-radius: 0 !important;
+    padding: 0.4rem 0.45rem !important;
     flex-shrink: 0;
 }
 #header .sx-theme-toggle:hover {
-    background: rgba(255,255,255,0.12) !important;
+    background: transparent !important;
     color: #fff !important;
-    border-color: rgba(255,255,255,0.55) !important;
+    border: none !important;
+    opacity: 0.85;
 }
 #header .sx-theme-toggle i {
     color: #fff !important;
 }
 #header .sx-theme-toggle.is-dark {
-    background: rgba(0,0,0,0.2) !important;
-    border-color: rgba(255,255,255,0.45) !important;
+    background: transparent !important;
+    border: none !important;
 }
 
 #header .header-academic-year {
@@ -1342,6 +1345,7 @@ html[data-sx-theme="dark"] .footer-area {
 
 @include('includes.mobile_app_bar_styles')
 @include('includes.shulexpert_theme_css')
+@include('includes.header_notification_bell_styles')
 </head>
 <body>
     {{-- Fixed mobile top bar (visible when sidebar is off-canvas) --}}
@@ -1394,7 +1398,6 @@ html[data-sx-theme="dark"] .footer-area {
                             <ul id="userManagement" class="collapse submenu" style="list-style: none; padding-left: 20px; margin: 0;">
                                 <li><a href="{{ route('school') }}" class="nav-link"><i class="fa fa-building"></i> School</a></li>
                                 <li><a href="{{ route('manageTeachers') }}" class="nav-link"><i class="fa fa-users"></i> Teachers And Staff</a></li>
-                                <li><a href="{{ route('manage_watchman') }}" class="nav-link"><i class="fa fa-shield"></i> Watchman</a></li>
                                 <li><a href="{{ route('manage_student') }}" class="nav-link"><i class="fa fa-user"></i> Students</a></li>
                                 <li><a href="{{ route('admin.pending_students.index') }}" class="nav-link"><i class="fa fa-user-plus"></i> Pending Registrations</a></li>
                                 <li><a href="{{ route('manage_parents') }}" class="nav-link"><i class="fa fa-user"></i> parents/guardians</a></li>
@@ -1492,6 +1495,17 @@ html[data-sx-theme="dark"] .footer-area {
                             </ul>
                         </li>
 
+                        <!-- Teachers & Staff Identity Cards -->
+                        <li class="dropdown-nav-item">
+                            <a href="#" class="nav-link dropdown-toggle" data-toggle="collapse" data-target="#staffIDCards" aria-expanded="false">
+                                <i class="fa fa-id-card"></i> Teachers &amp; Staff IDs <i class="fa fa-chevron-down float-right"></i>
+                            </a>
+                            <ul id="staffIDCards" class="collapse submenu" style="list-style: none; padding-left: 20px; margin: 0;">
+                                <li><a href="{{ route('admin.teacher_id_cards') }}" class="nav-link"><i class="fa fa-chevron-right small"></i> Teacher ID Cards</a></li>
+                                <li><a href="{{ route('admin.staff_id_cards') }}" class="nav-link"><i class="fa fa-chevron-right small"></i> Staff ID Cards</a></li>
+                            </ul>
+                        </li>
+
                         <!-- Planning & Scheduling -->
                         <li class="dropdown-nav-item">
                             <a href="#" class="nav-link dropdown-toggle" data-toggle="collapse" data-target="#planningScheduling" aria-expanded="false">
@@ -1516,6 +1530,7 @@ html[data-sx-theme="dark"] .footer-area {
                                 <li><a href="{{ route('taskManagement') }}" class="nav-link"><i class="fa fa-tasks"></i> Tasks</a></li>
                                 <li><a href="{{ route('fingerprint_device_settings') }}" class="nav-link"><i class="fa fa-id-card"></i> Fingerprint</a></li>
                                 <li><a href="{{ route('manage_accomodation') }}" class="nav-link"><i class="fa fa-bed"></i> Hostel</a></li>
+                                <li><a href="{{ route('admin.transport.setup') }}" class="nav-link"><i class="fa fa-bus"></i> Transport</a></li>
                                 <li><a href="{{ route('sms_notification') }}" class="nav-link"><i class="fa fa-bell"></i> SMS Information</a></li>
                                 @if(\App\Models\School::where('schoolID', Session::get('schoolID'))->value('student_portal_enabled'))
                                 <li><a href="{{ route('student_portal.materials') }}" class="nav-link"><i class="fa fa-graduation-cap"></i> Learning Portal</a></li>
@@ -1727,6 +1742,8 @@ html[data-sx-theme="dark"] .footer-area {
                                 <li><a href="{{ route('accountant.expense_categories.index') }}" class="nav-link"><i class="fa fa-tags"></i> Expense Categories</a></li>
                                 <li><a href="{{ route('accountant.income_categories.index') }}" class="nav-link"><i class="fa fa-list-alt"></i> Income Categories</a></li>
                                 <li><a href="{{ route('accountant.reports.index') }}" class="nav-link"><i class="fa fa-line-chart"></i> Financial Reports</a></li>
+                                <li><a href="{{ route('accountant.reports.ledger') }}" class="nav-link"><i class="fa fa-book"></i> Ledger Book</a></li>
+                                <li><a href="{{ route('accountant.reports.profit_loss') }}" class="nav-link"><i class="fa fa-balance-scale"></i> Profit &amp; Loss</a></li>
                             </ul>
                         </li>
 
@@ -1922,7 +1939,7 @@ html[data-sx-theme="dark"] .footer-area {
                                 }
                                 $headerNotificationCount = $newVisitorCount + $newOnlineAdmissionCount + $pendingParentPermissionCount + $newNotesCount + $newPastPapersCount;
                             @endphp
-                            <button class="btn btn-secondary dropdown-toggle position-relative" type="button" id="notification" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                            <button class="btn btn-secondary dropdown-toggle position-relative header-notif-toggle" type="button" id="notification" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
                                 <i class="fa fa-bell-o header-icon-muted"></i>
                                 @if($headerNotificationCount > 0)
                                     <span class="count bg-danger notification-count" id="visitorNotificationCount">{{ $headerNotificationCount }}</span>

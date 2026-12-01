@@ -1,61 +1,211 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
-
-<meta name="csrf-token" content="{{ csrf_token() }}">
+@extends(Session::get('user_type') === 'Admin' ? 'layouts.admin_corp' : (Session::get('user_type') === 'Staff' ? 'layouts.admin_corp' : 'layouts.teacher_corp'))
+@section('title', 'Add Results - ShuleXpert')
+@section('page_title', 'Add Results')
+@section('page_breadcrumb', 'Academic Management')
+@section('content')
 
 <style>
-    /* Premium Red Theme for Admin Add Results */
-    body, .card, .btn, .form-control, .form-select, table {
-        font-family: 'Century Gothic', Muli, sans-serif !important;
+    /* Add Results - premium shell */
+    .sx-aar-page,
+    .sx-aar-page .card,
+    .sx-aar-page .btn,
+    .sx-aar-page .form-control,
+    .sx-aar-page .form-select,
+    .sx-aar-page .table,
+    .sx-aar-modal .modal-content {
+        font-family: "Century Gothic", Arial, sans-serif;
     }
+    .sx-aar-page,
+    .sx-aar-page .form-label,
+    .sx-aar-page .card-body,
+    .sx-aar-page .table,
+    .sx-aar-page .table th,
+    .sx-aar-page .table td,
+    .sx-aar-page .text-muted,
+    .sx-aar-page small,
+    .sx-aar-page p,
+    .sx-aar-page label,
+    .sx-aar-page strong {
+        color: #000 !important;
+    }
+    .sx-aar-page .btn,
+    .sx-aar-page .form-control,
+    .sx-aar-page .form-select {
+        border-radius: 0 !important;
+    }
+    .sx-aar-page .bg-primary-custom,
+    .sx-aar-page .btn-primary-custom,
+    .sx-aar-modal .btn-primary-custom {
+        background-color: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
+    }
+    .sx-aar-page .btn-primary-custom:hover,
+    .sx-aar-page .btn-primary-custom:focus,
+    .sx-aar-modal .btn-primary-custom:hover,
+    .sx-aar-modal .btn-primary-custom:focus {
+        background-color: #7a0000 !important;
+        border-color: #7a0000 !important;
+        color: #fff !important;
+    }
+    .sx-aar-page .text-primary-custom { color: #940000 !important; }
+    .sx-aar-page .btn-success {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+    }
+    .sx-aar-page .btn-success:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
+    }
+
+    .sx-aar-toolbar,
+    .sx-aar-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        margin-bottom: 1.25rem;
+    }
+    .sx-aar-toolbar { padding: 1rem 1.15rem; }
+    .sx-aar-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-aar-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-aar-toolbar .section-hint {
+        font-size: 0.82rem; margin: 0; color: #000 !important;
+    }
+    .sx-aar-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .sx-aar-toolbar .btn,
+    .sx-aar-panel .btn {
+        font-weight: 700; font-size: 0.84rem; min-height: 38px; border-radius: 0 !important;
+    }
+    .sx-aar-toolbar .btn-outline-dark,
+    .sx-aar-panel .btn-outline-dark {
+        border-color: #ddd; color: #000 !important; background: #fff;
+    }
+    .sx-aar-toolbar .btn-outline-dark:hover,
+    .sx-aar-panel .btn-outline-dark:hover {
+        border-color: #940000; color: #940000 !important; background: #fff5f5;
+    }
+    .sx-aar-toggle {
+        display: flex; flex-wrap: wrap; align-items: center; gap: 0.75rem 1rem;
+        padding: 0.85rem 1.15rem; border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-aar-toggle .form-check-input {
+        width: 2.6em; height: 1.35em; cursor: pointer; margin-top: 0;
+    }
+    .sx-aar-toggle strong { font-size: 0.95rem; color: #000 !important; }
+    .sx-aar-toggle .hint { font-size: 0.8rem; color: #000 !important; margin: 0; }
+    .sx-aar-panel-head {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 0.75rem; padding: 0.85rem 1.15rem; border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-aar-panel-head strong { font-size: 0.95rem; font-weight: 700; color: #000 !important; }
+    .sx-aar-panel .card-body { padding: 1rem 1.15rem; }
+    .sx-aar-panel .table thead th {
+        background: #fff5f5 !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important; font-weight: 700;
+    }
+    .sx-aar-panel tbody tr:hover > td {
+        background: #fff5f5 !important; color: #000 !important;
+    }
+    .sx-aar-filters label {
+        font-size: 0.8rem; font-weight: 700; color: #000 !important; margin-bottom: 0.35rem;
+    }
+    .sx-aar-filters .form-control,
+    .sx-aar-filters .form-select { min-height: 40px; border-color: #ddd; color: #000 !important; }
+
+    /* Functional bits preserved */
     .bg-light-warning { background-color: #fff9f0 !important; }
-
-    .subject-row:hover { background-color: rgba(243, 156, 18, 0.05); }
-
+    .subject-row:hover { background-color: #fff5f5; }
     .already-assigned-wrapper {
-        opacity: 0.6;
-        background: #f8f9fa;
-        cursor: not-allowed;
-        border-radius: 4px;
-        padding: 2px 5px;
+        opacity: 0.6; background: #f8f9fa; cursor: not-allowed;
+        border-radius: 0; padding: 2px 5px;
     }
-
-    .bg-primary-custom { background-color: #940000 !important; color: #fff !important; }
-    .text-primary-custom { color: #940000 !important; }
-    .btn-primary-custom { background-color: #940000 !important; border-color: #940000 !important; color: #fff !important; }
-    .btn-primary-custom:hover { background-color: #b30000 !important; color: #fff !important; }
     .glass-widget {
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(10px);
-        border: 1px solid rgba(148, 0, 0, 0.1) !important;
-        border-radius: 8px !important;
-        box-shadow: 0 4px 15px rgba(0, 0, 0, 0.05) !important;
+        background: #fff !important; backdrop-filter: none;
+        border: 1px solid #f0e4e4 !important; border-radius: 0 !important;
+        box-shadow: none !important;
     }
-
-    /* Progress Bar */
-    .progress-container { width: 100%; background-color: #f3f3f3; border-radius: 8px; overflow: hidden; margin: 20px 0; }
-    .progress-bar-premium { width: 0%; height: 12px; background: linear-gradient(90deg, #940000 0%, #d40000 50%, #940000 100%); background-size: 200% 100%; animation: gradient-pulse 2s infinite linear; border-radius: 8px; transition: width 0.4s ease-out; }
-    @keyframes gradient-pulse { 0% { background-position: 100% 0; } 100% { background-position: -100% 0; } }
-    .loading-text { font-weight: 600; color: #940000; font-size: 1.1rem; margin-bottom: 5px; }
-    .percentage-text { font-weight: bold; font-size: 1.2rem; color: #333; }
+    .progress-container { width: 100%; background-color: #f3f3f3; border-radius: 0; overflow: hidden; margin: 20px 0; }
+    .progress-bar-premium {
+        width: 0%; height: 10px; background: #940000;
+        border-radius: 0; transition: width 0.4s ease-out;
+    }
+    .loading-text { font-weight: 600; color: #000; font-size: 1rem; margin-bottom: 5px; }
+    .percentage-text { font-weight: bold; font-size: 1.1rem; color: #000; }
     .enrollment-inactive-row {
-        background-color: #eceff1 !important;
-        opacity: 0.75;
-        color: #607d8b;
+        background-color: #eceff1 !important; opacity: 0.75; color: #607d8b;
     }
     .enrollment-inactive-row input,
     .enrollment-inactive-row button {
-        pointer-events: none;
-        background-color: #cfd8dc !important;
-        cursor: not-allowed !important;
+        pointer-events: none; background-color: #cfd8dc !important; cursor: not-allowed !important;
     }
     .enrollment-status-badge { font-size: 0.7rem; vertical-align: middle; }
-
+    .sx-enr-pill {
+        display: inline-block;
+        margin-left: 0.35rem;
+        padding: 0.15rem 0.45rem;
+        border-radius: 0;
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+        line-height: 1.2;
+        vertical-align: middle;
+        border: 1px solid transparent;
+        white-space: nowrap;
+    }
+    .sx-enr-active {
+        background: #e8f5e9 !important;
+        color: #146c2e !important;
+        border-color: #a5d6a7 !important;
+    }
+    .sx-enr-completed {
+        background: #eceff1 !important;
+        color: #37474f !important;
+        border-color: #b0bec5 !important;
+    }
+    .sx-enr-inactive,
+    .sx-enr-dropped,
+    .sx-enr-cancelled {
+        background: #fdecea !important;
+        color: #b71c1c !important;
+        border-color: #f5c6cb !important;
+    }
+    .sx-enr-repeated {
+        background: #fff3e0 !important;
+        color: #e65100 !important;
+        border-color: #ffcc80 !important;
+    }
+    .sx-enr-graduated {
+        background: #e3f2fd !important;
+        color: #0d47a1 !important;
+        border-color: #90caf9 !important;
+    }
+    .sx-enr-transferred {
+        background: #e8eaf6 !important;
+        color: #283593 !important;
+        border-color: #9fa8da !important;
+    }
+    .sx-enr-other {
+        background: #fff5f5 !important;
+        color: #940000 !important;
+        border-color: #f0e4e4 !important;
+    }
+    /* Kill Bootstrap badge white-on-light inside Add Results modal */
+    #addEditResultsModal .badge.badge-success,
+    #addEditResultsModal .badge.bg-success,
+    #addEditResultsModal .enrollment-status-badge.badge-success {
+        background: #e8f5e9 !important;
+        color: #146c2e !important;
+    }
+    #addEditResultsModal .badge.badge-secondary,
+    #addEditResultsModal .badge.bg-secondary,
+    #addEditResultsModal .enrollment-status-badge.badge-secondary {
+        background: #eceff1 !important;
+        color: #37474f !important;
+    }
     .duo-marks-status { display: inline-flex; align-items: center; gap: 6px; min-height: 28px; }
     .duo-marks-bullet {
         width: 12px; height: 12px; border-radius: 50%;
@@ -63,93 +213,263 @@
         box-shadow: 0 0 0 2px rgba(0,0,0,0.05);
     }
     .duo-marks-bullet.is-loading { animation: duoPulse 0.9s ease-in-out infinite; background: #ffc107; }
-    .duo-marks-bullet.duo-state-pass,
-    .duo-marks-bullet.is-pass { background: #28a745 !important; }
-    .duo-marks-bullet.duo-state-fail,
-    .duo-marks-bullet.is-fail { background: #dc3545 !important; }
-    .duo-marks-bullet.duo-state-invalid,
-    .duo-marks-bullet.is-invalid { background: #ffc107 !important; }
-    .duo-marks-label.duo-state-pass,
-    .duo-marks-label.is-pass { color: #28a745 !important; }
-    .duo-marks-label.duo-state-fail,
-    .duo-marks-label.is-fail { color: #dc3545 !important; }
+    .duo-marks-bullet.duo-state-pass, .duo-marks-bullet.is-pass { background: #28a745 !important; }
+    .duo-marks-bullet.duo-state-fail, .duo-marks-bullet.is-fail { background: #dc3545 !important; }
+    .duo-marks-bullet.duo-state-invalid, .duo-marks-bullet.is-invalid { background: #ffc107 !important; }
+    .duo-marks-label.duo-state-pass, .duo-marks-label.is-pass { color: #28a745 !important; }
+    .duo-marks-label.duo-state-fail, .duo-marks-label.is-fail { color: #dc3545 !important; }
     @keyframes duoPulse { 0%,100% { transform: scale(1); opacity: 1; } 50% { transform: scale(1.25); opacity: 0.65; } }
     .duo-marks-label { font-size: 0.75rem; font-weight: 600; }
-    .marks-input.duo-marks-ok {
-        border-color: #28a745 !important;
-        box-shadow: 0 0 0 0.1rem rgba(40,167,69,0.15);
+    .marks-input.duo-marks-ok { border-color: #28a745 !important; box-shadow: 0 0 0 0.1rem rgba(40,167,69,0.15); }
+    .marks-input.duo-marks-bad, .marks-input.marks-over-max {
+        border-color: #dc3545 !important; box-shadow: 0 0 0 0.1rem rgba(220,53,69,0.15);
     }
-    .marks-input.duo-marks-bad,
-    .marks-input.marks-over-max {
-        border-color: #dc3545 !important;
-        box-shadow: 0 0 0 0.1rem rgba(220,53,69,0.15);
-    }
-    .marks-input.duo-marks-warn {
-        border-color: #ffc107 !important;
-    }
+    .marks-input.duo-marks-warn { border-color: #ffc107 !important; }
     .marks-max-error {
-        display: none;
-        color: #dc3545;
-        font-size: 0.75rem;
-        font-weight: 700;
-        margin-top: 2px;
-        line-height: 1.2;
+        display: none; color: #dc3545; font-size: 0.75rem; font-weight: 700;
+        margin-top: 2px; line-height: 1.2;
     }
     .marks-max-error.is-visible { display: block; }
-    .marks-max-hint {
-        display: block;
-        color: #6c757d;
-        font-size: 0.72rem;
-        margin-top: 2px;
-    }
+    .marks-max-hint { display: block; color: #6c757d; font-size: 0.72rem; margin-top: 2px; }
     .results-tools-bar {
-        background: #f8f9fa;
-        border: 1px solid #dee2e6;
-        border-radius: 4px;
-        padding: 12px 14px;
-        margin-top: 12px;
-        margin-bottom: 8px;
+        background: #fff; border: 1px solid #f0e4e4; border-radius: 0;
+        padding: 12px 14px; margin-top: 12px; margin-bottom: 8px;
     }
-    .results-tools-bar label {
-        font-size: 0.8rem;
-        font-weight: 600;
-        margin-bottom: 4px;
-        color: #495057;
-    }
+    .results-tools-bar label { font-size: 0.8rem; font-weight: 700; margin-bottom: 4px; color: #000; }
     .results-excel-actions .btn { margin-left: 4px; margin-top: 4px; }
     tr.result-student-row.is-search-hidden,
-    tr.question-details-row.is-search-hidden {
-        display: none !important;
-    }
+    tr.question-details-row.is-search-hidden { display: none !important; }
 
-    /* View / Add Results modals, visible branded scrollbar */
+    /* Premium modals */
+    .sx-aar-modal { z-index: 1080 !important; }
+    .sx-aar-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem); margin: 0.75rem auto;
+        display: flex; align-items: flex-start;
+    }
+    tr.result-student-row.exam-absent-row,
+    tr.question-details-row.exam-absent-row,
+    tr.exam-absent-row {
+        background-color: #ffebee !important;
+    }
+    tr.result-student-row.exam-absent-row td {
+        opacity: 0.92;
+    }
+    .sx-aar-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem); width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-aar-modal .modal-content > form {
+        display: flex !important; flex-direction: column;
+        flex: 1 1 auto; min-height: 0; overflow: hidden;
+    }
+    .sx-aar-modal .modal-header {
+        background: #fff !important; border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto; color: #000 !important;
+    }
+    .sx-aar-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-aar-modal .modal-title { color: #000 !important; font-weight: 700; font-size: 1.15rem; margin: 0; }
+    .sx-aar-modal .modal-title i { color: #940000 !important; }
+    .sx-aar-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        background: #fcfcfc !important; color: #000 !important; padding: 1.15rem 1.25rem;
+        scrollbar-width: thin; scrollbar-color: #940000 #f1f1f1;
+    }
+    .sx-aar-modal .modal-body::-webkit-scrollbar { width: 8px; }
+    .sx-aar-modal .modal-body::-webkit-scrollbar-thumb { background: #940000; }
+    .sx-aar-modal .modal-body,
+    .sx-aar-modal .modal-body label,
+    .sx-aar-modal .modal-body p,
+    .sx-aar-modal .modal-body small,
+    .sx-aar-modal .modal-body .text-muted,
+    .sx-aar-modal .modal-body strong { color: #000 !important; }
+    .sx-aar-modal .form-control,
+    .sx-aar-modal .form-select {
+        border-radius: 0 !important; border-color: #ddd; color: #000 !important; min-height: 40px;
+    }
+    .sx-aar-modal .btn { border-radius: 0 !important; font-weight: 700; }
+    .sx-aar-modal .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+    }
+    .sx-aar-modal .btn-secondary:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
+    }
+    .sx-aar-modal .modal-footer {
+        flex: 0 0 auto !important; background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+        display: flex !important; flex-wrap: wrap; justify-content: flex-end;
+    }
+    .sx-aar-modal .modal-footer.bg-light { background: #fff !important; }
+    .sx-aar-modal .alert {
+        border-radius: 0 !important; border: 1px solid #f0e4e4 !important;
+        background: #fff5f5 !important; color: #000 !important; box-shadow: none !important;
+    }
+    .sx-aar-modal .close { color: #000 !important; opacity: 1; text-shadow: none; }
+
     #viewResultsModal .modal-body,
     #viewResultsModal #resultsModalBody,
     #addEditResultsModal .modal-body,
     #addEditResultsModal #addEditResultsModalBody {
-        max-height: 75vh !important;
-        overflow-y: auto !important;
-        overflow-x: hidden !important;
-        scrollbar-width: thin;
-        scrollbar-color: #940000 #f1f1f1;
-    }
-    #viewResultsModal .modal-body::-webkit-scrollbar,
-    #viewResultsModal #resultsModalBody::-webkit-scrollbar,
-    #addEditResultsModal .modal-body::-webkit-scrollbar,
-    #addEditResultsModal #addEditResultsModalBody::-webkit-scrollbar {
-        width: 8px !important;
-        display: block !important;
-    }
-    #viewResultsModal .modal-body::-webkit-scrollbar-track,
-    #addEditResultsModal .modal-body::-webkit-scrollbar-track {
-        background: #f1f1f1;
-    }
-    #viewResultsModal .modal-body::-webkit-scrollbar-thumb,
-    #addEditResultsModal .modal-body::-webkit-scrollbar-thumb {
-        background: #940000;
-        border-radius: 4px;
+        max-height: none !important;
     }
     body.modal-open { overflow: hidden !important; }
+
+    .sx-aar-loading {
+        position: fixed; inset: auto 0 0 0; height: 0; background: transparent;
+        display: block; pointer-events: none; z-index: 20000;
+        opacity: 0; visibility: hidden;
+        transition: opacity 0.18s ease, visibility 0.18s ease;
+    }
+    .sx-aar-loading.show { opacity: 1; visibility: visible; }
+    .sx-aar-loading .sx-aar-load-bar {
+        position: fixed; top: 0; left: 0; right: 0; height: 3px;
+        background: #f0e4e4; overflow: hidden; z-index: 20001;
+    }
+    .sx-aar-loading .sx-aar-load-bar::after {
+        content: ""; position: absolute; top: 0; left: 0; height: 100%; width: 35%;
+        background: #940000; animation: sxAarBar 1s ease-in-out infinite;
+    }
+    @keyframes sxAarBar {
+        0% { left: -35%; } 100% { left: 100%; }
+    }
+    .sx-aar-loading .sx-aar-load-box {
+        position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(12px);
+        background: #fff; border: 1px solid #f0e4e4; border-top: 3px solid #940000;
+        padding: 0.55rem 0.9rem; display: flex; align-items: center; gap: 0.55rem;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 20002;
+        transition: transform 0.18s ease;
+    }
+    .sx-aar-loading.show .sx-aar-load-box { transform: translateX(-50%) translateY(0); }
+    .sx-aar-loading .sx-aar-load-dot {
+        width: 8px; height: 8px; border-radius: 50%; background: #940000;
+        animation: duoPulse 0.9s ease-in-out infinite;
+    }
+    .sx-aar-loading .sx-aar-load-text {
+        font-size: 0.82rem; font-weight: 700; color: #000; white-space: nowrap;
+    }
+
+    /* Add/Edit Results modal interior */
+    #addEditResultsModal .modal-content { max-height: calc(100vh - 1rem); }
+    #addEditResultsModal .modal-body {
+        padding: 0 !important; display: flex !important; flex-direction: column;
+        overflow: hidden !important; background: #fcfcfc !important;
+    }
+    #addEditResultsModal #addEditResultsModalBody {
+        display: flex; flex-direction: column; flex: 1 1 auto; min-height: 0;
+        overflow: hidden;
+    }
+    #addEditResultsModal #resultsForm {
+        display: flex !important; flex-direction: column;
+        flex: 1 1 auto; min-height: 0; height: 100%; overflow: hidden;
+        margin: 0;
+    }
+    #addEditResultsModal .sx-aar-form-top {
+        flex: 0 0 auto; padding: 1rem 1.25rem 0.75rem;
+        border-bottom: 1px solid #f0e4e4; background: #fff;
+    }
+    #addEditResultsModal .sx-aar-form-scroll {
+        flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 0.85rem 1.25rem;
+        scrollbar-width: thin; scrollbar-color: #940000 #f1f1f1;
+    }
+    #addEditResultsModal .sx-aar-form-actions,
+    #addEditResultsModal #resultsForm > .modal-footer {
+        flex: 0 0 auto !important; margin: 0 !important;
+        background: #fff !important; border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+        display: flex !important; flex-wrap: wrap; justify-content: flex-end;
+        border-radius: 0 !important;
+    }
+    #addEditResultsModal label,
+    #addEditResultsModal .form-label { font-weight: 700; color: #000 !important; font-size: 0.84rem; }
+    #addEditResultsModal .form-control,
+    #addEditResultsModal .form-select {
+        border-radius: 0 !important; border-color: #ddd; min-height: 40px; color: #000 !important;
+    }
+    #addEditResultsModal .form-control-sm { min-height: 34px; }
+    #addEditResultsModal .alert {
+        border-radius: 0 !important; border: 1px solid #f0e4e4 !important;
+        background: #fff5f5 !important; color: #000 !important; box-shadow: none !important;
+    }
+    #addEditResultsModal .alert-success,
+    #addEditResultsModal .alert-warning,
+    #addEditResultsModal .alert-info {
+        background: #fff5f5 !important; color: #000 !important; border-color: #f0e4e4 !important;
+    }
+    #addEditResultsModal .results-tools-bar {
+        background: #fff; border: 1px solid #f0e4e4; border-radius: 0;
+        padding: 0.75rem 0.9rem; margin: 0.65rem 0 0.85rem;
+    }
+    #addEditResultsModal .results-excel-actions .btn,
+    #addEditResultsModal .results-tools-bar .btn {
+        border-radius: 0 !important; font-weight: 700;
+    }
+    #addEditResultsModal .btn-outline-info,
+    #addEditResultsModal .btn-outline-primary,
+    #addEditResultsModal .btn-outline-dark {
+        color: #000 !important; border-color: #ddd !important; background: #fff !important;
+    }
+    #addEditResultsModal .btn-outline-info:hover,
+    #addEditResultsModal .btn-outline-primary:hover,
+    #addEditResultsModal .btn-outline-dark:hover {
+        color: #940000 !important; border-color: #940000 !important; background: #fff5f5 !important;
+    }
+    #addEditResultsModal .btn-success,
+    #addEditResultsModal .btn-primary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+    }
+    #addEditResultsModal .btn-success:hover,
+    #addEditResultsModal .btn-primary:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
+    }
+    #addEditResultsModal .table {
+        margin-bottom: 0; background: #fff; border: 1px solid #f0e4e4;
+    }
+    #addEditResultsModal .table thead,
+    #addEditResultsModal .table thead.bg-primary-custom,
+    #addEditResultsModal .table thead th {
+        background: #fff5f5 !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important; font-weight: 700; white-space: nowrap;
+    }
+    #addEditResultsModal .table tbody td {
+        vertical-align: middle; color: #000 !important; border-color: #f0e4e4;
+    }
+    #addEditResultsModal .table tbody tr:hover > td { background: #fffafaf0 !important; }
+    #addEditResultsModal .marks-input,
+    #addEditResultsModal .grade-input,
+    #addEditResultsModal .remark-input {
+        border-radius: 0 !important; min-width: 72px;
+    }
+    .sx-aar-inline-load {
+        padding: 2.5rem 1.25rem; text-align: center; background: #fff;
+    }
+    .sx-aar-inline-load .loading-text { color: #000 !important; font-size: 0.95rem; }
+    .sx-aar-inline-load .percentage-text { color: #940000 !important; font-size: 1rem; }
+    .sx-aar-inline-load .progress-container {
+        max-width: 280px; margin: 0.75rem auto; height: 8px; border-radius: 0; background: #f0e4e4;
+    }
+    .sx-aar-inline-load .progress-bar-premium {
+        height: 8px; border-radius: 0; background: #940000; animation: none;
+    }
+    #addEditResultsModal .sx-aar-paper-pick {
+        display: flex; flex-direction: column; flex: 1 1 auto;
+        min-height: 0; height: 100%; padding: 1.15rem 1.25rem 0;
+    }
+    #addEditResultsModal #duoResultsContinueArea {
+        display: flex; flex-direction: column; flex: 1 1 auto;
+        min-height: 0; margin-top: 0.75rem;
+    }
+    #addEditResultsModal #duoResultsContinueArea #resultsForm {
+        min-height: 320px;
+    }
 </style>
 
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
@@ -158,57 +478,53 @@
 <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
-<div class="container-fluid mt-4">
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body bg-primary-custom rounded">
-            <h4 class="mb-0"><i class="bi bi-plus-circle"></i> Add Results (Admin)</h4>
-        </div>
-    </div>
-
-    <!-- Global Result Entry Toggle -->
-    @if($user_type == 'Admin')
-    <div class="card border-0 shadow-sm mb-4 glass-widget" style="border-left: 5px solid #940000 !important;">
-        <div class="card-body">
-            <div class="d-flex justify-content-between align-items-center">
-                <div class="d-flex align-items-center">
-                    <div class="form-check form-switch me-4" style="padding-left: 3.5em;">
-                        <input class="form-check-input" type="checkbox" id="globalTeacherResultToggle" {{ $resultButtonStatus ? 'checked' : '' }}
-                               style="width: 3em; height: 1.5em; cursor: pointer; margin-left: -3.5em;">
-                    </div>
-                    <div>
-                        <h5 class="mb-0 text-primary-custom fw-bold" style="font-size: 1.1rem;">Global Teacher Result Entry</h5>
-                        <p class="text-muted small mb-0 d-none d-md-block">Enable or Disable the "Add Result" button for all teachers.</p>
-                    </div>
-                </div>
-                <div class="ms-auto">
-                    <button type="button" class="btn btn-primary-custom" id="assignTeacherBtn" data-toggle="modal" data-target="#assignTeacherModal">
-                        <i class="bi bi-person-plus-fill me-1"></i> Assign Teacher
-                    </button>
-                </div>
+<div class="container-fluid mt-4 sx-aar-page">
+    <div class="sx-aar-toolbar">
+        <div class="sx-aar-toolbar-row">
+            <div>
+                <div class="section-title">Add Results</div>
+                <p class="section-hint">Enter or view subject results for a class. Admins can assign teachers to enter marks.</p>
+            </div>
+            <div class="sx-aar-btns">
+                @if($user_type == 'Admin')
+                <button type="button" class="btn btn-primary-custom" id="assignTeacherBtn" data-toggle="modal" data-bs-toggle="modal" data-target="#assignTeacherModal" data-bs-target="#assignTeacherModal">
+                    <i class="bi bi-person-plus"></i> Assign teacher
+                </button>
+                @endif
             </div>
         </div>
+        @if($user_type == 'Admin')
+        <div class="sx-aar-toggle mt-3" style="margin: 0.85rem -1.15rem -1rem; border-top: 1px solid #f0e4e4; border-bottom: 0;">
+            <div class="form-check form-switch mb-0">
+                <input class="form-check-input" type="checkbox" role="switch" id="globalTeacherResultToggle" {{ $resultButtonStatus ? 'checked' : '' }}>
+            </div>
+            <div>
+                <strong>Global teacher result entry</strong>
+                <p class="hint d-none d-md-block">Turn on or off the Add Result button for all teachers.</p>
+            </div>
+        </div>
+        @endif
     </div>
 
-    <!-- Assigned Teachers List -->
-    <div class="card border-0 shadow-sm mb-4 glass-widget" id="assignmentsSection">
-        <div class="card-header bg-transparent border-0 d-flex justify-content-between align-items-center pt-3">
-            <h6 class="mb-0 text-primary-custom fw-bold"><i class="bi bi-list-task me-2"></i> Active Teacher Assignments</h6>
-            <button class="btn btn-sm btn-outline-secondary" type="button" data-toggle="collapse" data-target="#assignmentsCollapse">
+    @if($user_type == 'Admin')
+    <div class="sx-aar-panel" id="assignmentsSection">
+        <div class="sx-aar-panel-head">
+            <strong><i class="bi bi-list-task"></i> Teacher assignments</strong>
+            <button class="btn btn-sm btn-outline-dark" type="button" data-toggle="collapse" data-bs-toggle="collapse" data-target="#assignmentsCollapse" data-bs-target="#assignmentsCollapse">
                 <i class="bi bi-chevron-down"></i>
             </button>
         </div>
         <div class="collapse show" id="assignmentsCollapse">
-            <div class="card-body border-bottom bg-light py-2">
+            <div class="card-body sx-aar-filters" style="border-bottom:1px solid #f0e4e4;">
                 <form id="assignmentFilterForm" class="row g-2 align-items-end">
                     <div class="col-md-3">
-                        <label class="small fw-bold">Teacher</label>
+                        <label>Teacher</label>
                         <select class="form-select form-select-sm" name="teacherID" id="filter_teacherID">
                             <option value="">All Teachers</option>
-                            <!-- Populated via JS -->
                         </select>
                     </div>
                     <div class="col-md-2">
-                        <label class="small fw-bold">Year</label>
+                        <label>Year</label>
                         <select class="form-select form-select-sm" name="year" id="filter_year">
                             <option value="">All Years</option>
                             @foreach($availableYears as $year)
@@ -217,7 +533,7 @@
                         </select>
                     </div>
                     <div class="col-md-2">
-                        <label class="small fw-bold">Term</label>
+                        <label>Term</label>
                         <select class="form-select form-select-sm" name="term" id="filter_term">
                             <option value="">All Terms</option>
                             <option value="first_term">First Term</option>
@@ -226,7 +542,7 @@
                         </select>
                     </div>
                     <div class="col-md-3">
-                        <label class="small fw-bold">Exam</label>
+                        <label>Exam</label>
                         <select class="form-select form-select-sm" name="examID" id="filter_examID">
                             <option value="">All Exams</option>
                             @foreach($availableExams as $exam)
@@ -243,11 +559,11 @@
             </div>
             <div class="card-body">
                 <div class="table-responsive">
-                    <table class="table table-hover align-middle custom-table small">
-                        <thead class="table-light">
+                    <table class="table table-hover align-middle custom-table small mb-0">
+                        <thead>
                             <tr>
                                 <th>Teacher</th>
-                                <th>Class & Subclass</th>
+                                <th>Class &amp; subclass</th>
                                 <th>Subjects</th>
                                 <th>Examination</th>
                                 <th>Status</th>
@@ -255,7 +571,6 @@
                             </tr>
                         </thead>
                         <tbody id="assignmentsTableBody">
-                            <!-- Loaded via AJAX -->
                         </tbody>
                     </table>
                 </div>
@@ -264,62 +579,142 @@
     </div>
     @endif
 
-    <!-- Filter Form -->
-    <div class="card glass-widget mb-4">
+    @if($user_type === 'Teacher')
+    <div class="sx-aar-panel mb-0">
+        <div class="sx-aar-panel-head">
+            <strong><i class="bi bi-journal-check"></i> Your assigned subjects</strong>
+        </div>
         <div class="card-body">
+            @if(($teacherAssignmentRows ?? collect())->isEmpty())
+                <div class="alert alert-warning mb-0">You have no active subject assignments for result entry.</div>
+            @else
+                <div class="table-responsive">
+                    <table class="table table-hover align-middle custom-table small mb-0" id="teacherAssignedSubjectsTable">
+                        <thead>
+                            <tr>
+                                <th>Class</th>
+                                <th>Subclass</th>
+                                <th>Subject</th>
+                                <th>Examination</th>
+                                <th class="text-center" style="width:180px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @foreach($teacherAssignmentRows as $row)
+                                <tr>
+                                    <td><strong>{{ $row['class_name'] }}</strong></td>
+                                    <td>{{ $row['subclass_name'] }}</td>
+                                    <td>
+                                        {{ $row['subject_name'] }}
+                                        @if(!empty($row['is_duo']))
+                                            <span class="badge bg-danger text-white" style="font-size:0.65rem;">DUO</span>
+                                        @endif
+                                    </td>
+                                    <td>{{ $row['exam_name'] }}</td>
+                                    <td class="text-center">
+                                        <div class="d-inline-flex" style="gap:0.35rem;">
+                                            <button type="button"
+                                                class="btn btn-sm btn-primary-custom teacher-assigned-action"
+                                                data-action="add"
+                                                data-class-id="{{ $row['classID'] }}"
+                                                data-subclass-id="{{ $row['subclassID'] ?? '' }}"
+                                                data-subject-id="{{ $row['subjectID'] }}"
+                                                data-exam-id="{{ $row['examID'] }}"
+                                                data-class-name="{{ $row['class_name'] }}"
+                                                data-subject-name="{{ $row['subject_name'] }}"
+                                                data-is-duo="{{ $row['is_duo'] }}">
+                                                <i class="bi bi-pencil-square"></i> Add
+                                            </button>
+                                            <button type="button"
+                                                class="btn btn-sm btn-outline-dark teacher-assigned-action"
+                                                data-action="view"
+                                                data-class-id="{{ $row['classID'] }}"
+                                                data-subclass-id="{{ $row['subclassID'] ?? '' }}"
+                                                data-subject-id="{{ $row['subjectID'] }}"
+                                                data-exam-id="{{ $row['examID'] }}"
+                                                data-class-name="{{ $row['class_name'] }}"
+                                                data-subject-name="{{ $row['subject_name'] }}"
+                                                data-is-duo="{{ $row['is_duo'] }}">
+                                                <i class="bi bi-eye"></i> View
+                                            </button>
+                                        </div>
+                                    </td>
+                                </tr>
+                            @endforeach
+                        </tbody>
+                    </table>
+                </div>
+            @endif
+        </div>
+    </div>
+    {{-- Hidden fields used by shared Add/View result JS --}}
+    <select id="classID" name="classID" class="d-none" aria-hidden="true">
+        <option value=""></option>
+        @foreach($classes as $class)
+            <option value="{{ $class->classID }}">{{ $class->class_name }}</option>
+        @endforeach
+    </select>
+    <select id="subclassID" name="subclassID" class="d-none" aria-hidden="true">
+        <option value=""></option>
+        @foreach($subclasses as $subclass)
+            <option value="{{ $subclass->subclassID }}">{{ $subclass->display_name ?? ($subclass->class_name . ' ' . $subclass->subclass_name) }}</option>
+        @endforeach
+    </select>
+    <select id="subjectID" name="subjectID" class="d-none" aria-hidden="true">
+        <option value=""></option>
+        @foreach($schoolSubjects as $subject)
+            @php
+                $isDuoOpt = !empty($subject->is_duo) && $subject->components && $subject->components->count() > 0;
+            @endphp
+            <option value="{{ $subject->subjectID }}"
+                    data-is-duo="{{ $isDuoOpt ? '1' : '0' }}"
+                    data-subject-name="{{ $subject->subject_name }}">
+                {{ $subject->subject_name }}{{ $isDuoOpt ? ' [DUO]' : '' }}
+            </option>
+        @endforeach
+    </select>
+    @else
+    <div class="sx-aar-panel mb-0">
+        <div class="sx-aar-panel-head">
+            <strong><i class="bi bi-funnel"></i> Select class &amp; subject</strong>
+        </div>
+        <div class="card-body sx-aar-filters">
             <form id="adminResultFilterForm">
                 <div class="row align-items-end">
-                    <!-- Class Filter -->
                     <div class="col-md-3 mb-3">
-                        <label class="small fw-bold text-muted"><i class="bi bi-columns"></i> Main Class</label>
-                        <select class="form-control" id="classID" name="classID" required>
+                        <label><i class="bi bi-columns"></i> Main class</label>
+                        <select class="form-select" id="classID" name="classID" required style="appearance:auto;-webkit-appearance:menulist;cursor:pointer;">
                             <option value="">Select Class</option>
                             @foreach($classes as $class)
                                 <option value="{{ $class->classID }}">{{ $class->class_name }}</option>
                             @endforeach
                         </select>
                     </div>
-
-                    <!-- Subclass Filter -->
                     <div class="col-md-3 mb-3">
-                        <label class="small fw-bold text-muted"><i class="bi bi-list-ul"></i> Subclass (Optional)</label>
-                        <select class="form-control" id="subclassID" name="subclassID">
+                        <label><i class="bi bi-list-ul"></i> Subclass (optional)</label>
+                        <select class="form-select" id="subclassID" name="subclassID" style="appearance:auto;-webkit-appearance:menulist;cursor:pointer;">
                             <option value="">All Subclasses</option>
                             @foreach($subclasses as $subclass)
                                 <option value="{{ $subclass->subclassID }}" data-class="{{ $subclass->classID }}">{{ $subclass->display_name ?? ($subclass->class_name . ' ' . $subclass->subclass_name) }}</option>
                             @endforeach
                         </select>
                     </div>
-
-                    <!-- Subject Filter -->
                     <div class="col-md-3 mb-3">
-                        <label class="small fw-bold text-muted"><i class="bi bi-book"></i> Subject</label>
-                        <select class="form-control" id="subjectID" name="subjectID" required>
-                            <option value="">Select Subject</option>
-                            @foreach($schoolSubjects as $subject)
-                                @php
-                                    $isDuoOpt = !empty($subject->is_duo) && $subject->components && $subject->components->count() > 0;
-                                @endphp
-                                <option value="{{ $subject->subjectID }}"
-                                        data-is-duo="{{ $isDuoOpt ? '1' : '0' }}"
-                                        data-subject-name="{{ $subject->subject_name }}">
-                                    {{ $subject->subject_name }}{{ $isDuoOpt ? ' [DUO]' : '' }}
-                                </option>
-                            @endforeach
+                        <label><i class="bi bi-book"></i> Subject</label>
+                        <select class="form-select" id="subjectID" name="subjectID" required style="appearance:auto;-webkit-appearance:menulist;cursor:pointer;">
+                            <option value="">Select class first</option>
                         </select>
                         <small class="text-muted" id="duoSubjectHint" style="display:none;">
-                            <i class="bi bi-layers"></i> This is a <strong>DUO</strong> subject, you will select a paper before entering marks.
+                            <i class="bi bi-layers"></i> DUO subject — select a paper before entering marks.
                         </small>
                     </div>
-
-                    <!-- Action Buttons -->
                     <div class="col-md-3 mb-3">
-                        <div class="d-flex">
+                        <div class="d-flex" style="gap:0.45rem;">
                             <button type="button" class="btn btn-primary-custom flex-fill" id="btnStartAddResult" title="Start Add Result">
-                                <i class="bi bi-pencil-square me-1"></i> Add
+                                <i class="bi bi-pencil-square"></i> Add
                             </button>
-                            <button type="button" class="btn btn-success flex-fill ml-2" id="btnViewResult" title="View Result">
-                                <i class="bi bi-eye me-1"></i> View
+                            <button type="button" class="btn btn-outline-dark flex-fill" id="btnViewResult" title="View Result">
+                                <i class="bi bi-eye"></i> View
                             </button>
                         </div>
                     </div>
@@ -327,60 +722,62 @@
             </form>
         </div>
     </div>
+    @endif
+</div>
+
+<div class="sx-aar-loading" id="sxAarLoading" aria-live="polite" aria-busy="false" aria-hidden="true">
+    <div class="sx-aar-load-bar"></div>
+    <div class="sx-aar-load-box">
+        <span class="sx-aar-load-dot"></span>
+        <span class="sx-aar-load-text" id="sxAarLoadText">Loading…</span>
+    </div>
 </div>
 
 <script>
     (function($) {
         "use strict";
 
-        // Auto-filter subclasses based on class
-        $('#classID').on('change', function() {
-            var classID = $(this).val();
-            var $subclassSelect = $('#subclassID');
-
-            // Keep the "All" option
-            $subclassSelect.html('<option value="">All Subclasses</option>');
-
-            if (classID) {
-                // Get all original subclasses from a template or hidden data
-                @foreach($subclasses as $sub)
-                    if ("{{ $sub->classID }}" == classID) {
-                        $subclassSelect.append('<option value="{{ $sub->subclassID }}">{{ $sub->display_name ?? ($sub->class_name . " " . $sub->subclass_name) }}</option>');
-                    }
-                @endforeach
-            } else {
-                // If no class selected, show all subclasses or keep it empty
-                @foreach($subclasses as $sub)
-                    $subclassSelect.append('<option value="{{ $sub->subclassID }}">{{ $sub->display_name ?? ($sub->class_name . " " . $sub->subclass_name) }}</option>');
-                @endforeach
-            }
-        });
-
-        $('#subjectID').on('change', function() {
-            const isDuo = String($(this).find('option:selected').data('is-duo')) === '1';
-            $('#duoSubjectHint').toggle(isDuo);
-        });
+        const isTeacherAddResults = @json($user_type === 'Teacher');
 
         // Helper to get class_subject_id from server
-        window.fetchClassSubjectAndExecute = function(action) {
-            const classID = $('#classID').val();
-            const subclassID = $('#subclassID').val();
-            const subjectID = $('#subjectID').val();
+        window.fetchClassSubjectAndExecute = function(action, preset) {
+            const classID = (preset && preset.classID) || $('#classID').val();
+            const subclassID = (preset && typeof preset.subclassID !== 'undefined')
+                ? preset.subclassID
+                : $('#subclassID').val();
+            const subjectID = (preset && preset.subjectID) || $('#subjectID').val();
+            const className = (preset && preset.className)
+                || $('#classID option:selected').text().trim();
 
             if (!classID || !subjectID) {
                 Swal.fire('Error', 'Please select a Class and Subject.', 'error');
                 return;
             }
 
-            // Lock Form 5/6 grade scale from selected class (non-duo subjects)
-            const className = $('#classID option:selected').text().trim();
+            // Keep hidden selects in sync for shared modal JS
+            $('#classID').val(classID);
+            $('#subclassID').val(subclassID || '');
+            if ($('#subjectID option[value="' + subjectID + '"]').length === 0 && preset && preset.subjectName) {
+                $('#subjectID').append(
+                    $('<option></option>')
+                        .attr('value', subjectID)
+                        .attr('data-is-duo', preset.isDuo ? '1' : '0')
+                        .attr('data-subject-name', preset.subjectName)
+                        .text(preset.subjectName)
+                );
+            }
+            $('#subjectID').val(subjectID);
+
             window.currentResultClassName = className;
             window.currentViewMainClass = className;
-            window.currentResultIsALevel = isALevelClassName(className);
+            window.currentResultIsALevel = typeof isALevelClassName === 'function'
+                ? isALevelClassName(className)
+                : false;
+            window.preferredAssignedExamID = (preset && preset.examID) ? preset.examID : null;
 
             Swal.fire({
                 title: 'Mapping Subject...',
-                html: 'Finding the correct assignment for selected class and subject.',
+                html: 'Opening your assigned class and subject.',
                 allowOutsideClick: false,
                 didOpen: () => {
                     Swal.showLoading();
@@ -390,11 +787,10 @@
             $.ajax({
                 url: '{{ route("admin.get_class_subject_id") }}',
                 method: 'GET',
-                data: { classID, subclassID, subjectID },
+                data: { classID, subclassID: subclassID || '', subjectID },
                 success: function(res) {
                     Swal.close();
                     if (res.success && res.class_subjectID) {
-                        // Store all_subclasses state globally so addResults/viewResults can use it
                         window._allSubclassesMode = !!res.all_subclasses;
                         window._classSubjectMap = res.class_subject_map || {};
                         if (action === 'add') {
@@ -413,13 +809,115 @@
             });
         };
 
-        $('#btnStartAddResult').on('click', function() {
-            fetchClassSubjectAndExecute('add');
+        // Teacher: open assigned subject directly (no class/subject re-selection)
+        $(document).on('click', '.teacher-assigned-action', function() {
+            const $btn = $(this);
+            fetchClassSubjectAndExecute($btn.data('action'), {
+                classID: $btn.data('class-id'),
+                subclassID: $btn.data('subclass-id') || '',
+                subjectID: $btn.data('subject-id'),
+                examID: $btn.data('exam-id') || '',
+                className: $btn.data('class-name') || '',
+                subjectName: $btn.data('subject-name') || '',
+                isDuo: String($btn.data('is-duo') || '0') === '1'
+            });
         });
 
-        $('#btnViewResult').on('click', function() {
-            fetchClassSubjectAndExecute('view');
-        });
+        if (!isTeacherAddResults) {
+            function fillSubjectDropdown(subjects, preserveSelected) {
+                const $subject = $('#subjectID');
+                const selectedId = preserveSelected ? String($subject.val() || '') : '';
+                $subject.html('<option value="">Select Subject</option>');
+                (subjects || []).forEach(function(s) {
+                    const id = s.subjectID != null ? s.subjectID : s.id;
+                    const name = s.subject_name || s.name || 'Subject';
+                    const isDuo = String(s.is_duo || 0) === '1' || s.is_duo === true;
+                    const $opt = $('<option></option>')
+                        .attr('value', id)
+                        .attr('data-is-duo', isDuo ? '1' : '0')
+                        .attr('data-subject-name', name)
+                        .text(isDuo ? (name + ' [DUO]') : name);
+                    if (selectedId && String(id) === selectedId) {
+                        $opt.prop('selected', true);
+                    }
+                    $subject.append($opt);
+                });
+                $subject.trigger('change');
+            }
+
+            function loadSubjectsForSelectedClass(preserveSelected) {
+                const classID = $('#classID').val();
+                const subclassID = $('#subclassID').val() || '';
+                const $subject = $('#subjectID');
+
+                $('#duoSubjectHint').hide();
+
+                if (!classID) {
+                    $subject.html('<option value="">Select class first</option>');
+                    return;
+                }
+
+                $subject.html('<option value="">Loading subjects...</option>');
+
+                $.ajax({
+                    url: '{{ route("admin.get_class_subjects_for_analysis") }}',
+                    method: 'GET',
+                    data: {
+                        classID: classID,
+                        subclassID: subclassID
+                    },
+                    success: function(response) {
+                        if (response && response.success && Array.isArray(response.subjects) && response.subjects.length) {
+                            fillSubjectDropdown(response.subjects, !!preserveSelected);
+                        } else {
+                            $subject.html('<option value="">No subjects for this class</option>');
+                        }
+                    },
+                    error: function() {
+                        $subject.html('<option value="">Failed to load subjects</option>');
+                    }
+                });
+            }
+
+            // Auto-filter subclasses + subjects based on class
+            $('#classID').on('change', function() {
+                var classID = $(this).val();
+                var $subclassSelect = $('#subclassID');
+
+                $subclassSelect.html('<option value="">All Subclasses</option>');
+
+                if (classID) {
+                    @foreach($subclasses as $sub)
+                        if ("{{ $sub->classID }}" == classID) {
+                            $subclassSelect.append('<option value="{{ $sub->subclassID }}">{{ $sub->display_name ?? ($sub->class_name . " " . $sub->subclass_name) }}</option>');
+                        }
+                    @endforeach
+                } else {
+                    @foreach($subclasses as $sub)
+                        $subclassSelect.append('<option value="{{ $sub->subclassID }}">{{ $sub->display_name ?? ($sub->class_name . " " . $sub->subclass_name) }}</option>');
+                    @endforeach
+                }
+
+                loadSubjectsForSelectedClass(false);
+            });
+
+            $('#subclassID').on('change', function() {
+                loadSubjectsForSelectedClass(false);
+            });
+
+            $('#subjectID').on('change', function() {
+                const isDuo = String($(this).find('option:selected').data('is-duo')) === '1';
+                $('#duoSubjectHint').toggle(isDuo);
+            });
+
+            $('#btnStartAddResult').on('click', function() {
+                fetchClassSubjectAndExecute('add');
+            });
+
+            $('#btnViewResult').on('click', function() {
+                fetchClassSubjectAndExecute('view');
+            });
+        }
 
     })(jQuery);
 </script>
@@ -428,89 +926,74 @@
 
 
 <!-- View Results Modal -->
-<div class="modal" id="viewResultsModal" role="dialog" aria-labelledby="viewResultsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
+<div class="modal fade sx-aar-modal" id="viewResultsModal" tabindex="-1" role="dialog" aria-labelledby="viewResultsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document" style="max-width: 95%;">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="viewResultsModalLabel">
-                    <i class="bi bi-clipboard-check"></i> Results
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body" id="resultsModalBody" style="max-height: 75vh; overflow-y: auto; overflow-x: hidden;">
-                <div class="text-center">
-                    <div class="spinner-border text-primary-custom" role="status">
-                        <span class="sr-only">Loading...</span>
-                    </div>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Add Results</div>
+                    <h5 class="modal-title" id="viewResultsModalLabel"><i class="bi bi-clipboard-check"></i> View results</h5>
                 </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="resultsModalBody">
+                <div class="text-center small py-4">Loading…</div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
 </div>
 
 <!-- Add/Edit Results Modal -->
-<div class="modal" id="addEditResultsModal" role="dialog" aria-labelledby="addEditResultsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
+<div class="modal fade sx-aar-modal" id="addEditResultsModal" tabindex="-1" role="dialog" aria-labelledby="addEditResultsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl" role="document" style="max-width: min(1180px, 96vw);">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="addEditResultsModalLabel">
-                    <i class="bi bi-plus-circle"></i> Add Results
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body" id="addEditResultsModalBody" style="max-height: 75vh; overflow-y: auto; overflow-x: hidden;">
-                <div class="text-center">
-                    <div class="spinner-border text-primary-custom" role="status">
-                        <span class="sr-only">Loading...</span>
-                    </div>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Add Results</div>
+                    <h5 class="modal-title" id="addEditResultsModalLabel"><i class="bi bi-plus-circle"></i> Add / edit results</h5>
                 </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="addEditResultsModalBody">
+                <div class="text-center small py-4">Loading…</div>
             </div>
         </div>
     </div>
 </div>
 
 <!-- Upload Excel Modal -->
-<div class="modal" id="uploadExcelModal" role="dialog" aria-labelledby="uploadExcelModalLabel" aria-hidden="true">
-    <div class="modal-dialog" role="document">
+<div class="modal fade sx-aar-modal" id="uploadExcelModal" tabindex="-1" role="dialog" aria-labelledby="uploadExcelModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-scrollable" role="document">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="uploadExcelModalLabel">
-                    <i class="bi bi-upload"></i> Upload Excel Results
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Add Results</div>
+                    <h5 class="modal-title" id="uploadExcelModalLabel"><i class="bi bi-upload"></i> Upload Excel</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="uploadExcelForm" enctype="multipart/form-data">
                 <div class="modal-body">
                     <input type="hidden" id="upload_class_subject_id" name="class_subject_id">
                     <input type="hidden" id="upload_exam_id" name="exam_id">
-                    <div class="form-group">
-                        <label>Select Microsoft Excel Worksheet File <span class="text-danger">*</span></label>
-                        <div class="custom-file">
-                            <input type="file" class="custom-file-input" id="excel_file" name="excel_file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required>
-                            <label class="custom-file-label" for="excel_file" id="excel_file_label">
-                                <i class="bi bi-file-earmark-excel"></i> Choose Excel file (.xlsx or .xls)
-                            </label>
-                        </div>
-                        <small class="form-text text-muted">
-                            <i class="bi bi-info-circle"></i> Only Microsoft Excel Worksheet files (.xlsx or .xls) are allowed.
-                        </small>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Excel file <span class="text-danger">*</span></label>
+                        <input type="file" class="form-control" id="excel_file" name="excel_file" accept=".xlsx,.xls,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel" required>
+                        <div class="small mt-2" id="excel_file_label"><i class="bi bi-file-earmark-excel"></i> Choose Excel file (.xlsx or .xls)</div>
+                        <small class="text-muted"><i class="bi bi-info-circle"></i> Only .xlsx or .xls files.</small>
                     </div>
-                    <div class="alert alert-info">
+                    <div class="alert mb-0">
                         <i class="bi bi-info-circle"></i>
-                        <strong>Note:</strong> Upload fills Marks into the form and <strong>auto-calculates grade/remark</strong>.
-                        You can still edit below, then click <strong>Save Results</strong>.
+                        Upload fills marks and auto-calculates grade/remark. You can edit, then save.
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="button" class="btn btn-primary-custom" id="btnLoadExcelIntoForm">
-                        <i class="bi bi-upload"></i> Load into Form
+                        <i class="bi bi-upload"></i> Load into form
                     </button>
                 </div>
             </form>
@@ -519,14 +1002,15 @@
 </div>
 
 <!-- Assign Teacher Modal -->
-<div class="modal fade" id="assignTeacherModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-centered">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title"><i class="bi bi-person-plus-fill me-2"></i> Assign Teacher to Add Results</h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+<div class="modal fade sx-aar-modal" id="assignTeacherModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Add Results</div>
+                    <h5 class="modal-title"><i class="bi bi-person-plus"></i> Assign teacher</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">
                 <form id="assignTeacherForm">
@@ -583,16 +1067,18 @@
                     </div>
                 </form>
             </div>
-            <div class="modal-footer bg-light border-0">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                 <button type="button" class="btn btn-primary-custom" id="saveAssignmentBtn">
-                    <i class="bi bi-check-circle me-1"></i> Save Assignment
+                    <i class="bi bi-check-circle"></i> Save assignment
                 </button>
             </div>
         </div>
     </div>
 </div>
+@endsection
 
+@push('scripts')
 <!-- SweetAlert2 -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
@@ -644,7 +1130,7 @@ function saveMarkToCache(studentID, fieldKey, marks) {
     localStorage.setItem(key, JSON.stringify(cache));
 }
 
-function restoreMarksFromCache() {
+function restoreMarksFromCache(dbLoadedStudents = {}) {
     const key = getResultsCacheKey();
     if (!key) return;
 
@@ -653,9 +1139,11 @@ function restoreMarksFromCache() {
 
     let restoredCount = 0;
     const studentsWithCachedMain = {};
+    const dbLoaded = dbLoadedStudents || {};
 
     Object.keys(cache).forEach(studentID => {
         const studentMarks = cache[studentID] || {};
+        const hasDbMain = !!dbLoaded[studentID];
 
         // 1) Restore question-level marks into memory first
         Object.keys(studentMarks).forEach(qID => {
@@ -679,17 +1167,22 @@ function restoreMarksFromCache() {
             }
         });
 
-        // 2) Prefer explicit main total from cache (do NOT let question recalc overwrite it)
+        // 2) Prefer DB main marks when already loaded; cache only fills empty cells
         if (studentMarks['main'] !== undefined && studentMarks['main'] !== null && studentMarks['main'] !== '') {
             const mainVal = normalizeCacheMark(studentMarks['main']);
             const $mainInput = jQuery(`#marks_${studentID}`);
             if ($mainInput.length && mainVal !== '') {
-                $mainInput.val(mainVal);
-                autoCalculateGrade(studentID);
-                studentsWithCachedMain[studentID] = true;
-                restoredCount++;
+                const currentVal = ($mainInput.val() || '').toString().trim();
+                if (hasDbMain && currentVal !== '') {
+                    studentsWithCachedMain[studentID] = true;
+                } else {
+                    $mainInput.val(mainVal);
+                    autoCalculateGrade(studentID);
+                    studentsWithCachedMain[studentID] = true;
+                    restoredCount++;
+                }
             }
-        } else {
+        } else if (!hasDbMain) {
             // No main cached, derive from question marks only
             updateStudentTotal(studentID);
         }
@@ -780,8 +1273,10 @@ jQuery(document).on('keydown', '#resultsForm .marks-input', function(e) {
 });
 
 function showPremiumLoading(targetID, title = "Preparing Data...", detail = "Fetching information from server...") {
+    const inlineClass = (targetID === 'addEditResultsModalBody' || targetID === 'duoResultsContinueArea' || targetID === 'resultsModalBody')
+        ? 'sx-aar-inline-load' : 'p-5 text-center';
     jQuery(`#${targetID}`).html(`
-        <div class="p-5 text-center">
+        <div class="${inlineClass}">
             <div class="loading-text"><i class="bi bi-hourglass-split"></i> <span>${title}</span></div>
             <div class="percentage-text progress-percentage" id="perc-${targetID}">0%</div>
             <div class="progress-container">
@@ -1118,12 +1613,13 @@ jQuery(document).ready(function($) {
 
     function loadSubjectsForAssignment(selectedIds = []) {
         const classID = jQuery('#assign_classID').val();
-        const subclassID = jQuery('#assign_subclassID').val();
+        const subclassID = jQuery('#assign_subclassID').val() || 'all';
         const examID = jQuery('#assign_examID').val();
         const $container = jQuery('#assign_subjects_container');
+        const selected = Array.isArray(selectedIds) ? selectedIds : [];
 
         if (!classID) {
-            $container.html('<div class="text-muted small">Select class to see subjects.</div>');
+            $container.html('<div class="text-muted small">Select class to see subjects belonging to that class.</div>');
             return;
         }
 
@@ -1133,24 +1629,34 @@ jQuery(document).ready(function($) {
             $subSelectCurrent.val('all');
         }
 
-        $container.html('<div class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div> Loading subjects...</div>');
+        $container.html('<div class="text-center py-3"><div class="spinner-border spinner-border-sm text-primary"></div> Loading subjects for this class...</div>');
 
-        fetch(`{{ route('admin.get_subjects_for_assignment') }}?classID=${classID}&subclassID=${subclassID}&examID=${examID || ''}`)
+        const params = new URLSearchParams({
+            classID: classID,
+            subclassID: subclassID || 'all',
+            examID: examID || ''
+        });
+
+        fetch(`{{ route('admin.get_subjects_for_assignment') }}?${params.toString()}`)
             .then(res => res.json())
             .then(data => {
-                if (data.success && data.subjects.length > 0) {
-                    let html = '<div class="row">';
-                    data.subjects.forEach(s => {
+                const subjects = (data && data.subjects) ? data.subjects : [];
+                const alreadyAssignedIds = (data && Array.isArray(data.alreadyAssignedIds)) ? data.alreadyAssignedIds : [];
+
+                if (data && data.success && subjects.length > 0) {
+                    let html = '<div class="small text-muted mb-2">Showing subjects for the selected class only.</div><div class="row">';
+                    subjects.forEach(s => {
                         const sID = String(s.subjectID);
-                        const isChecked = selectedIds.some(id => String(id) === sID);
-                        const isAlreadyAssigned = data.alreadyAssignedIds.some(id => String(id) === sID) && !isChecked;
+                        const isChecked = selected.some(id => String(id) === sID);
+                        const isAlreadyAssigned = alreadyAssignedIds.some(id => String(id) === sID) && !isChecked;
+                        const duoLabel = (String(s.is_duo || 0) === '1') ? ' <span class="badge bg-danger text-white ms-1" style="font-size:0.6rem;">DUO</span>' : '';
 
                         html += `
                             <div class="col-md-6 mb-2">
                                 <div class="form-check d-flex align-items-center ${isAlreadyAssigned ? 'already-assigned-wrapper' : ''}">
                                     <input class="form-check-input subject-checkbox" type="checkbox" value="${s.subjectID}" id="subject_${s.subjectID}" ${isChecked ? 'checked' : ''} ${isAlreadyAssigned ? 'disabled' : ''}>
                                     <label class="form-check-label ms-2 ${isAlreadyAssigned ? 'text-muted' : ''}" for="subject_${s.subjectID}">
-                                        ${s.subject_name}
+                                        ${s.subject_name}${duoLabel}
                                         ${isAlreadyAssigned ? '<span class="badge bg-secondary text-white ms-2" style="font-size: 0.6rem;">Already Assigned</span>' : ''}
                                     </label>
                                 </div>
@@ -1160,8 +1666,11 @@ jQuery(document).ready(function($) {
                     html += '</div>';
                     $container.html(html);
                 } else {
-                    $container.html('<div class="alert alert-warning p-2 small">No subjects found for this selection.</div>');
+                    $container.html('<div class="alert alert-warning p-2 small mb-0">No subjects found for this class' + (subclassID && subclassID !== 'all' ? ' / subclass' : '') + '.</div>');
                 }
+            })
+            .catch(function() {
+                $container.html('<div class="alert alert-danger p-2 small mb-0">Failed to load subjects for this class. Please try again.</div>');
             });
     }
 
@@ -1568,7 +2077,14 @@ function updateDuoMarksIndicator(studentID, marks, $row = null) {
 
 // Get grade cell class for styling
 function getGradeCellClass(grade) {
-    if (!grade || grade === '' || grade.toLowerCase() === 'incomplete') {
+    if (!grade || grade === '') {
+        return 'bg-warning text-dark';
+    }
+    const gLower = String(grade).toLowerCase();
+    if (gLower === 'absent' || gLower === 'abs') {
+        return 'bg-danger text-white';
+    }
+    if (gLower === 'incomplete') {
         return 'bg-warning text-dark';
     }
     const gradeUpper = grade.toUpperCase();
@@ -1883,6 +2399,24 @@ function canEnterResultForStudent(student) {
     return (student.enrollment_status || 'Active') === 'Active';
 }
 
+function enrollmentStatusPillHtml(student, canEnter) {
+    const raw = String((student && student.enrollment_status) || (canEnter ? 'Active' : 'Inactive')).trim();
+    const key = raw.toLowerCase().replace(/\s+/g, '_');
+    const map = {
+        active: 'sx-enr-active',
+        completed: 'sx-enr-completed',
+        inactive: 'sx-enr-inactive',
+        dropped: 'sx-enr-dropped',
+        cancelled: 'sx-enr-cancelled',
+        repeated: 'sx-enr-repeated',
+        graduated: 'sx-enr-graduated',
+        transferred: 'sx-enr-transferred'
+    };
+    const cls = map[key] || (canEnter ? 'sx-enr-active' : 'sx-enr-other');
+    const label = raw || (canEnter ? 'Active' : 'Inactive');
+    return `<span class="sx-enr-pill ${cls}">${label}</span>`;
+}
+
 function buildResultStudentRowsHtml(students, isSecondarySchool, questionColspan) {
     let html = '';
     const marksMax = getResultMarksMax();
@@ -1890,9 +2424,7 @@ function buildResultStudentRowsHtml(students, isSecondarySchool, questionColspan
     (students || []).forEach(function(student, index) {
         const canEnter = canEnterResultForStudent(student);
         const rowClass = canEnter ? '' : 'enrollment-inactive-row';
-        const statusBadge = canEnter
-            ? '<span class="badge badge-success enrollment-status-badge ml-1">Active</span>'
-            : `<span class="badge badge-secondary enrollment-status-badge ml-1">${student.enrollment_status || 'Inactive'}</span>`;
+        const statusBadge = enrollmentStatusPillHtml(student, canEnter);
         const disabledAttr = canEnter ? '' : 'disabled readonly';
         const marksReadonly = (!canEnter || isSecondarySchool) ? 'readonly' : '';
         const btnDisabled = canEnter ? '' : 'disabled';
@@ -1975,48 +2507,46 @@ function getResultsExcelAndToolsHtml(classSubjectID) {
     return `
         <div id="results-alert-container">
             ${isSecondarySchool ? `
-                <div class="alert alert-warning mt-3 secondary-only-alert">
-                    <div class="d-flex flex-wrap justify-content-between align-items-center">
-                        <div class="mb-1">
+                <div class="alert secondary-only-alert mb-2">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                        <div class="small mb-0">
                             <i class="bi bi-exclamation-triangle"></i>
-                            Question-based results are enabled. Excel import/export is disabled unless this exam allows no-format entry.
+                            Question-based entry is on. Excel import/export stays off unless the exam allows no-format entry.
                         </div>
-                        <div>
-                            <button type="button" class="btn btn-sm btn-outline-info" onclick="fillRandomResults()" id="fillRandomBtnQf" aria-disabled="true">
-                                <i class="bi bi-dice-5"></i> Fill Random
-                            </button>
-                        </div>
+                        <button type="button" class="btn btn-sm btn-outline-dark" onclick="fillRandomResults()" id="fillRandomBtnQf" aria-disabled="true">
+                            <i class="bi bi-dice-5"></i> Fill random
+                        </button>
                     </div>
                 </div>
             ` : ''}
-            <div class="alert alert-info mt-3 results-excel-alert" style="${isSecondarySchool ? 'display:none;' : ''}">
-                <div class="d-flex flex-wrap justify-content-between align-items-center">
-                    <div class="mb-1">
+            <div class="alert results-excel-alert mb-2" style="${isSecondarySchool ? 'display:none;' : ''}">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div class="small mb-0">
                         <i class="bi bi-file-earmark-excel"></i>
-                        <strong>Excel Import/Export:</strong> Choose Name / Index columns, fill Marks only. Upload auto-calculates grade/remark, then Save.
+                        Excel: export template, fill Marks, import — grades calculate automatically.
                     </div>
                     <div class="results-excel-actions">
-                        <button type="button" class="btn btn-sm btn-outline-info" onclick="fillRandomResults()" id="fillRandomBtn" aria-disabled="true">
-                            <i class="bi bi-dice-5"></i> Fill Random
+                        <button type="button" class="btn btn-sm btn-outline-dark" onclick="fillRandomResults()" id="fillRandomBtn" aria-disabled="true">
+                            <i class="bi bi-dice-5"></i> Fill random
                         </button>
-                        <button type="button" class="btn btn-sm btn-success js-export-results-excel" data-class-subject-id="${classSubjectID}" id="downloadExcelBtn" aria-disabled="true">
-                            <i class="bi bi-download"></i> Export Excel
+                        <button type="button" class="btn btn-sm btn-outline-dark js-export-results-excel" data-class-subject-id="${classSubjectID}" id="downloadExcelBtn" aria-disabled="true">
+                            <i class="bi bi-download"></i> Export
                         </button>
-                        <button type="button" class="btn btn-sm btn-primary ml-1 js-import-results-excel" data-class-subject-id="${classSubjectID}" id="uploadExcelBtn" aria-disabled="true">
-                            <i class="bi bi-upload"></i> Import Excel
+                        <button type="button" class="btn btn-sm btn-primary-custom js-import-results-excel" data-class-subject-id="${classSubjectID}" id="uploadExcelBtn" aria-disabled="true">
+                            <i class="bi bi-upload"></i> Import
                         </button>
                     </div>
                 </div>
             </div>
         </div>
         <div class="results-tools-bar">
-            <div class="row">
-                <div class="col-md-5 col-sm-12 mb-2">
+            <div class="row g-2 align-items-end">
+                <div class="col-md-5 col-sm-12">
                     <label for="resultsStudentSearch"><i class="bi bi-search"></i> Search student</label>
                     <input type="text" class="form-control form-control-sm" id="resultsStudentSearch"
                            placeholder="Name, index no, sex..." autocomplete="off">
                 </div>
-                <div class="col-md-4 col-sm-8 mb-2">
+                <div class="col-md-4 col-sm-8">
                     <label for="resultsStudentSort"><i class="bi bi-sort-down"></i> Sort by</label>
                     <select class="form-control form-control-sm" id="resultsStudentSort">
                         <option value="index" selected>Index No. (default)</option>
@@ -2024,8 +2554,8 @@ function getResultsExcelAndToolsHtml(classSubjectID) {
                         <option value="alphabet">Alphabet (Name)</option>
                     </select>
                 </div>
-                <div class="col-md-3 col-sm-4 mb-2 d-flex align-items-end">
-                    <small class="text-muted" id="resultsVisibleCount"></small>
+                <div class="col-md-3 col-sm-4">
+                    <small class="text-muted d-block" id="resultsVisibleCount" style="padding-bottom:0.35rem;"></small>
                 </div>
             </div>
         </div>
@@ -2052,6 +2582,75 @@ function reapplyEnrollmentLocks() {
         jQuery(`.grade-input[data-student="${sid}"], .remark-input[data-student="${sid}"]`)
             .prop('disabled', true).prop('readonly', true);
         jQuery(`.toggle-question-btn[data-student="${sid}"]`).prop('disabled', true);
+    });
+}
+
+window.examAttendanceByStudent = {};
+function isExamAttendanceAbsent(studentID) {
+    const status = window.examAttendanceByStudent[String(studentID)]
+        || window.examAttendanceByStudent[studentID];
+    return status && String(status).toLowerCase() === 'absent';
+}
+
+function applyExamAttendanceLocks() {
+    jQuery('#resultsForm .result-student-row').each(function() {
+        const $row = jQuery(this);
+        const studentID = $row.data('student-id') || $row.find('.marks-input').data('student');
+        if (!studentID) return;
+        const $marks = jQuery(`#marks_${studentID}`);
+        const enrollmentLocked = $marks.data('can-enter') === 0 || String($marks.data('can-enter')) === '0';
+        const absent = isExamAttendanceAbsent(studentID);
+
+        $row.find('.exam-absent-badge').remove();
+        $row.toggleClass('exam-absent-row', !!absent);
+
+        if (absent) {
+            $row.attr('data-exam-absent', '1');
+            const $nameCell = $row.children('td').eq(1);
+            $nameCell.append('<span class="badge badge-danger exam-absent-badge ml-1">Not attended</span>');
+            $marks.val('').prop('disabled', true).prop('readonly', true)
+                .attr('placeholder', 'Absent')
+                .css({ 'background-color': '#ffcdd2', 'cursor': 'not-allowed', 'color': '#b71c1c' });
+            jQuery(`.grade-input[data-student="${studentID}"]`).val('').prop('disabled', true).prop('readonly', true)
+                .css({ 'background-color': '#ffcdd2', 'cursor': 'not-allowed' });
+            jQuery(`.remark-input[data-student="${studentID}"]`).val('Not attended').prop('disabled', true).prop('readonly', true)
+                .css({ 'background-color': '#ffcdd2', 'cursor': 'not-allowed' });
+            jQuery(`.duo-marks-status[data-student="${studentID}"] .duo-marks-label`).text('Absent');
+            jQuery(`.toggle-question-btn[data-student="${studentID}"]`).prop('disabled', true);
+            jQuery(`#question_details_${studentID} .question-detail-container`).html(
+                '<div class="text-danger small"><i class="bi bi-person-x"></i> Not attended — marks locked.</div>'
+            );
+        } else {
+            $row.attr('data-exam-absent', '0');
+            if (!enrollmentLocked) {
+                // Leave enableResultsForm / enrollment locks to restore editable state
+            }
+        }
+    });
+    reapplyEnrollmentLocks();
+}
+
+function loadExamAttendanceForResults(classSubjectID, examID) {
+    window.examAttendanceByStudent = {};
+    if (!classSubjectID || !examID) {
+        applyExamAttendanceLocks();
+        return;
+    }
+    jQuery.ajax({
+        url: `/get_exam_subject_attendance/${classSubjectID}/${examID}`,
+        method: 'GET',
+        success: function(response) {
+            if (response && response.success && response.attendance) {
+                window.examAttendanceByStudent = response.attendance || {};
+            } else {
+                window.examAttendanceByStudent = {};
+            }
+            applyExamAttendanceLocks();
+        },
+        error: function() {
+            window.examAttendanceByStudent = {};
+            applyExamAttendanceLocks();
+        }
     });
 }
 
@@ -2110,9 +2709,7 @@ function viewStudents(classSubjectID) {
                     const fallbackPhoto = student.gender === 'Female' ? baseUrl + 'images/female.png' : baseUrl + 'images/male.png';
                     const canEnter = canEnterResultForStudent(student);
                     const rowClass = canEnter ? '' : 'enrollment-inactive-row';
-                    const statusBadge = canEnter
-                        ? '<span class="badge badge-success enrollment-status-badge">Active</span>'
-                        : `<span class="badge badge-secondary enrollment-status-badge">${student.enrollment_status || 'Inactive'}</span>`;
+                    const statusBadge = enrollmentStatusPillHtml(student, canEnter);
 
                     // Add red alarm icon if student has health conditions
                     let healthAlarmIcon = '';
@@ -2292,6 +2889,13 @@ function viewResults(classSubjectID) {
                 `;
 
                 jQuery('#resultsModalBody').html(html);
+                // Teacher assignment: auto-select assigned exam
+                if (window.preferredAssignedExamID) {
+                    const pref = String(window.preferredAssignedExamID);
+                    if (jQuery('#examSelector option[value="' + pref + '"]').length) {
+                        jQuery('#examSelector').val(pref).trigger('change');
+                    }
+                }
             } else {
                 jQuery('#resultsModalBody').html('<div class="alert alert-info">No examinations found for this subject.</div>');
             }
@@ -2583,30 +3187,40 @@ function loadResultsForExam(classSubjectID, examID, testWeek = null) {
                     let grade = result.grade || '';
                     let remark = result.remark || '';
 
-                    // If marks not filled, show Incomplete
+                    const attMap = response.attendance || {};
+                    const attStatus = attMap[result.studentID] || attMap[String(result.studentID)] || '';
+                    const isAbsent = String(attStatus).toLowerCase() === 'absent';
+
+                    // If marks not filled, show Absent (attendance) or Incomplete
                     if (marks === null) {
-                        grade = 'Incomplete';
-                        remark = 'Incomplete';
+                        if (isAbsent) {
+                            grade = 'Absent';
+                            remark = 'Not attended';
+                        } else {
+                            grade = 'Incomplete';
+                            remark = 'Incomplete';
+                        }
                     }
 
                     // Get grade cell class for styling
                     const gradeClass = getGradeCellClass(grade);
 
                     let marksColumnHtml = '';
+                    const absentMarksHtml = '<span class="badge badge-danger">Absent</span>';
                     if (response.has_ca) {
                         const avgValue = result.avg_marks !== undefined ? result.avg_marks : (totalValue / 2);
                         marksColumnHtml = `
-                            <td><strong>${marks !== null ? marks : '<span class="text-muted">-</span>'}</strong></td>
+                            <td><strong>${marks !== null ? marks : (isAbsent ? absentMarksHtml : '<span class="text-muted">-</span>')}</strong></td>
                             <td><span class="text-info font-weight-bold">${caValue !== null ? caValue : '-'}</span></td>
                             <td><span class="text-success font-weight-bold">${totalValue !== null ? totalValue : '-'}</span></td>
                             <td><span class="text-warning font-weight-bold" style="font-size: 1.1em">${avgValue !== null ? avgValue : '-'}</span></td>
                         `;
                     } else {
-                        marksColumnHtml = `<td><strong>${marks !== null ? marks : '<span class="text-muted">-</span>'}</strong></td>`;
+                        marksColumnHtml = `<td><strong>${marks !== null ? marks : (isAbsent ? absentMarksHtml : '<span class="text-muted">-</span>')}</strong></td>`;
                     }
 
                     html += `
-                        <tr>
+                        <tr class="${isAbsent && marks === null ? 'exam-absent-row' : ''}">
                             <td>${index + 1}</td>
                             <td>
                                 <img src="${photoUrl}"
@@ -2815,8 +3429,9 @@ function editResults(classSubjectID) {
                             let html = `
                                 <form id="resultsForm">
                                     <input type="hidden" id="class_subject_id" value="${classSubjectID}">
-                                    <div class="form-group">
-                                        <label>Select Examination <span class="text-danger">*</span></label>
+                                    <div class="sx-aar-form-top">
+                                    <div class="mb-3">
+                                        <label class="form-label">Select examination <span class="text-danger">*</span></label>
                                         <select class="form-control" id="exam_id" name="exam_id" required onchange="handleExamSelection(${classSubjectID}, this.value)">
                                             <option value="">Select Examination</option>
                             `;
@@ -2843,17 +3458,19 @@ function editResults(classSubjectID) {
                             html += `
                                         </select>
                                         <small class="text-muted d-block mt-2">
-                                            <i class="bi bi-info-circle"></i> Only examinations with "Enter Result" enabled can be edited.
+                                            <i class="bi bi-info-circle"></i> Only examinations with Enter Result enabled can be edited.
                                         </small>
                                     </div>
+                                    </div>
+                                    <div class="sx-aar-form-scroll">
                                     ${getResultsExcelAndToolsHtml(classSubjectID)}
-                                    <div class="table-responsive mt-2">
-                                        <table class="table table-hover" id="studentsResultsTable">
-                                            <thead class="bg-primary-custom text-white">
+                                    <div class="table-responsive">
+                                        <table class="table table-hover mb-0" id="studentsResultsTable">
+                                            <thead>
                                                 <tr>
                                                     <th>#</th>
-                                                    <th>Student Name</th>
-                                                    <th>Index No.</th>
+                                                    <th>Student name</th>
+                                                    <th>Index no.</th>
                                                     <th class="text-center questions-column-header" style="${isSecondarySchool ? '' : 'display:none;'}"><i class="bi bi-list-check"></i></th>
                                                     <th>Marks</th>
                                                     <th>Grade</th>
@@ -2875,10 +3492,11 @@ function editResults(classSubjectID) {
                                             </tbody>
                                         </table>
                                     </div>
-                                    <div class="modal-footer">
-                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                                    </div>
+                                    <div class="modal-footer sx-aar-form-actions">
+                                        <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                                         <button type="submit" class="btn btn-primary-custom">
-                                            <i class="bi bi-check-circle"></i> Update Results
+                                            <i class="bi bi-check-circle"></i> Update results
                                         </button>
                                     </div>
                                 </form>
@@ -2924,12 +3542,15 @@ function editResults(classSubjectID) {
     });
 }
 
-function loadExistingResults(classSubjectID, examID, testWeek = null) {
+function loadExistingResults(classSubjectID, examID, testWeek = null, _retriedWithoutWeek = false) {
     if (!examID) {
         // Clear all inputs
         jQuery('.marks-input, .grade-input, .remark-input').val('');
         return;
     }
+
+    window._loadExistingResultsSeq = (window._loadExistingResultsSeq || 0) + 1;
+    const seq = window._loadExistingResultsSeq;
 
     const data = {};
     if (testWeek) data.test_week = testWeek;
@@ -2941,26 +3562,50 @@ function loadExistingResults(classSubjectID, examID, testWeek = null) {
         method: 'GET',
         data: data,
         success: function(response) {
-            if (response.success && response.results) {
-                // Clear all inputs first, scoped to the results table
-                jQuery('#resultsTableBody .marks-input, #resultsTableBody .grade-input, #resultsTableBody .remark-input').val('');
+            // Ignore stale responses from overlapping exam/paper loads
+            if (seq !== window._loadExistingResultsSeq) return;
 
-                // Populate with existing results
-                // Only show marks that are genuinely non-zero (> 0), zero/null means 'not entered'
-                response.results.forEach(function(result) {
-                    if (result.studentID) {
-                        const rawMarks = parseFloat(result.marks);
-                        const hasRealMarks = !isNaN(rawMarks) && rawMarks > 0;
-                        if (hasRealMarks) {
-                            jQuery(`#marks_${result.studentID}`).val(rawMarks);
-                            autoCalculateGrade(result.studentID);
-                        }
-                        // If marks are 0 or null, leave the input empty (placeholder shows)
-                    }
-                });
+            const results = (response && response.success && Array.isArray(response.results))
+                ? response.results
+                : [];
+
+            // Paper week filter often misses rows saved with null/empty test_week.
+            // Retry once without week so Add shows the same marks as View.
+            if (results.length === 0 && testWeek && !_retriedWithoutWeek) {
+                loadExistingResults(classSubjectID, examID, null, true);
+                return;
             }
-            // Always restore cache, even if no DB results exist yet (first-time entry)
-            setTimeout(restoreMarksFromCache, 600);
+
+            // Clear all inputs first, scoped to the results table
+            jQuery('#resultsTableBody .marks-input, #resultsTableBody .grade-input, #resultsTableBody .remark-input').val('');
+
+            const dbLoadedStudents = {};
+            results.forEach(function(result) {
+                if (!result.studentID) return;
+                if (typeof isExamAttendanceAbsent === 'function' && isExamAttendanceAbsent(result.studentID)) {
+                    return; // Absent — do not load marks into locked row
+                }
+                // Any numeric mark (including 0) is a saved value — show it on Add
+                if (result.marks === null || result.marks === undefined || result.marks === '') return;
+                const rawMarks = parseFloat(result.marks);
+                if (isNaN(rawMarks)) return;
+                jQuery(`#marks_${result.studentID}`).val(rawMarks);
+                autoCalculateGrade(result.studentID);
+                dbLoadedStudents[result.studentID] = true;
+            });
+
+            if (typeof applyExamAttendanceLocks === 'function') {
+                applyExamAttendanceLocks();
+            }
+
+            // Cache fills empty cells only — never overwrite DB-loaded paper marks
+            setTimeout(function() {
+                if (seq !== window._loadExistingResultsSeq) return;
+                restoreMarksFromCache(dbLoadedStudents);
+                if (typeof applyExamAttendanceLocks === 'function') {
+                    applyExamAttendanceLocks();
+                }
+            }, 600);
         },
         error: function(xhr) {
             console.error('Error loading existing results:', xhr);
@@ -3250,17 +3895,19 @@ function addResults(classSubjectID, isEdit = false) {
                     paperOptions += `<option value="${p.componentID}" data-max-marks="${p.max_marks || 0}">${p.component_name}${p.max_marks ? ' (' + p.max_marks + ' marks)' : ''}</option>`;
                 });
                 const paperHtml = `
-                    <div class="alert alert-info">
-                        <i class="bi bi-layers"></i>
-                        <strong>${paperResponse.subject_name || 'Subject'}</strong> is a <strong>DUO</strong> subject.
-                        Select the paper before choosing an examination.
-                        <br><small>Marks max = that paper's marks. No A/B here, Pass/Fail colour only.</small>
-                    </div>
-                    <div class="form-group">
-                        <label>Select Paper <span class="text-danger">*</span></label>
-                        <select class="form-control" id="component_id_picker">${paperOptions}</select>
-                    </div>
-                    <div id="duoResultsContinueArea"></div>`;
+                    <div class="sx-aar-paper-pick">
+                        <div class="alert mb-3">
+                            <i class="bi bi-layers"></i>
+                            <strong>${paperResponse.subject_name || 'Subject'}</strong> is a <strong>DUO</strong> subject.
+                            Select the paper before choosing an examination.
+                            <br><small>Marks max = that paper’s marks. Pass/Fail colour only (no A/B).</small>
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label">Select paper <span class="text-danger">*</span></label>
+                            <select class="form-control" id="component_id_picker">${paperOptions}</select>
+                        </div>
+                        <div id="duoResultsContinueArea"></div>
+                    </div>`;
                 jQuery('#addEditResultsModalBody').html(paperHtml);
                 jQuery('#component_id_picker').off('change').on('change', function() {
                     const componentID = jQuery(this).val();
@@ -3333,19 +3980,20 @@ function addResultsContinue(classSubjectID, isEdit = false, componentID = null, 
                     // Small delay to let user see 100%
                     setTimeout(() => {
                     const paperBanner = componentID ? `
-                        <div class="alert alert-success py-2">
-                            <i class="bi bi-check-circle"></i> Entering results for paper:
+                        <div class="alert py-2 mb-3">
+                            <i class="bi bi-check-circle"></i> Paper:
                             <strong>${paperName || ('#' + componentID)}</strong>
-                            ${isDuoResultMode() ? ` &nbsp;|&nbsp; <strong>Max marks: ${getResultMarksMax()}</strong> <small class="text-muted">(no A/B, Pass/Fail colour only)</small>` : ''}
+                            ${isDuoResultMode() ? ` · Max marks: <strong>${getResultMarksMax()}</strong> <small class="text-muted">(Pass/Fail colour only)</small>` : ''}
                         </div>` : '';
 
                     let html = `
                         <form id="resultsForm">
                             <input type="hidden" id="class_subject_id" value="${classSubjectID}">
                             <input type="hidden" id="component_id" name="component_id" value="${componentID || ''}">
+                            <div class="sx-aar-form-top">
                             ${paperBanner}
-                            <div class="form-group">
-                                <label>Select Examination <span class="text-danger">*</span></label>
+                            <div class="mb-3">
+                                <label class="form-label">Select examination <span class="text-danger">*</span></label>
                                 <select class="form-control" id="exam_id" name="exam_id" required onchange="handleExamSelection(${classSubjectID}, this.value)">
                                     <option value="">Select Examination</option>
                     `;
@@ -3372,18 +4020,15 @@ function addResultsContinue(classSubjectID, isEdit = false, componentID = null, 
                     html += `
                                 </select>
                                 <small class="text-muted d-block mt-2">
-                                    <i class="bi bi-info-circle"></i> Only examinations with "Enter Result" enabled can be used.
+                                    <i class="bi bi-info-circle"></i> Only examinations with Enter Result enabled can be used.
                                 </small>
                             </div>
-                            <!-- Auto-selected Week Display -->
-                            <div id="test_week_display_group" style="display: none;" class="alert alert-info py-2 mb-3">
-                                <strong><i class="bi bi-calendar-event"></i> Recording Results for:</strong>
-                                <span id="selected_week_label" class="ml-1"></span>
+                            <div id="test_week_display_group" style="display: none;" class="alert py-2 mb-3">
+                                <strong><i class="bi bi-calendar-event"></i> Recording for:</strong>
+                                <span id="selected_week_label" class="ms-1"></span>
                             </div>
-
-                            <!-- Week selection for Weekly Tests -->
-                            <div class="form-group" id="test_week_group" style="display: none;">
-                                <label for="test_week">Select Week <span class="text-danger">*</span></label>
+                            <div class="mb-3" id="test_week_group" style="display: none;">
+                                <label class="form-label" for="test_week">Select week <span class="text-danger">*</span></label>
                                 <select class="form-control" id="test_week" name="test_week">
                                     <option value="">Select Week</option>
                                 </select>
@@ -3391,15 +4036,17 @@ function addResultsContinue(classSubjectID, isEdit = false, componentID = null, 
                                     <i class="bi bi-calendar-event"></i> Results will be recorded for the selected week.
                                 </small>
                             </div>
+                            </div>
+                            <div class="sx-aar-form-scroll">
                             ${getResultsExcelAndToolsHtml(classSubjectID)}
-                            <div class="table-responsive mt-2">
-                                <table class="table table-hover" id="studentsResultsTableEdit">
-                                    <thead class="bg-primary-custom text-white">
+                            <div class="table-responsive">
+                                <table class="table table-hover mb-0" id="studentsResultsTableEdit">
+                                    <thead>
                                         <tr>
                                             <th>#</th>
-                                            <th>Student Name</th>
-                                            <th>Index No.</th>
-                                             <th class="text-center questions-column-header" style="${isSecondarySchool ? '' : 'display:none;'}"><i class="bi bi-list-check"></i></th>
+                                            <th>Student name</th>
+                                            <th>Index no.</th>
+                                            <th class="text-center questions-column-header" style="${isSecondarySchool ? '' : 'display:none;'}"><i class="bi bi-list-check"></i></th>
                                             <th>Marks</th>
                                             <th>Grade</th>
                                             <th>Remark</th>
@@ -3420,10 +4067,11 @@ function addResultsContinue(classSubjectID, isEdit = false, componentID = null, 
                                     </tbody>
                                 </table>
                             </div>
-                            <div class="modal-footer">
-                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                            </div>
+                            <div class="modal-footer sx-aar-form-actions">
+                                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                                 <button type="submit" class="btn btn-primary-custom">
-                                    <i class="bi bi-check-circle"></i> ${isEdit ? 'Update' : 'Save'} Results
+                                    <i class="bi bi-check-circle"></i> ${isEdit ? 'Update' : 'Save'} results
                                 </button>
                             </div>
                         </form>
@@ -3432,6 +4080,14 @@ function addResultsContinue(classSubjectID, isEdit = false, componentID = null, 
                     jQuery(targetSelector || '#addEditResultsModalBody').html(html);
                     initResultsTableTools();
                     applyResultsSearchSort();
+                    // Teacher assignment: auto-select assigned exam
+                    if (window.preferredAssignedExamID) {
+                        const pref = String(window.preferredAssignedExamID);
+                        const $exam = jQuery('#exam_id');
+                        if ($exam.find('option[value="' + pref + '"]').length) {
+                            $exam.val(pref).trigger('change');
+                        }
+                    }
                     }, 400); // end of setTimeout
                 },
                 error: function(xhr) {
@@ -3903,6 +4559,7 @@ function handleExamSelection(classSubjectID, examID) {
         }
         syncResultsExcelAvailability();
 
+        loadExamAttendanceForResults(classSubjectID, examID);
         loadExistingResults(classSubjectID, examID);
         loadExamQuestionData(classSubjectID, examID);
     } else {
@@ -3919,6 +4576,7 @@ function handleExamSelection(classSubjectID, examID) {
         enableResultsForm();
         jQuery('.results-status-error').remove();
         syncResultsExcelAvailability();
+        loadExamAttendanceForResults(classSubjectID, examID);
         loadExistingResults(classSubjectID, examID);
         loadExamQuestionData(classSubjectID, examID);
     }
@@ -4940,4 +5598,54 @@ function filterStudentsTableEdit() {
 }
 </script>
 
-@include('includes.footer')
+<script>
+(function(){
+    var $sx = window.jQuery || window.$;
+    if (!$sx) return;
+    if (!$sx.fn.modal || !$sx.fn.modal._sxBs5) {
+        $sx.fn.modal = function(action){
+            return this.each(function(){
+                var el = this;
+                var inst = (window.bootstrap && bootstrap.Modal)
+                    ? (bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el))
+                    : null;
+                if (!inst) return;
+                if (action === 'hide' || action === 'dispose') inst.hide();
+                else inst.show();
+            });
+        };
+        $sx.fn.modal._sxBs5 = true;
+    }
+    document.addEventListener('click', function(e){
+        var btn = e.target.closest('.sx-aar-modal [data-bs-dismiss="modal"], .sx-aar-modal .btn-close');
+        if (!btn) return;
+        var modal = btn.closest('.modal');
+        if (modal && $sx) $sx(modal).modal('hide');
+    });
+    ['.sx-aar-modal'].forEach(function(sel){
+        document.querySelectorAll(sel).forEach(function(m){
+            if (m.parentElement !== document.body) document.body.appendChild(m);
+        });
+    });
+    window.sxAarShowLoading = function(text){
+        var box = document.getElementById('sxAarLoading');
+        var label = document.getElementById('sxAarLoadText');
+        if (label && text) label.textContent = text;
+        if (box) {
+            box.classList.add('show');
+            box.setAttribute('aria-busy', 'true');
+            box.setAttribute('aria-hidden', 'false');
+        }
+    };
+    window.sxAarHideLoading = function(){
+        var box = document.getElementById('sxAarLoading');
+        if (box) {
+            box.classList.remove('show');
+            box.setAttribute('aria-busy', 'false');
+            box.setAttribute('aria-hidden', 'true');
+        }
+    };
+})();
+</script>
+
+@endpush

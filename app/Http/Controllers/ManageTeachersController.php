@@ -12,6 +12,7 @@ use App\Models\OtherStaff;
 use App\Models\StaffProfession;
 use App\Models\FingerprintDevice;
 use App\Services\SmsService;
+use App\Services\WatchmanStaffService;
 use App\Services\ZKTecoService;
 use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Facades\DB;
@@ -65,7 +66,13 @@ class ManageTeachersController extends Controller
     {
         $permissionName = strtolower($permissionName);
 
-        // Specific checks for multi-word categories
+        // Specific checks for multi-word categories (must run before generic split)
+        if (strpos($permissionName, 'student_attendance') !== false) {
+            return 'student_attendance';
+        }
+        if (strpos($permissionName, 'teacher_attendance') !== false) {
+            return 'teacher_attendance';
+        }
         if (strpos($permissionName, 'subject_analysis') !== false) {
             return 'subject_analysis';
         }
@@ -93,22 +100,36 @@ class ManageTeachersController extends Controller
         if (strpos($permissionName, 'staff_feedback') !== false) {
             return 'staff_feedback';
         }
+        if (strpos($permissionName, 'black_book') !== false) {
+            return 'black_book';
+        }
+        if (strpos($permissionName, 'inventory') !== false) {
+            return 'inventory';
+        }
 
-        // Check if it's already in new format (category_action)
+        // New format: category_action (supports multi-word categories)
         if (strpos($permissionName, '_') !== false) {
-            $parts = explode('_', $permissionName);
-            $category = $parts[0];
+            $category = '';
+            if (strpos($permissionName, '_read_only') !== false) {
+                $category = str_replace('_read_only', '', $permissionName);
+            } else {
+                $parts = explode('_', $permissionName);
+                if (count($parts) > 1) {
+                    array_pop($parts);
+                    $category = implode('_', $parts);
+                }
+            }
 
-            // Validate category
             $validCategories = [
-                'examination', 'classes', 'subject', 'result', 'attendance', 'student', 'parent',
+                'examination', 'classes', 'subject', 'result', 'attendance',
+                'student_attendance', 'teacher_attendance', 'student', 'parent',
                 'timetable', 'teacher', 'fees', 'accommodation', 'library', 'calendar', 'fingerprint',
                 'task', 'sms', 'subject_analysis', 'printing_unit', 'watchman', 'school_visitors',
                 'scheme_of_work', 'lesson_plans', 'academic_years', 'school', 'sponsor',
                 'student_id_card', 'hr', 'teacher_duty', 'feedback', 'staff_feedback',
-                'performance', 'accountant', 'goal', 'department', 'staff'
+                'performance', 'accountant', 'goal', 'department', 'staff', 'black_book', 'inventory'
             ];
-            if (in_array($category, $validCategories)) {
+            if (in_array($category, $validCategories, true)) {
                 return $category;
             }
         }
@@ -124,6 +145,11 @@ class ManageTeachersController extends Controller
             return 'subject';
         }
 
+        // Attendance before generic teacher/student (legacy attendance_*)
+        if (strpos($permissionName, 'attendance') !== false) {
+            return 'attendance';
+        }
+
         // Teacher permissions
         if (strpos($permissionName, 'teacher') !== false || strpos($permissionName, 'role') !== false) {
             return 'teacher';
@@ -132,11 +158,6 @@ class ManageTeachersController extends Controller
         // Class permissions
         if (strpos($permissionName, 'class') !== false) {
             return 'classes';
-        }
-
-        // Attendance permissions
-        if (strpos($permissionName, 'attendance') !== false) {
-            return 'attendance';
         }
 
         // Results permissions
@@ -238,6 +259,12 @@ class ManageTeachersController extends Controller
 
         // If session exists, continue to page
         $schoolID = Session::get('schoolID');
+        // Keep legacy Watchman table accounts visible under Other Staff (Watchman position).
+        try {
+            app(\App\Services\WatchmanStaffService::class)->syncLegacyWatchmenToStaff($schoolID);
+        } catch (\Throwable $e) {
+            // Non-fatal: page should still load even if sync fails.
+        }
         $teachers = Teacher::where('schoolID', $schoolID)->get();
         $school   = School::find($schoolID);
 
@@ -362,6 +389,18 @@ class ManageTeachersController extends Controller
             'staff_update',
             'staff_delete',
             'staff_read_only',
+
+            // Black Book
+            'black_book_create',
+            'black_book_update',
+            'black_book_delete',
+            'black_book_read_only',
+
+            // Inventory
+            'inventory_create',
+            'inventory_update',
+            'inventory_delete',
+            'inventory_read_only',
         ];
 
         // Get permissions that are already assigned to roles (for display)
@@ -421,11 +460,14 @@ class ManageTeachersController extends Controller
             ->unique('role_user_id')
             ->values();
 
+        app(WatchmanStaffService::class)->ensureWatchmanProfession($schoolID);
+
         $otherStaff = OtherStaff::where('schoolID', $schoolID)
             ->with('profession')
             ->get();
         $staffProfessions = StaffProfession::where('schoolID', $schoolID)
             ->with('permissions')
+            ->orderBy('name')
             ->get();
 
         return view('Admin.manage_teachers', compact(
@@ -1618,7 +1660,12 @@ class ManageTeachersController extends Controller
     {
         try {
             // New permission structure: Each category has 4 actions: create, update, delete, read_only
-            $categories = ['examination', 'classes', 'subject', 'result', 'attendance', 'student', 'parent', 'timetable', 'fees', 'accommodation', 'library', 'calendar', 'fingerprint', 'task', 'sms'];
+            $categories = [
+                'examination', 'classes', 'subject', 'result',
+                'student_attendance', 'teacher_attendance', 'attendance',
+                'student', 'parent', 'timetable', 'fees', 'accommodation',
+                'library', 'calendar', 'fingerprint', 'task', 'sms',
+            ];
             $actions = ['create', 'update', 'delete', 'read_only'];
 
             $availablePermissions = [];

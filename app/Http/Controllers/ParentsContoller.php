@@ -3366,8 +3366,9 @@ class ParentsContoller extends Controller
             $locale = 'en';
         }
 
-        // Persist for all portals (parent, school, super admin)
+        // Persist for all portals (parent, school, super admin, board)
         Session::put('locale', $locale);
+        Session::put('sx_lang_user_set', true);
         Session::save();
         app()->setLocale($locale);
 

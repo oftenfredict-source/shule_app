@@ -1,14 +1,59 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
-
-<meta name="csrf-token" content="{{ csrf_token() }}">
+@extends(Session::get('user_type') === 'Admin' ? 'layouts.admin_corp' : 'layouts.teacher_corp')
+@section('title', 'Students - ShuleXpert')
+@section('page_title', 'Students')
+@section('page_breadcrumb', 'Students')
+@section('content')
 
 <style>
+    /* GXON shell */
+    .sx-ms-page,
+    .sx-ms-page .card,
+    .sx-ms-page .btn,
+    .sx-ms-page .form-control,
+    .sx-ms-page .form-select,
+    .sx-ms-page .table {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-ms-page,
+    .sx-ms-page .section-title,
+    .sx-ms-page .form-label,
+    .sx-ms-page .form-control,
+    .sx-ms-page .form-select,
+    .sx-ms-page .card-body,
+    .sx-ms-page .table,
+    .sx-ms-page .table th,
+    .sx-ms-page .table td,
+    .sx-ms-page .text-muted,
+    .sx-ms-page .student-page-header h4,
+    .sx-ms-page .student-stat-card .stat-label {
+        color: #000 !important;
+    }
+    .sx-ms-page .text-danger {
+        color: #dc3545 !important;
+    }
+    .sx-ms-page .text-primary-custom {
+        color: #000 !important;
+    }
+    .sx-ms-page > .card {
+        border: 1px solid #e6e6e6;
+        border-radius: 0.35rem;
+        border-top: 4px solid #940000;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+        background: #fff;
+    }
+    .sx-ms-page .card .card {
+        border-top: none;
+        box-shadow: none;
+    }
+    .sx-ms-page .btn,
+    .sx-ms-page .form-control,
+    .sx-ms-page .form-select {
+        border-radius: 0 !important;
+    }
+    .sx-ms-page .student-stat-card h4 {
+        color: #940000 !important;
+    }
+
     /* Minimal custom CSS - only for #940000 color scheme */
     .bg-primary-custom {
         background-color: #940000 !important;
@@ -248,29 +293,56 @@
         transition: transform 0.3s ease;
     }
 
-    /* School Details Card Styles (like manage_school) */
+    /* View Details — premium card */
     .school-details-card {
-        background: white;
-        border-radius: 12px;
-        padding: 25px;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
-        margin-bottom: 25px;
+        background: #fff;
+        border-radius: 0;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        padding: 1.25rem 1.35rem 1.5rem;
+        box-shadow: none;
+        margin-bottom: 0;
+        color: #000;
     }
 
     .school-header {
         display: flex;
         align-items: center;
         justify-content: space-between;
-        margin-bottom: 20px;
-        padding-bottom: 15px;
-        border-bottom: 2px solid #e9ecef;
+        flex-wrap: wrap;
+        gap: 0.75rem;
+        margin-bottom: 1.15rem;
+        padding-bottom: 0.95rem;
+        border-bottom: 1px solid #f0e4e4;
     }
 
     .school-title {
-        font-size: 1.5rem;
-        font-weight: 600;
-        color: #212529;
+        font-size: 1.35rem;
+        font-weight: 800;
+        color: #000 !important;
         margin: 0;
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    #viewStudentModal .school-header .text-muted,
+    #viewStudentModal .school-header small {
+        color: #000 !important;
+    }
+    #viewStudentModal #studentDetailsContent {
+        background: #fcfcfc;
+        padding: 1.15rem 1.25rem !important;
+        color: #000;
+    }
+    #viewStudentModal #studentDetailsTabs .nav-link {
+        color: #000 !important;
+        font-weight: 700;
+        border-radius: 0 !important;
+        border: 0 !important;
+        border-bottom: 2px solid transparent !important;
+    }
+    #viewStudentModal #studentDetailsTabs .nav-link.active {
+        color: #940000 !important;
+        background: transparent !important;
+        border-bottom-color: #940000 !important;
     }
 
     /* Custom Modal Width and Scroll Fix */
@@ -288,13 +360,13 @@
     .school-logo-preview {
         width: 80px;
         height: 80px;
-        border-radius: 10px;
-        background: #f8f9fa;
+        border-radius: 0;
+        background: #fff5f5;
         display: flex;
         align-items: center;
         justify-content: center;
         overflow: hidden;
-        border: 2px solid #e9ecef;
+        border: 1px solid #f0dada;
     }
 
     .school-logo-preview img {
@@ -306,19 +378,21 @@
     .school-info-grid {
         display: grid;
         grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
-        gap: 15px;
+        gap: 0.75rem;
     }
 
     .info-item {
         display: flex;
         align-items: flex-start;
-        padding: 12px;
-        background: #f8f9fa;
-        border-radius: 8px;
+        padding: 0.85rem 0.95rem;
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-radius: 0;
+        border-left: 3px solid #940000;
     }
 
     .info-item i {
-        color: #6c757d;
+        color: #940000;
         margin-right: 10px;
         margin-top: 3px;
         font-size: 18px;
@@ -327,20 +401,21 @@
 
     .info-item-content {
         flex: 1;
+        color: #000;
     }
 
     .info-item-label {
-        font-size: 0.75rem;
-        color: #6c757d;
+        font-size: 0.72rem;
+        color: #000 !important;
+        font-weight: 800;
         text-transform: uppercase;
-        letter-spacing: 0.5px;
+        letter-spacing: 0.05em;
         margin-bottom: 3px;
     }
-
     .info-item-value {
         font-size: 0.95rem;
-        color: #212529;
-        font-weight: 500;
+        color: #000 !important;
+        font-weight: 600;
     }
 
     /* No Data Available Message Styles */
@@ -358,9 +433,9 @@
 
     /* Student list / grid layout (like manage_store) */
     .section-title {
-        font-weight: 600;
+        font-weight: 700;
         margin-bottom: 12px;
-        color: #940000;
+        color: #000;
         font-size: 1.05rem;
         font-family: "Century Gothic", Arial, sans-serif;
     }
@@ -369,13 +444,27 @@
         justify-content: space-between;
         align-items: center;
         flex-wrap: wrap;
-        gap: 10px;
-        margin-bottom: 14px;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+        padding-bottom: 0.85rem;
+        border-bottom: 1px solid #f0e4e4;
+    }
+    .student-view-toggle .btn {
+        border-radius: 0 !important;
+        border-color: #f0dada;
+        color: #940000;
+        font-weight: 650;
+        background: #fff;
+    }
+    .student-view-toggle .btn:hover {
+        background: #fff5f5;
+        border-color: #f0dada;
+        color: #940000;
     }
     .student-view-toggle .btn.active {
-        background-color: #940000;
-        border-color: #940000;
-        color: #fff;
+        background-color: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
     }
     .student-data-wrapper .student-grid-view { display: none; }
     .student-data-wrapper[data-active-view="list"] .student-list-view { display: block !important; }
@@ -556,12 +645,58 @@
         position: relative;
     }
 
+    .sx-ms-page .sx-ms-table-wrap {
+        border: 1px solid #eee;
+        background: #fff;
+        overflow-x: auto;
+    }
+    #studentsTable.students-table {
+        width: 100% !important;
+        margin: 0;
+        border: 0 !important;
+        border-collapse: separate;
+        border-spacing: 0;
+    }
+    #studentsTable.students-table thead th {
+        white-space: nowrap;
+        vertical-align: middle;
+        background: #fcf7f7 !important;
+        color: #940000 !important;
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        border: 0 !important;
+        border-bottom: 1px solid #f0dada !important;
+        padding: 0.85rem 0.9rem;
+    }
+    #studentsTable.students-table tbody td {
+        white-space: nowrap;
+        vertical-align: middle;
+        padding: 0.8rem 0.9rem;
+        border: 0 !important;
+        border-bottom: 1px solid #f3f3f3 !important;
+        font-size: 0.9rem;
+        color: #000;
+        background: #fff !important;
+    }
+    #studentsTable.students-table tbody tr:hover td {
+        background: #fff8f8 !important;
+    }
+    #studentsTable.students-table tbody td:nth-child(n+4):nth-child(-n+5),
+    #studentsTable.students-table tbody td.student-name-cell {
+        white-space: normal;
+        min-width: 140px;
+    }
     .student-list-view .dataTables_wrapper .dataTables_filter input,
     .student-list-view .dataTables_wrapper .dataTables_length select {
         border-radius: 0 !important;
-        border: 1px solid #ced4da;
-        height: calc(1.5em + 0.75rem + 2px);
-        padding: 0.375rem 0.75rem;
+        border: 1px solid #ddd;
+        min-height: 38px;
+        padding: 0.35rem 0.65rem;
+    }
+    .student-list-view .dataTables_wrapper .dataTables_filter input {
+        min-width: 200px;
     }
     .student-list-view .dataTables_wrapper .dataTables_filter input:focus,
     .student-list-view .dataTables_wrapper .dataTables_length select:focus {
@@ -580,17 +715,22 @@
     .student-list-view .dataTables_wrapper .page-item.disabled .page-link {
         color: #6c757d;
     }
+    .student-list-view .dataTables_wrapper {
+        padding: 0;
+    }
     .student-list-view .dataTables_info,
     .student-list-view .dataTables_length,
     .student-list-view .dataTables_filter,
     .student-list-view .dataTables_paginate {
-        font-size: 0.85rem;
-        margin-top: 10px;
-        margin-bottom: 10px;
-        padding-top: 4px;
+        font-size: 0.86rem;
+        margin: 0;
+        padding: 0.7rem 0.85rem;
+        color: #000;
     }
     .student-list-view .dataTables_wrapper .row {
         align-items: center;
+        margin: 0;
+        border-top: 1px solid #f0e4e4;
     }
     .student-list-view .dataTables_filter {
         text-align: right;
@@ -606,24 +746,40 @@
         gap: 8px;
         margin: 0;
         flex-wrap: wrap;
+        color: #000;
+        font-weight: 600;
     }
     .student-list-view .dataTables_filter label {
         justify-content: flex-end;
     }
-    .student-list-view .table th {
-        white-space: nowrap;
-        font-size: 0.85rem;
-    }
-    .student-list-view .table td {
-        vertical-align: middle;
-        font-size: 0.88rem;
-    }
     .student-list-photo {
-        width: 36px;
-        height: 36px;
+        width: 42px;
+        height: 42px;
         border-radius: 50%;
         object-fit: cover;
-        border: 1px solid #e0e0e0;
+        border: 2px solid #940000;
+        display: block;
+    }
+    /* Fingerprint ID badge — keep number visible (layout forces white badges) */
+    #studentsTable .badge,
+    .student-list-view .badge,
+    .student-widget-body .badge,
+    .sx-fp-badge {
+        color: #940000 !important;
+        -webkit-text-fill-color: #940000 !important;
+        background: #fff5f5 !important;
+        border: 1px solid #940000 !important;
+        font-weight: 700;
+        font-size: 0.82rem;
+        border-radius: 0 !important;
+        padding: 0.35em 0.55em;
+    }
+    #studentsTable .badge i,
+    .student-list-view .badge i,
+    .student-widget-body .badge i,
+    .sx-fp-badge i {
+        color: #940000 !important;
+        -webkit-text-fill-color: #940000 !important;
     }
     .enrollment-status-pill {
         display: inline-block;
@@ -655,30 +811,99 @@
         gap: 4px;
     }
 
-    /* White-smoke statistics cards */
-    .student-stat-card {
-        background: #f5f5f5;
-        border: 1px solid #ececec;
-        border-radius: 0;
-        color: #333;
+    /* Stats — same brand color as dashboard; static (no hover motion) */
+    .sx-ms-page .student-stat-card,
+    .sx-ms-page .student-stat-card.stat-male,
+    .sx-ms-page .student-stat-card.stat-female,
+    .sx-ms-page .student-stat-card.stat-good,
+    .sx-ms-page .student-stat-card.stat-bad {
+        display: block;
         height: 100%;
-        transition: box-shadow 0.2s ease, border-color 0.2s ease;
+        background: #fff !important;
+        border: 1px solid #e6e6e6;
+        border-top: 4px solid #940000 !important;
+        border-radius: 0;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06);
+        padding: 1rem 1.15rem 1.1rem !important;
+        text-align: left !important;
+        color: #000;
+        transition: none;
+        transform: none;
     }
-    .student-stat-card h4 {
-        color: #940000;
+    .sx-ms-page .student-stat-card:hover,
+    .sx-ms-page .student-stat-card.stat-male:hover,
+    .sx-ms-page .student-stat-card.stat-female:hover,
+    .sx-ms-page .student-stat-card.stat-good:hover,
+    .sx-ms-page .student-stat-card.stat-bad:hover {
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06) !important;
+        transform: none !important;
+        border-color: #e6e6e6 !important;
+        border-top-color: #940000 !important;
+        background: #fff !important;
+    }
+    .sx-ms-page .student-stat-card .stat-label,
+    .sx-ms-page .student-stat-card small {
+        display: block;
+        margin: 0 0 0.45rem;
+        font-size: 0.78rem;
         font-weight: 700;
-        font-size: 1.5rem;
-    }
-    .student-stat-card small {
-        color: #666;
-        font-weight: 600;
+        letter-spacing: 0.04em;
         text-transform: uppercase;
-        letter-spacing: 0.03em;
-        font-size: 0.72rem;
+        line-height: 1.2;
+        color: #000 !important;
     }
-    .student-stat-card:hover {
-        border-color: #d8d8d8;
-        box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+    .sx-ms-page .student-stat-card .stat-value,
+    .sx-ms-page .student-stat-card h4,
+    .sx-ms-page .student-stat-card.stat-male .stat-value,
+    .sx-ms-page .student-stat-card.stat-male h4,
+    .sx-ms-page .student-stat-card.stat-female .stat-value,
+    .sx-ms-page .student-stat-card.stat-female h4,
+    .sx-ms-page .student-stat-card.stat-good .stat-value,
+    .sx-ms-page .student-stat-card.stat-good h4,
+    .sx-ms-page .student-stat-card.stat-bad .stat-value,
+    .sx-ms-page .student-stat-card.stat-bad h4 {
+        display: block;
+        margin: 0;
+        font-size: 1.55rem;
+        font-weight: 700;
+        line-height: 1.15;
+        letter-spacing: -0.02em;
+        color: #111 !important;
+    }
+
+    .sx-ms-page .sx-ms-panel {
+        border: 1px solid #e6e6e6;
+        border-top: 4px solid #940000;
+        border-radius: 0.35rem;
+        background: #fff;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+        margin-bottom: 1rem;
+    }
+    .sx-ms-page .sx-ms-panel > .card-body {
+        padding: 1.15rem 1.25rem;
+    }
+    .sx-ms-page .sx-ms-panel-title {
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #940000;
+        margin: 0 0 0.95rem;
+        padding-bottom: 0.55rem;
+        border-bottom: 1px solid #f0dada;
+    }
+    .sx-ms-page .sx-ms-filters .form-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        letter-spacing: 0.02em;
+        text-transform: uppercase;
+        color: #000 !important;
+        margin-bottom: 0.4rem;
+    }
+    .sx-ms-page .sx-ms-filters .form-select {
+        min-height: 42px;
+        border-color: #ddd;
+        background: #fff;
     }
 
     /* Actions toggle dropdown */
@@ -949,11 +1174,15 @@
         }
     }
 
-    /* System modals: whitesmoke + #940000 only */
+    /* Standard student modals (match Register Student premium) */
     .modal-content {
+        border: 0 !important;
         border-radius: 0 !important;
-        border: 2px solid #940000 !important;
-        background: #fff;
+        border-top: 4px solid #940000 !important;
+        background: #fff !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        font-family: "Century Gothic", Arial, sans-serif !important;
+        color: #000 !important;
     }
     .modal-header,
     .modal .modal-header,
@@ -963,15 +1192,32 @@
     .modal-header.bg-info,
     .modal-header.bg-danger,
     .modal-header.bg-primary {
-        background: #f5f5f5 !important;
-        color: #940000 !important;
-        border-bottom: 2px solid #940000 !important;
+        background: #fff !important;
+        color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
         border-radius: 0 !important;
+        padding: 1rem 1.25rem !important;
+        align-items: flex-start !important;
     }
-    .modal-header .modal-title,
+    .modal-header .sx-reg-kicker,
+    .modal .sx-reg-kicker {
+        font-size: 0.72rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #940000 !important;
+        margin-bottom: 0.2rem;
+    }
+    .modal-header .modal-title {
+        color: #000 !important;
+        font-weight: 700 !important;
+        font-size: 1.15rem !important;
+        margin: 0 !important;
+    }
+    .modal-header .modal-title i,
     .modal-header .btn-close,
     .modal-header .close,
-    .modal-header i {
+    .modal-header .qe-modal-close {
         color: #940000 !important;
     }
     .modal-header .btn-close {
@@ -986,6 +1232,7 @@
         position: relative;
         cursor: pointer !important;
         pointer-events: auto !important;
+        background-image: none !important;
     }
     .modal-header .btn-close::before {
         content: "×";
@@ -994,16 +1241,52 @@
         color: #940000;
         font-weight: 700;
     }
-    /* Hide default BS5 SVG glyph if present, use × so it works on BS4 too */
-    .modal-header .btn-close {
-        background-image: none !important;
-    }
     .modal-header .btn-close-white {
         filter: none !important;
     }
+    .modal-body {
+        background: #fcfcfc !important;
+        color: #000 !important;
+        padding: 1.15rem 1.25rem 1.35rem !important;
+    }
+    .modal-body,
+    .modal-body p,
+    .modal-body label,
+    .modal-body .form-label,
+    .modal-body .small,
+    .modal-body .text-muted,
+    .modal-body td,
+    .modal-body th,
+    .modal-body strong,
+    .modal-body li,
+    .modal-body .form-check-label {
+        color: #000 !important;
+    }
+    .modal-body .text-danger,
+    .modal-body .text-danger * {
+        color: #dc3545 !important;
+    }
+    .modal-body .form-control,
+    .modal-body .form-select,
+    .modal-body select.form-control {
+        border-radius: 0 !important;
+        border-color: #ddd !important;
+        color: #000 !important;
+        background: #fff !important;
+        min-height: 40px;
+    }
+    .modal-body .form-control:focus,
+    .modal-body .form-select:focus {
+        border-color: #940000 !important;
+        box-shadow: 0 0 0 0.2rem rgba(148, 0, 0, 0.2) !important;
+    }
     .modal-footer {
-        background: #f5f5f5 !important;
-        border-top: 1px solid #e0e0e0 !important;
+        background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        border-radius: 0 !important;
+        padding: 0.85rem 1.25rem !important;
+    }
+    .modal .btn {
         border-radius: 0 !important;
     }
     .modal .btn-primary,
@@ -1014,7 +1297,6 @@
         background-color: #940000 !important;
         border-color: #940000 !important;
         color: #fff !important;
-        border-radius: 0 !important;
     }
     .modal .btn-primary:hover,
     .modal .btn-success:hover,
@@ -1027,16 +1309,39 @@
     .modal .btn-secondary,
     .modal .btn-outline-secondary,
     .modal .btn-light {
-        background: #f5f5f5 !important;
+        background: #fff !important;
         border: 1px solid #940000 !important;
         color: #940000 !important;
-        border-radius: 0 !important;
     }
     .modal .alert {
         border-radius: 0 !important;
-        background: #f5f5f5 !important;
-        border: 1px solid #940000 !important;
-        color: #333 !important;
+        background: #fff !important;
+        border: 1px solid #f0e4e4 !important;
+        border-left: 4px solid #940000 !important;
+        color: #000 !important;
+    }
+    .modal .nav-tabs {
+        border-bottom: 1px solid #f0e4e4 !important;
+    }
+    .modal .nav-tabs .nav-link {
+        border-radius: 0 !important;
+        color: #000 !important;
+        border: 0 !important;
+        border-bottom: 2px solid transparent !important;
+        font-weight: 700;
+    }
+    .modal .nav-tabs .nav-link.active {
+        color: #940000 !important;
+        background: transparent !important;
+        border-bottom-color: #940000 !important;
+    }
+    .modal .table {
+        color: #000 !important;
+    }
+    .modal .table thead th {
+        color: #000 !important;
+        background: #fff !important;
+        border-color: #f0e4e4 !important;
     }
     .student-swal-popup {
         border-radius: 0 !important;
@@ -1053,76 +1358,61 @@
         z-index: 20000 !important;
     }
     .move-step-badge {
-        background: #f5f5f5 !important;
-        color: #666 !important;
-        border: 1px solid #ccc;
+        background: #fff !important;
+        color: #000 !important;
+        border: 1px solid #eee;
         border-radius: 0 !important;
-        font-weight: 600;
+        font-weight: 700;
         padding: 6px 10px;
     }
     .move-step-badge.active {
-        background: #940000 !important;
-        color: #fff !important;
-        border-color: #940000;
+        background: #fff5f5 !important;
+        color: #940000 !important;
+        border-color: #f0dada;
     }
 
-    /* Manual Modal Styles (when Bootstrap JS is not loaded) */
-    .modal {
-        position: fixed;
-        top: 0;
-        left: 0;
-        z-index: 1050;
-        display: none;
-        width: 100%;
-        height: 100%;
-        overflow-x: hidden;
-        overflow-y: auto;
-        outline: 0;
+    /* Keep registration modals above GXON chrome; do not fight Bootstrap display */
+    #classSelectorModal,
+    #registrationModal,
+    #addStudentModal,
+    #importStudentsModal,
+    #quickRegisterStudentModal,
+    #enrollStudentModal,
+    #quickTemplateDownloadModal,
+    #quickImportStudentsModal,
+    #moveStudentsModal,
+    #undoMoveModal,
+    #singleMoveStudentModal,
+    #viewStudentModal,
+    #editStudentModal,
+    #studentIdCardModal,
+    #editEnrollmentStatusModal,
+    #duplicateNamesModal {
+        z-index: 1080 !important;
+        pointer-events: auto !important;
     }
-
-    .modal.show {
-        display: block !important;
-    }
-
-    .modal-dialog {
-        position: relative;
-        width: auto;
-        margin: 0.5rem;
-        pointer-events: none;
-    }
-
-    .modal-content {
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        width: 100%;
-        pointer-events: auto;
-        background-color: #fff;
-        background-clip: padding-box;
-        border: 1px solid rgba(0, 0, 0, 0.2);
-        border-radius: 0.3rem;
-        outline: 0;
-    }
-
     .modal-backdrop {
-        position: fixed;
-        top: 0;
-        left: 0;
-        z-index: 1040;
-        width: 100vw;
-        height: 100vh;
-        background-color: #000;
+        z-index: 1075 !important;
     }
-
-    .modal-backdrop.show {
-        opacity: 0.5;
+    #classSelectorModal .modal-dialog,
+    #registrationModal .modal-dialog,
+    #viewStudentModal .modal-dialog,
+    #editStudentModal .modal-dialog,
+    #studentIdCardModal .modal-dialog {
+        pointer-events: auto !important;
     }
-
-    @media (min-width: 576px) {
-        .modal-dialog {
-            max-width: 500px;
-            margin: 1.75rem auto;
-        }
+    #classSelectorModal .modal-dialog,
+    #registrationModal .modal-dialog,
+    #viewStudentModal .modal-dialog {
+        max-width: 95vw !important;
+        width: 95vw !important;
+    }
+    #classSelectorModal .modal-content,
+    #registrationModal .modal-content,
+    #viewStudentModal .modal-content,
+    #editStudentModal .modal-content,
+    #studentIdCardModal .modal-content {
+        pointer-events: auto !important;
     }
 
     @media (min-width: 992px) {
@@ -1159,7 +1449,7 @@
 
     /* Ensure Select2 dropdown is visible in modals */
     .select2-container--bootstrap-5 .select2-dropdown {
-        z-index: 10000 !important;
+        z-index: 11000 !important;
     }
 
     /* Search Input Styles */
@@ -1458,6 +1748,318 @@
             margin: 0;
         }
     }
+
+    /* Dark mode — beat page white shells / black text */
+    html[data-sx-theme="dark"] .sx-ms-page,
+    html[data-bs-theme="dark"] .sx-ms-page {
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page :is(
+        .section-title, .form-label, .form-control, .form-select, .card-body,
+        .table, .table th, .table td, .text-muted, .student-page-header h4,
+        .stat-label, .stat-value, small, p, label, strong, li, span, div
+    ):not(.badge):not(.btn):not(.btn *),
+    html[data-bs-theme="dark"] .sx-ms-page :is(
+        .section-title, .form-label, .form-control, .form-select, .card-body,
+        .table, .table th, .table td, .text-muted, .student-page-header h4,
+        .stat-label, .stat-value, small, p, label, strong, li, span, div
+    ):not(.badge):not(.btn):not(.btn *) {
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page > .card,
+    html[data-bs-theme="dark"] .sx-ms-page > .card,
+    html[data-sx-theme="dark"] .sx-ms-page .sx-ms-panel,
+    html[data-bs-theme="dark"] .sx-ms-page .sx-ms-panel,
+    html[data-sx-theme="dark"] .sx-ms-page .sx-ms-table-wrap,
+    html[data-bs-theme="dark"] .sx-ms-page .sx-ms-table-wrap,
+    html[data-sx-theme="dark"] .sx-ms-page .sx-ms-table-wrap.table-responsive,
+    html[data-bs-theme="dark"] .sx-ms-page .sx-ms-table-wrap.table-responsive,
+    html[data-sx-theme="dark"] .sx-ms-page .student-list-view .dataTables_wrapper,
+    html[data-bs-theme="dark"] .sx-ms-page .student-list-view .dataTables_wrapper,
+    html[data-sx-theme="dark"] .sx-ms-page .card,
+    html[data-bs-theme="dark"] .sx-ms-page .card,
+    html[data-sx-theme="dark"] .sx-ms-page .student-stat-card,
+    html[data-bs-theme="dark"] .sx-ms-page .student-stat-card,
+    html[data-sx-theme="dark"] .sx-ms-page .student-stat-card.stat-male,
+    html[data-bs-theme="dark"] .sx-ms-page .student-stat-card.stat-male,
+    html[data-sx-theme="dark"] .sx-ms-page .student-stat-card.stat-female,
+    html[data-bs-theme="dark"] .sx-ms-page .student-stat-card.stat-female,
+    html[data-sx-theme="dark"] .sx-ms-page .student-stat-card.stat-good,
+    html[data-bs-theme="dark"] .sx-ms-page .student-stat-card.stat-good,
+    html[data-sx-theme="dark"] .sx-ms-page .student-stat-card.stat-bad,
+    html[data-bs-theme="dark"] .sx-ms-page .student-stat-card.stat-bad,
+    html[data-sx-theme="dark"] .sx-ms-page .student-stat-card:hover,
+    html[data-bs-theme="dark"] .sx-ms-page .student-stat-card:hover {
+        background: #24181c !important;
+        background-color: #24181c !important;
+        border-color: rgba(255, 180, 180, 0.16) !important;
+        border-top-color: #940000 !important;
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.28) !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page .student-stat-card .stat-label,
+    html[data-bs-theme="dark"] .sx-ms-page .student-stat-card .stat-label,
+    html[data-sx-theme="dark"] .sx-ms-page .student-stat-card small,
+    html[data-bs-theme="dark"] .sx-ms-page .student-stat-card small {
+        color: #d7c4c8 !important;
+        -webkit-text-fill-color: #d7c4c8 !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page .student-stat-card :is(.stat-value, h4),
+    html[data-bs-theme="dark"] .sx-ms-page .student-stat-card :is(.stat-value, h4),
+    html[data-sx-theme="dark"] .sx-ms-page .student-stat-card.stat-male :is(.stat-value, h4),
+    html[data-bs-theme="dark"] .sx-ms-page .student-stat-card.stat-male :is(.stat-value, h4),
+    html[data-sx-theme="dark"] .sx-ms-page .student-stat-card.stat-female :is(.stat-value, h4),
+    html[data-bs-theme="dark"] .sx-ms-page .student-stat-card.stat-female :is(.stat-value, h4),
+    html[data-sx-theme="dark"] .sx-ms-page .student-stat-card.stat-good :is(.stat-value, h4),
+    html[data-bs-theme="dark"] .sx-ms-page .student-stat-card.stat-good :is(.stat-value, h4),
+    html[data-sx-theme="dark"] .sx-ms-page .student-stat-card.stat-bad :is(.stat-value, h4),
+    html[data-bs-theme="dark"] .sx-ms-page .student-stat-card.stat-bad :is(.stat-value, h4) {
+        color: #ffb4b4 !important;
+        -webkit-text-fill-color: #ffb4b4 !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page :is(.form-control, .form-select, select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])),
+    html[data-bs-theme="dark"] .sx-ms-page :is(.form-control, .form-select, select, textarea, input:not([type="checkbox"]):not([type="radio"]):not([type="hidden"]):not([type="file"])) {
+        background-color: #1c1417 !important;
+        border-color: rgba(255, 180, 180, 0.22) !important;
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page .form-select,
+    html[data-bs-theme="dark"] .sx-ms-page .form-select {
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23d7c4c8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+        background-repeat: no-repeat !important;
+        background-position: right 0.75rem center !important;
+        background-size: 16px 12px !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page :is(.btn-outline-primary-custom, .btn-outline-secondary, .btn-outline-dark, .btn-light),
+    html[data-bs-theme="dark"] .sx-ms-page :is(.btn-outline-primary-custom, .btn-outline-secondary, .btn-outline-dark, .btn-light) {
+        background: transparent !important;
+        border-color: rgba(255, 180, 180, 0.35) !important;
+        color: #ffb4b4 !important;
+        -webkit-text-fill-color: #ffb4b4 !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page :is(.btn-primary, .btn-primary-custom),
+    html[data-bs-theme="dark"] .sx-ms-page :is(.btn-primary, .btn-primary-custom),
+    html[data-sx-theme="dark"] .sx-ms-page :is(.btn-primary, .btn-primary-custom) *,
+    html[data-bs-theme="dark"] .sx-ms-page :is(.btn-primary, .btn-primary-custom) * {
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page :is(
+        .enrollment-class-widget, .enrollment-class-header, .enrollment-subclass-widget,
+        .enrollment-subclass-header, .enrollment-subclass-details, .enrollment-subclass-item,
+        .enrollment-subclasses, .academic-widget .card-header, .student-widget-body
+    ),
+    html[data-bs-theme="dark"] .sx-ms-page :is(
+        .enrollment-class-widget, .enrollment-class-header, .enrollment-subclass-widget,
+        .enrollment-subclass-header, .enrollment-subclass-details, .enrollment-subclass-item,
+        .enrollment-subclasses, .academic-widget .card-header, .student-widget-body
+    ) {
+        background: #1c1417 !important;
+        border-color: rgba(255, 180, 180, 0.14) !important;
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page :is(.enrollment-class-title, .enrollment-subclass-title),
+    html[data-bs-theme="dark"] .sx-ms-page :is(.enrollment-class-title, .enrollment-subclass-title) {
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page .enrollment-class-meta,
+    html[data-bs-theme="dark"] .sx-ms-page .enrollment-class-meta {
+        color: #d7c4c8 !important;
+        -webkit-text-fill-color: #d7c4c8 !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page .sx-ms-panel-title,
+    html[data-bs-theme="dark"] .sx-ms-page .sx-ms-panel-title,
+    html[data-sx-theme="dark"] .sx-ms-page .text-primary-custom,
+    html[data-bs-theme="dark"] .sx-ms-page .text-primary-custom {
+        color: #ffb4b4 !important;
+        -webkit-text-fill-color: #ffb4b4 !important;
+    }
+    html[data-sx-theme="dark"] .select2-container--default .select2-selection--single,
+    html[data-bs-theme="dark"] .select2-container--default .select2-selection--single,
+    html[data-sx-theme="dark"] .select2-container--bootstrap-5 .select2-selection,
+    html[data-bs-theme="dark"] .select2-container--bootstrap-5 .select2-selection {
+        background: #1c1417 !important;
+        border-color: rgba(255, 180, 180, 0.22) !important;
+        color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .select2-dropdown,
+    html[data-bs-theme="dark"] .select2-dropdown {
+        background: #24181c !important;
+        border-color: rgba(255, 180, 180, 0.2) !important;
+        color: #f3e9eb !important;
+    }
+
+    /* Students DataTable — beat #fff cells / light thead */
+    html[data-sx-theme="dark"] .sx-ms-page .sx-ms-table-wrap,
+    html[data-bs-theme="dark"] .sx-ms-page .sx-ms-table-wrap {
+        background: #24181c !important;
+        border-color: rgba(255, 180, 180, 0.16) !important;
+    }
+    html[data-sx-theme="dark"] #studentsTable.students-table,
+    html[data-bs-theme="dark"] #studentsTable.students-table {
+        background: #24181c !important;
+        color: #f3e9eb !important;
+        --bs-table-bg: #24181c;
+        --bs-table-color: #f3e9eb;
+        --bs-table-striped-bg: #1c1417;
+        --bs-table-hover-bg: rgba(148, 0, 0, 0.18);
+        --bs-table-border-color: rgba(255, 180, 180, 0.12);
+    }
+    html[data-sx-theme="dark"] #studentsTable.students-table thead th,
+    html[data-bs-theme="dark"] #studentsTable.students-table thead th {
+        background: #1c1417 !important;
+        color: #ffb4b4 !important;
+        -webkit-text-fill-color: #ffb4b4 !important;
+        border-bottom-color: rgba(255, 180, 180, 0.16) !important;
+    }
+    html[data-sx-theme="dark"] #studentsTable.students-table tbody td,
+    html[data-bs-theme="dark"] #studentsTable.students-table tbody td,
+    html[data-sx-theme="dark"] #studentsTable.students-table tbody tr td,
+    html[data-bs-theme="dark"] #studentsTable.students-table tbody tr td {
+        background: #24181c !important;
+        background-color: #24181c !important;
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+        border-bottom-color: rgba(255, 180, 180, 0.1) !important;
+    }
+    html[data-sx-theme="dark"] #studentsTable.students-table tbody tr:hover td,
+    html[data-bs-theme="dark"] #studentsTable.students-table tbody tr:hover td {
+        background: rgba(148, 0, 0, 0.18) !important;
+        background-color: rgba(148, 0, 0, 0.18) !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    html[data-sx-theme="dark"] #studentsTable.students-table tbody td :is(a:not(.btn), span, strong, small, div):not(.badge):not(.btn):not(.btn *),
+    html[data-bs-theme="dark"] #studentsTable.students-table tbody td :is(a:not(.btn), span, strong, small, div):not(.badge):not(.btn):not(.btn *) {
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .student-list-view .dataTables_wrapper,
+    html[data-bs-theme="dark"] .student-list-view .dataTables_wrapper,
+    html[data-sx-theme="dark"] .student-list-view .dataTables_wrapper .row,
+    html[data-bs-theme="dark"] .student-list-view .dataTables_wrapper .row {
+        background: transparent !important;
+        color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .student-list-view :is(.dataTables_info, .dataTables_length, .dataTables_filter, .dataTables_paginate, .dataTables_length label, .dataTables_filter label),
+    html[data-bs-theme="dark"] .student-list-view :is(.dataTables_info, .dataTables_length, .dataTables_filter, .dataTables_paginate, .dataTables_length label, .dataTables_filter label) {
+        color: #d7c4c8 !important;
+        -webkit-text-fill-color: #d7c4c8 !important;
+    }
+    html[data-sx-theme="dark"] .student-list-view .dataTables_wrapper :is(.dataTables_filter input, .dataTables_length select),
+    html[data-bs-theme="dark"] .student-list-view .dataTables_wrapper :is(.dataTables_filter input, .dataTables_length select) {
+        background: #1c1417 !important;
+        border-color: rgba(255, 180, 180, 0.22) !important;
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .student-list-view .dataTables_wrapper .page-link,
+    html[data-bs-theme="dark"] .student-list-view .dataTables_wrapper .page-link {
+        background: #1c1417 !important;
+        border-color: rgba(255, 180, 180, 0.18) !important;
+        color: #ffb4b4 !important;
+        -webkit-text-fill-color: #ffb4b4 !important;
+    }
+    html[data-sx-theme="dark"] .student-list-view .dataTables_wrapper .page-item.active .page-link,
+    html[data-bs-theme="dark"] .student-list-view .dataTables_wrapper .page-item.active .page-link {
+        background: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    /* Fingerprint badges: dark chip, maroon text (not white-on-white) */
+    html[data-sx-theme="dark"] #studentsTable .badge,
+    html[data-bs-theme="dark"] #studentsTable .badge,
+    html[data-sx-theme="dark"] .student-list-view .badge,
+    html[data-bs-theme="dark"] .student-list-view .badge,
+    html[data-sx-theme="dark"] .student-widget-body .badge,
+    html[data-bs-theme="dark"] .student-widget-body .badge,
+    html[data-sx-theme="dark"] .sx-ms-page .badge:not(.bg-success):not(.bg-danger):not(.bg-warning):not(.bg-primary):not(.bg-info):not(.bg-secondary),
+    html[data-bs-theme="dark"] .sx-ms-page .badge:not(.bg-success):not(.bg-danger):not(.bg-warning):not(.bg-primary):not(.bg-info):not(.bg-secondary) {
+        background: #1c1417 !important;
+        background-color: #1c1417 !important;
+        border: 1px solid rgba(255, 180, 180, 0.45) !important;
+        color: #ffb4b4 !important;
+        -webkit-text-fill-color: #ffb4b4 !important;
+    }
+    html[data-sx-theme="dark"] #studentsTable .badge i,
+    html[data-bs-theme="dark"] #studentsTable .badge i,
+    html[data-sx-theme="dark"] .student-list-view .badge i,
+    html[data-bs-theme="dark"] .student-list-view .badge i,
+    html[data-sx-theme="dark"] .student-widget-body .badge i,
+    html[data-bs-theme="dark"] .student-widget-body .badge i {
+        color: #ffb4b4 !important;
+        -webkit-text-fill-color: #ffb4b4 !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page .enrollment-status-pill,
+    html[data-bs-theme="dark"] .sx-ms-page .enrollment-status-pill,
+    html[data-sx-theme="dark"] #studentsTable .enrollment-status-pill,
+    html[data-bs-theme="dark"] #studentsTable .enrollment-status-pill {
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+
+    /* Actions ⋮ toggle + page actions */
+    html[data-sx-theme="dark"] .sx-ms-page .student-action-toggle,
+    html[data-bs-theme="dark"] .sx-ms-page .student-action-toggle,
+    html[data-sx-theme="dark"] .sx-ms-page .student-page-actions-toggle,
+    html[data-bs-theme="dark"] .sx-ms-page .student-page-actions-toggle,
+    html[data-sx-theme="dark"] .sx-ms-page .student-widget-header .student-action-toggle,
+    html[data-bs-theme="dark"] .sx-ms-page .student-widget-header .student-action-toggle {
+        background: #1c1417 !important;
+        background-color: #1c1417 !important;
+        border-color: rgba(255, 180, 180, 0.35) !important;
+        color: #ffb4b4 !important;
+        -webkit-text-fill-color: #ffb4b4 !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page .student-action-toggle i,
+    html[data-bs-theme="dark"] .sx-ms-page .student-action-toggle i,
+    html[data-sx-theme="dark"] .sx-ms-page .student-page-actions-toggle i,
+    html[data-bs-theme="dark"] .sx-ms-page .student-page-actions-toggle i {
+        color: #ffb4b4 !important;
+        -webkit-text-fill-color: #ffb4b4 !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page .student-action-toggle:hover,
+    html[data-bs-theme="dark"] .sx-ms-page .student-action-toggle:hover,
+    html[data-sx-theme="dark"] .sx-ms-page .student-action-dropdown.show .student-action-toggle,
+    html[data-bs-theme="dark"] .sx-ms-page .student-action-dropdown.show .student-action-toggle,
+    html[data-sx-theme="dark"] .sx-ms-page .student-page-actions-toggle:hover,
+    html[data-bs-theme="dark"] .sx-ms-page .student-page-actions-toggle:hover {
+        background: rgba(148, 0, 0, 0.28) !important;
+        border-color: #940000 !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page .student-action-dropdown .dropdown-menu,
+    html[data-bs-theme="dark"] .sx-ms-page .student-action-dropdown .dropdown-menu,
+    html[data-sx-theme="dark"] .sx-ms-page .student-page-actions-menu,
+    html[data-bs-theme="dark"] .sx-ms-page .student-page-actions-menu {
+        background: #24181c !important;
+        border-color: rgba(255, 180, 180, 0.18) !important;
+        color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page .student-action-dropdown .dropdown-item,
+    html[data-bs-theme="dark"] .sx-ms-page .student-action-dropdown .dropdown-item,
+    html[data-sx-theme="dark"] .sx-ms-page .student-page-actions-menu .dropdown-item,
+    html[data-bs-theme="dark"] .sx-ms-page .student-page-actions-menu .dropdown-item {
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+        background: transparent !important;
+    }
+    html[data-sx-theme="dark"] .sx-ms-page .student-action-dropdown .dropdown-item:hover,
+    html[data-bs-theme="dark"] .sx-ms-page .student-action-dropdown .dropdown-item:hover,
+    html[data-sx-theme="dark"] .sx-ms-page .student-page-actions-menu .dropdown-item:hover,
+    html[data-bs-theme="dark"] .sx-ms-page .student-page-actions-menu .dropdown-item:hover {
+        background: rgba(148, 0, 0, 0.22) !important;
+        color: #ffb4b4 !important;
+        -webkit-text-fill-color: #ffb4b4 !important;
+    }
 </style>
 
 <!-- Bootstrap Icons -->
@@ -1467,18 +2069,18 @@
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
 <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css">
 
-<div class="container-fluid mt-4">
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body bg-light rounded">
-            @php
-                $canCreate = ($user_type ?? '') == 'Admin' || ($teacherPermissions ?? collect())->contains('student_create');
-                $canUpdate = ($user_type ?? '') == 'Admin' || ($teacherPermissions ?? collect())->contains('student_update');
-                $canDelete = ($user_type ?? '') == 'Admin' || ($teacherPermissions ?? collect())->contains('student_delete');
-            @endphp
+<div class="sx-ms-page">
+    @php
+        $canCreate = ($user_type ?? '') == 'Admin' || ($teacherPermissions ?? collect())->contains('student_create');
+        $canUpdate = ($user_type ?? '') == 'Admin' || ($teacherPermissions ?? collect())->contains('student_update');
+        $canDelete = ($user_type ?? '') == 'Admin' || ($teacherPermissions ?? collect())->contains('student_delete');
+    @endphp
+
+    {{-- Toolbar / actions --}}
+    <div class="sx-ms-panel mb-3">
+        <div class="card-body py-3">
             <div class="student-page-header">
-                <h4 class="mb-0 text-primary-custom">
-                    <i class="bi bi-people-fill"></i> Manage Students
-                </h4>
+                <div class="section-title mb-0"><i class="bi bi-people-fill me-1"></i> Students Overview</div>
                 <div class="student-page-actions-dropdown" id="studentPageActionsDropdown">
                     <button type="button" class="student-page-actions-toggle" id="studentPageActionsToggle" title="Actions" aria-haspopup="true" aria-expanded="false">
                         <i class="bi bi-three-dots-vertical"></i>
@@ -1541,44 +2143,82 @@
         </div>
     </div>
 
-    <!-- Filters Section -->
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-body">
+    {{-- Stats first (premium cards) --}}
+    <div class="row g-3 mb-3" id="statisticsSection">
+        <div class="col-6 col-md">
+            <div class="student-stat-card">
+                <small class="stat-label">Total Students</small>
+                <h4 class="stat-value mb-0" id="statTotalStudents">0</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md">
+            <div class="student-stat-card stat-male">
+                <small class="stat-label">Male</small>
+                <h4 class="stat-value mb-0" id="statMaleCount">0</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md">
+            <div class="student-stat-card stat-female">
+                <small class="stat-label">Female</small>
+                <h4 class="stat-value mb-0" id="statFemaleCount">0</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md">
+            <div class="student-stat-card stat-good">
+                <small class="stat-label">Good Health</small>
+                <h4 class="stat-value mb-0" id="statGoodHealth">0</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md">
+            <div class="student-stat-card stat-bad">
+                <small class="stat-label">Bad Health</small>
+                <h4 class="stat-value mb-0" id="statBadHealth">0</h4>
+            </div>
+        </div>
+    </div>
 
-            <!-- Filters Section -->
-            <div class="row g-3 mb-4">
-                <div class="col-md-2">
-                    <label class="form-label fw-bold mb-2">Class</label>
+    <button type="button" class="dup-name-alert d-none" id="duplicateNamesAlert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span id="duplicateNamesAlertText">Duplicate student names found</span>
+        <span class="badge" id="duplicateNamesAlertCount">0</span>
+        <span class="dup-name-alert-action">View</span>
+    </button>
+
+    {{-- Filters below stats --}}
+    <div class="sx-ms-panel mb-3">
+        <div class="card-body">
+            <div class="sx-ms-panel-title"><i class="bi bi-funnel me-1"></i> Filters</div>
+            <div class="row g-3 sx-ms-filters">
+                <div class="col-md-4 col-lg-2">
+                    <label class="form-label" for="classFilter">Class</label>
                     <select class="form-select" id="classFilter">
-                        <option value="">-- All Classes --</option>
-                        <!-- Will be loaded via AJAX -->
-                    </select>
-                    </div>
-                <div class="col-md-2">
-                    <label class="form-label fw-bold mb-2">Subclass</label>
-                    <select class="form-select" id="subclassFilter">
-                        <option value="">-- All Subclasses --</option>
-                        <!-- Will be loaded via AJAX -->
+                        <option value="">All Classes</option>
                     </select>
                 </div>
-                <div class="col-md-2">
-                    <label class="form-label fw-bold mb-2">Gender</label>
+                <div class="col-md-4 col-lg-2">
+                    <label class="form-label" for="subclassFilter">Subclass</label>
+                    <select class="form-select" id="subclassFilter">
+                        <option value="">All Subclasses</option>
+                    </select>
+                </div>
+                <div class="col-md-4 col-lg-2">
+                    <label class="form-label" for="genderFilter">Gender</label>
                     <select class="form-select" id="genderFilter">
-                        <option value="">-- All Genders --</option>
+                        <option value="">All Genders</option>
                         <option value="Male">Male</option>
                         <option value="Female">Female</option>
                     </select>
                 </div>
-                <div class="col-md-2">
-                    <label class="form-label fw-bold mb-2">Health Condition</label>
+                <div class="col-md-4 col-lg-2">
+                    <label class="form-label" for="healthFilter">Health</label>
                     <select class="form-select" id="healthFilter">
-                        <option value="">-- All --</option>
+                        <option value="">All</option>
                         <option value="good">Good Health</option>
                         <option value="bad">Bad Health</option>
                     </select>
-            </div>
-                <div class="col-md-2">
-                    <label class="form-label fw-bold mb-2" for="statusFilter" title="Enrollment status for the selected academic year">Enrollment Status</label>
+                </div>
+                <div class="col-md-4 col-lg-2">
+                    <label class="form-label" for="statusFilter">Enrollment</label>
                     <select class="form-select" id="statusFilter" title="Enrollment status for the selected academic year">
                         <option value="Active" selected>Active</option>
                         <option value="NotEnrolled">Not Enrolled</option>
@@ -1588,10 +2228,10 @@
                         <option value="Cancelled">Cancelled</option>
                     </select>
                 </div>
-                <div class="col-md-2">
-                    <label class="form-label fw-bold mb-2" for="promotionFilter" title="Promotion status for the selected academic year">Promotion Status</label>
+                <div class="col-md-4 col-lg-2">
+                    <label class="form-label" for="promotionFilter">Promotion</label>
                     <select class="form-select" id="promotionFilter" title="Promotion status for the selected academic year">
-                        <option value="">-- All --</option>
+                        <option value="">All</option>
                         <option value="Pending">Pending</option>
                         <option value="Promoted">Promoted</option>
                         <option value="Repeated">Repeated</option>
@@ -1601,56 +2241,15 @@
                         <option value="Dropout">Dropout</option>
                     </select>
                 </div>
+            </div>
+        </div>
     </div>
 
-            <button type="button" class="dup-name-alert d-none" id="duplicateNamesAlert">
-                <i class="bi bi-exclamation-triangle-fill"></i>
-                <span id="duplicateNamesAlertText">Duplicate student names found</span>
-                <span class="badge" id="duplicateNamesAlertCount">0</span>
-                <span class="dup-name-alert-action">View</span>
-            </button>
-
-            <!-- Statistics Display -->
-            <div class="row g-3" id="statisticsSection">
-                <div class="col-6 col-md">
-                    <div class="student-stat-card text-center p-3">
-                        <h4 class="mb-0" id="statTotalStudents">0</h4>
-                        <small>Total Students</small>
-                    </div>
-                </div>
-                <div class="col-6 col-md">
-                    <div class="student-stat-card text-center p-3">
-                        <h4 class="mb-0" id="statMaleCount">0</h4>
-                        <small>Male</small>
-                    </div>
-                </div>
-                <div class="col-6 col-md">
-                    <div class="student-stat-card text-center p-3">
-                        <h4 class="mb-0" id="statFemaleCount">0</h4>
-                        <small>Female</small>
-                    </div>
-                </div>
-                <div class="col-6 col-md">
-                    <div class="student-stat-card text-center p-3">
-                        <h4 class="mb-0" id="statGoodHealth">0</h4>
-                        <small>Good Health</small>
-                    </div>
-                </div>
-                <div class="col-6 col-md">
-                    <div class="student-stat-card text-center p-3">
-                        <h4 class="mb-0" id="statBadHealth">0</h4>
-                        <small>Bad Health</small>
-                    </div>
-                </div>
-            </div>
-                    </div>
-                </div>
-
-    <!-- Students List / Grid Section -->
-    <div class="card border-0 shadow-sm">
+    {{-- Students List / Grid --}}
+    <div class="sx-ms-panel">
         <div class="card-body">
             <div class="student-section-toolbar">
-                <div class="section-title mb-0"><i class="bi bi-people-fill"></i> Students</div>
+                <div class="section-title mb-0"><i class="bi bi-people-fill me-1"></i> Students List</div>
                 <div class="btn-group btn-group-sm student-view-toggle" role="group" aria-label="View mode">
                     <button type="button" class="btn btn-outline-secondary" data-view="list" title="List view">
                         <i class="bi bi-list-ul"></i> <span class="d-none d-sm-inline">List</span>
@@ -1680,26 +2279,26 @@
 
             <div class="student-data-wrapper" id="studentsDataWrapper" data-active-view="list">
                 <div class="student-list-view">
-                    <div class="table-responsive">
-                        <table class="table table-bordered table-striped w-100" id="studentsTable">
-                            <thead class="bg-light">
+                    <div class="sx-ms-table-wrap table-responsive">
+                        <table class="table students-table align-middle w-100 mb-0" id="studentsTable" style="width:100%">
+                            <thead>
                                 <tr>
                                     @if($canDelete ?? false)
-                                    <th class="not-enrolled-check-col d-none text-center" width="40" title="Select on this page">
+                                    <th class="not-enrolled-check-col d-none text-center" style="width:40px;" title="Select on this page">
                                         <input type="checkbox" class="form-check-input m-0" id="notEnrolledSelectPageCb" title="Select all on this page" aria-label="Select all on this page">
                                     </th>
                                     @endif
-                                    <th width="40">#</th>
-                                    <th width="50">Photo</th>
+                                    <th style="width:44px;">#</th>
+                                    <th style="width:64px;">Photo</th>
                                     <th>Admission</th>
                                     <th>Full Name</th>
                                     <th>Class</th>
-                                    <th>Enrollment Status</th>
-                                    <th>Promotion Status</th>
+                                    <th>Enrollment</th>
+                                    <th>Promotion</th>
                                     <th>Gender</th>
                                     <th>Parent</th>
                                     <th>Fingerprint</th>
-                                    <th class="student-actions-cell">Actions</th>
+                                    <th class="student-actions-cell" style="width:110px;">Actions</th>
                                 </tr>
                             </thead>
                             <tbody id="studentsTableBody"></tbody>
@@ -1958,19 +2557,22 @@
 </div>
 
 <!-- View Student Details Modal -->
-<div class="modal fade" id="viewStudentModal" tabindex="-1" aria-labelledby="viewStudentModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-fullscreen-lg-down" style="max-width: 95%; width: 95%;">
-        <div class="modal-content" style="border-radius: 0;">
-            <div class="modal-header bg-primary-custom text-white" style="border-radius: 0;">
-                <h5 class="modal-title" id="viewStudentModalLabel">
-                    <i class="bi bi-person-badge"></i> Student Details
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+<div class="modal fade" id="viewStudentModal" tabindex="-1" aria-labelledby="viewStudentModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-fullscreen-lg-down modal-dialog-scrollable" style="max-width: 95%; width: 95%;">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Students</div>
+                    <h5 class="modal-title" id="viewStudentModalLabel">
+                        <i class="bi bi-person-badge"></i> Student Details
+                    </h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body p-0" id="studentDetailsContent" style="min-height: 70vh;">
+            <div class="modal-body" id="studentDetailsContent" style="min-height: 60vh;">
                 <!-- Content will be loaded dynamically with tabs -->
             </div>
-            <div class="modal-footer" style="border-radius: 0;">
+            <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                     <i class="bi bi-x-circle"></i> Close
                 </button>
@@ -1980,13 +2582,16 @@
 </div>
 
 <!-- Edit Student Modal -->
-<div class="modal fade" id="editStudentModal" tabindex="-1" aria-labelledby="editStudentModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl">
+<div class="modal fade" id="editStudentModal" tabindex="-1" aria-labelledby="editStudentModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title" id="editStudentModalLabel">
-                    <i class="bi bi-pencil-square"></i> Edit Student
-                </h5>
+                <div>
+                    <div class="sx-reg-kicker">Students</div>
+                    <h5 class="modal-title" id="editStudentModalLabel">
+                        <i class="bi bi-pencil-square"></i> Edit Student
+                    </h5>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editStudentForm" enctype="multipart/form-data">
@@ -2227,14 +2832,17 @@
 </div>
 
 <!-- Student ID Card Modal -->
-<div class="modal fade" id="studentIdCardModal" tabindex="-1" aria-labelledby="studentIdCardModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
+<div class="modal fade" id="studentIdCardModal" tabindex="-1" aria-labelledby="studentIdCardModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
-            <div class="modal-header bg-success text-white">
-                <h5 class="modal-title" id="studentIdCardModalLabel">
-                    <i class="bi bi-card-text"></i> Student Identity Card
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Students</div>
+                    <h5 class="modal-title" id="studentIdCardModalLabel">
+                        <i class="bi bi-card-text"></i> Student Identity Card
+                    </h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">
                 <div class="d-flex justify-content-between align-items-center mb-3 bg-light p-2 rounded" style="border: 1px solid #dee2e6;">
@@ -2261,14 +2869,17 @@
 </div>
 
 <!-- Import Students Modal -->
-<div class="modal fade" id="importStudentsModal" tabindex="-1" aria-labelledby="importStudentsModalLabel" aria-hidden="true">
+<div class="modal fade" id="importStudentsModal" tabindex="-1" aria-labelledby="importStudentsModalLabel" aria-hidden="true" data-bs-backdrop="static">
     <div class="modal-dialog">
-        <div class="modal-content" style="border-radius: 0;">
-            <div class="modal-header bg-success text-white" style="border-radius: 0;">
-                <h5 class="modal-title" id="importStudentsModalLabel">
-                    <i class="bi bi-file-earmark-excel"></i> Import Students from Excel
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Registration</div>
+                    <h5 class="modal-title" id="importStudentsModalLabel">
+                        <i class="bi bi-file-earmark-excel"></i> Import Students from Excel
+                    </h5>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="importStudentsForm" enctype="multipart/form-data">
                 <div class="modal-body p-4">
@@ -2309,7 +2920,10 @@
     <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="bi bi-arrow-left-right"></i> Move Students</h5>
+                <div>
+                    <div class="sx-reg-kicker">Student Movement</div>
+                    <h5 class="modal-title"><i class="bi bi-arrow-left-right"></i> Move Students</h5>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -2324,13 +2938,13 @@
                     <div class="mb-3" id="moveLevelWrap">
                         <label class="form-label fw-bold">1. Select level</label>
                         <div class="d-flex flex-wrap" style="gap:10px;">
-                            <button type="button" class="btn move-level-btn" data-level="o_level" style="border:1px solid #940000;border-radius:0;background:#fff;color:#940000;">
+                            <button type="button" class="btn move-level-btn" data-level="o_level" style="border:1px solid #940000;border-radius:0;background:#fff;color:#000;">
                                 O-Level
-                                <div class="small" style="font-weight:400;color:#666;">Form One - Form Four</div>
+                                <div class="small" style="font-weight:400;color:#000;">Form One - Form Four</div>
                             </button>
-                            <button type="button" class="btn move-level-btn" data-level="a_level" style="border:1px solid #940000;border-radius:0;background:#fff;color:#940000;">
+                            <button type="button" class="btn move-level-btn" data-level="a_level" style="border:1px solid #940000;border-radius:0;background:#fff;color:#000;">
                                 A-Level
-                                <div class="small" style="font-weight:400;color:#666;">Form Five &amp; Form Six only</div>
+                                <div class="small" style="font-weight:400;color:#000;">Form Five &amp; Form Six only</div>
                             </button>
                         </div>
                     </div>
@@ -2435,7 +3049,10 @@
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="bi bi-arrow-counterclockwise"></i> Undo Student Move</h5>
+                <div>
+                    <div class="sx-reg-kicker">Student Movement</div>
+                    <h5 class="modal-title"><i class="bi bi-arrow-counterclockwise"></i> Undo Student Move</h5>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -2468,7 +3085,10 @@
     <div class="modal-dialog modal-lg modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="bi bi-arrow-left-right"></i> Move Student</h5>
+                <div>
+                    <div class="sx-reg-kicker">Student Movement</div>
+                    <h5 class="modal-title"><i class="bi bi-arrow-left-right"></i> Move Student</h5>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -2479,13 +3099,13 @@
 
                 <label class="form-label fw-bold">Move type</label>
                 <div class="d-flex flex-wrap mb-3" style="gap:10px;">
-                    <button type="button" class="btn single-move-type-btn" data-type="internal" style="border:1px solid #940000;border-radius:0;background:#fff;color:#940000;">
+                    <button type="button" class="btn single-move-type-btn" data-type="internal" style="border:1px solid #940000;border-radius:0;background:#fff;color:#000;">
                         Internal
-                        <div class="small" style="font-weight:400;color:#666;">Within same class (subclass/stream)</div>
+                        <div class="small" style="font-weight:400;color:#000;">Within same class (subclass/stream)</div>
                     </button>
-                    <button type="button" class="btn single-move-type-btn" data-type="external" style="border:1px solid #940000;border-radius:0;background:#fff;color:#940000;">
+                    <button type="button" class="btn single-move-type-btn" data-type="external" style="border:1px solid #940000;border-radius:0;background:#fff;color:#000;">
                         External
-                        <div class="small" style="font-weight:400;color:#666;">Change main class (higher = Move, lower = Revert)</div>
+                        <div class="small" style="font-weight:400;color:#000;">Change main class (higher = Move, lower = Revert)</div>
                     </button>
                 </div>
 
@@ -2533,7 +3153,10 @@
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
-                <h5 class="modal-title"><i class="bi bi-journal-x"></i> Edit Enrollment</h5>
+                <div>
+                    <div class="sx-reg-kicker">Students</div>
+                    <h5 class="modal-title"><i class="bi bi-journal-x"></i> Edit Enrollment</h5>
+                </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
@@ -2648,44 +3271,6 @@
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
 <link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
 
-
-
-{{-- DataTables JS --}}
-<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
-
-{{-- Select2 JS --}}
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-
-{{-- JsBarcode Library for ID Card --}}
-<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
-
-{{-- html2canvas Library for ID Card Download --}}
-<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
-
-{{-- jsPDF and AutoTable for PDF Export --}}
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
-
-{{-- SweetAlert --}}
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-
-@include('includes.footer')
-
-
-{{-- Page JS served as application/javascript so Cloudflare HTML minify cannot break && --}}
-<script>
-    window.ManageStudentBoot = {
-        canCreate: {{ ($canCreate ?? false) ? 'true' : 'false' }},
-        canUpdate: {{ ($canUpdate ?? false) ? 'true' : 'false' }},
-        canDelete: {{ ($canDelete ?? false) ? 'true' : 'false' }},
-        hasALevel: {{ !empty($hasALevel) ? 'true' : 'false' }}
-    };
-    if (typeof jQuery !== 'undefined') { window.$ = window.jQuery = jQuery; }
-</script>
-<script src="{{ route('manage_student_page_js') }}?v={{ @filemtime(resource_path('views/Admin/partials/manage_student_page_js.blade.php')) ?: time() }}"></script>
-
-
 <!-- Include Class Selector Modal -->
 @include('student_registration.class-selector')
 
@@ -2699,4 +3284,96 @@
     'qeLockedSubclassLabel' => '',
     'qeCanQuickRegister' => $canCreate ?? false,
 ])
+@endsection
+
+@push('scripts')
+{{-- Select2 / barcode / PDF (DataTables + jQuery + SweetAlert already in admin_corp) --}}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jsbarcode@3.11.5/dist/JsBarcode.all.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/html2canvas@1.4.1/dist/html2canvas.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+
+{{-- Page JS served as application/javascript so Cloudflare HTML minify cannot break && --}}
+<script>
+    window.ManageStudentBoot = {
+        canCreate: {{ ($canCreate ?? false) ? 'true' : 'false' }},
+        canUpdate: {{ ($canUpdate ?? false) ? 'true' : 'false' }},
+        canDelete: {{ ($canDelete ?? false) ? 'true' : 'false' }},
+        hasALevel: {{ !empty($hasALevel) ? 'true' : 'false' }}
+    };
+    if (typeof jQuery !== 'undefined') { window.$ = window.jQuery = jQuery; }
+
+    // Move student modals to <body> so GXON layout overflow/stacking cannot trap them
+    [
+        'classSelectorModal',
+        'registrationModal',
+        'addStudentModal',
+        'importStudentsModal',
+        'viewStudentModal',
+        'editStudentModal',
+        'studentIdCardModal',
+        'moveStudentsModal',
+        'undoMoveModal',
+        'singleMoveStudentModal',
+        'editEnrollmentStatusModal',
+        'duplicateNamesModal',
+        'quickRegisterStudentModal',
+        'enrollStudentModal',
+        'quickTemplateDownloadModal',
+        'quickImportStudentsModal'
+    ].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.parentElement !== document.body) {
+            document.body.appendChild(el);
+        }
+    });
+
+    // BS4 -> BS5 modal shim (options object OR 'show'/'hide'/'toggle')
+    if (window.jQuery && typeof bootstrap !== 'undefined') {
+        var $ = window.jQuery;
+        if (!$.fn.modal || !$.fn.modal._sxBs5) {
+            $.fn.modal = function (action) {
+                return this.each(function () {
+                    var opts = { backdrop: true, keyboard: true, focus: true };
+                    var cmd = action;
+                    if (action && typeof action === 'object') {
+                        if (action.backdrop !== undefined) opts.backdrop = action.backdrop;
+                        if (action.keyboard !== undefined) opts.keyboard = action.keyboard;
+                        if (action.focus !== undefined) opts.focus = action.focus;
+                        cmd = (action.show === false) ? null : 'show';
+                    }
+                    // Recreate when options may have changed (static backdrop etc.)
+                    var existing = bootstrap.Modal.getInstance(this);
+                    if (existing && cmd === 'show' && action && typeof action === 'object') {
+                        try { existing.dispose(); } catch (e) {}
+                        existing = null;
+                    }
+                    var inst = existing || bootstrap.Modal.getOrCreateInstance(this, opts);
+                    if (cmd === 'show') inst.show();
+                    else if (cmd === 'hide') inst.hide();
+                    else if (cmd === 'toggle') inst.toggle();
+                    else if (cmd == null && (!action || typeof action !== 'object')) {
+                        // bare .modal() → show
+                        inst.show();
+                    }
+                });
+            };
+            $.fn.modal._sxBs5 = true;
+        }
+    }
+
+    // Escape hatch: Escape key clears a stuck inactive page (orphan backdrop)
+    document.addEventListener('keydown', function (e) {
+        if (e.key !== 'Escape') return;
+        var openModal = document.querySelector('.modal.show');
+        if (openModal) return;
+        document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+        document.body.classList.remove('modal-open');
+        document.body.style.removeProperty('padding-right');
+        document.body.style.removeProperty('overflow');
+    });
+</script>
+<script src="{{ route('manage_student_page_js') }}?v={{ @filemtime(resource_path('views/Admin/partials/manage_student_page_js.blade.php')) ?: time() }}"></script>
+@endpush
 

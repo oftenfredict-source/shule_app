@@ -1,19 +1,15 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
+@extends(($user_type == 'Admin' || $user_type == 'Staff') ? 'layouts.admin_corp' : 'layouts.teacher_corp')
+@section('title', 'Performance - ShuleXpert')
+@section('page_title', 'Performance')
+@section('page_breadcrumb', 'Analytics')
 
-<meta name="csrf-token" content="{{ csrf_token() }}">
-<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
-
+@push('styles')
 <style>
     body, .content, .card, .btn, .form-control, .form-select, .table, .list-group-item, .alert {
         font-family: "Century Gothic", Arial, sans-serif;
     }
-    .card, .alert, .btn, div, .form-control, .form-select {
+    .sx-perf-page .card, .sx-perf-page .alert, .sx-perf-page .btn,
+    .sx-perf-page .form-control, .sx-perf-page .form-select {
         border-radius: 0 !important;
     }
     .bg-primary-custom {
@@ -32,35 +28,9 @@
         border-color: #b30000;
         color: #ffffff;
     }
-    .performance-tabs .nav-link {
-        cursor: pointer;
-        color: #940000;
-        border-radius: 0;
-    }
-    .performance-tabs .nav-link.active {
-        background: #fff5f5;
-        color: #940000;
-        font-weight: 600;
-        border-color: #940000;
-    }
-    .performance-menu .list-group-item {
-        cursor: pointer;
-        border-left: 4px solid transparent;
-    }
-    .performance-menu .list-group-item.active {
-        border-left-color: #940000;
-        background: #fff5f5;
-        color: #940000;
-        font-weight: 600;
-    }
     .section-title {
         font-weight: 600;
         margin-bottom: 12px;
-    }
-    .performance-body {
-        max-height: 70vh;
-        overflow-y: auto;
-        overflow-x: hidden;
     }
     .form-loading {
         display: none;
@@ -95,57 +65,181 @@
     .chart-wrapper {
         height: 280px;
     }
+
+    /* ===== Premium admin_corp shell ===== */
+    .sx-perf-page, .sx-perf-page .btn, .sx-perf-page .form-control,
+    .sx-perf-page .form-select, .sx-perf-page .table {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-perf-page .fa { font-family: FontAwesome !important; }
+    .sx-perf-page, .sx-perf-page label, .sx-perf-page p, .sx-perf-page small,
+    .sx-perf-page .text-muted, .sx-perf-page strong, .sx-perf-page h2,
+    .sx-perf-page .section-title, .sx-perf-page td, .sx-perf-page th { color: #000; }
+
+    .sx-perf-toolbar, .sx-perf-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
+    }
+    .sx-perf-toolbar { padding: 1rem 1.15rem; }
+    .sx-perf-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-perf-toolbar .section-hint { font-size: 0.82rem; margin: 0; color: #000 !important; }
+    .sx-perf-panel-body { padding: 1rem 1.15rem 1.35rem; }
+
+    .sx-perf-page .btn-primary-custom {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
+        border-radius: 0; font-weight: 700; min-height: 42px;
+    }
+    .sx-perf-page .form-control, .sx-perf-page .form-select {
+        color: #000 !important; -webkit-text-fill-color: #000 !important;
+        min-height: 42px; border: 1px solid #d4caca; font-weight: 600;
+    }
+    .sx-perf-page label {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.04em;
+        text-transform: uppercase; margin-bottom: 0.3rem; display: block;
+    }
+
+    .sx-perf-page .performance-tabs {
+        border-bottom: 1px solid #eadfdf;
+        gap: 0.35rem;
+        flex-wrap: wrap;
+        margin-bottom: 1rem !important;
+    }
+    .sx-perf-page .performance-tabs .nav-link {
+        border-radius: 0 !important; font-weight: 800; color: #333 !important;
+        border: 1px solid #e6e6e6 !important; background: #fff !important;
+        padding: 0.55rem 1rem; margin-bottom: 0;
+    }
+    .sx-perf-page .performance-tabs .nav-link.active {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
+    }
+
+    .sx-perf-section-nav {
+        display: flex; flex-wrap: wrap; gap: 0.45rem;
+        margin-bottom: 1rem; padding-bottom: 0.85rem;
+        border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-perf-section-nav .list-group-item {
+        width: auto !important; display: inline-flex !important; align-items: center; gap: 0.4rem;
+        border: 1px solid #eadfdf !important; border-left: 3px solid #eadfdf !important;
+        background: #fff !important; color: #000 !important; font-weight: 700;
+        padding: 0.55rem 0.85rem; margin: 0; border-radius: 0 !important;
+        cursor: pointer; text-decoration: none !important;
+    }
+    .sx-perf-section-nav .list-group-item.active {
+        border-color: #940000 !important; border-left-color: #940000 !important;
+        background: #fff5f5 !important; color: #940000 !important;
+    }
+    .sx-perf-section-nav .list-group-item i { color: #940000; }
+
+    .sx-perf-page .performance-section .section-title {
+        font-size: 0.95rem; font-weight: 800; color: #000; margin-bottom: 0.85rem;
+    }
+    .sx-perf-filter {
+        background: linear-gradient(180deg, #fff, #faf7f7);
+        border: 1px solid #f0e4e4;
+        padding: 0.95rem 1rem;
+        margin-bottom: 1rem;
+    }
+    .sx-perf-filter .btn-primary-custom { width: 100%; }
+
+    .sx-perf-chart-card {
+        border: 1px solid #f0e4e4;
+        background: #fff;
+        padding: 1rem;
+        min-height: 320px;
+    }
+    .sx-perf-page .chart-wrapper {
+        height: 300px;
+        position: relative;
+        width: 100%;
+    }
+    .sx-perf-page .chart-wrapper canvas {
+        max-width: 100% !important;
+    }
+    .sx-perf-page .performance-body {
+        max-height: none;
+        overflow: visible;
+    }
+    .sx-perf-page .form-loading {
+        display: none; align-items: center; gap: 12px; padding: 10px 12px;
+        border: 1px solid rgba(148,0,0,.25); background: rgba(148,0,0,.05); margin-bottom: 12px;
+    }
+
+    .sx-perf-filter .form-group { margin-bottom: 0.85rem; }
+    @media (min-width: 768px) {
+        .sx-perf-filter {
+            display: grid;
+            grid-template-columns: repeat(12, minmax(0, 1fr));
+            gap: 0.75rem 0.85rem;
+            align-items: end;
+        }
+        .sx-perf-filter > .form-group { grid-column: span 4; margin-bottom: 0; }
+        .sx-perf-filter > .row {
+            grid-column: 1 / -1;
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 0.75rem 0.85rem;
+            margin: 0;
+        }
+        .sx-perf-filter > .row > [class*="col-"] {
+            width: auto; max-width: none; flex: none; padding: 0;
+        }
+        .sx-perf-filter > .btn { grid-column: span 3; margin-bottom: 0; max-width: 180px; }
+    }
+    @media (min-width: 1200px) {
+        .sx-perf-filter > .form-group { grid-column: span 3; }
+        .sx-perf-filter > .btn { grid-column: span 2; }
+    }
 </style>
+@endpush
 
-<div class="breadcrumbs">
-    <div class="col-sm-6">
-        <div class="page-header float-left">
-            <div class="page-title">
-                <h1>Performance</h1>
-            </div>
-        </div>
+@section('content')
+
+
+<div class="sx-perf-page">
+    <div class="sx-perf-toolbar">
+        <h2 class="section-title">Performance Dashboard</h2>
+        <p class="section-hint">Compare teacher and student performance by term, exam, or year.</p>
     </div>
-</div>
 
-<div class="content mt-3">
-    <div class="card">
-        <div class="card-header bg-primary-custom text-white">
-            <strong>Performance Dashboard</strong>
-        </div>
-        <div class="card-body performance-body">
+    <div class="sx-perf-panel">
+        <div class="sx-perf-panel-body performance-body">
             <ul class="nav nav-tabs performance-tabs mb-3">
                 <li class="nav-item">
-                    <a class="nav-link active" data-tab="teacher">Teacher Performance</a>
+                    <a class="nav-link active" href="javascript:void(0)" data-tab="teacher">Teacher Performance</a>
                 </li>
                 <li class="nav-item">
-                    <a class="nav-link" data-tab="student">Student Performance</a>
+                    <a class="nav-link" href="javascript:void(0)" data-tab="student">Student Performance</a>
                 </li>
             </ul>
 
-            <div class="row">
-                <div class="col-sm-4">
-                    <div class="list-group performance-menu">
-                        <a class="list-group-item active" data-section="term">
-                            <i class="fa fa-calendar"></i> View Term Performance
-                        </a>
-                        <a class="list-group-item" data-section="exam">
-                            <i class="fa fa-file-text-o"></i> View Exam Performance
-                        </a>
-                        <a class="list-group-item" data-section="year">
-                            <i class="fa fa-bar-chart"></i> View Year Performance
-                        </a>
-                    </div>
-                </div>
+            <div class="sx-perf-section-nav performance-menu">
+                <a class="list-group-item active" href="javascript:void(0)" data-section="term">
+                    <i class="fa fa-calendar"></i> Term
+                </a>
+                <a class="list-group-item" href="javascript:void(0)" data-section="exam">
+                    <i class="fa fa-file-text-o"></i> Exam
+                </a>
+                <a class="list-group-item" href="javascript:void(0)" data-section="year">
+                    <i class="fa fa-bar-chart"></i> Year
+                </a>
+            </div>
 
-                <div class="col-md-8">
-                    <div class="form-loading" id="performanceLoading">
+            <div class="sx-perf-main">
+<div class="form-loading" id="performanceLoading">
                         <span><i class="fa fa-spinner fa-spin text-primary-custom"></i> Loading...</span>
                         <div class="form-progress"></div>
                     </div>
 
                     <div class="performance-section" data-tab="teacher" data-section="term">
                         <div class="section-title">Teacher Term Performance</div>
-                        <form id="teacherTermForm">
+                        <form class="sx-perf-filter" id="teacherTermForm">
                             <div class="form-group mb-3">
                                 <label>Teacher</label>
                                 <select class="form-select teacher-select" name="teacher_id" data-subject-target="teacherTermSubject" required>
@@ -161,8 +255,8 @@
                                     <option value="">Select teacher first</option>
                                 </select>
                             </div>
-                            <div class="form-row">
-                                <div class="col-sm-6 mb-3">
+                            <div class="row g-2">
+                                <div class="col-md-6">
                                 <label>Term</label>
                                     <select class="form-select" name="term" required>
                                         <option value="">-- Select Term --</option>
@@ -170,7 +264,7 @@
                                         <option value="second_term">Second Term</option>
                                     </select>
                                 </div>
-                                <div class="col-sm-6 mb-3">
+                                <div class="col-md-6">
                                     <label>Year</label>
                                     <select class="form-select" name="year" required>
                                         <option value="{{ date('Y') }}">{{ date('Y') }}</option>
@@ -184,7 +278,7 @@
                             </button>
                         </form>
 
-                        <div class="mt-4">
+                        <div class="sx-perf-chart-card mt-3">
                             <div class="chart-wrapper">
                                 <canvas id="termPerformanceChart"></canvas>
                             </div>
@@ -194,7 +288,7 @@
 
                     <div class="performance-section d-none" data-tab="teacher" data-section="exam">
                         <div class="section-title">Teacher Exam Performance</div>
-                        <form id="teacherExamForm">
+                        <form class="sx-perf-filter" id="teacherExamForm">
                             <div class="form-group mb-3">
                                 <label>Teacher</label>
                                 <select class="form-select teacher-select" name="teacher_id" data-subject-target="teacherExamSubject" required>
@@ -224,7 +318,7 @@
                             </button>
                         </form>
 
-                        <div class="mt-4">
+                        <div class="sx-perf-chart-card mt-3">
                             <div class="chart-wrapper">
                                 <canvas id="examPerformanceChart"></canvas>
                             </div>
@@ -234,7 +328,7 @@
 
                     <div class="performance-section d-none" data-tab="teacher" data-section="year">
                         <div class="section-title">Teacher Year Performance</div>
-                        <form id="teacherYearForm">
+                        <form class="sx-perf-filter" id="teacherYearForm">
                             <div class="form-group mb-3">
                                 <label>Teacher</label>
                                 <select class="form-select teacher-select" name="teacher_id" data-subject-target="teacherYearSubject" required>
@@ -263,7 +357,7 @@
                             </button>
                         </form>
 
-                        <div class="mt-4">
+                        <div class="sx-perf-chart-card mt-3">
                             <div class="chart-wrapper">
                                 <canvas id="yearPerformanceChart"></canvas>
                             </div>
@@ -273,7 +367,7 @@
 
                     <div class="performance-section d-none" data-tab="student" data-section="term">
                         <div class="section-title">Student Term Performance</div>
-                        <form id="studentTermForm">
+                        <form class="sx-perf-filter" id="studentTermForm">
                             <div class="form-group mb-3">
                                 <label>Class</label>
                                 <select class="form-select class-select" name="class_id" data-subclass-target="studentTermSubclass" data-subject-target="studentTermSubject" data-student-target="studentTermStudent" required>
@@ -301,8 +395,8 @@
                                     <option value="">Select class first</option>
                                 </select>
                             </div>
-                            <div class="form-row">
-                                <div class="col-sm-6 mb-3">
+                            <div class="row g-2">
+                                <div class="col-md-6">
                                     <label>Term</label>
                                     <select class="form-select" name="term" required>
                                         <option value="">-- Select Term --</option>
@@ -310,7 +404,7 @@
                                         <option value="second_term">Second Term</option>
                                     </select>
                                 </div>
-                                <div class="col-sm-6 mb-3">
+                                <div class="col-md-6">
                                     <label>Year</label>
                                     <select class="form-select" name="year" required>
                                         <option value="{{ date('Y') }}">{{ date('Y') }}</option>
@@ -324,7 +418,7 @@
                             </button>
                         </form>
 
-                        <div class="mt-4">
+                        <div class="sx-perf-chart-card mt-3">
                             <div class="chart-wrapper">
                                 <canvas id="studentTermPerformanceChart"></canvas>
                             </div>
@@ -333,7 +427,7 @@
                     </div>
                     <div class="performance-section d-none" data-tab="student" data-section="exam">
                         <div class="section-title">Student Exam Performance</div>
-                        <form id="studentExamForm">
+                        <form class="sx-perf-filter" id="studentExamForm">
                             <div class="form-group mb-3">
                                 <label>Class</label>
                                 <select class="form-select class-select" name="class_id" data-subclass-target="studentExamSubclass" data-subject-target="studentExamSubject" data-student-target="studentExamStudent" required>
@@ -375,7 +469,7 @@
                             </button>
                         </form>
 
-                        <div class="mt-4">
+                        <div class="sx-perf-chart-card mt-3">
                             <div class="chart-wrapper">
                                 <canvas id="studentExamPerformanceChart"></canvas>
                             </div>
@@ -384,7 +478,7 @@
                     </div>
                     <div class="performance-section d-none" data-tab="student" data-section="year">
                         <div class="section-title">Student Year Performance</div>
-                        <form id="studentYearForm">
+                        <form class="sx-perf-filter" id="studentYearForm">
                             <div class="form-group mb-3">
                                 <label>Class</label>
                                 <select class="form-select class-select" name="class_id" data-subclass-target="studentYearSubclass" data-subject-target="studentYearSubject" data-student-target="studentYearStudent" required>
@@ -425,21 +519,22 @@
                             </button>
                         </form>
 
-                        <div class="mt-4">
+                        <div class="sx-perf-chart-card mt-3">
                             <div class="chart-wrapper">
                                 <canvas id="studentYearPerformanceChart"></canvas>
                             </div>
                             <div class="mt-3" id="studentYearPerformanceSummary"></div>
                         </div>
                     </div>
-                </div>
             </div>
         </div>
     </div>
 </div>
 
-@include('includes.footer')
+@endsection
 
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
 <script>
     (function() {
         const tabs = document.querySelectorAll('.performance-tabs .nav-link');
@@ -773,3 +868,4 @@
         });
     })();
 </script>
+@endpush

@@ -3,9 +3,11 @@
 namespace App\Services;
 
 use App\Models\OtherStaff;
+use App\Models\StaffPermission;
 use App\Models\StoreInventoryActor;
 use App\Models\StoreItem;
 use App\Models\Teacher;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
 
 class StoreAccessService
@@ -23,10 +25,14 @@ class StoreAccessService
             $access = $this->buildAdminAccess($schoolID);
         } else {
             $actor = $this->findActiveActor($schoolID, $userType);
-            if (!$actor) {
-                return null;
+            if ($actor) {
+                $access = $this->buildActorAccess($schoolID, $actor);
+            } else {
+                $access = $this->buildPermissionAccess($schoolID, $userType);
+                if (!$access) {
+                    return null;
+                }
             }
-            $access = $this->buildActorAccess($schoolID, $actor);
         }
 
         if ($requiredPrivilege && empty($access['privileges'][$requiredPrivilege])) {
@@ -93,7 +99,12 @@ class StoreAccessService
             return (int) Session::get('schoolID') === $schoolID;
         }
 
-        return $this->actorForCurrentUser($schoolID) !== null;
+        $access = $this->resolve();
+        if (!$access || (int) ($access['schoolID'] ?? 0) !== $schoolID) {
+            return false;
+        }
+
+        return collect($access['privileges'] ?? [])->contains(true);
     }
 
     private function buildAdminAccess(int $schoolID): array
@@ -130,6 +141,122 @@ class StoreAccessService
             'privileges' => $privileges,
             'can_manage_actors' => false,
         ];
+    }
+
+    /**
+     * Grant Inventory/Store access from role/position module permissions
+     * (inventory_create / update / delete / read_only).
+     */
+    private function buildPermissionAccess(int $schoolID, ?string $userType): ?array
+    {
+        $permNames = $this->currentUserInventoryPermissionNames($userType);
+        if (empty($permNames)) {
+            return null;
+        }
+
+        $privileges = $this->privilegesFromModulePermissions($permNames);
+        if (!collect($privileges)->contains(true)) {
+            return null;
+        }
+
+        $actorName = Session::get('user_name')
+            ?: Session::get('teacher_name')
+            ?: Session::get('staff_name')
+            ?: 'User';
+
+        return [
+            'schoolID' => $schoolID,
+            'role' => 'permission',
+            'actor_type' => $userType === 'Teacher' ? 'teacher' : ($userType === 'Staff' ? 'staff' : null),
+            'actor_ref_id' => $userType === 'Teacher'
+                ? (int) Session::get('teacherID')
+                : (int) Session::get('staffID'),
+            'actor_name' => $actorName,
+            'category_scope' => 'all',
+            'category_ids' => null,
+            'privileges' => $privileges,
+            'can_manage_actors' => false,
+        ];
+    }
+
+    private function privilegesFromModulePermissions(array $permNames): array
+    {
+        $has = fn (string $action) => in_array('inventory_' . $action, $permNames, true);
+        $privileges = StoreInventoryActor::defaultPrivileges();
+
+        if ($has('delete')) {
+            return StoreInventoryActor::adminPrivileges();
+        }
+
+        if ($has('read_only') || $has('create') || $has('update')) {
+            $privileges['view_reports'] = true;
+        }
+
+        if ($has('create') || $has('update')) {
+            $privileges['register_items'] = true;
+            $privileges['manage_stock'] = true;
+            $privileges['issue_items'] = true;
+        }
+
+        if ($has('update')) {
+            $privileges['approve_requests'] = true;
+            $privileges['manage_incidents'] = true;
+            $privileges['manage_categories'] = true;
+            $privileges['manage_units'] = true;
+            $privileges['manage_packages'] = true;
+        }
+
+        return $privileges;
+    }
+
+    private function currentUserInventoryPermissionNames(?string $userType): array
+    {
+        if ($userType === 'Teacher') {
+            $teacherID = (int) Session::get('teacherID');
+            if (!$teacherID) {
+                return [];
+            }
+
+            $roleIds = DB::table('role_user')
+                ->where('teacher_id', $teacherID)
+                ->pluck('role_id')
+                ->all();
+
+            if (empty($roleIds)) {
+                return [];
+            }
+
+            return DB::table('permissions')
+                ->whereIn('role_id', $roleIds)
+                ->where('name', 'like', 'inventory_%')
+                ->pluck('name')
+                ->map(fn ($n) => strtolower((string) $n))
+                ->unique()
+                ->values()
+                ->all();
+        }
+
+        if ($userType === 'Staff') {
+            $staffID = (int) Session::get('staffID');
+            if (!$staffID) {
+                return [];
+            }
+
+            $staff = OtherStaff::find($staffID);
+            if (!$staff || !$staff->profession_id) {
+                return [];
+            }
+
+            return StaffPermission::where('profession_id', $staff->profession_id)
+                ->where('name', 'like', 'inventory_%')
+                ->pluck('name')
+                ->map(fn ($n) => strtolower((string) $n))
+                ->unique()
+                ->values()
+                ->all();
+        }
+
+        return [];
     }
 
     private function findActiveActor(int $schoolID, ?string $userType): ?StoreInventoryActor

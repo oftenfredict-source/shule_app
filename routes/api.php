@@ -267,6 +267,9 @@ Route::middleware('web')->group(function () {
     Route::post('/accommodation/beds/release', [AccomodationController::class, 'apiReleaseStudentFromBed']);
     Route::post('/accommodation/beds/move', [AccomodationController::class, 'apiMoveStudentToBed']);
     Route::post('/accommodation/blocks/{blockID}/remove-students', [AccomodationController::class, 'apiRemoveStudentsFromBlock']);
+    Route::get('/accommodation/people', [AccomodationController::class, 'apiSearchPeople']);
+    Route::get('/accommodation/blocks/{blockID}/occupancy', [AccomodationController::class, 'apiBlockOccupancy']);
+    Route::post('/accommodation/blocks/{blockID}/supervisors', [AccomodationController::class, 'apiAssignBlockSupervisors']);
 });
 
 

@@ -1125,9 +1125,21 @@ class TeachersController extends Controller
                 ],
                 "attendance" => [
                     "route" => "manageAttendance",
-                    "name" => "Attendance Management",
+                    "name" => "Student Attendance",
                     "icon" => "fa-check-square-o",
                     "color" => "#17a2b8",
+                ],
+                "student_attendance" => [
+                    "route" => "manageAttendance",
+                    "name" => "Student Attendance",
+                    "icon" => "fa-check-square-o",
+                    "color" => "#17a2b8",
+                ],
+                "teacher_attendance" => [
+                    "route" => "manageTeacherStaffAttendance",
+                    "name" => "Teacher Attendance",
+                    "icon" => "fa-users",
+                    "color" => "#6f42c1",
                 ],
                 "student" => [
                     "route" => "manage_student",
@@ -1902,9 +1914,21 @@ class TeachersController extends Controller
                 ],
                 "attendance" => [
                     "id" => "attendance_management",
-                    "name" => "Attendance Management",
+                    "name" => "Student Attendance",
                     "icon" => "fa-check-square-o",
                     "route" => "manageAttendance",
+                ],
+                "student_attendance" => [
+                    "id" => "student_attendance_management",
+                    "name" => "Student Attendance",
+                    "icon" => "fa-check-square-o",
+                    "route" => "manageAttendance",
+                ],
+                "teacher_attendance" => [
+                    "id" => "teacher_attendance_management",
+                    "name" => "Teacher Attendance",
+                    "icon" => "fa-users",
+                    "route" => "manageTeacherStaffAttendance",
                 ],
                 "student" => [
                     "id" => "student_management",
@@ -4890,6 +4914,66 @@ class TeachersController extends Controller
     }
 
     /**
+     * Admin assigned this teacher to enter results for class (+ optional stream) + subject.
+     */
+    private function teacherAssignedToClassSubjectResults(
+        $classSubject,
+        $teacherID,
+    ): bool {
+        if (!$classSubject || !$teacherID) {
+            return false;
+        }
+
+        $schoolID = (int) Session::get("schoolID");
+        $subjectID = (int) ($classSubject->subjectID ?? 0);
+        $classID = (int) ($classSubject->classID ?? 0);
+        if (!$schoolID || !$subjectID || !$classID) {
+            return false;
+        }
+
+        $assignments = TeacherResultAssignment::where("schoolID", $schoolID)
+            ->where("teacherID", $teacherID)
+            ->where("classID", $classID)
+            ->where("status", true)
+            ->where(function ($q) use ($classSubject) {
+                $q->whereNull("subclassID");
+                if (!empty($classSubject->subclassID)) {
+                    $q->orWhere("subclassID", $classSubject->subclassID);
+                }
+            })
+            ->get(["subject_ids", "subclassID"]);
+
+        foreach ($assignments as $assignment) {
+            $ids = collect($assignment->subject_ids ?? [])
+                ->map(fn($id) => (int) $id)
+                ->filter()
+                ->values();
+            if ($ids->contains($subjectID)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Owner/duo-paper teacher OR result-entry assignment for this class subject.
+     */
+    private function teacherCanEnterResultsForClassSubject(
+        $classSubject,
+        $teacherID,
+    ): bool {
+        return $this->teacherOwnsOrTeachesClassSubject(
+            $classSubject,
+            $teacherID,
+        ) ||
+            $this->teacherAssignedToClassSubjectResults(
+                $classSubject,
+                $teacherID,
+            );
+    }
+
+    /**
      * Same rule as deleteSchemeOfWork: creator or the assigned class-subject teacher.
      */
     private function teacherCanAccessScheme($scheme, $teacherID): bool
@@ -6419,13 +6503,12 @@ class TeachersController extends Controller
             }
 
             if ($userType !== "Admin" && $userType !== "Staff") {
-                // Check if direct owner
+                // Owner / duo paper teacher, or Admin result-entry assignment
                 $isOwner = $this->teacherOwnsOrTeachesClassSubject(
                     $classSubject,
                     $teacherID,
                 );
 
-                // Bulk / all-subclasses: allow if teacher teaches this subject anywhere in the class
                 if (
                     !$isOwner &&
                     request()->get("all_subclasses") &&
@@ -6439,74 +6522,15 @@ class TeachersController extends Controller
                     );
                 }
 
-                // Check if assigned via TeacherResultAssignment
                 $isAssigned = false;
                 if (!$isOwner) {
-                    // Debug: Get all assignments for this teacher
-                    $allAssignments = TeacherResultAssignment::where(
-                        "schoolID",
-                        Session::get("schoolID"),
-                    )
-                        ->where("teacherID", $teacherID)
-                        ->where("status", true)
-                        ->get();
-
-                    \Log::info("Teacher assignments found", [
-                        "teacherID" => $teacherID,
-                        "schoolID" => Session::get("schoolID"),
-                        "classID_needed" => $classSubject->classID,
-                        "subclassID_needed" => $classSubject->subclassID,
-                        "subjectID_needed" => $classSubject->subjectID,
-                        "total_assignments" => $allAssignments->count(),
-                        "assignments" => $allAssignments->map(function ($a) {
-                            return [
-                                "id" => $a->id,
-                                "classID" => $a->classID,
-                                "subclassID" => $a->subclassID,
-                                "subject_ids" => $a->subject_ids,
-                                "examID" => $a->examID,
-                                "status" => $a->status,
-                            ];
-                        }),
-                    ]);
-
-                    $assignmentQuery = TeacherResultAssignment::where(
-                        "schoolID",
-                        Session::get("schoolID"),
-                    )
-                        ->where("teacherID", $teacherID)
-                        ->where("classID", $classSubject->classID)
-                        ->where(function ($q) use ($classSubject) {
-                            $q->where(
-                                "subclassID",
-                                $classSubject->subclassID,
-                            )->orWhereNull("subclassID");
-                        })
-                        ->where("status", true)
-                        ->whereJsonContains(
-                            "subject_ids",
-                            (string) $classSubject->subjectID,
-                        );
-
-                    $isAssigned = $assignmentQuery->exists();
-
-                    \Log::info("Assignment check result", [
-                        "isAssigned" => $isAssigned,
-                        "query_sql" => $assignmentQuery->toSql(),
-                    ]);
+                    $isAssigned = $this->teacherAssignedToClassSubjectResults(
+                        $classSubject,
+                        $teacherID,
+                    );
                 }
 
                 if (!$isOwner && !$isAssigned) {
-                    \Log::error("Teacher authorization failed", [
-                        "teacherID" => $teacherID,
-                        "schoolID" => Session::get("schoolID"),
-                        "classSubjectID" => $classSubjectID,
-                        "classID" => $classSubject->classID,
-                        "subclassID" => $classSubject->subclassID,
-                        "subjectID" => $classSubject->subjectID,
-                        "isOwner" => $isOwner,
-                        "isAssigned" => $isAssigned,
-                    ]);
                     return response()->json(
                         [
                             "error" =>
@@ -6558,7 +6582,7 @@ class TeachersController extends Controller
             );
             $allSubclasses = (bool) request()->get("all_subclasses");
 
-            // Subclasses that actually have this subject (and teacher teaches, for teachers)
+            // Subclasses that actually have this subject (owner OR result-assignment for teachers)
             $subjectSubclassIds = [];
             if ($allSubclasses && $classID) {
                 $siblingCs = ClassSubject::where("classID", $classID)
@@ -6571,11 +6595,29 @@ class TeachersController extends Controller
                     $siblingCs = $siblingCs->filter(function ($cs) use (
                         $teacherID,
                     ) {
-                        return $this->teacherOwnsOrTeachesClassSubject(
+                        // Include streams covered by TeacherResultAssignment
+                        // (assigned teachers are often not class_subjects.teacherID)
+                        return $this->teacherCanEnterResultsForClassSubject(
                             $cs,
                             $teacherID,
                         );
                     });
+
+                    // Whole-class assignment but filter matched nothing (edge JSON/cast):
+                    // still use every stream that offers the subject.
+                    if (
+                        $siblingCs->isEmpty() &&
+                        $this->teacherAssignedToClassSubjectResults(
+                            $classSubject,
+                            $teacherID,
+                        )
+                    ) {
+                        $siblingCs = ClassSubject::where("classID", $classID)
+                            ->where("subjectID", $classSubject->subjectID)
+                            ->where("status", "Active")
+                            ->whereNotNull("subclassID")
+                            ->get();
+                    }
                 }
 
                 $subjectSubclassIds = $siblingCs
@@ -6749,6 +6791,65 @@ class TeachersController extends Controller
                 [
                     "error" => "An error occurred: " . $e->getMessage(),
                 ],
+                500,
+            );
+        }
+    }
+
+    /**
+     * Exam attendance map for result entry (Present / Absent / Excused).
+     * Used to lock Absent students on add-results / teacherSubjects.
+     */
+    public function getExamSubjectAttendance($classSubjectID, $examID)
+    {
+        try {
+            $teacherID = Session::get("teacherID");
+            $userType = Session::get("user_type");
+            $schoolID = (int) Session::get("schoolID");
+
+            if (!$teacherID && $userType !== "Admin" && $userType !== "Staff") {
+                return response()->json(
+                    ["error" => "Teacher ID not found in session."],
+                    400,
+                );
+            }
+
+            $classSubject = ClassSubject::where(
+                "class_subjectID",
+                $classSubjectID,
+            )
+                ->where("status", "Active")
+                ->first();
+
+            if (!$classSubject || !$classSubject->subjectID) {
+                return response()->json(
+                    ["error" => "Class subject not found."],
+                    404,
+                );
+            }
+
+            $map = app(
+                \App\Services\ExamAttendanceStatusService::class,
+            )->mapForExamSubject(
+                (int) $examID,
+                (int) $classSubject->subjectID,
+                [],
+                $schoolID ?: null,
+            );
+
+            return response()->json(
+                [
+                    "success" => true,
+                    "has_records" => !empty($map["has_records"]),
+                    "subjectID" => (int) $classSubject->subjectID,
+                    "examID" => (int) $examID,
+                    "attendance" => $map["by_student"] ?? [],
+                ],
+                200,
+            );
+        } catch (\Exception $e) {
+            return response()->json(
+                ["error" => "An error occurred: " . $e->getMessage()],
                 500,
             );
         }
@@ -7099,8 +7200,48 @@ class TeachersController extends Controller
                 $query->where("examID", $examID);
             }
 
+            $grades = GradeDefinition::where(
+                "classID",
+                $classSubject->classID,
+            )->get();
+            $className =
+                ClassModel::find($classSubject->classID)->class_name ?? "";
+            $isALevelClass = app(
+                \App\Services\SelectedAcademicYearService::class,
+            )->isALevelClassName($className);
+
+            $isDuoSubject =
+                (bool) ($classSubject->subject->is_duo ?? false) &&
+                $classSubject->subject->components &&
+                $classSubject->subject->components->count() > 0;
+
+            $duoPapers = [];
+            $paperMaxTotal = 0;
+            $firstDuoComponentID = null;
+            if ($isDuoSubject) {
+                $duoPapers = $classSubject->subject->components
+                    ->sortBy("sort_order")
+                    ->values()
+                    ->map(function ($comp) {
+                        return [
+                            "componentID" => (int) $comp->componentID,
+                            "component_name" => $comp->component_name,
+                            "max_marks" => (int) $comp->max_marks,
+                        ];
+                    })
+                    ->all();
+                $paperMaxTotal = (int) collect($duoPapers)->sum("max_marks");
+                $firstDuoComponentID = (int) ($duoPapers[0]["componentID"] ?? 0) ?: null;
+            }
+
             if ($request->filled("test_week")) {
-                $query->where("test_week", $request->test_week);
+                // Exact week first; null/empty week kept so Add still finds pre-week saves
+                $week = $request->test_week;
+                $query->where(function ($q) use ($week) {
+                    $q->where("test_week", $week)
+                        ->orWhereNull("test_week")
+                        ->orWhere("test_week", "");
+                });
             }
 
             // Single-paper load (result entry for one duo paper)
@@ -7109,10 +7250,42 @@ class TeachersController extends Controller
                 $filterComponentID = null;
             } else {
                 $filterComponentID = (int) $filterComponentID;
-                $query->where("componentID", $filterComponentID);
+                $query->where(function ($q) use ($filterComponentID, $firstDuoComponentID) {
+                    $q->where("componentID", $filterComponentID);
+                    // Legacy rows saved before duo papers (componentID 0/null)
+                    // appear on View via first-paper fallback — expose them on Add too
+                    if (
+                        $firstDuoComponentID &&
+                        $filterComponentID === $firstDuoComponentID
+                    ) {
+                        $q->orWhere(function ($q2) {
+                            $q2->where(function ($q3) {
+                                $q3->whereNull("componentID")->orWhere(
+                                    "componentID",
+                                    0,
+                                );
+                            })->whereNotNull("marks");
+                        });
+                    }
+                });
             }
 
             $results = $query->get();
+
+            // Prefer exact test_week row when null/empty week rows were also included
+            if ($request->filled("test_week") && $filterComponentID) {
+                $week = (string) $request->test_week;
+                $results = $results
+                    ->groupBy("studentID")
+                    ->map(function ($group) use ($week) {
+                        $exact = $group->first(
+                            fn($r) => (string) ($r->test_week ?? "") === $week,
+                        );
+                        return $exact ?: $group->first();
+                    })
+                    ->values();
+            }
+
             $hasCA = false;
 
             // Distinct weeks for this exam/subject (ignore current week filter)
@@ -7142,38 +7315,6 @@ class TeachersController extends Controller
                 ->pluck("test_week")
                 ->values()
                 ->all();
-
-            $grades = GradeDefinition::where(
-                "classID",
-                $classSubject->classID,
-            )->get();
-            $className =
-                ClassModel::find($classSubject->classID)->class_name ?? "";
-            $isALevelClass = app(
-                \App\Services\SelectedAcademicYearService::class,
-            )->isALevelClassName($className);
-
-            $isDuoSubject =
-                (bool) ($classSubject->subject->is_duo ?? false) &&
-                $classSubject->subject->components &&
-                $classSubject->subject->components->count() > 0;
-
-            $duoPapers = [];
-            $paperMaxTotal = 0;
-            if ($isDuoSubject) {
-                $duoPapers = $classSubject->subject->components
-                    ->sortBy("sort_order")
-                    ->values()
-                    ->map(function ($comp) {
-                        return [
-                            "componentID" => (int) $comp->componentID,
-                            "component_name" => $comp->component_name,
-                            "max_marks" => (int) $comp->max_marks,
-                        ];
-                    })
-                    ->all();
-                $paperMaxTotal = (int) collect($duoPapers)->sum("max_marks");
-            }
 
             // Duo view (exam selected, not filtering one paper): one row per student with paper cols
             if ($isDuoSubject && $examID && !$filterComponentID) {
@@ -7277,6 +7418,17 @@ class TeachersController extends Controller
                     (int) Session::get("schoolID"),
                 );
 
+                $attendancePayload = app(
+                    \App\Services\ExamAttendanceStatusService::class,
+                )->mapForExamSubject(
+                    (int) $examID,
+                    (int) $classSubject->subjectID,
+                    [],
+                    Session::get("schoolID")
+                        ? (int) Session::get("schoolID")
+                        : null,
+                );
+
                 return response()->json(
                     [
                         "success" => true,
@@ -7289,6 +7441,10 @@ class TeachersController extends Controller
                         "class_name" => $className,
                         "class_subject" => $classSubject,
                         "available_test_weeks" => $availableTestWeeks,
+                        "attendance" => $attendancePayload["by_student"] ?? [],
+                        "attendance_has_records" => !empty(
+                            $attendancePayload["has_records"]
+                        ),
                     ],
                     200,
                 );
@@ -7466,6 +7622,23 @@ class TeachersController extends Controller
                 (int) Session::get("schoolID"),
             );
 
+            $attendancePayload = [
+                "has_records" => false,
+                "by_student" => [],
+            ];
+            if ($examID && $classSubject->subjectID) {
+                $attendancePayload = app(
+                    \App\Services\ExamAttendanceStatusService::class,
+                )->mapForExamSubject(
+                    (int) $examID,
+                    (int) $classSubject->subjectID,
+                    [],
+                    Session::get("schoolID")
+                        ? (int) Session::get("schoolID")
+                        : null,
+                );
+            }
+
             return response()->json(
                 [
                     "success" => true,
@@ -7478,6 +7651,10 @@ class TeachersController extends Controller
                     "class_name" => $className,
                     "class_subject" => $classSubject,
                     "available_test_weeks" => $availableTestWeeks,
+                    "attendance" => $attendancePayload["by_student"] ?? [],
+                    "attendance_has_records" => !empty(
+                        $attendancePayload["has_records"]
+                    ),
                 ],
                 200,
             );
@@ -8635,6 +8812,24 @@ class TeachersController extends Controller
                 $componentID = (int) $componentID;
             }
 
+            $attendanceService = app(
+                \App\Services\ExamAttendanceStatusService::class,
+            );
+            $attendanceMap = $attendanceService->mapForExamSubject(
+                (int) $request->examID,
+                (int) $classSubject->subjectID,
+                [],
+                $schoolID ? (int) $schoolID : null,
+            );
+            $absentStudentIds = [];
+            if (!empty($attendanceMap["has_records"])) {
+                foreach ($attendanceMap["by_student"] as $sid => $status) {
+                    if ($attendanceService->isAbsent($status)) {
+                        $absentStudentIds[(int) $sid] = true;
+                    }
+                }
+            }
+
             $isDuoSubject = (bool) ($classSubject->subject->is_duo ?? false)
                 && $classSubject->subject->components
                 && $classSubject->subject->components->count() > 0;
@@ -8792,6 +8987,7 @@ class TeachersController extends Controller
             $now = \Illuminate\Support\Carbon::now();
             $skippedInactive = 0;
 
+            $skippedAbsent = 0;
             foreach ($request->results as $resultData) {
                 $studentID = $resultData["studentID"] ?? null;
                 if (!$studentID) {
@@ -8802,6 +8998,12 @@ class TeachersController extends Controller
                 if (!$activeEnr) {
                     // Only Active enrollments for selected year may receive marks
                     $skippedInactive++;
+                    continue;
+                }
+
+                if (!empty($absentStudentIds[(int) $studentID])) {
+                    // Exam attendance Absent — do not accept marks
+                    $skippedAbsent++;
                     continue;
                 }
 
@@ -8884,14 +9086,24 @@ class TeachersController extends Controller
             }
 
             if (empty($resultsToUpsert)) {
+                $error =
+                    "No valid results to save.";
+                $errorCode = "no_valid_results";
+                if ($skippedAbsent > 0 && $skippedInactive === 0) {
+                    $error =
+                        "No results saved. Students marked Absent on exam attendance cannot receive marks.";
+                    $errorCode = "exam_attendance_absent";
+                } elseif ($skippedInactive > 0) {
+                    $error =
+                        "No results saved. Marks can only be entered for students with Active enrollments in the selected academic year.";
+                    $errorCode = "no_active_enrollments";
+                }
                 return response()->json(
                     [
-                        "error" =>
-                            $skippedInactive > 0
-                                ? "No results saved. Marks can only be entered for students with Active enrollments in the selected academic year."
-                                : "No valid results to save.",
-                        "error_code" => "no_active_enrollments",
+                        "error" => $error,
+                        "error_code" => $errorCode,
                         "skipped_inactive" => $skippedInactive,
+                        "skipped_absent" => $skippedAbsent,
                     ],
                     422,
                 );
@@ -8970,7 +9182,8 @@ class TeachersController extends Controller
             return ["grade" => null, "remark" => null];
         }
 
-        $marksNum = (float) $marks;
+        // Match UI whole-mark display (74.6→75=A, 44.6→45=C)
+        $marksNum = (int) round((float) $marks);
         $isALevel = app(
             \App\Services\SelectedAcademicYearService::class,
         )->isALevelClassName($className);
@@ -12686,7 +12899,7 @@ class TeachersController extends Controller
         }
 
         // Fallback to old logic if classID not provided
-        $marksNum = (float) $marks;
+        $marksNum = (int) round((float) $marks);
         $classNameLower = strtolower(
             preg_replace("/[\s\-]+/", "_", $className),
         );

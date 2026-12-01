@@ -12,6 +12,7 @@ use App\Http\Controllers\ManageSubjectController;
 use App\Http\Controllers\AttendanceApiController;
 use App\Http\Controllers\ManageTeachersController;
 use App\Http\Controllers\ManageOtherStaffController;
+use App\Http\Controllers\StaffIdCardController;
 use App\Http\Controllers\SchoolController;
 use App\Http\Controllers\TeachersController;
 use App\Http\Controllers\FeesController;
@@ -327,10 +328,19 @@ Route::get("online-application/school/{schoolID}", [
     OnlineApplicationController::class,
     "getSchoolDetails",
 ])->name("online_application.school_details");
+// Branded school link: /online-application/s/{school-name-slug}/{token}
+Route::get("online-application/s/{schoolSlug}/{token}", [
+    OnlineApplicationController::class,
+    "showSchoolLanding",
+])->where([
+    'schoolSlug' => '[A-Za-z0-9\-]+',
+    'token' => '.+',
+])->name("online_application.school");
+// Legacy token-only links → controller 301-redirects to branded URL
 Route::get("online-application/s/{token}", [
     OnlineApplicationController::class,
     "showSchoolLanding",
-])->where('token', '.*')->name("online_application.school");
+])->where('token', '.*')->name("online_application.school.legacy");
 Route::get("online-application/fees-structure-pdf", [
     OnlineApplicationController::class,
     "exportFeesStructurePdf",
@@ -435,6 +445,67 @@ Route::get("super-admin/customer-inquiries-notifications", [
     SuperAdminController::class,
     "getCustomerInquiryNotifications",
 ])->name("superadmin.customer_inquiries.notifications");
+
+// Student billing cycle counts (30-day rule from registration)
+Route::get("super-admin/student-billing", [
+    \App\Http\Controllers\SuperAdminStudentBillingController::class,
+    "index",
+])->name("superadmin.student_billing");
+Route::get("super-admin/student-billing/{schoolID}", [
+    \App\Http\Controllers\SuperAdminStudentBillingController::class,
+    "show",
+])->whereNumber("schoolID")->name("superadmin.student_billing.show");
+
+Route::get("super-admin/subscription-invoices", [
+    \App\Http\Controllers\SuperAdminSubscriptionInvoiceController::class,
+    "index",
+])->name("superadmin.subscription_invoices");
+Route::get("super-admin/subscription-invoices/{id}", [
+    \App\Http\Controllers\SuperAdminSubscriptionInvoiceController::class,
+    "show",
+])->whereNumber("id")->name("superadmin.subscription_invoices.show");
+Route::post("super-admin/subscription-invoices/generate", [
+    \App\Http\Controllers\SuperAdminSubscriptionInvoiceController::class,
+    "generate",
+])->name("superadmin.subscription_invoices.generate");
+Route::post("super-admin/subscription-invoices/{id}/mark-paid", [
+    \App\Http\Controllers\SuperAdminSubscriptionInvoiceController::class,
+    "markPaid",
+])->whereNumber("id")->name("superadmin.subscription_invoices.mark_paid");
+Route::post("super-admin/subscription-invoices/{id}/cancel", [
+    \App\Http\Controllers\SuperAdminSubscriptionInvoiceController::class,
+    "cancel",
+])->whereNumber("id")->name("superadmin.subscription_invoices.cancel");
+Route::post("super-admin/subscription-invoices/{id}/send-email", [
+    \App\Http\Controllers\SuperAdminSubscriptionInvoiceController::class,
+    "sendEmail",
+])->whereNumber("id")->name("superadmin.subscription_invoices.send_email");
+Route::post("super-admin/subscription-contracts", [
+    \App\Http\Controllers\SuperAdminSubscriptionInvoiceController::class,
+    "storeContract",
+])->name("superadmin.subscription_contracts.store");
+Route::put("super-admin/subscription-contracts/{id}", [
+    \App\Http\Controllers\SuperAdminSubscriptionInvoiceController::class,
+    "updateContract",
+])->whereNumber("id")->name("superadmin.subscription_contracts.update");
+
+// School support tickets (raised from Admin System Settings)
+Route::get("super-admin/support-tickets", [
+    \App\Http\Controllers\SuperAdminSupportTicketController::class,
+    "index",
+])->name("superadmin.support_tickets");
+Route::get("super-admin/support-tickets/{id}", [
+    \App\Http\Controllers\SuperAdminSupportTicketController::class,
+    "show",
+])->whereNumber("id")->name("superadmin.support_tickets.show");
+Route::post("super-admin/support-tickets/{id}/reply", [
+    \App\Http\Controllers\SuperAdminSupportTicketController::class,
+    "reply",
+])->whereNumber("id")->name("superadmin.support_tickets.reply");
+Route::post("super-admin/support-tickets/{id}/status", [
+    \App\Http\Controllers\SuperAdminSupportTicketController::class,
+    "updateStatus",
+])->whereNumber("id")->name("superadmin.support_tickets.status");
 
 // AI common-question training (SuperAdmin)
 Route::get("super-admin/ai-training", [AiTrainingController::class, "index"])->name("superadmin.ai_training.index");
@@ -695,6 +766,10 @@ Route::get("student-portal/books/{id}", [\App\Http\Controllers\StudentPortalCont
 Route::get("student-portal/quizzes", [\App\Http\Controllers\StudentPortalController::class, "quizzes"])->name("student_portal.quizzes");
 Route::get("student-portal/quizzes/{id}", [\App\Http\Controllers\StudentPortalController::class, "quiz"])->name("student_portal.quiz");
 Route::post("student-portal/quizzes/{id}", [\App\Http\Controllers\StudentPortalController::class, "submitQuiz"])->name("student_portal.quiz.submit");
+Route::get("student-portal/math-space", [\App\Http\Controllers\StudentPortalController::class, "mathSpace"])->name("student_portal.math");
+Route::post("student-portal/math-space/solve", [\App\Http\Controllers\MathematicsSolverController::class, "solve"])->name("student_portal.math.solve");
+Route::get("student-portal/math-space/history", [\App\Http\Controllers\MathematicsSolverController::class, "history"])->name("student_portal.math.history");
+Route::get("student-portal/math-space/attempts/{id}", [\App\Http\Controllers\MathematicsSolverController::class, "show"])->name("student_portal.math.attempt");
 
 Route::get("student-portal-materials", [\App\Http\Controllers\StudentPortalMaterialController::class, "index"])->name("student_portal.materials");
 Route::post("student-portal-materials/notes", [\App\Http\Controllers\StudentPortalMaterialController::class, "storeNote"])->name("student_portal.materials.notes.store");
@@ -741,6 +816,32 @@ Route::post("admin/change-password", [
     AdminController::class,
     "changePassword",
 ])->name("admin.change_password.store");
+
+// Admin: System Settings hub
+Route::prefix('admin/system')->name('admin.system.')->group(function () {
+    Route::get('/settings', [\App\Http\Controllers\AdminSystemController::class, 'settings'])->name('settings');
+    Route::post('/settings', [\App\Http\Controllers\AdminSystemController::class, 'updateSettings'])->name('settings.update');
+
+    Route::get('/logs', [\App\Http\Controllers\AdminSystemController::class, 'logs'])->name('logs');
+    Route::get('/logs/{id}', [\App\Http\Controllers\AdminSystemController::class, 'logDetails'])->whereNumber('id')->name('logs.show');
+
+    Route::get('/sessions', [\App\Http\Controllers\AdminSystemController::class, 'sessions'])->name('sessions');
+    Route::post('/sessions/{id}/logout', [\App\Http\Controllers\AdminSystemController::class, 'forceLogoutSession'])->whereNumber('id')->name('sessions.logout');
+    Route::post('/sessions/logout-all', [\App\Http\Controllers\AdminSystemController::class, 'forceLogoutAll'])->name('sessions.logout_all');
+
+    Route::get('/otp', [\App\Http\Controllers\AdminSystemController::class, 'otp'])->name('otp');
+    Route::post('/otp/clear-remember', [\App\Http\Controllers\AdminSystemController::class, 'clearOtpRemember'])->name('otp.clear_remember');
+    Route::post('/otp/blocks/{id}/release', [\App\Http\Controllers\AdminSystemController::class, 'releaseOtpBlock'])->whereNumber('id')->name('otp.release_block');
+
+    Route::get('/tickets', [\App\Http\Controllers\AdminSystemController::class, 'tickets'])->name('tickets');
+    Route::get('/tickets/create', [\App\Http\Controllers\AdminSystemController::class, 'createTicket'])->name('tickets.create');
+    Route::post('/tickets', [\App\Http\Controllers\AdminSystemController::class, 'storeTicket'])->name('tickets.store');
+    Route::get('/tickets/{id}', [\App\Http\Controllers\AdminSystemController::class, 'showTicket'])->whereNumber('id')->name('tickets.show');
+    Route::post('/tickets/{id}/reply', [\App\Http\Controllers\AdminSystemController::class, 'replyTicket'])->whereNumber('id')->name('tickets.reply');
+    Route::post('/tickets/{id}/close', [\App\Http\Controllers\AdminSystemController::class, 'closeTicket'])->whereNumber('id')->name('tickets.close');
+
+    Route::get('/security', [\App\Http\Controllers\AdminSystemController::class, 'security'])->name('security');
+});
 
 // Admin Routes
 Route::get("AdminDashboard", [AdminController::class, "AdminDashboard"])->name(
@@ -860,6 +961,26 @@ Route::get("admin/student-id-cards/download/{id?}", [
     ManageStudentController::class,
     "downloadStudentIdCard",
 ])->name("admin.download_student_id_card");
+
+// Teacher & Staff Identity Cards
+Route::get("admin/staff-id-cards/teachers/cards", [StaffIdCardController::class, "page"])
+    ->defaults("kind", "teachers")
+    ->name("admin.teacher_id_cards_page");
+Route::get("admin/staff-id-cards/staff/cards", [StaffIdCardController::class, "page"])
+    ->defaults("kind", "staff")
+    ->name("admin.staff_id_cards_page");
+Route::get("admin/staff-id-cards/teachers", [StaffIdCardController::class, "index"])
+    ->defaults("kind", "teachers")
+    ->name("admin.teacher_id_cards");
+Route::get("admin/staff-id-cards/staff", [StaffIdCardController::class, "index"])
+    ->defaults("kind", "staff")
+    ->name("admin.staff_id_cards");
+Route::get("admin/staff-id-cards/{kind}/download/{id?}", [StaffIdCardController::class, "download"])
+    ->where("kind", "teachers|staff")
+    ->name("admin.download_staff_id_card");
+Route::get("admin/export-staff-id-card-pdf/{kind}/{id}", [StaffIdCardController::class, "export"])
+    ->where("kind", "teachers|staff")
+    ->name("admin.export_staff_id_card_pdf");
 
 // Parents Routes
 Route::get("parentDashboard", [
@@ -1055,6 +1176,14 @@ Route::get("watchman/school-visitors/today", [
     WatchmanController::class,
     "todayVisitors",
 ])->name("watchman.school_visitors.today");
+Route::get("watchman/school-visitors/offices", [
+    WatchmanController::class,
+    "visitOffices",
+])->name("watchman.school_visitors.offices");
+Route::get("watchman/school-visitors/hosts", [
+    WatchmanController::class,
+    "visitHosts",
+])->name("watchman.school_visitors.hosts");
 Route::get("watchman/school-visitors/search", [
     AdminController::class,
     "searchSchoolVisitors",
@@ -1593,6 +1722,10 @@ Route::get("get_subject_students/{classSubjectID}", [
     TeachersController::class,
     "getSubjectStudents",
 ])->name("get_subject_students");
+Route::get("get_exam_subject_attendance/{classSubjectID}/{examID}", [
+    TeachersController::class,
+    "getExamSubjectAttendance",
+])->name("get_exam_subject_attendance");
 Route::get("get_class_subject_papers/{classSubjectID}", [
     TeachersController::class,
     "getClassSubjectPapers",
@@ -2365,6 +2498,10 @@ Route::delete("admin/teacher-duties/destroy", [
     TeacherDutyController::class,
     "destroy",
 ])->name("admin.teacher_duties.destroy");
+Route::delete("admin/teacher-duties/report/destroy", [
+    TeacherDutyController::class,
+    "destroyReport",
+])->name("admin.teacher_duties.report.destroy");
 Route::get("admin/teacher-duties/export-pdf", [
     TeacherDutyController::class,
     "export_pdf",
@@ -2557,6 +2694,24 @@ Route::prefix("accountant")
             AccountantReportController::class,
             "exportBudgetPdf",
         ])->name("reports.export_budget_pdf");
+
+        // Ledger Book & Profit and Loss
+        Route::get("reports/ledger", [
+            AccountantReportController::class,
+            "ledger",
+        ])->name("reports.ledger");
+        Route::get("reports/ledger-pdf", [
+            AccountantReportController::class,
+            "exportLedgerPdf",
+        ])->name("reports.ledger_pdf");
+        Route::get("reports/profit-and-loss", [
+            AccountantReportController::class,
+            "profitAndLoss",
+        ])->name("reports.profit_loss");
+        Route::get("reports/profit-and-loss-pdf", [
+            AccountantReportController::class,
+            "exportProfitAndLossPdf",
+        ])->name("reports.profit_loss_pdf");
     });
 
 // Revenue and Expenses Routes
@@ -4408,6 +4563,40 @@ Route::get("manage_accomodation", [
     AccomodationController::class,
     "manage_accomodation",
 ])->name("manage_accomodation");
+
+// Transport module (Phase 1: routes, pickup points, fee structure)
+Route::get("admin/transport/setup", [
+    \App\Http\Controllers\TransportController::class,
+    "setup",
+])->name("admin.transport.setup");
+Route::post("admin/transport/routes", [
+    \App\Http\Controllers\TransportController::class,
+    "storeRoute",
+])->name("admin.transport.routes.store");
+Route::post("admin/transport/routes/{id}/update", [
+    \App\Http\Controllers\TransportController::class,
+    "updateRoute",
+])->name("admin.transport.routes.update");
+Route::post("admin/transport/routes/{id}/delete", [
+    \App\Http\Controllers\TransportController::class,
+    "destroyRoute",
+])->name("admin.transport.routes.destroy");
+Route::post("admin/transport/pickup-points", [
+    \App\Http\Controllers\TransportController::class,
+    "storePickupPoint",
+])->name("admin.transport.pickup_points.store");
+Route::post("admin/transport/pickup-points/{id}/update", [
+    \App\Http\Controllers\TransportController::class,
+    "updatePickupPoint",
+])->name("admin.transport.pickup_points.update");
+Route::post("admin/transport/pickup-points/{id}/delete", [
+    \App\Http\Controllers\TransportController::class,
+    "destroyPickupPoint",
+])->name("admin.transport.pickup_points.destroy");
+Route::post("admin/transport/fees/save", [
+    \App\Http\Controllers\TransportController::class,
+    "saveFeeStructure",
+])->name("admin.transport.fees.save");
 
 // ZKTeco Push SDK Routes (No authentication required - called by device)
 // These routes must be accessible from the device network

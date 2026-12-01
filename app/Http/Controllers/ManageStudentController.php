@@ -96,6 +96,22 @@ class ManageStudentController extends Controller
     }
 
     /**
+     * Require typed "yes" confirmation before destructive student deletes.
+     */
+    private function requireDeleteConfirmation(Request $request): ?\Illuminate\Http\JsonResponse
+    {
+        $word = strtolower(trim((string) $request->input('confirm_word', '')));
+        if ($word !== 'yes') {
+            return response()->json([
+                'success' => false,
+                'message' => 'Confirmation required. Type yes to confirm this deletion.',
+            ], 422);
+        }
+
+        return null;
+    }
+
+    /**
      * Get all permissions for the current teacher
      */
     private function getTeacherPermissions()
@@ -909,7 +925,7 @@ class ManageStudentController extends Controller
         }
     }
 
-    public function delete_student($studentID)
+    public function delete_student(Request $request, $studentID)
     {
         // Check delete permission - New format: student_delete
         if (!$this->hasPermission('student_delete')) {
@@ -917,6 +933,10 @@ class ManageStudentController extends Controller
                 'success' => false,
                 'message' => 'You do not have permission to delete students. You need student_delete permission.',
             ], 403);
+        }
+
+        if ($deny = $this->requireDeleteConfirmation($request)) {
+            return $deny;
         }
 
         $schoolID = Session::get('schoolID');
@@ -957,6 +977,10 @@ class ManageStudentController extends Controller
                 'success' => false,
                 'message' => 'You do not have permission to delete students. You need student_delete permission.',
             ], 403);
+        }
+
+        if ($deny = $this->requireDeleteConfirmation($request)) {
+            return $deny;
         }
 
         $schoolID = Session::get('schoolID');
@@ -1010,6 +1034,10 @@ class ManageStudentController extends Controller
                 'success' => false,
                 'message' => 'You do not have permission to delete students. You need student_delete permission.',
             ], 403);
+        }
+
+        if ($deny = $this->requireDeleteConfirmation($request)) {
+            return $deny;
         }
 
         $schoolID = Session::get('schoolID');
@@ -1151,6 +1179,10 @@ class ManageStudentController extends Controller
                 'success' => false,
                 'message' => 'You do not have permission to delete students. You need student_delete permission.',
             ], 403);
+        }
+
+        if ($deny = $this->requireDeleteConfirmation($request)) {
+            return $deny;
         }
 
         $schoolID = Session::get('schoolID');
@@ -4033,7 +4065,8 @@ class ManageStudentController extends Controller
                     return [
                         'subclassID' => $subclass->subclassID,
                         'subclass_name' => $subclass->subclass_name,
-                           'class_name' => optional($subclass->class)->class_name ?? 'N/A',
+                        'classID' => optional($subclass->class)->classID,
+                        'class_name' => optional($subclass->class)->class_name ?? 'N/A',
                         'total_students' => $totalCount,
                         'male_count' => $maleCount,
                         'female_count' => $femaleCount

@@ -367,8 +367,7 @@
                     <input type="hidden" name="profession_id" id="profession_id">
                     <div class="mb-3">
                         <label class="form-label fw-bold">Profession Name <span class="text-danger">*</span></label>
-                        <input type="text" name="name" id="profession_name" class="form-control" placeholder="e.g., IT, Accountant, HR" required>
-                        <small class="text-muted">Enter the profession title (e.g., IT, Accountant, HR, Secretary)</small>
+                        <input type="text" name="name" id="profession_name" class="form-control" placeholder="e.g., Watchman, IT, Accountant, HR" required>
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-bold">Description</label>
@@ -485,7 +484,8 @@
                                 'Classes Management' => 'classes',
                                 'Subject Management' => 'subject',
                                 'Result Management' => 'result',
-                                'Attendance Management' => 'attendance',
+                                'Student Attendance' => 'student_attendance',
+                                'Teacher Attendance' => 'teacher_attendance',
                                 'Student Management' => 'student',
                                 'Parent Management' => 'parent',
                                 'Timetable Management' => 'timetable',
@@ -500,6 +500,8 @@
                                 'Fingerprint Settings' => 'fingerprint',
                                 'Task Management' => 'task',
                                 'SMS Information' => 'sms',
+                                'Black Book' => 'black_book',
+                                'Inventory' => 'inventory',
                             ];
                             $permissionActions = ['create', 'update', 'delete', 'read_only'];
                         @endphp
@@ -581,8 +583,8 @@
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold">Email <span class="text-danger">*</span></label>
-                            <input type="email" name="email" class="form-control" required>
+                            <label class="form-label fw-bold">Email <span class="text-muted">(optional)</span></label>
+                            <input type="email" name="email" class="form-control">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-bold">Phone Number <span class="text-danger">*</span></label>
@@ -594,12 +596,13 @@
                             <input type="text" name="national_id" class="form-control" required>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold">Employee Number <span class="text-danger">*</span></label>
-                            <input type="text" name="employee_number" class="form-control" required>
+                            <label class="form-label fw-bold">Employee Number <span class="text-muted">(optional)</span></label>
+                            <input type="text" name="employee_number" class="form-control">
+                            <small class="text-muted">If empty, phone number is used as login username.</small>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold">Staff Profession</label>
-                            <select name="profession_id" class="form-select">
+                            <label class="form-label fw-bold">Staff Profession <span class="text-danger">*</span></label>
+                            <select name="profession_id" class="form-select" required>
                                 <option value="">Select Profession...</option>
                                 @if(count($professions) > 0)
                                     @foreach($professions as $profession)
@@ -704,8 +707,8 @@
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold">Email <span class="text-danger">*</span></label>
-                            <input type="email" name="email" id="edit_email" class="form-control" required>
+                            <label class="form-label fw-bold">Email <span class="text-muted">(optional)</span></label>
+                            <input type="email" name="email" id="edit_email" class="form-control">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-bold">Phone Number <span class="text-danger">*</span></label>
@@ -717,12 +720,12 @@
                             <input type="text" name="national_id" id="edit_national_id" class="form-control" required>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold">Employee Number <span class="text-danger">*</span></label>
-                            <input type="text" name="employee_number" id="edit_employee_number" class="form-control" required>
+                            <label class="form-label fw-bold">Employee Number <span class="text-muted">(optional)</span></label>
+                            <input type="text" name="employee_number" id="edit_employee_number" class="form-control">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold">Staff Profession</label>
-                            <select name="profession_id" id="edit_profession_id" class="form-select">
+                            <label class="form-label fw-bold">Staff Profession <span class="text-danger">*</span></label>
+                            <select name="profession_id" id="edit_profession_id" class="form-select" required>
                                 <option value="">Select Profession...</option>
                                 @if(count($professions) > 0)
                                     @foreach($professions as $profession)

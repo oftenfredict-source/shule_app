@@ -1,17 +1,281 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
+@extends(Session::get('user_type') === 'Admin' ? 'layouts.admin_corp' : (Session::get('user_type') === 'Staff' ? 'layouts.admin_corp' : 'layouts.teacher_corp'))
+@section('title', 'Subjects - ShuleXpert')
+@section('page_title', 'Subjects')
+@section('page_breadcrumb', 'Academic Management')
+@section('content')
 
 <meta name="csrf-token" content="{{ csrf_token() }}">
 
 <style>
-    /* Font Family Global */
-    body, div, h1, h2, h3, h4, h5, h6, p, span, table, button, input, select, textarea {
-        font-family: 'Century Gothic', CenturyGothic, AppleGothic, sans-serif !important;
+    /* ===== Subjects - premium shell (Century Gothic, black text, #940000 accents) ===== */
+    .sx-subj-page,
+    .sx-subj-page .card,
+    .sx-subj-page .btn,
+    .sx-subj-page .form-control,
+    .sx-subj-page .form-select,
+    .sx-subj-page .table,
+    .sx-subj-page .modal-content {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-subj-page,
+    .sx-subj-page .form-label,
+    .sx-subj-page .card-body,
+    .sx-subj-page .table,
+    .sx-subj-page .table th,
+    .sx-subj-page .table td,
+    .sx-subj-page .text-muted,
+    .sx-subj-page p,
+    .sx-subj-page label,
+    .sx-subj-page strong {
+        color: #000 !important;
+    }
+    .sx-subj-page .text-danger { color: #dc3545 !important; }
+    .sx-subj-page .text-white,
+    .sx-subj-page .bg-primary-custom,
+    .sx-subj-page .bg-primary-custom * { color: #fff !important; }
+    .sx-subj-page .btn,
+    .sx-subj-page .form-control,
+    .sx-subj-page .form-select {
+        border-radius: 0 !important;
+    }
+    .sx-subj-page .card .card {
+        border-top: none;
+        box-shadow: none;
+    }
+    .sx-subj-toolbar,
+    .sx-subj-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        border-radius: 0;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        margin-bottom: 1.25rem;
+    }
+    .sx-subj-toolbar { padding: 1rem 1.15rem; }
+    .sx-subj-toolbar-row {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.85rem;
+    }
+    .sx-subj-toolbar .section-title {
+        font-weight: 700;
+        font-size: 1.05rem;
+        margin: 0 0 0.2rem;
+        color: #000 !important;
+    }
+    .sx-subj-toolbar .section-hint {
+        font-size: 0.82rem;
+        color: #000 !important;
+        margin: 0;
+    }
+    .sx-subj-btns {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+    }
+    .sx-subj-toolbar .btn {
+        font-weight: 700;
+        font-size: 0.84rem;
+        min-height: 38px;
+        border-radius: 0 !important;
+    }
+    .sx-subj-toolbar .btn-outline-dark {
+        border-color: #ddd;
+        color: #000 !important;
+        background: #fff;
+    }
+    .sx-subj-toolbar .btn-outline-dark:hover {
+        border-color: #940000;
+        color: #940000 !important;
+        background: #fff5f5;
+    }
+    .sx-subj-panel .row > [class*="col-"] {
+        display: flex;
+    }
+    .sx-subj-page .subject-card {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        border-radius: 0 !important;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        width: 100%;
+        height: 100%;
+        min-height: 168px;
+        display: flex;
+        flex-direction: column;
+        transition: box-shadow 0.2s ease;
+    }
+    .sx-subj-page .subject-card:hover {
+        box-shadow: 0 4px 14px rgba(148, 0, 0, 0.1);
+        transform: none;
+    }
+    .sx-subj-card-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 0.5rem;
+        padding: 0.85rem 1rem 0.7rem;
+        border-bottom: 1px solid #f0e4e4;
+        min-height: 102px;
+        flex: 0 0 auto;
+    }
+    .sx-subj-card-head > div:first-child {
+        min-width: 0;
+        flex: 1 1 auto;
+    }
+    .sx-subj-card-name {
+        font-size: 0.98rem;
+        font-weight: 800;
+        color: #000 !important;
+        margin: 0 0 0.4rem;
+        line-height: 1.25;
+        min-height: 2.5em;
+        display: -webkit-box;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 2;
+        line-clamp: 2;
+        overflow: hidden;
+        word-break: break-word;
+    }
+    .sx-subj-card-name .badge {
+        vertical-align: middle;
+        font-size: 0.65rem;
+    }
+    .sx-subj-page .subject-card > .card-body {
+        flex: 1 1 auto;
+        display: flex;
+        flex-direction: column;
+        padding: 0.75rem 1rem 1rem !important;
+        min-height: 0;
+    }
+    .sx-subj-papers {
+        min-height: 1.6rem;
+        margin-bottom: 0.55rem;
+        overflow: hidden;
+    }
+    .sx-subj-papers .duo-component-chip {
+        max-width: 100%;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+    .sx-subj-meta {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.5rem;
+        font-size: 0.82rem;
+        margin-top: auto;
+        margin-bottom: 0;
+        padding: 0.55rem 0.65rem;
+        background: #fff8f8;
+        border: 1px solid #f0e4e4;
+        min-height: 40px;
+    }
+    .sx-subj-meta strong {
+        color: #000 !important;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }
+    .sx-subj-action-dropdown { position: relative; flex-shrink: 0; }
+    .sx-subj-action-toggle {
+        width: 34px; height: 34px;
+        border: 1px solid #ddd; background: #fff; color: #000;
+        display: inline-flex; align-items: center; justify-content: center;
+        cursor: pointer; border-radius: 0; padding: 0;
+    }
+    .sx-subj-action-toggle:hover,
+    .sx-subj-action-dropdown.show .sx-subj-action-toggle {
+        background: #f5f5f5; border-color: #940000; color: #940000;
+    }
+    .sx-subj-action-menu {
+        display: none; position: fixed; min-width: 200px; background: #fff;
+        border: 1px solid #dee2e6; box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        z-index: 1070; padding: 4px 0;
+    }
+    .sx-subj-action-menu.show { display: block; }
+    .sx-subj-action-menu .dropdown-item {
+        display: flex; align-items: center; gap: 10px; width: 100%;
+        padding: 10px 14px; border: 0; background: transparent;
+        color: #000 !important; text-align: left; font-weight: 600;
+        font-size: 0.88rem; cursor: pointer; border-radius: 0;
+    }
+    .sx-subj-action-menu .dropdown-item:hover { background: #f5f5f5; color: #940000 !important; }
+    .sx-subj-action-menu .dropdown-item i { color: #940000 !important; width: 16px; text-align: center; }
+    .sx-subj-action-menu .dropdown-item.text-danger,
+    .sx-subj-action-menu .dropdown-item.text-danger i { color: #dc3545 !important; }
+
+    /* Premium modals */
+    .sx-subj-modal { z-index: 1080 !important; }
+    .sx-subj-modal,
+    .sx-subj-modal .btn,
+    .sx-subj-modal .form-control,
+    .sx-subj-modal .modal-content {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-subj-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        color: #000 !important; max-height: calc(100vh - 2rem);
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important;
+    }
+    .sx-subj-modal form.sx-subj-form {
+        display: flex; flex-direction: column; flex: 1 1 auto;
+        min-height: 0; overflow: hidden;
+    }
+    .sx-subj-modal .modal-header {
+        background: #fff !important; border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
+    }
+    .sx-subj-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-subj-modal .modal-title { color: #000 !important; font-weight: 700; font-size: 1.15rem; margin: 0; }
+    .sx-subj-modal .modal-title i { color: #940000 !important; }
+    .sx-subj-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        max-height: none !important; background: #fcfcfc !important;
+        color: #000 !important; padding: 1.15rem 1.25rem;
+    }
+    .sx-subj-modal .modal-body,
+    .sx-subj-modal .modal-body label,
+    .sx-subj-modal .modal-body p,
+    .sx-subj-modal .modal-body small,
+    .sx-subj-modal .modal-body .text-muted,
+    .sx-subj-modal .modal-body strong { color: #000 !important; }
+    .sx-subj-modal .modal-body .text-danger { color: #dc3545 !important; }
+    .sx-subj-modal .form-control,
+    .sx-subj-modal .form-select {
+        border-radius: 0 !important; border-color: #ddd; color: #000 !important; min-height: 40px;
+    }
+    .sx-subj-modal .btn { border-radius: 0 !important; font-weight: 700; }
+    .sx-subj-modal .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+    }
+    .sx-subj-modal .modal-footer {
+        flex: 0 0 auto; background: #fff !important; border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06); padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+    }
+    /* Solid status badges */
+    .sx-subj-page .badge.bg-success,
+    .sx-subj-page .badge.bg-secondary,
+    .sx-subj-page .badge.bg-info,
+    .sx-subj-page .badge.bg-danger,
+    .sx-subj-page .badge.bg-primary,
+    .sx-subj-page .duo-badge {
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+        border-radius: 0 !important;
+    }
+    .sx-subj-page .badge.bg-warning {
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+        border-radius: 0 !important;
     }
 
     /* Corporate Color Scheme */
@@ -39,10 +303,6 @@
         background-color: #FFF5F5 !important;
     }
 
-    .subject-card:hover {
-        transform: translateY(-5px);
-        box-shadow: 0 8px 15px rgba(148, 0, 0, 0.1) !important;
-    }
     
     .setting-item {
         transition: all 0.3s ease;
@@ -335,6 +595,7 @@
     }
 </style>
 
+<div class="sx-subj-page">
 <div class="container-fluid mt-4">
     <div class="row">
         <div class="col-12">
@@ -356,191 +617,142 @@
                 </div>
             @endif
 
-            <!-- Page Header (Expandable Pattern) -->
-            <div class="card border-0 shadow-sm mb-4" style="border-radius: 0; border-left: 5px solid #940000 !important; background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%);">
-                <div class="card-body">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <div>
-                            <h4 class="mb-1" style="color: #940000; font-weight: 800; letter-spacing: 0.5px;">MANAGE SUBJECTS</h4>
-                            <p class="text-muted mb-0 small" style="font-weight: 600;">Control school-wide curricula and teacher assignments.</p>
-                        </div>
-                        <button class="btn shadow-sm text-white" id="toggleSubjectSettingsBtn" style="border-radius: 0; background: #940000; border: none; font-weight: 700; padding: 10px 20px;">
-                            <i class="bi bi-gear-fill"></i> SETTINGS
-                        </button>
+            @php
+                $perms = collect($teacherPermissions ?? []);
+                $isAdmin = ($user_type ?? '') == 'Admin';
+                $canViewClassSubjects = $isAdmin || $perms->intersect([
+                    'view_class_subjects', 'view_subject', 'subject_read_only',
+                    'subject_create', 'subject_update', 'subject_delete',
+                    'create_subject', 'edit_subject', 'update_subject', 'delete_subject',
+                    'create_class_subject', 'update_class_subject', 'delete_class_subject',
+                    'activate_class_subject', 'manage_class_subject',
+                ])->isNotEmpty();
+                $canCreateClassSubject = $isAdmin || $perms->intersect([
+                    'create_class_subject', 'subject_create', 'subject_update', 'subject_delete',
+                    'create_subject',
+                ])->isNotEmpty();
+                $canCreateSubject = $isAdmin || $perms->intersect([
+                    'create_subject', 'subject_create', 'subject_update', 'subject_delete',
+                ])->isNotEmpty();
+                $canEditSubject = $isAdmin || $perms->intersect([
+                    'edit_subject', 'update_subject', 'subject_update', 'subject_delete',
+                    'update_class_subject',
+                ])->isNotEmpty();
+                $canDeleteSubject = $isAdmin || $perms->intersect([
+                    'delete_subject', 'subject_delete', 'delete_class_subject',
+                ])->isNotEmpty();
+                $canActivateSubject = $isAdmin || $perms->intersect([
+                    'activate_subject', 'activate_class_subject', 'subject_update', 'subject_delete',
+                    'update_subject', 'edit_subject',
+                ])->isNotEmpty();
+                $isSecondarySchool = isset($school_details) && strcasecmp((string) ($school_details->school_type ?? ''), 'Secondary') === 0;
+            @endphp
+
+            <button id="viewClassSubjectsBtn" style="display: none;"></button>
+
+            <div class="sx-subj-toolbar">
+                <div class="sx-subj-toolbar-row">
+                    <div>
+                        <h2 class="section-title">School subjects</h2>
+                        <p class="section-hint">Curriculum catalogue and teacher assignments</p>
                     </div>
-
-                    @php
-                        $perms = collect($teacherPermissions ?? []);
-                        $isAdmin = ($user_type ?? '') == 'Admin';
-                        // Match JS/controller hierarchy: any subject modify/read permission grants view
-                        $canViewClassSubjects = $isAdmin || $perms->intersect([
-                            'view_class_subjects', 'view_subject', 'subject_read_only',
-                            'subject_create', 'subject_update', 'subject_delete',
-                            'create_subject', 'edit_subject', 'update_subject', 'delete_subject',
-                            'create_class_subject', 'update_class_subject', 'delete_class_subject',
-                            'activate_class_subject', 'manage_class_subject',
-                        ])->isNotEmpty();
-                        $canCreateClassSubject = $isAdmin || $perms->intersect([
-                            'create_class_subject', 'subject_create', 'subject_update', 'subject_delete',
-                            'create_subject',
-                        ])->isNotEmpty();
-                        $canCreateSubject = $isAdmin || $perms->intersect([
-                            'create_subject', 'subject_create', 'subject_update', 'subject_delete',
-                        ])->isNotEmpty();
-                        $canEditSubject = $isAdmin || $perms->intersect([
-                            'edit_subject', 'update_subject', 'subject_update', 'subject_delete',
-                            'update_class_subject',
-                        ])->isNotEmpty();
-                        $canDeleteSubject = $isAdmin || $perms->intersect([
-                            'delete_subject', 'subject_delete', 'delete_class_subject',
-                        ])->isNotEmpty();
-                        $canActivateSubject = $isAdmin || $perms->intersect([
-                            'activate_subject', 'activate_class_subject', 'subject_update', 'subject_delete',
-                            'update_subject', 'edit_subject',
-                        ])->isNotEmpty();
-                        $isSecondarySchool = isset($school_details) && strcasecmp((string) ($school_details->school_type ?? ''), 'Secondary') === 0;
-                    @endphp
-
-                    <!-- Hidden triggers for AJAX refreshes -->
-                    <button id="viewClassSubjectsBtn" style="display: none;"></button>
-
-                    <!-- Expanded Settings Section -->
-                    <div id="expandedSubjectSettings" style="display: none; margin-top: 20px; padding-top: 20px; border-top: 1px solid rgba(148, 0, 0, 0.1); position: relative;">
-                        <button type="button" class="close" onclick="$('#expandedSubjectSettings').slideUp(300);" style="position: absolute; right: 10px; top: 10px; color: #000000; opacity: 1;">&times;</button>
-                        <div class="row text-center">
-                            @if($canViewClassSubjects)
-                            <div class="col-md-4 border-right">
-                                <a href="#" class="text-decoration-none d-block py-3 setting-item" id="viewClassSubjectsBtn_Exp">
-                                    <i class="bi bi-eye fa-2x mb-2" style="color: #940000;"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">VIEW CLASS SUBJECTS</h6>
-                                </a>
-                            </div>
-                            @endif
-                            @if($canCreateClassSubject)
-                            <div class="col-md-4 border-right">
-                                <a href="#" class="text-decoration-none d-block py-3 setting-item" data-toggle="modal" data-target="#addClassSubjectModal">
-                                    <i class="bi bi-plus-circle fa-2x mb-2" style="color: #940000;"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">ADD CLASS SUBJECT</h6>
-                                </a>
-                            </div>
-                            @endif
-                            @if($canCreateSubject)
-                            <div class="col-md-4">
-                                <a href="#" class="text-decoration-none d-block py-3 setting-item" data-toggle="modal" data-target="#addSchoolSubjectModal">
-                                    <i class="bi bi-plus-square fa-2x mb-2" style="color: #940000;"></i>
-                                    <h6 class="font-weight-bold mb-0 small" style="color: #2f2f2f;">ADD SCHOOL SUBJECT</h6>
-                                </a>
-                            </div>
-                            @endif
-                        </div>
+                    <div class="sx-subj-btns">
+                        @if($canViewClassSubjects)
+                        <button type="button" class="btn btn-outline-dark" id="viewClassSubjectsBtn_Exp">
+                            <i class="bi bi-eye"></i> Class subjects
+                        </button>
+                        @endif
+                        @if($canCreateClassSubject)
+                        <button type="button" class="btn btn-outline-dark" data-bs-toggle="modal" data-bs-target="#addClassSubjectModal" data-toggle="modal" data-target="#addClassSubjectModal">
+                            <i class="bi bi-plus-circle"></i> Add class subject
+                        </button>
+                        @endif
+                        @if($canCreateSubject)
+                        <button type="button" class="btn btn-primary-custom text-white" data-bs-toggle="modal" data-bs-target="#addSchoolSubjectModal" data-toggle="modal" data-target="#addSchoolSubjectModal">
+                            <i class="bi bi-plus-square"></i> Add school subject
+                        </button>
+                        @endif
                     </div>
                 </div>
             </div>
 
-            <!-- School Subjects Grid -->
-            <div class="card border-0 shadow-sm mb-4" style="border-radius: 0;">
-                <div class="card-header border-0 py-3" style="background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%);">
-                    <h5 class="mb-0 font-weight-bold" style="color: #940000;">
-                        <i class="bi bi-book-fill"></i> SCHOOL SUBJECTS
-                    </h5>
-                </div>
+            <div class="sx-subj-panel">
                 <div class="card-body">
-                    <div class="row g-4">
+                    <div class="row g-3 g-md-4">
                         @if(count($schoolSubjects) > 0)
                             @foreach ($schoolSubjects as $subject)
-                                <div class="col-md-6 col-lg-4 col-xl-3">
-                                    <div class="card border-0 shadow-sm h-100 subject-card" style="transition: transform 0.2s;">
-                                        <div class="card-header bg-primary-custom text-white text-center py-3">
-                                            <div class="d-flex justify-content-center align-items-center mb-2">
-                                                <i class="bi bi-book-fill" style="font-size: 2.5rem; color: #ffffff;"></i>
+                                @php $isActive = ($subject->status ?? '') == 'Active'; @endphp
+                                <div class="col-12 col-sm-6 col-md-6 col-lg-4 col-xl-3">
+                                    <div class="subject-card">
+                                        <div class="sx-subj-card-head">
+                                            <div>
+                                                <h3 class="sx-subj-card-name" title="{{ $subject->subject_name }}">{{ $subject->subject_name }}</h3>
+                                                <div class="d-flex flex-wrap gap-1 align-items-center">
+                                                    <span class="badge {{ $isActive ? 'bg-success' : 'bg-secondary' }}">{{ $subject->status }}</span>
+                                                    @if($subject->is_duo)
+                                                        <span class="badge duo-badge">DUO</span>
+                                                    @endif
+                                                </div>
                                             </div>
-                                            <h5 class="mb-0 fw-bold text-white">
-                                                {{ $subject->subject_name }}
-                                                @if($subject->is_duo)
-                                                    <span class="badge duo-badge ml-1">DUO</span>
-                                                @endif
-                                            </h5>
-                                        </div>
-                                        <div class="card-body p-3">
-                                            @if($subject->subject_code)
-                                            <div class="mb-3">
-                                                <div class="d-flex align-items-center justify-content-between p-2 bg-light rounded">
-                                                    <span class="text-muted small fw-bold">
-                                                        <i class="bi bi-code-square text-primary-custom me-1"></i> Code:
-                                                    </span>
-                                                    <span class="badge bg-info text-white fw-bold">{{ $subject->subject_code }}</span>
+                                            @if($canEditSubject || $canDeleteSubject || $canActivateSubject)
+                                            <div class="sx-subj-action-dropdown">
+                                                <button type="button" class="sx-subj-action-toggle" title="Actions" aria-haspopup="true" aria-expanded="false">
+                                                    <i class="bi bi-three-dots-vertical"></i>
+                                                </button>
+                                                <div class="sx-subj-action-menu" role="menu">
+                                                    @if($canEditSubject)
+                                                    <button type="button" class="dropdown-item edit-school-subject-btn"
+                                                            data-subject-id="{{ $subject->subjectID }}"
+                                                            data-subject-name="{{ $subject->subject_name }}"
+                                                            data-subject-code="{{ $subject->subject_code }}"
+                                                            data-is-duo="{{ $subject->is_duo ? '1' : '0' }}"
+                                                            data-components='@json($subject->components->map(function ($c) { return ["component_name" => $c->component_name, "max_marks" => $c->max_marks]; })->values())'>
+                                                        <i class="bi bi-pencil-square"></i> Edit subject
+                                                    </button>
+                                                    @endif
+                                                    @if($canActivateSubject)
+                                                    <button type="button" class="dropdown-item activate-subject-btn"
+                                                            data-subject-id="{{ $subject->subjectID }}"
+                                                            data-subject-name="{{ $subject->subject_name }}"
+                                                            data-current-status="{{ $subject->status }}">
+                                                        <i class="bi bi-{{ $isActive ? 'x-circle' : 'check-circle' }}"></i>
+                                                        {{ $isActive ? 'Deactivate' : 'Activate' }}
+                                                    </button>
+                                                    @endif
+                                                    @if($canDeleteSubject)
+                                                    <button type="button" class="dropdown-item text-danger delete-school-subject-btn"
+                                                            data-subject-id="{{ $subject->subjectID }}"
+                                                            data-subject-name="{{ $subject->subject_name }}">
+                                                        <i class="bi bi-trash"></i> Delete subject
+                                                    </button>
+                                                    @endif
                                                 </div>
                                             </div>
                                             @endif
-                                            @if($subject->is_duo && $subject->components && $subject->components->count())
-                                            <div class="mb-3">
-                                                <div class="p-2 bg-light rounded">
-                                                    <span class="text-muted small fw-bold d-block mb-1">
-                                                        <i class="bi bi-layers text-primary-custom me-1"></i> Papers:
-                                                    </span>
-                                                    @foreach($subject->components as $comp)
+                                        </div>
+                                        <div class="card-body">
+                                            <div class="sx-subj-papers">
+                                                @if($subject->is_duo && $subject->components && $subject->components->count())
+                                                    @foreach($subject->components->take(2) as $comp)
                                                         <span class="duo-component-chip">{{ $comp->component_name }} ({{ $comp->max_marks }})</span>
                                                     @endforeach
-                                                </div>
-                                            </div>
-                                            @endif
-                                            <div class="mb-2">
-                                                <div class="d-flex align-items-center justify-content-between p-2 bg-light rounded">
-                                                    <span class="text-muted small fw-bold">
-                                                        <i class="bi bi-circle-fill text-primary-custom me-1"></i> Status:
-                                                    </span>
-                                                    <span class="badge {{ $subject->status == 'Active' ? 'bg-success' : 'bg-secondary' }} fw-bold">
-                                                        {{ $subject->status }}
-                                                    </span>
-                                                </div>
-                                            </div>
-                                            
-                                            @if($canEditSubject || $canDeleteSubject)
-                                            <div class="mt-3 d-flex flex-column flex-sm-row gap-2">
-                                                @if($canEditSubject)
-                                                <button class="btn btn-sm btn-warning text-dark edit-school-subject-btn flex-fill w-100"
-                                                        data-subject-id="{{ $subject->subjectID }}"
-                                                        data-subject-name="{{ $subject->subject_name }}"
-                                                        data-subject-code="{{ $subject->subject_code }}"
-                                                        data-is-duo="{{ $subject->is_duo ? '1' : '0' }}"
-                                                        data-components='@json($subject->components->map(function ($c) { return ["component_name" => $c->component_name, "max_marks" => $c->max_marks]; })->values())'
-                                                        title="Edit Subject">
-                                                    <i class="bi bi-pencil-square"></i> Edit
-                                                </button>
-                                                @endif
-                                                @if($canDeleteSubject)
-                                                <button class="btn btn-sm btn-danger delete-school-subject-btn flex-fill w-100"
-                                                        data-subject-id="{{ $subject->subjectID }}"
-                                                        data-subject-name="{{ $subject->subject_name }}"
-                                                        title="Delete Subject">
-                                                    <i class="bi bi-trash"></i> Delete
-                                                </button>
+                                                    @if($subject->components->count() > 2)
+                                                        <span class="duo-component-chip">+{{ $subject->components->count() - 2 }}</span>
+                                                    @endif
                                                 @endif
                                             </div>
-                                            @endif
-
-                                            @if($canActivateSubject)
-                                            <div class="mt-2 text-center">
-                                                <button class="btn btn-sm {{ $subject->status == 'Active' ? 'btn-secondary' : 'btn-success' }} text-white activate-subject-btn w-100"
-                                                        data-subject-id="{{ $subject->subjectID }}"
-                                                        data-subject-name="{{ $subject->subject_name }}"
-                                                        data-current-status="{{ $subject->status }}"
-                                                        title="{{ $subject->status == 'Active' ? 'Deactivate' : 'Activate' }}">
-                                                    <i class="bi bi-{{ $subject->status == 'Active' ? 'x-circle' : 'check-circle' }}-fill"></i>
-                                                    {{ $subject->status == 'Active' ? 'Deactivate' : 'Activate' }}
-                                                </button>
+                                            <div class="sx-subj-meta">
+                                                <span><i class="bi bi-code-square text-primary-custom"></i> Code</span>
+                                                <strong>{{ $subject->subject_code ?: '—' }}</strong>
                                             </div>
-                                            @endif
                                         </div>
                                     </div>
                                 </div>
                             @endforeach
                         @else
-                            <div class="col-12">
-                                <div class="text-center py-5">
-                                    <i class="bi bi-inbox" style="font-size: 64px; color: #940000;"></i>
-                                    <p class="mt-3 mb-0 text-muted">No school subjects found. Click "Add School Subject" to create a new subject.</p>
-                                </div>
+                            <div class="col-12 text-center py-5">
+                                <i class="bi bi-inbox" style="font-size: 48px; color: #940000;"></i>
+                                <p class="mt-3 mb-0">No school subjects found. Add a school subject to get started.</p>
                             </div>
                         @endif
                     </div>
@@ -551,20 +763,19 @@
 </div>
 
 <!-- Add School Subject Modal -->
-<div class="modal fade" id="addSchoolSubjectModal" tabindex="-1" aria-labelledby="addSchoolSubjectModalLabel" aria-hidden="true">
+<div class="modal fade sx-subj-modal" id="addSchoolSubjectModal" tabindex="-1" aria-labelledby="addSchoolSubjectModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="addSchoolSubjectModalLabel">
-                    <i class="bi bi-plus-square"></i> Add New School Subjects
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Subjects</div>
+                    <h5 class="modal-title" id="addSchoolSubjectModalLabel"><i class="bi bi-plus-square"></i> Add New School Subjects</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="addSchoolSubjectForm">
+            <form id="addSchoolSubjectForm" class="sx-subj-form">
                 @csrf
-                <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                <div class="modal-body">
                     <!-- Dynamic Subjects Container -->
                     <div id="schoolSubjectsContainer">
                         <!-- First Subject Row -->
@@ -628,7 +839,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-primary-custom">
@@ -641,21 +852,20 @@
 </div>
 
 <!-- Edit School Subject Modal -->
-<div class="modal fade" id="editSchoolSubjectModal" tabindex="-1" aria-labelledby="editSchoolSubjectModalLabel" aria-hidden="true">
+<div class="modal fade sx-subj-modal" id="editSchoolSubjectModal" tabindex="-1" aria-labelledby="editSchoolSubjectModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header bg-warning text-dark">
-                <h5 class="modal-title" id="editSchoolSubjectModalLabel">
-                    <i class="bi bi-pencil-square"></i> Edit School Subject
-                </h5>
-                <button type="button" class="close text-dark" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Subjects</div>
+                    <h5 class="modal-title" id="editSchoolSubjectModalLabel"><i class="bi bi-pencil-square"></i> Edit School Subject</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="editSchoolSubjectForm">
+            <form id="editSchoolSubjectForm" class="sx-subj-form">
                 @csrf
                 <input type="hidden" name="subjectID" id="edit_subjectID">
-                <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label fw-bold">Subject Name <span class="text-danger">*</span></label>
                         <input type="text" name="subject_name" id="edit_subject_name" class="form-control" placeholder="e.g., Mathematics, English, Physics" required maxlength="100">
@@ -697,7 +907,7 @@
                     @endif
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-warning">
@@ -710,20 +920,19 @@
 </div>
 
 <!-- Add Class Subject Modal -->
-<div class="modal fade" id="addClassSubjectModal" tabindex="-1" aria-labelledby="addClassSubjectModalLabel" aria-hidden="true">
+<div class="modal fade sx-subj-modal" id="addClassSubjectModal" tabindex="-1" aria-labelledby="addClassSubjectModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="addClassSubjectModalLabel">
-                    <i class="bi bi-plus-circle"></i> Add Class Subject
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Subjects</div>
+                    <h5 class="modal-title" id="addClassSubjectModalLabel"><i class="bi bi-plus-circle"></i> Add Class Subject</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="addClassSubjectForm">
+            <form id="addClassSubjectForm" class="sx-subj-form">
                 @csrf
-                <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                <div class="modal-body">
                     <div class="mb-3">
                         <label class="form-label fw-bold">Select Subclass <span class="text-danger">*</span></label>
                         <select name="subclassID" id="class_subject_subclass_select" class="form-select" required>
@@ -824,7 +1033,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-primary-custom">
@@ -837,23 +1046,27 @@
 </div>
 
 <!-- Edit Class Subject Modal -->
-<div class="modal fade" id="editClassSubjectModal" tabindex="-1" aria-labelledby="editClassSubjectModalLabel" aria-hidden="true">
+<div class="modal fade sx-subj-modal" id="editClassSubjectModal" tabindex="-1" aria-labelledby="editClassSubjectModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="editClassSubjectModalLabel">
-                    <i class="bi bi-pencil-square"></i> Edit Subject Teacher
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Subjects</div>
+                    <h5 class="modal-title" id="editClassSubjectModalLabel"><i class="bi bi-pencil-square"></i> Edit Class Subject</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="editClassSubjectForm">
+            <form id="editClassSubjectForm" class="sx-subj-form">
                 @csrf
                 <input type="hidden" name="class_subjectID" id="edit_class_subject_id">
                 <input type="hidden" name="subclassID" id="edit_subclass_id">
                 <input type="hidden" name="is_duo" id="edit_is_duo" value="0">
-                <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Subclass</label>
+                        <input type="text" id="edit_subclass_name" class="form-control" readonly style="background-color: #e9ecef; font-weight: 600; cursor: not-allowed;" tabindex="-1">
+                    </div>
+
                     <div class="mb-3">
                         <label class="form-label fw-bold">Subject <span class="text-danger">*</span></label>
                         <input type="text" name="subject_name" id="edit_subject_name" class="form-control" readonly style="background-color: #e9ecef; font-weight: 600; cursor: not-allowed;" tabindex="-1">
@@ -884,13 +1097,32 @@
                             <i class="bi bi-info-circle"></i> Main subject has no single teacher. Same teacher can be selected on every paper if they teach all.
                         </small>
                     </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Status <span class="text-danger">*</span></label>
+                        <select name="status" id="edit_status_select" class="form-select" required>
+                            <option value="Active">Active</option>
+                            <option value="Inactive">Inactive</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Student Status <span class="text-danger">*</span></label>
+                        <select name="student_status" id="edit_student_status_select" class="form-select" required>
+                            <option value="Required">Required - All students must take this subject</option>
+                            <option value="Optional">Optional - Students can elect (election) this subject</option>
+                        </select>
+                        <small class="text-muted">
+                            <i class="bi bi-info-circle"></i> <strong>Optional</strong> = election subject. Students who do not elect it will not see it on individual result reports.
+                        </small>
+                    </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-primary-custom">
-                        <i class="bi bi-save"></i> Update Teacher
+                        <i class="bi bi-save"></i> Update Class Subject
                     </button>
                 </div>
             </form>
@@ -899,30 +1131,44 @@
 </div>
 
 <!-- View Class Subjects Modal -->
-<div class="modal fade" id="viewClassSubjectsModal" tabindex="-1" aria-labelledby="viewClassSubjectsModalLabel" aria-hidden="true">
+<div class="modal fade sx-subj-modal" id="viewClassSubjectsModal" tabindex="-1" aria-labelledby="viewClassSubjectsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable" style="max-width: 95%; width: 95%;">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="viewClassSubjectsModalLabel">
-                    <i class="bi bi-book-fill"></i> Class Subjects
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Subjects</div>
+                    <h5 class="modal-title" id="viewClassSubjectsModalLabel"><i class="bi bi-book-fill"></i> Class Subjects</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body custom-scrollbar" id="viewClassSubjectsModalBody">
-                <!-- Search Box -->
-                <div class="mb-3" id="classSubjectsSearchContainer" style="display: none;">
-                    <div class="input-group">
-                        <span class="input-group-text bg-primary-custom text-white">
-                            <i class="bi bi-search"></i>
-                        </span>
-                        <input type="text" class="form-control" id="classSubjectsSearchInput" placeholder="Search by subclass name...">
-                        <button class="btn btn-outline-secondary" type="button" id="clearClassSubjectsSearch" title="Clear Search">
-                            <i class="bi bi-x-circle"></i>
-                        </button>
+                <!-- Standard dropdown filters for easier class / subject selection -->
+                <div class="mb-3 p-3 border" id="classSubjectsFilterBar" style="display:none;background:#fff5f5;border-color:#f0e4e4 !important;">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label for="csFilterClass" class="form-label mb-1 fw-bold">Class</label>
+                            <select class="form-select" id="csFilterClass" style="appearance:auto;-webkit-appearance:menulist;cursor:pointer;border-radius:0;">
+                                <option value="">All Classes</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="csFilterSubject" class="form-label mb-1 fw-bold">Subject</label>
+                            <select class="form-select" id="csFilterSubject" style="appearance:auto;-webkit-appearance:menulist;cursor:pointer;border-radius:0;">
+                                <option value="">All Subjects</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label for="classSubjectsSearchInput" class="form-label mb-1 fw-bold">Search subclass</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="classSubjectsSearchInput" placeholder="Search by subclass name..." style="border-radius:0;">
+                                <button class="btn btn-outline-secondary" type="button" id="clearClassSubjectsSearch" title="Clear Search" style="border-radius:0;">
+                                    <i class="bi bi-x-circle"></i>
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
+                <div class="mb-3" id="classSubjectsSearchContainer" style="display: none;"></div>
                 <div id="classSubjectsContent">
                     <div class="text-center py-4">
                         <div class="spinner-border text-primary-custom" role="status">
@@ -933,7 +1179,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal" id="closeViewClassSubjectsModal">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal" id="closeViewClassSubjectsModal">
                     <i class="bi bi-x-circle"></i> Close
                 </button>
             </div>
@@ -942,16 +1188,15 @@
 </div>
 
 <!-- View Subclass Subjects Modal -->
-<div class="modal fade" id="viewSubclassSubjectsModal" tabindex="-1" aria-labelledby="viewSubclassSubjectsModalLabel" aria-hidden="true">
+<div class="modal fade sx-subj-modal" id="viewSubclassSubjectsModal" tabindex="-1" aria-labelledby="viewSubclassSubjectsModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="viewSubclassSubjectsModalLabel">
-                    <i class="bi bi-mortarboard-fill"></i> <span id="subclassModalTitle">Subclass Subjects</span>
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Subjects</div>
+                    <h5 class="modal-title" id="viewSubclassSubjectsModalLabel"><i class="bi bi-mortarboard-fill"></i> <span id="subclassModalTitle">Subclass Subjects</span></h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body custom-scrollbar" id="subclassSubjectsModalBody">
                 <div class="text-center py-4">
@@ -962,7 +1207,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                     <i class="bi bi-x-circle"></i> Close
                 </button>
             </div>
@@ -971,18 +1216,17 @@
 </div>
 
 <!-- Subject Election Modal -->
-<div class="modal fade" id="subjectElectionModal" tabindex="-1" aria-labelledby="subjectElectionModalLabel" aria-hidden="true">
+<div class="modal fade sx-subj-modal" id="subjectElectionModal" tabindex="-1" aria-labelledby="subjectElectionModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-xl" style="max-width: 95%; width: 95%;">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="subjectElectionModalLabel">
-                    <i class="bi bi-person-check"></i> <span id="electionSubjectTitle">Subject Election</span>
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Subjects</div>
+                    <h5 class="modal-title" id="subjectElectionModalLabel"><i class="bi bi-person-check"></i> <span id="electionSubjectTitle">Subject Election</span></h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" style="max-height: 70vh; overflow-y: auto;">
+            <div class="modal-body">
                 <div class="d-flex justify-content-between align-items-center mb-3 p-2 bg-light rounded border">
                     <div class="small text-muted">
                         <i class="bi bi-info-circle"></i> Tick students who take this optional subject, then Save. Untick to remove. Use Select All / Deselect All for bulk changes.
@@ -1006,7 +1250,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                     <i class="bi bi-x-circle"></i> Cancel
                 </button>
                 <button type="button" class="btn btn-primary-custom" id="saveElectionBtn">
@@ -1016,9 +1260,10 @@
         </div>
     </div>
 </div>
+</div>
+@endsection
 
-@include('includes.footer')
-
+@push('scripts')
 <!-- DataTables CSS -->
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
 <!-- DataTables JS -->
@@ -1028,6 +1273,61 @@
 <script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <!-- SweetAlert2 -->
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+    [
+        'addSchoolSubjectModal', 'editSchoolSubjectModal', 'addClassSubjectModal',
+        'editClassSubjectModal', 'viewClassSubjectsModal', 'viewSubclassSubjectsModal',
+        'subjectElectionModal'
+    ].forEach(function (id) {
+        var el = document.getElementById(id);
+        if (el && el.parentElement !== document.body) document.body.appendChild(el);
+    });
+    if (window.jQuery && typeof bootstrap !== 'undefined') {
+        var $sx = window.jQuery;
+        if (!$sx.fn.modal || !$sx.fn.modal._sxBs5) {
+            $sx.fn.modal = function (action) {
+                return this.each(function () {
+                    var opts = { backdrop: true, keyboard: true, focus: true };
+                    var cmd = action;
+                    if (action && typeof action === 'object') {
+                        if (action.backdrop !== undefined) opts.backdrop = action.backdrop;
+                        if (action.keyboard !== undefined) opts.keyboard = action.keyboard;
+                        if (action.focus !== undefined) opts.focus = action.focus;
+                        cmd = (action.show === false) ? null : 'show';
+                    }
+                    var existing = bootstrap.Modal.getInstance(this);
+                    if (existing && cmd === 'show' && action && typeof action === 'object') {
+                        try { existing.dispose(); } catch (e) {}
+                        existing = null;
+                    }
+                    var inst = existing || bootstrap.Modal.getOrCreateInstance(this, opts);
+                    if (cmd === 'show') inst.show();
+                    else if (cmd === 'hide') inst.hide();
+                    else if (cmd === 'toggle') inst.toggle();
+                    else if (cmd == null && (!action || typeof action !== 'object')) inst.show();
+                });
+            };
+            $sx.fn.modal._sxBs5 = true;
+        }
+    }
+    document.addEventListener('click', function (e) {
+        var btn = e.target.closest('.sx-subj-modal [data-bs-dismiss="modal"], .sx-subj-modal .btn-close');
+        if (!btn) return;
+        var modalEl = btn.closest('.modal');
+        if (!modalEl || typeof bootstrap === 'undefined') return;
+        e.preventDefault();
+        (bootstrap.Modal.getInstance(modalEl) || bootstrap.Modal.getOrCreateInstance(modalEl)).hide();
+        setTimeout(function () {
+            if (!document.querySelector('.modal.show')) {
+                document.querySelectorAll('.modal-backdrop').forEach(function (b) { b.remove(); });
+                document.body.classList.remove('modal-open');
+                document.body.style.removeProperty('padding-right');
+                document.body.style.removeProperty('overflow');
+            }
+        }, 400);
+    });
+</script>
 
 <script>
     // Wait for jQuery and SweetAlert to be loaded
@@ -1651,81 +1951,105 @@
             return false;
         }
 
-        // Initialize Class Subjects Search Functionality
+        // Initialize Class Subjects Search + standard Class/Subject dropdown filters
         function initializeClassSubjectsSearch() {
             var $searchInput = $('#classSubjectsSearchInput');
             var $clearBtn = $('#clearClassSubjectsSearch');
             var $container = $('#classSubjectsContent');
+            var $classFilter = $('#csFilterClass');
+            var $subjectFilter = $('#csFilterSubject');
             
             if ($container.length === 0) return;
-            
-            // Search functionality
-            $searchInput.on('keyup', function() {
-                var searchTerm = $(this).val().toLowerCase();
-                var $cards = $container.find('.card');
-                
-                if (searchTerm === '') {
-                    $cards.closest('.col-12, .col-sm-6, .col-md-4, .col-lg-3').show();
-                    $clearBtn.prop('disabled', true);
-                } else {
-                    $clearBtn.prop('disabled', false);
-                    var visibleCount = 0;
-                    
-                    $cards.each(function() {
-                        var $card = $(this);
-                        var $col = $card.closest('.col-12, .col-sm-6, .col-md-4, .col-lg-3');
-                        // Search only in subclass name (from card header)
-                        var subclassName = $card.find('.subclass-name').data('subclass-name') || $card.find('.subclass-name').text().toLowerCase();
-                        
-                        if (subclassName && subclassName.indexOf(searchTerm) > -1) {
-                            $col.show();
-                            visibleCount++;
-                        } else {
-                            $col.hide();
-                        }
-                    });
-                    
-                    // Show message if no results
-                    if (visibleCount === 0) {
-                        if ($container.find('.no-results-message').length === 0) {
-                            $container.append('<div class="no-results-message alert alert-info mt-3"><i class="bi bi-info-circle"></i> No results found matching "' + searchTerm + '"</div>');
-                        }
+
+            function applyClassSubjectFilters() {
+                var searchTerm = String($searchInput.val() || '').toLowerCase().trim();
+                var classVal = String($classFilter.val() || '').toLowerCase().trim();
+                var subjectVal = String($subjectFilter.val() || '').toLowerCase().trim();
+                var visibleCount = 0;
+
+                $container.find('.sx-cs-card-col, .col-12.col-sm-6.col-md-4.col-lg-3').each(function() {
+                    var $col = $(this);
+                    var $card = $col.find('.card').first();
+                    var subclassName = String($card.find('.subclass-name').data('subclass-name') || $card.find('.subclass-name').text() || '').toLowerCase();
+                    var cardClass = String($col.data('class-name') || '').toLowerCase();
+                    var cardSubjects = String($col.data('subject-names') || '').toLowerCase();
+                    var matchSearch = !searchTerm || subclassName.indexOf(searchTerm) > -1;
+                    var matchClass = !classVal || cardClass === classVal;
+                    var matchSubject = !subjectVal || ('|' + cardSubjects + '|').indexOf('|' + subjectVal + '|') > -1;
+                    if (matchSearch && matchClass && matchSubject) {
+                        $col.show();
+                        visibleCount++;
                     } else {
-                        $container.find('.no-results-message').remove();
+                        $col.hide();
                     }
+                });
+
+                $container.find('.no-results-message').remove();
+                if (visibleCount === 0) {
+                    $container.append('<div class="no-results-message alert alert-info mt-3"><i class="bi bi-info-circle"></i> No results match the selected class / subject filters.</div>');
                 }
-            });
+                $clearBtn.prop('disabled', !(searchTerm || classVal || subjectVal));
+            }
+
+            $searchInput.off('keyup.sxCsFilter input.sxCsFilter').on('keyup.sxCsFilter input.sxCsFilter', applyClassSubjectFilters);
+            $classFilter.off('change.sxCsFilter').on('change.sxCsFilter', applyClassSubjectFilters);
+            $subjectFilter.off('change.sxCsFilter').on('change.sxCsFilter', applyClassSubjectFilters);
             
-            // Clear search
-            $clearBtn.on('click', function() {
+            $clearBtn.off('click.sxCsFilter').on('click.sxCsFilter', function() {
                 $searchInput.val('');
-                $searchInput.trigger('keyup');
+                $classFilter.val('');
+                $subjectFilter.val('');
+                applyClassSubjectFilters();
                 $searchInput.focus();
             });
-            
-            // Enable clear button on input
-            $searchInput.on('input', function() {
-                if ($(this).val().length > 0) {
-                    $clearBtn.prop('disabled', false);
-                } else {
-                    $clearBtn.prop('disabled', true);
-                }
-            });
+
+            applyClassSubjectFilters();
         }
 
         $(document).ready(function() {
             console.log('Add Class Subject Form exists:', $('#addClassSubjectForm').length > 0);
 
-            // Toggle logic for expanded settings
-            $('#toggleSubjectSettingsBtn').on('click', function() {
-                $('#expandedSubjectSettings').slideToggle(300);
-            });
-
-            // Re-link the expanded button to the original view subjects trigger
             $('#viewClassSubjectsBtn_Exp').on('click', function(e) {
                 e.preventDefault();
                 $('#viewClassSubjectsBtn').click();
             });
+
+            function closeSubjActionMenus() {
+                document.querySelectorAll('.sx-subj-action-dropdown.show').forEach(function (dd) {
+                    dd.classList.remove('show');
+                    var m = dd.querySelector('.sx-subj-action-menu');
+                    if (m) m.classList.remove('show');
+                    var t = dd.querySelector('.sx-subj-action-toggle');
+                    if (t) t.setAttribute('aria-expanded', 'false');
+                });
+            }
+            document.addEventListener('click', function (e) {
+                var toggle = e.target.closest('.sx-subj-action-toggle');
+                if (toggle) {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    var dropdown = toggle.closest('.sx-subj-action-dropdown');
+                    var menu = dropdown.querySelector('.sx-subj-action-menu');
+                    var wasOpen = dropdown.classList.contains('show');
+                    closeSubjActionMenus();
+                    if (!wasOpen && menu) {
+                        dropdown.classList.add('show');
+                        menu.classList.add('show');
+                        toggle.setAttribute('aria-expanded', 'true');
+                        var rect = toggle.getBoundingClientRect();
+                        menu.style.top = Math.min(rect.bottom + 4, window.innerHeight - menu.offsetHeight - 8) + 'px';
+                        menu.style.left = Math.max(8, Math.min(rect.right - menu.offsetWidth, window.innerWidth - menu.offsetWidth - 8)) + 'px';
+                    }
+                    return;
+                }
+                if (e.target.closest('.sx-subj-action-menu .dropdown-item')) {
+                    closeSubjActionMenus();
+                    return;
+                }
+                if (!e.target.closest('.sx-subj-action-menu')) closeSubjActionMenus();
+            });
+            document.addEventListener('scroll', closeSubjActionMenus, true);
+            window.addEventListener('resize', closeSubjActionMenus);
 
 
 
@@ -2971,10 +3295,24 @@
                     console.log('Class subjects data received:', response);
 
                     if (response.success && response.subclasses && response.subclasses.length > 0) {
+                        window._sxClassSubjectsData = response.subclasses;
                         var html = '<div class="row">';
+                        var classNames = {};
+                        var subjectNames = {};
 
                         response.subclasses.forEach(function(subclass) {
-                            html += '<div class="col-12 col-sm-6 col-md-4 col-lg-3 mb-4">';
+                            var mainClass = String(subclass.class_name || '').trim();
+                            if (mainClass) classNames[mainClass] = true;
+                            var subjectNameList = [];
+                            (subclass.subjects || []).forEach(function(subject) {
+                                var sn = String(subject.subject_name || '').trim();
+                                if (sn) {
+                                    subjectNames[sn] = true;
+                                    subjectNameList.push(sn.toLowerCase());
+                                }
+                            });
+
+                            html += '<div class="col-12 col-sm-6 col-md-4 col-lg-3 mb-4 sx-cs-card-col" data-class-name="' + mainClass.toLowerCase().replace(/"/g, '') + '" data-subject-names="' + subjectNameList.join('|').replace(/"/g, '') + '">';
                             html += '<div class="card shadow-sm h-100">';
 
                             // Card Header
@@ -3106,7 +3444,10 @@
                                             is_duo: !!subject.is_duo,
                                             papers: subject.papers || [],
                                             teacher_id: subject.teacher_id || null,
-                                            subject_name: subject.subject_name
+                                            subject_name: subject.subject_name,
+                                            status: subject.status || 'Inactive',
+                                            student_status: subject.student_status || 'Required',
+                                            subclass_name: subclassDisplayName
                                         };
                                         html += '<button class="btn btn-sm btn-warning text-dark edit-class-subject-btn flex-fill" ';
                                         html += 'data-class-subject-id="' + subject.class_subjectID + '" ';
@@ -3114,7 +3455,9 @@
                                         html += 'data-teacher-id="' + (subject.teacher_id || '') + '" ';
                                         html += 'data-subclass-id="' + (subclass.subclassID || subclass.id) + '" ';
                                         html += 'data-is-duo="' + (subject.is_duo ? '1' : '0') + '" ';
-                                        html += 'title="Edit Teacher">';
+                                        html += 'data-status="' + (subject.status || 'Inactive') + '" ';
+                                        html += 'data-student-status="' + (subject.student_status || 'Required') + '" ';
+                                        html += 'title="Edit Class Subject">';
                                         html += '<i class="bi bi-pencil-square"></i>';
                                         html += '</button>';
                                     }
@@ -3157,11 +3500,21 @@
 
                         html += '</div>'; // End row
                         $('#classSubjectsContent').html(html);
+
+                        // Populate standard Class / Subject dropdown filters
+                        var $classFilter = $('#csFilterClass');
+                        var $subjectFilter = $('#csFilterSubject');
+                        $classFilter.html('<option value="">All Classes</option>');
+                        Object.keys(classNames).sort().forEach(function(cn) {
+                            $classFilter.append($('<option></option>').attr('value', cn.toLowerCase()).text(cn));
+                        });
+                        $subjectFilter.html('<option value="">All Subjects</option>');
+                        Object.keys(subjectNames).sort().forEach(function(sn) {
+                            $subjectFilter.append($('<option></option>').attr('value', sn.toLowerCase()).text(sn));
+                        });
+                        $('#classSubjectsFilterBar').show();
                         
-                        // Show search box
-                        $('#classSubjectsSearchContainer').show();
-                        
-                        // Initialize search functionality
+                        // Initialize search + dropdown filter functionality
                         initializeClassSubjectsSearch();
                     } else {
                         $('#classSubjectsContent').html(
@@ -3192,6 +3545,9 @@
         // Clear search when modal is closed
         $('#viewClassSubjectsModal').on('hidden.bs.modal', function() {
             $('#classSubjectsSearchInput').val('');
+            $('#csFilterClass').val('');
+            $('#csFilterSubject').val('');
+            $('#classSubjectsFilterBar').hide();
             $('#classSubjectsSearchContainer').hide();
             $('#classSubjectsContent').find('.no-results-message').remove();
             // Clear content to free memory
@@ -3706,16 +4062,24 @@
             var subjectName = $(this).data('subject-name');
             var teacherID = $(this).data('teacher-id');
             var subclassID = $(this).data('subclass-id');
+            var statusVal = $(this).data('status');
+            var studentStatusVal = $(this).data('student-status');
             var cached = (window.classSubjectEditCache || {})[classSubjectID] || {};
             var isDuo = ($(this).data('is-duo') == 1 || $(this).data('is-duo') === true || !!cached.is_duo);
             var papers = cached.papers || [];
+            var subclassName = cached.subclass_name
+                || $(this).closest('.card').find('.subclass-name').first().text().trim()
+                || '';
 
             destroySearchSelectsIn($('#editClassSubjectModal'));
 
             $('#edit_class_subject_id').val(classSubjectID);
             $('#edit_subclass_id').val(subclassID);
+            $('#edit_subclass_name').val(subclassName);
             $('#edit_subject_name').val(subjectName);
             $('#edit_is_duo').val(isDuo ? '1' : '0');
+            $('#edit_status_select').val(statusVal || cached.status || 'Active');
+            $('#edit_student_status_select').val(studentStatusVal || cached.student_status || 'Required');
 
             if (isDuo && papers.length) {
                 $('#editMainTeacherWrap').hide();
@@ -3773,6 +4137,8 @@
             var formData = {
                 class_subjectID: $('#edit_class_subject_id').val(),
                 subclassID: $('#edit_subclass_id').val(),
+                status: $('#edit_status_select').val(),
+                student_status: $('#edit_student_status_select').val(),
                 _token: $('input[name="_token"]', '#editClassSubjectForm').val()
             };
 
@@ -4156,3 +4522,4 @@
         });
     })(jQuery);
 </script>
+@endpush

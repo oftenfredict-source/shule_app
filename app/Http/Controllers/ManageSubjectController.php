@@ -1329,6 +1329,8 @@ class ManageSubjectController extends Controller
                 'class_subjectID' => 'required|exists:class_subjects,class_subjectID',
                 'subclassID' => 'required|exists:subclasses,subclassID',
                 'teacherID' => 'nullable|exists:teachers,id',
+                'status' => 'nullable|in:Active,Inactive',
+                'student_status' => 'nullable|in:Required,Optional',
                 'components' => 'nullable|array',
                 'components.*.componentID' => 'required_with:components|exists:school_subject_components,componentID',
                 'components.*.teacherID' => 'nullable|exists:teachers,id',
@@ -1378,6 +1380,13 @@ class ManageSubjectController extends Controller
                 && $subject->components
                 && $subject->components->count() > 0;
 
+            if ($request->filled('status')) {
+                $classSubject->status = $request->input('status');
+            }
+            if ($request->filled('student_status')) {
+                $classSubject->student_status = $request->input('student_status');
+            }
+
             if ($isDuo) {
                 $errors = [];
                 $componentAssignments = $this->normalizeComponentTeacherAssignments(
@@ -1398,7 +1407,7 @@ class ManageSubjectController extends Controller
                 $this->syncClassSubjectComponentTeachers($classSubject, $subject, $componentAssignments);
 
                 return response()->json([
-                    'success' => 'Duo paper teachers updated successfully!'
+                    'success' => 'Class subject updated successfully!'
                 ], 200);
             }
 
@@ -1419,7 +1428,7 @@ class ManageSubjectController extends Controller
             // Get old teacher ID before update
             $oldTeacherID = $classSubject->teacherID;
             
-            // Update teacher
+            // Update teacher (status / student_status already applied above when sent)
             $classSubject->teacherID = $teacherID;
             $classSubject->save();
 
@@ -1453,7 +1462,7 @@ class ManageSubjectController extends Controller
             }
 
             return response()->json([
-                'success' => 'Subject teacher updated successfully!'
+                'success' => 'Class subject updated successfully!'
             ], 200);
 
         } catch (\Exception $e) {

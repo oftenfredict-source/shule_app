@@ -13,34 +13,39 @@
 @endphp
 
 <div class="dropdown for-notification">
-    <button class="btn btn-secondary dropdown-toggle position-relative" type="button" id="sgpm-notifications" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false" style="background: transparent; border: none;">
-        <i class="fa fa-bullseye" style="color: #666; font-size: 1.2rem;"></i>
+    <button class="btn btn-secondary dropdown-toggle position-relative header-notif-toggle" type="button" id="sgpm-notifications" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+        <i class="fa fa-bullseye header-icon-muted"></i>
         @if($sgpmNotificationCount > 0)
-            <span class="count bg-danger" style="position: absolute; top: -5px; right: -5px; border-radius: 50%; padding: 2px 5px; font-size: 0.7rem; color: white;">{{ $sgpmNotificationCount }}</span>
+            <span class="count bg-danger notification-count">{{ $sgpmNotificationCount }}</span>
         @endif
     </button>
-    <div class="dropdown-menu" aria-labelledby="sgpm-notifications" style="max-width: 350px; min-width: 280px; padding: 0; box-shadow: 0 5px 15px rgba(0,0,0,0.1); border-radius: 10px; border: none;">
-        <p class="px-3 py-2 mb-0" style="font-weight: bold; border-bottom: 1px solid #f0f0f0; color: #940000;">Strategic Management</p>
-        <div style="max-height: 300px; overflow-y: auto;">
-            @if($sgpmNotifications->isEmpty())
-                <p class="px-3 py-3 mb-0 text-center text-muted">No new notifications</p>
-            @else
-                @foreach($sgpmNotifications as $notification)
-                    <a class="dropdown-item media sgpm-notification-item" href="{{ $notification->link ?? '#' }}" data-id="{{ $notification->notificationID }}" style="padding: 10px 15px; border-bottom: 1px solid #f8f8f8; white-space: normal;">
-                        <div class="media-body">
-                            <p style="margin: 0; font-size: 0.85rem; color: #333; font-weight: 600;">{{ $notification->title }}</p>
-                            <p style="margin: 0; font-size: 0.8rem; color: #666;">{{ $notification->message }}</p>
-                            <small style="color: #888;">{{ $notification->created_at->diffForHumans() }}</small>
-                        </div>
-                    </a>
-                @endforeach
+    <div class="dropdown-menu header-notif-menu" aria-labelledby="sgpm-notifications">
+        <div class="perm-bell-head">
+            <p class="red">Strategic Management: {{ $sgpmNotificationCount }}</p>
+            @if($sgpmNotificationCount > 0)
+                <button type="button" id="mark-all-sgpm-read" style="border:0;background:transparent;color:#940000;font-size:12px;font-weight:700;padding:0;cursor:pointer;">Mark all as read</button>
             @endif
         </div>
-        @if($sgpmNotificationCount > 0)
-            <div class="text-center py-2 border-top">
-                <a class="small text-primary" href="#" id="mark-all-sgpm-read">Mark all as read</a>
-            </div>
-        @endif
+        <div class="header-notif-list">
+            @forelse($sgpmNotifications as $notification)
+                <a class="bell-note is-unread sgpm-notification-item" href="{{ $notification->link ?? '#' }}" data-id="{{ $notification->notificationID }}">
+                    <div class="bell-note-icon"><i class="fa fa-bullseye"></i></div>
+                    <div class="bell-note-main">
+                        <div class="bell-note-top">
+                            <div class="bell-note-title">{{ $notification->title }}</div>
+                            <div class="bell-note-time">{{ $notification->created_at->diffForHumans() }}</div>
+                        </div>
+                        <div class="bell-note-meta">{{ $notification->message }}</div>
+                    </div>
+                </a>
+            @empty
+                <div class="bell-note is-read">
+                    <div class="bell-note-main">
+                        <div class="bell-note-title">No notifications.</div>
+                    </div>
+                </div>
+            @endforelse
+        </div>
     </div>
 </div>
 

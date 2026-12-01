@@ -1,12 +1,8 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
-
-<meta name="csrf-token" content="{{ csrf_token() }}">
+@extends(($user_type == 'Admin' || $user_type == 'Staff') ? 'layouts.admin_corp' : 'layouts.teacher_corp')
+@section('title', 'Attendance Management - ShuleXpert')
+@section('page_title', 'Attendance Management')
+@section('page_breadcrumb', 'Academic')
+@section('content')
 
 <style>
     :root {
@@ -16,9 +12,7 @@
         --att-muted: #6b7280;
     }
 
-    body {
-        background-color: #f4f5f7;
-    }
+    /* page uses admin_corp / teacher_corp background */
 
     /* ── Page header ── */
     .att-page-header {
@@ -487,12 +481,219 @@
             width: 100%;
         }
     }
+
+    /* Premium shell overlays */
+    .sx-att-page,
+    .sx-att-page .btn,
+    .sx-att-page .form-control,
+    .sx-att-page .form-select,
+    .sx-att-page .table,
+    .sx-att-modal,
+    .sx-att-modal .btn,
+    .sx-att-modal .form-control,
+    .sx-att-modal .form-select {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-att-page,
+    .sx-att-page label,
+    .sx-att-page p,
+    .sx-att-page small,
+    .sx-att-page .text-muted,
+    .sx-att-page strong,
+    .sx-att-page h2,
+    .sx-att-page h4,
+    .sx-att-page h5,
+    .sx-att-page h6 {
+        color: #000;
+    }
+    .sx-att-page .btn,
+    .sx-att-page .form-control,
+    .sx-att-page .form-select,
+    .sx-att-page .card,
+    .sx-att-modal .btn,
+    .sx-att-modal .form-control,
+    .sx-att-modal .form-select,
+    .sx-att-modal .modal-content {
+        border-radius: 0 !important;
+    }
+    .sx-att-toolbar,
+    .sx-att-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
+    }
+    .sx-att-toolbar { padding: 1rem 1.15rem; }
+    .sx-att-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-att-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-att-toolbar .section-hint {
+        font-size: 0.82rem; margin: 0; color: #000 !important;
+    }
+    .bg-primary-custom { background-color: #940000 !important; color: #fff !important; }
+    .text-primary-custom { color: #940000 !important; }
+    .btn-primary-custom {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
+        border-radius: 0; font-weight: 700;
+    }
+    .btn-primary-custom:hover,
+    .btn-primary-custom:focus {
+        background: #7a0000 !important; border-color: #7a0000 !important; color: #fff !important;
+    }
+    .sx-att-page .btn-secondary,
+    .sx-att-modal .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+        border-radius: 0 !important; font-weight: 700;
+    }
+    .sx-att-page .btn-secondary:hover,
+    .sx-att-modal .btn-secondary:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
+    }
+
+    .att-page-header { display: none !important; }
+
+    .att-mode-switch {
+        background: #fff !important;
+        border: 1px solid #f0e4e4 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04) !important;
+        padding: 0.75rem !important;
+        margin-bottom: 1.25rem !important;
+        gap: 0.4rem !important;
+    }
+    .att-mode-btn {
+        border-radius: 0 !important;
+        border: 1px solid #ddd !important;
+        background: #fff !important;
+        color: #000 !important;
+        font-weight: 700 !important;
+        min-height: 44px !important;
+        padding: 0.55rem 0.85rem !important;
+        box-shadow: none !important;
+    }
+    .att-mode-btn .att-mode-icon {
+        width: 28px !important; height: 28px !important;
+        background: #fff5f5 !important; color: #940000 !important;
+        font-size: 0.95rem !important;
+    }
+    .att-mode-btn:hover:not(.active) {
+        background: #fff5f5 !important;
+        border-color: #940000 !important;
+        color: #940000 !important;
+    }
+    .att-mode-btn.active {
+        background: #fff5f5 !important;
+        color: #940000 !important;
+        border-color: #940000 !important;
+        border-bottom: 3px solid #940000 !important;
+        box-shadow: none !important;
+    }
+    .att-mode-btn.active .att-mode-icon {
+        background: #940000 !important; color: #fff !important;
+    }
+
+    .att-filter-panel {
+        background: #fff !important;
+        border: 1px solid #f0e4e4 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04) !important;
+        margin-bottom: 1.25rem !important;
+    }
+    .att-filter-panel-head {
+        background: #fff !important;
+        color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        padding: 0.85rem 1.15rem !important;
+    }
+    .att-filter-panel-head i { color: #940000 !important; opacity: 1 !important; }
+    .att-filter-panel-head h5 { color: #000 !important; font-weight: 700 !important; }
+    .att-filter-panel-head small { color: #000 !important; opacity: 1 !important; }
+    .att-filter-panel-body { padding: 1rem 1.15rem 1.25rem !important; }
+    .att-filter-item label { color: #000 !important; }
+    .att-filter-hint { color: #000 !important; }
+    .att-filter-btn {
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        background: #940000 !important;
+    }
+    .att-filter-btn:hover { background: #7a0000 !important; box-shadow: none !important; }
+
+    .att-sms-strip {
+        background: #fff !important;
+        border: 1px solid #f0e4e4 !important;
+        border-left: 4px solid #940000 !important;
+    }
+    .att-sms-strip label { color: #000 !important; }
+
+    .data-table-card,
+    .stats-card,
+    .chart-card,
+    .search-card {
+        border-radius: 0 !important;
+        border: 1px solid #f0e4e4 !important;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04) !important;
+    }
+    .sx-att-page .table thead th {
+        background: #fafafa !important; color: #000 !important; border-color: #eee !important;
+        font-weight: 700;
+    }
+
+    .swal2-container { z-index: 30000 !important; }
+
+    .sx-att-modal { z-index: 1080 !important; }
+    .sx-att-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem); margin: 0.75rem auto;
+        display: flex; align-items: flex-start;
+    }
+    .sx-att-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem); width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-att-modal .modal-header {
+        background: #fff !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
+    }
+    .sx-att-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-att-modal .modal-title {
+        color: #000 !important; font-weight: 700; font-size: 1.05rem; margin: 0;
+    }
+    .sx-att-modal .modal-title i { color: #940000 !important; }
+    .sx-att-modal .btn-close { color: #000 !important; opacity: 1; }
+    .sx-att-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        background: #fcfcfc !important; color: #000 !important; padding: 1.15rem 1.25rem;
+    }
+    .sx-att-modal .modal-footer {
+        flex: 0 0 auto !important; background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+        display: flex !important; flex-wrap: wrap; justify-content: flex-end;
+    }
 </style>
 
-<div class="container-fluid" style="padding: 20px;">
-
-    <div class="att-page-header no-print">
-        <h2><i class="bi bi-calendar-check"></i> Attendance Management</h2>
+<div class="sx-att-page">
+    <div class="sx-att-toolbar no-print">
+        <div class="sx-att-toolbar-row">
+            <div>
+                <h2 class="section-title">Attendance management</h2>
+                <p class="section-hint">System, fingerprint and exam attendance records.</p>
+            </div>
+        </div>
     </div>
 
     <!-- Mode switch: System / Fingerprint / Exam -->
@@ -546,7 +747,6 @@
             <div class="att-filter-panel-head">
                 <i class="bi bi-sliders"></i>
                 <h5>Search System Attendance</h5>
-                <small>Filter by class, stream, date, month, year + status</small>
             </div>
             <div class="att-filter-panel-body">
                 <form id="searchAttendanceForm">
@@ -559,22 +759,18 @@
                                 <option value="month">By Month</option>
                                 <option value="year">By Year</option>
                             </select>
-                            <span class="att-filter-hint">How to search attendance</span>
                         </div>
                         <div class="att-filter-item att-filter-item--medium" id="date_field" style="display: flex;">
                             <label>Date</label>
                             <input type="date" class="form-control" id="date" name="date" value="{{ date('Y-m-d') }}">
-                            <span class="att-filter-hint">Specific day</span>
                         </div>
                         <div class="att-filter-item att-filter-item--medium" id="from_date_field" style="display: none;">
                             <label>From Date</label>
                             <input type="date" class="form-control" id="from_date" name="from_date">
-                            <span class="att-filter-hint">Range start</span>
                         </div>
                         <div class="att-filter-item att-filter-item--medium" id="to_date_field" style="display: none;">
                             <label>To Date</label>
                             <input type="date" class="form-control" id="to_date" name="to_date">
-                            <span class="att-filter-hint">Range end</span>
                         </div>
                         <div class="att-filter-item att-filter-item--narrow" id="year_field" style="display: none;">
                             <label>Year</label>
@@ -583,7 +779,6 @@
                                     <option value="{{ $y }}" {{ $y == date('Y') ? 'selected' : '' }}>{{ $y }}</option>
                                 @endfor
                             </select>
-                            <span class="att-filter-hint">Calendar year</span>
                         </div>
                         <div class="att-filter-item att-filter-item--narrow" id="month_field" style="display: none;">
                             <label>Month</label>
@@ -601,14 +796,12 @@
                                 <option value="11">November</option>
                                 <option value="12">December</option>
                             </select>
-                            <span class="att-filter-hint">Month name</span>
                         </div>
                         @if(isset($isCoordinatorView) && $isCoordinatorView && $selectedClass)
                         <div class="att-filter-item att-filter-item--medium">
                             <label>Main Class</label>
                             <input type="text" class="form-control" value="{{ $selectedClass->class_name }}" readonly style="background:#f3f4f6;cursor:not-allowed;">
                             <input type="hidden" name="classID" id="lockedClassID" value="{{ $classIDParam }}">
-                            <span class="att-filter-hint"><i class="bi bi-lock-fill"></i> Coordinator class (locked)</span>
                         </div>
                         <div class="att-filter-item att-filter-item--medium">
                             <label>Subclass / Stream</label>
@@ -618,7 +811,6 @@
                                     <option value="{{ $subclass->subclassID }}">{{ $subclass->display_name }}</option>
                                 @endforeach
                             </select>
-                            <span class="att-filter-hint">All streams or one stream</span>
                         </div>
                         @else
                         <div class="att-filter-item att-filter-item--medium">
@@ -629,7 +821,6 @@
                                     <option value="{{ $mc->classID }}">{{ $mc->class_name }}</option>
                                 @endforeach
                             </select>
-                            <span class="att-filter-hint">All or one main class</span>
                         </div>
                         <div class="att-filter-item att-filter-item--medium">
                             <label>Subclass / Stream</label>
@@ -639,7 +830,6 @@
                                     <option value="{{ $subclass->subclassID }}" data-class-id="{{ $subclass->classID ?? '' }}">{{ $subclass->display_name }}</option>
                                 @endforeach
                             </select>
-                            <span class="att-filter-hint">All streams or one stream</span>
                         </div>
                         @endif
                         <div class="att-filter-item att-filter-item--medium">
@@ -651,7 +841,6 @@
                                 <option value="Sick">Sick</option>
                                 <option value="Excused">Permission</option>
                             </select>
-                            <span class="att-filter-hint">Filter students by status</span>
                         </div>
                         <div class="att-filter-item att-filter-item--medium">
                             <label>Enrollment Status</label>
@@ -663,7 +852,6 @@
                                 <option value="Cancelled">Cancelled</option>
                                 <option value="all">All enrollments</option>
                             </select>
-                            <span class="att-filter-hint">Header academic year: <strong>{{ $academicYearLabel ?? '-' }}</strong></span>
                         </div>
                         <div class="att-filter-action">
                             <button type="submit" class="att-filter-btn">
@@ -715,7 +903,6 @@
             <div class="att-filter-panel-head">
                 <i class="bi bi-fingerprint"></i>
                 <h5>Search Fingerprint Attendance</h5>
-                <small>Device check-in / check-out records</small>
             </div>
             <div class="att-filter-panel-body">
                 <form id="searchFingerprintAttendanceForm">
@@ -725,7 +912,6 @@
                             <label>Main Class</label>
                             <input type="text" class="form-control" value="{{ $selectedClass->class_name }}" readonly style="background:#f3f4f6;cursor:not-allowed;">
                             <input type="hidden" name="classID" id="fingerprintLockedClassID" value="{{ $classIDParam }}">
-                            <span class="att-filter-hint"><i class="bi bi-lock-fill"></i> Coordinator class (locked)</span>
                         </div>
                         <div class="att-filter-item att-filter-item--medium">
                             <label>Subclass</label>
@@ -735,7 +921,6 @@
                                     <option value="{{ $subclass->subclassID }}">{{ $subclass->display_name }}</option>
                                 @endforeach
                             </select>
-                            <span class="att-filter-hint">Optional subclass filter</span>
                         </div>
                         @endif
                         <div class="att-filter-item att-filter-item--medium">
@@ -746,7 +931,6 @@
                                 <option value="month">By Month</option>
                                 <option value="year">By Year</option>
                             </select>
-                            <span class="att-filter-hint">How to search attendance</span>
                         </div>
                         <div class="att-filter-item att-filter-item--medium">
                             <label>Enrollment Status</label>
@@ -758,12 +942,10 @@
                                 <option value="Cancelled">Cancelled</option>
                                 <option value="all">All enrollments</option>
                             </select>
-                            <span class="att-filter-hint">Header year: <strong>{{ $academicYearLabel ?? '-' }}</strong></span>
                         </div>
                         <div class="att-filter-item att-filter-item--medium" id="fingerprint_date_field" style="display: none;">
                             <label>Date</label>
                             <input type="date" class="form-control" id="fingerprint_date" name="date">
-                            <span class="att-filter-hint">Specific day</span>
                         </div>
                         <div class="att-filter-item att-filter-item--narrow" id="fingerprint_year_field" style="display: none;">
                             <label>Year</label>
@@ -772,7 +954,6 @@
                                     <option value="{{ $y }}" {{ $y == date('Y') ? 'selected' : '' }}>{{ $y }}</option>
                                 @endfor
                             </select>
-                            <span class="att-filter-hint">Calendar year</span>
                         </div>
                         <div class="att-filter-item att-filter-item--narrow" id="fingerprint_month_field" style="display: none;">
                             <label>Month</label>
@@ -790,7 +971,6 @@
                                 <option value="11">November</option>
                                 <option value="12">December</option>
                             </select>
-                            <span class="att-filter-hint">Month name</span>
                         </div>
                         <div class="att-filter-action">
                             <button type="submit" class="att-filter-btn">
@@ -843,7 +1023,6 @@
             <div class="att-filter-panel-head">
                 <i class="bi bi-journal-check"></i>
                 <h5>Filter Exam Attendance</h5>
-                <small>Select exam, class, and subject</small>
             </div>
             <div class="att-filter-panel-body">
                 <div class="att-filter-row">
@@ -858,42 +1037,36 @@
                                 }
                             @endphp
                         </select>
-                        <span class="att-filter-hint">Academic year</span>
                     </div>
                     <div class="att-filter-item att-filter-item--narrow">
                         <label>Term</label>
                         <select class="form-select" id="examFilterTerm" disabled>
                             <option value="">Select Term</option>
                         </select>
-                        <span class="att-filter-hint">After year</span>
                     </div>
                     <div class="att-filter-item att-filter-item--medium">
                         <label>Exam Name</label>
                         <select class="form-select" id="examFilterExam" disabled>
                             <option value="">Select Exam</option>
                         </select>
-                        <span class="att-filter-hint">Examination</span>
                     </div>
                     <div class="att-filter-item att-filter-item--medium">
                         <label>Main Class</label>
                         <select class="form-select" id="examFilterMainClass">
                             <option value="">All Classes</option>
                         </select>
-                        <span class="att-filter-hint">Optional filter</span>
                     </div>
                     <div class="att-filter-item att-filter-item--medium">
                         <label>Subclass</label>
                         <select class="form-select" id="examFilterSubclass" disabled>
                             <option value="">All Subclasses</option>
                         </select>
-                        <span class="att-filter-hint">After main class</span>
                     </div>
                     <div class="att-filter-item att-filter-item--medium">
                         <label>Subject</label>
                         <select class="form-select" id="examFilterSubject">
                             <option value="">All Subjects</option>
                         </select>
-                        <span class="att-filter-hint">Optional filter</span>
                     </div>
                 </div>
             </div>
@@ -933,13 +1106,13 @@
 
         <!-- Students Table -->
         <div id="examStudentsTableContainer" style="display: none;">
-            <div class="card" style="border: 1px solid #e9ecef; border-radius: 4px;">
-                <div class="card-header" style="background-color: #940000; color: white; padding: 15px 20px;">
-                    <h5 class="mb-0">
-                        <i class="bi bi-people me-2"></i>Students Attendance
+            <div class="card" style="border: 1px solid #f0e4e4; border-radius: 0; border-top: 4px solid #940000;">
+                <div class="card-header" style="background:#fff; color:#000; padding: 0.85rem 1.15rem; border-bottom:1px solid #f0e4e4;">
+                    <h5 class="mb-0" style="font-weight:700;color:#000;">
+                        <i class="bi bi-people me-2" style="color:#940000;"></i>Students attendance
                     </h5>
                 </div>
-                <div class="card-body" style="padding: 25px;">
+                <div class="card-body" style="padding: 1.15rem 1.25rem;">
                     <div class="table-responsive">
                         <table class="table table-bordered table-hover" id="examStudentsTable">
                             <thead class="table-light">
@@ -967,37 +1140,190 @@
 </div>
 
 <!-- Student Details Modal -->
-<div class="modal fade" id="studentDetailsModal" tabindex="-1" aria-labelledby="studentDetailsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-fullscreen-lg-down" style="max-width: 95%;">
+<div class="modal fade sx-att-modal" id="studentDetailsModal" tabindex="-1" aria-labelledby="studentDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable" style="max-width: 95%;">
         <div class="modal-content">
-            <div class="modal-header" style="border-bottom: 2px solid #e9ecef; padding: 20px 25px;">
-                <h5 class="modal-title" id="studentDetailsModalLabel" style="font-weight: 600; font-size: 1.25rem;">
-                    <i class="bi bi-person me-2"></i>Student Attendance Details
-                </h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Attendance</div>
+                    <h5 class="modal-title" id="studentDetailsModalLabel">
+                        <i class="bi bi-person me-2"></i>Student attendance details
+                    </h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" id="studentDetailsContent" style="padding: 25px;">
+            <div class="modal-body" id="studentDetailsContent">
                 <!-- Content will be loaded here -->
             </div>
-            <div class="modal-footer border-top" id="studentDetailsModalFooter" style="display: none;">
-                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
-                <button type="button" class="btn btn-danger" id="exportStudentAttendancePdfBtn">
-                    <i class="bi bi-file-earmark-pdf"></i> Download PDF Report
+            <div class="modal-footer" id="studentDetailsModalFooter" style="display: none;">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary-custom" id="exportStudentAttendancePdfBtn">
+                    <i class="bi bi-file-earmark-pdf"></i> Download PDF report
                 </button>
             </div>
         </div>
     </div>
 </div>
 
-<!-- Bootstrap Icons -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+<!-- Student Missed Subjects Modal -->
+<div class="modal fade sx-att-modal" id="studentMissedSubjectsModal" tabindex="-1" aria-labelledby="studentMissedSubjectsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Exam attendance</div>
+                    <h5 class="modal-title" id="studentMissedSubjectsModalLabel">
+                        <i class="bi bi-person"></i> Missed subjects
+                    </h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body" id="studentMissedSubjectsModalBody">
+                <!-- Content will be loaded here -->
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
 
-<!-- Bootstrap 5 JS Bundle -->
+@include('partials.attendance_sms_modal')
+
+<!-- Status-filter Attendance SMS Modal -->
+<div class="modal fade sx-att-modal" id="attendanceStatusSmsModal" tabindex="-1" role="dialog" aria-hidden="true">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Attendance SMS</div>
+                    <h5 class="modal-title">
+                        <i class="bi bi-chat-dots"></i> Send SMS, filtered attendance
+                    </h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="attStatusSmsDisabled" class="alert alert-warning d-none"></div>
+                <div id="attStatusSmsContent" class="d-none">
+                    <div class="alert alert-info border-0 shadow-sm mb-3">
+                        <div><strong>Status:</strong> <span id="attStatusSmsStatusLabel">-</span></div>
+                        <div><strong>Period:</strong> <span id="attStatusSmsPeriodLabel">-</span></div>
+                        <div class="small text-muted mt-1">Parents of students matching this filter. SMS lists each matching day.</div>
+                    </div>
+
+                    <div class="mb-3">
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="font-weight-bold mb-0"><i class="bi bi-chat-left-text"></i> SMS Sample</label>
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="attStatusSmsResetTemplate">Reset</button>
+                        </div>
+                        <div class="small text-muted mb-2">
+                            Unaweza kuhariri maandishi. <strong>Values zilizofungwa</strong> (jina, period, siku) haziwezi kuhaririwa, zinajaza automatic kwa kila mwanafunzi.
+                        </div>
+                        <div id="attStatusSmsEditor"
+                             class="form-control"
+                             contenteditable="true"
+                             style="min-height: 140px; white-space: pre-wrap; line-height: 1.5; border-radius: 0; font-size: 0.92rem;"></div>
+                        <style>
+                            #attStatusSmsEditor .sms-locked {
+                                display: inline;
+                                background: #fff3cd;
+                                border: 1px solid #f0d78c;
+                                color: #7a5b00;
+                                padding: 0 4px;
+                                margin: 0 1px;
+                                border-radius: 2px;
+                                font-weight: 600;
+                                cursor: default;
+                                user-select: none;
+                                white-space: pre-wrap;
+                            }
+                        </style>
+                        <div id="attStatusSmsTemplateError" class="text-danger small mt-1 d-none"></div>
+                    </div>
+
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div class="custom-control custom-checkbox">
+                            <input type="checkbox" class="custom-control-input" id="attStatusSmsSelectAll">
+                            <label class="custom-control-label font-weight-bold" for="attStatusSmsSelectAll">Select All</label>
+                        </div>
+                        <span class="badge badge-success" id="attStatusSmsSelectedCount" style="font-size: 1rem;">Receivers: 0</span>
+                    </div>
+                    <div class="table-responsive" style="max-height: 320px;">
+                        <table class="table table-sm table-hover">
+                            <thead class="bg-light sticky-top">
+                                <tr>
+                                    <th style="width: 40px;"></th>
+                                    <th>Parent Of</th>
+                                    <th>Days</th>
+                                    <th>Phone</th>
+                                    <th class="text-center" style="width: 120px;">Status</th>
+                                </tr>
+                            </thead>
+                            <tbody id="attStatusSmsList"></tbody>
+                        </table>
+                    </div>
+                    <div id="attStatusSmsProgressArea" class="mt-4 d-none">
+                        <hr>
+                        <div class="d-flex justify-content-between mb-1">
+                            <span class="font-weight-bold text-primary-custom">Sending Progress</span>
+                            <span id="attStatusSmsProgressText" class="small">0 / 0</span>
+                        </div>
+                        <div class="progress" style="height: 22px;">
+                            <div id="attStatusSmsProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-success" style="width: 0%;">0%</div>
+                        </div>
+                        <div id="attStatusSmsDeliverySummary" class="text-center small mt-2"></div>
+                    </div>
+                </div>
+                <div id="attStatusSmsLoading" class="text-center py-5">
+                    <div class="spinner-border text-primary" role="status"></div>
+                    <p class="mt-2 text-muted small mb-0">Loading parents...</p>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal" id="attStatusSmsCancelBtn">Cancel</button>
+                <button type="button" class="btn btn-primary-custom" id="attStatusSmsStartBtn" disabled>
+                    <i class="bi bi-send"></i> Start Sending SMS
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@endsection
+
+@push('scripts')
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
+<script>
+(function(){
+    var $sx = window.jQuery || window.$;
+    if (!$sx) return;
+    if (typeof $sx.fn.modal !== 'function') {
+        $sx.fn.modal = function(action){
+            return this.each(function(){
+                var el = this;
+                if (!(window.bootstrap && bootstrap.Modal)) return;
+                var opts = {};
+                if (el.getAttribute('data-backdrop') === 'static' || el.getAttribute('data-bs-backdrop') === 'static') {
+                    opts.backdrop = 'static';
+                    opts.keyboard = false;
+                }
+                var inst = bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el, opts);
+                if (action === 'hide' || action === 'dispose') inst.hide();
+                else inst.show();
+            });
+        };
+        $sx.fn.modal._sxBs5 = true;
+    }
+    document.querySelectorAll('.sx-att-modal, #attendanceSmsModal').forEach(function(m){
+        if (m.parentElement !== document.body) document.body.appendChild(m);
+    });
+})();
+</script>
 <!-- Chart.js Library -->
 <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
 
-<!-- DataTables CSS -->
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.6/css/dataTables.bootstrap5.min.css">
 <script src="https://cdn.datatables.net/1.13.6/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.6/js/dataTables.bootstrap5.min.js"></script>
 
@@ -4166,124 +4492,6 @@
     }
 </script>
 
-<!-- Student Missed Subjects Modal -->
-<div class="modal fade" id="studentMissedSubjectsModal" tabindex="-1" aria-labelledby="studentMissedSubjectsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg">
-        <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="studentMissedSubjectsModalLabel">
-                    <i class="bi bi-person"></i> Missed Subjects
-                </h5>
-                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <div class="modal-body" id="studentMissedSubjectsModalBody">
-                <!-- Content will be loaded here -->
-            </div>
-        </div>
-    </div>
-</div>
-
-@include('partials.attendance_sms_modal')
-
-<!-- Status-filter Attendance SMS Modal -->
-<div class="modal fade" id="attendanceStatusSmsModal" tabindex="-1" role="dialog" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title">
-                    <i class="bi bi-chat-dots"></i> Send SMS, Filtered Attendance
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div id="attStatusSmsDisabled" class="alert alert-warning d-none"></div>
-                <div id="attStatusSmsContent" class="d-none">
-                    <div class="alert alert-info border-0 shadow-sm mb-3">
-                        <div><strong>Status:</strong> <span id="attStatusSmsStatusLabel">-</span></div>
-                        <div><strong>Period:</strong> <span id="attStatusSmsPeriodLabel">-</span></div>
-                        <div class="small text-muted mt-1">Parents of students matching this filter. SMS lists each matching day.</div>
-                    </div>
-
-                    <div class="mb-3">
-                        <div class="d-flex justify-content-between align-items-center mb-1">
-                            <label class="font-weight-bold mb-0"><i class="bi bi-chat-left-text"></i> SMS Sample</label>
-                            <button type="button" class="btn btn-sm btn-outline-secondary" id="attStatusSmsResetTemplate">Reset</button>
-                        </div>
-                        <div class="small text-muted mb-2">
-                            Unaweza kuhariri maandishi. <strong>Values zilizofungwa</strong> (jina, period, siku) haziwezi kuhaririwa, zinajaza automatic kwa kila mwanafunzi.
-                        </div>
-                        <div id="attStatusSmsEditor"
-                             class="form-control"
-                             contenteditable="true"
-                             style="min-height: 140px; white-space: pre-wrap; line-height: 1.5; border-radius: 0; font-size: 0.92rem;"></div>
-                        <style>
-                            #attStatusSmsEditor .sms-locked {
-                                display: inline;
-                                background: #fff3cd;
-                                border: 1px solid #f0d78c;
-                                color: #7a5b00;
-                                padding: 0 4px;
-                                margin: 0 1px;
-                                border-radius: 2px;
-                                font-weight: 600;
-                                cursor: default;
-                                user-select: none;
-                                white-space: pre-wrap;
-                            }
-                        </style>
-                        <div id="attStatusSmsTemplateError" class="text-danger small mt-1 d-none"></div>
-                    </div>
-
-                    <div class="d-flex justify-content-between align-items-center mb-3">
-                        <div class="custom-control custom-checkbox">
-                            <input type="checkbox" class="custom-control-input" id="attStatusSmsSelectAll">
-                            <label class="custom-control-label font-weight-bold" for="attStatusSmsSelectAll">Select All</label>
-                        </div>
-                        <span class="badge badge-success" id="attStatusSmsSelectedCount" style="font-size: 1rem;">Receivers: 0</span>
-                    </div>
-                    <div class="table-responsive" style="max-height: 320px;">
-                        <table class="table table-sm table-hover">
-                            <thead class="bg-light sticky-top">
-                                <tr>
-                                    <th style="width: 40px;"></th>
-                                    <th>Parent Of</th>
-                                    <th>Days</th>
-                                    <th>Phone</th>
-                                    <th class="text-center" style="width: 120px;">Status</th>
-                                </tr>
-                            </thead>
-                            <tbody id="attStatusSmsList"></tbody>
-                        </table>
-                    </div>
-                    <div id="attStatusSmsProgressArea" class="mt-4 d-none">
-                        <hr>
-                        <div class="d-flex justify-content-between mb-1">
-                            <span class="font-weight-bold text-primary-custom">Sending Progress</span>
-                            <span id="attStatusSmsProgressText" class="small">0 / 0</span>
-                        </div>
-                        <div class="progress" style="height: 22px;">
-                            <div id="attStatusSmsProgressBar" class="progress-bar progress-bar-striped progress-bar-animated bg-success" style="width: 0%;">0%</div>
-                        </div>
-                        <div id="attStatusSmsDeliverySummary" class="text-center small mt-2"></div>
-                    </div>
-                </div>
-                <div id="attStatusSmsLoading" class="text-center py-5">
-                    <div class="spinner-border text-primary" role="status"></div>
-                    <p class="mt-2 text-muted small mb-0">Loading parents...</p>
-                </div>
-            </div>
-            <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal" id="attStatusSmsCancelBtn">Cancel</button>
-                <button type="button" class="btn btn-primary-custom" id="attStatusSmsStartBtn" disabled>
-                    <i class="bi bi-send"></i> Start Sending SMS
-                </button>
-            </div>
-        </div>
-    </div>
-</div>
-
 <script>
 document.addEventListener('DOMContentLoaded', function () {
     const btn = document.getElementById('btnOpenAttendanceSms');
@@ -4640,5 +4848,4 @@ document.addEventListener('DOMContentLoaded', function () {
     });
 })(window.jQuery);
 </script>
-
-@include('includes.footer')
+@endpush

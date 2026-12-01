@@ -21,6 +21,10 @@ class Block extends Model
         'block_items',
         'description',
         'status',
+        'matron_type',
+        'matron_ref_id',
+        'patron_type',
+        'patron_ref_id',
     ];
 
     public function school()

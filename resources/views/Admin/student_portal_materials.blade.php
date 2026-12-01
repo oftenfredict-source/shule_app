@@ -1,32 +1,407 @@
-@if(($user_type ?? '') === 'Admin')
-@include('includes.Admin_nav')
-@else
-@include('includes.teacher_nav')
-@endif
+@extends(($user_type == 'Admin' || $user_type == 'Staff') ? 'layouts.admin_corp' : 'layouts.teacher_corp')
+@section('title', 'Learning Portal - ShuleXpert')
+@section('page_title', 'Learning Portal')
+@section('page_breadcrumb', 'Services')
 
-<link rel="stylesheet" href="{{ asset('css/learning-portal-hub.css') }}?v=5">
+@section('page_actions')
+    @if(!empty($enabled))
+        <a href="{{ route('student_portal.login') }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm">
+            <i class="fa fa-external-link"></i> Open student view
+        </a>
+        <a href="{{ route('student_portal.math') }}" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm">
+            <i class="fa fa-calculator"></i> Math Space
+        </a>
+    @endif
+@endsection
 
+@push('styles')
+
+<link rel="stylesheet" href="{{ asset('css/learning-portal-hub.css') }}?v=7">
+<style>
+    /* Match GXON teacher cards (duty book / attendance / black book) */
+    .sx-admin-lph.lph {
+        --lph-display: inherit;
+        --lph-ui: inherit;
+        --lph-surface: #fff;
+        --lph-elevated: #fcf7f7;
+        --lph-chip: #fcf7f7;
+        --lph-line: #e6e6e6;
+        font-family: inherit;
+        padding-bottom: 1.25rem;
+    }
+
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph p,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph span:not(.lph-badge),
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph small,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph strong,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph div,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph h2,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph label,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph .lph-item-title,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph .lph-item-meta,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph .lph-stat .n,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph .lph-stat .l,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph .lph-table td {
+        color: #000 !important;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph .lph-table th,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph .lph-item-meta a,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph .lph-stat .n {
+        color: #940000 !important;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-admin-lph .lph-tabs button:not(.active) {
+        color: #333 !important;
+    }
+
+    .sx-admin-lph .lph-intro,
+    .sx-admin-lph .lph-panel,
+    .sx-admin-lph .lph-stat,
+    .sx-admin-lph .lph-tabs,
+    .sx-admin-lph .lph-item,
+    .sx-admin-lph .lph-q,
+    .sx-admin-lph .lph-section,
+    .sx-admin-lph .lph-empty,
+    .sx-admin-lph .lph-quiz-add-row,
+    .sx-admin-lph .lph-result-card {
+        background: #fff !important;
+        border: 1px solid #e6e6e6 !important;
+        border-radius: 0 !important;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06) !important;
+    }
+
+    .sx-admin-lph .lph-intro,
+    .sx-admin-lph .lph-panel,
+    .sx-admin-lph .lph-stat {
+        border-top: 4px solid #940000 !important;
+        border-left: 1px solid #e6e6e6 !important;
+    }
+
+    .sx-admin-lph .lph-stat::before { display: none !important; }
+
+    .sx-admin-lph .lph-intro {
+        padding: 1rem 1.15rem;
+        margin-bottom: 1rem;
+        font-size: 0.9rem;
+        font-weight: 600;
+    }
+
+    .sx-admin-lph .lph-stats { gap: 0.85rem; margin-bottom: 1rem; }
+    .sx-admin-lph .lph-stat {
+        padding: 1rem 1.1rem;
+        overflow: visible;
+    }
+    .sx-admin-lph .lph-stat .n {
+        font-size: 1.45rem !important;
+        font-weight: 700 !important;
+        letter-spacing: -0.02em;
+        line-height: 1.15;
+    }
+    .sx-admin-lph .lph-stat .l {
+        margin-top: 0.4rem;
+        font-size: 0.72rem !important;
+        font-weight: 700 !important;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #666 !important;
+    }
+
+    .sx-admin-lph .lph-tabs {
+        gap: 0.35rem;
+        padding: 0.55rem;
+        margin-bottom: 1rem;
+        background: #fff !important;
+        border-top: 1px solid #e6e6e6 !important;
+    }
+    .sx-admin-lph .lph-tabs button {
+        border-radius: 0 !important;
+        border: 1px solid #e6e6e6;
+        background: #fff;
+        font-weight: 800 !important;
+        font-size: 0.75rem !important;
+        letter-spacing: 0.03em;
+        padding: 0.55rem 0.85rem;
+    }
+    .sx-admin-lph .lph-tabs button.active {
+        background: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
+    }
+
+    .sx-admin-lph .lph-panel {
+        padding: 1.15rem 1.25rem !important;
+    }
+    .sx-admin-lph .lph-panel-head {
+        margin-bottom: 1rem;
+        padding-bottom: 0.75rem;
+        border-bottom: 1px solid rgba(148, 0, 0, 0.1) !important;
+    }
+    .sx-admin-lph .lph-panel-head h2 {
+        font-size: 0.78rem !important;
+        font-weight: 800 !important;
+        letter-spacing: 0.05em !important;
+        text-transform: uppercase !important;
+        color: #940000 !important;
+        margin: 0 0 0.25rem !important;
+    }
+    .sx-admin-lph .lph-panel-head p {
+        font-size: 0.82rem !important;
+        font-weight: 600;
+        color: #666 !important;
+    }
+
+    .sx-admin-lph .lph-item,
+    .sx-admin-lph .lph-q,
+    .sx-admin-lph .lph-section,
+    .sx-admin-lph .lph-quiz-add-row {
+        border-top: 3px solid #940000 !important;
+        padding: 0.9rem 1rem !important;
+    }
+
+    .sx-admin-lph .lph-btn,
+    .sx-admin-lph .lph-btn-brand,
+    .sx-admin-lph .lph-btn-soft,
+    .sx-admin-lph .lph-btn-danger,
+    .sx-admin-lph .lph-btn-light {
+        border-radius: 0 !important;
+        font-weight: 800 !important;
+    }
+    .sx-admin-lph .lph-btn-brand {
+        background: #940000 !important;
+        color: #fff !important;
+    }
+    .sx-admin-lph .lph-btn-brand:hover { background: #7b0000 !important; color: #fff !important; }
+    /* White action buttons (Export / Review) — high contrast */
+    .sx-admin-lph .lph-btn-light {
+        background: #fff !important;
+        color: #940000 !important;
+        border: 1px solid #940000 !important;
+        width: auto;
+        box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
+    }
+    .sx-admin-lph .lph-btn-light:hover {
+        background: #fcf7f7 !important;
+        color: #6e0000 !important;
+        border-color: #6e0000 !important;
+    }
+    .sx-admin-lph .lph-btn-light i {
+        color: #940000 !important;
+    }
+    .sx-admin-lph .form-control,
+    .sx-admin-lph select.form-control,
+    .sx-admin-lph textarea.form-control,
+    .sx-admin-lph .form-select {
+        border-radius: 0 !important;
+        min-height: 42px;
+        font-weight: 600;
+        box-shadow: none !important;
+    }
+    .sx-admin-lph .form-control:focus,
+    .sx-admin-lph .form-select:focus {
+        border-color: #940000 !important;
+        box-shadow: 0 0 0 0.18rem rgba(148, 0, 0, 0.12) !important;
+    }
+
+    .sx-admin-lph .lph-table th {
+        font-size: 0.7rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #940000 !important;
+        background: #fcf7f7 !important;
+        border-bottom: 1px solid rgba(148, 0, 0, 0.12) !important;
+        white-space: nowrap;
+    }
+
+    /* ========== Dark mode ========== */
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-intro,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-intro,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-panel,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-panel,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-stat,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-stat,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-tabs,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-tabs,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-item,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-item,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-q,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-q,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-section,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-section,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-empty,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-empty,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-quiz-add-row,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-quiz-add-row,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-result-card,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-result-card {
+        background: #24181c !important;
+        border-color: rgba(255, 180, 180, 0.16) !important;
+        color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-intro,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-intro,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-panel,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-panel,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-stat,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-stat,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-item,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-item,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-q,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-q,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-section,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-section,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-quiz-add-row,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-quiz-add-row {
+        border-top-color: #940000 !important;
+    }
+
+    /* Tabs: Notes / Files / Quizzes / Results */
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-tabs button,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-tabs button {
+        background: #1c1417 !important;
+        border-color: rgba(255, 180, 180, 0.28) !important;
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-tabs button i,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-tabs button i {
+        color: #ffb4b4 !important;
+    }
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-tabs button.active,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-tabs button.active {
+        background: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-tabs button.active i,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-tabs button.active i {
+        color: #fff !important;
+    }
+
+    /* Question type + form controls */
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-label,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-label,
+    html[data-sx-theme="dark"] .sx-admin-lph label,
+    html[data-bs-theme="dark"] .sx-admin-lph label,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-panel-head p,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-panel-head p,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-stat .l,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-stat .l {
+        color: #d7c4c8 !important;
+    }
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-panel-head h2,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-panel-head h2,
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-stat .n,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-stat .n {
+        color: #ffb4b4 !important;
+    }
+    html[data-sx-theme="dark"] .sx-admin-lph .form-control,
+    html[data-bs-theme="dark"] .sx-admin-lph .form-control,
+    html[data-sx-theme="dark"] .sx-admin-lph select.form-control,
+    html[data-bs-theme="dark"] .sx-admin-lph select.form-control,
+    html[data-sx-theme="dark"] .sx-admin-lph .form-select,
+    html[data-bs-theme="dark"] .sx-admin-lph .form-select,
+    html[data-sx-theme="dark"] .sx-admin-lph #sectionTypeSelect,
+    html[data-bs-theme="dark"] .sx-admin-lph #sectionTypeSelect {
+        background: #1c1417 !important;
+        border-color: rgba(255, 180, 180, 0.28) !important;
+        color: #f3e9eb !important;
+        -webkit-text-fill-color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-admin-lph #sectionTypeSelect option,
+    html[data-bs-theme="dark"] .sx-admin-lph #sectionTypeSelect option,
+    html[data-sx-theme="dark"] .sx-admin-lph select.form-control option,
+    html[data-bs-theme="dark"] .sx-admin-lph select.form-control option {
+        background: #1c1417;
+        color: #f3e9eb;
+    }
+
+    /* Soft / light action buttons (Add question, Export, Review) */
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-btn-soft,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-btn-soft {
+        background: #1c1417 !important;
+        border: 1px solid rgba(255, 180, 180, 0.35) !important;
+        color: #ffe0e0 !important;
+        -webkit-text-fill-color: #ffe0e0 !important;
+    }
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-btn-soft i,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-btn-soft i {
+        color: #ffb4b4 !important;
+    }
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-btn-light,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-btn-light,
+    html[data-sx-theme="dark"] .sx-admin-lph a.lph-btn-light,
+    html[data-bs-theme="dark"] .sx-admin-lph a.lph-btn-light {
+        background: #fff8f8 !important;
+        color: #7a0000 !important;
+        border: 1px solid #ffb4b4 !important;
+        -webkit-text-fill-color: #7a0000 !important;
+    }
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-btn-light:hover,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-btn-light:hover,
+    html[data-sx-theme="dark"] .sx-admin-lph a.lph-btn-light:hover,
+    html[data-bs-theme="dark"] .sx-admin-lph a.lph-btn-light:hover {
+        background: #ffe0e0 !important;
+        color: #5c0000 !important;
+        -webkit-text-fill-color: #5c0000 !important;
+    }
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-btn-light i,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-btn-light i,
+    html[data-sx-theme="dark"] .sx-admin-lph a.lph-btn-light i,
+    html[data-bs-theme="dark"] .sx-admin-lph a.lph-btn-light i {
+        color: #940000 !important;
+    }
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-btn-brand,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-btn-brand {
+        background: #940000 !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+        border-color: #940000 !important;
+    }
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-btn-brand i,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-btn-brand i {
+        color: #fff !important;
+    }
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-table th,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-table th {
+        background: #1c1417 !important;
+        color: #ffb4b4 !important;
+        border-bottom-color: rgba(255, 180, 180, 0.16) !important;
+    }
+    html[data-sx-theme="dark"] .sx-admin-lph .lph-table td,
+    html[data-bs-theme="dark"] .sx-admin-lph .lph-table td {
+        color: #f3e9eb !important;
+        border-color: rgba(255, 180, 180, 0.12) !important;
+    }
+</style>
+
+<style>
+    .sx-admin-lph.lph,
+    .sx-admin-lph .lph-btn,
+    .sx-admin-lph .form-control,
+    .sx-admin-lph .form-select {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-admin-lph .form-control,
+    .sx-admin-lph textarea.form-control,
+    .sx-admin-lph select.form-control {
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+    }
+</style>
+
+@endpush
+
+@section('content')
 @php $activeTab = session('portal_tab', request('tab', !empty($editingQuiz) ? 'quizzes' : 'notes')); @endphp
 
-<div class="content mt-3 lph">
-    <section class="lph-hero">
-        <div class="lph-hero-inner">
-            <div>
-                <span class="lph-kicker">Teacher workspace</span>
-                <h1>Learning Portal</h1>
-                <p>Publish notes, files, and quizzes to the Student Portal. Students see them after signing in with their admission number.</p>
-            </div>
-            @if(!empty($enabled))
-            <div class="lph-hero-actions">
-                <a href="{{ route('student_portal.login') }}" target="_blank" class="lph-btn lph-btn-solid">
-                    <i class="fa fa-external-link"></i> Open student view
-                </a>
-            </div>
-            @endif
-        </div>
-    </section>
+<div class="sx-admin-lph lph">
+    <div class="lph-intro">
+        <p class="mb-0">Publish notes, files, and quizzes to the Student Portal. Students see them after signing in with their admission number.</p>
+    </div>
 
-    @if(session('success'))<div class="lph-flash ok">{{ session('success') }}</div>@endif
+@if(session('success'))<div class="lph-flash ok">{{ session('success') }}</div>@endif
     @if(session('error'))<div class="lph-flash err">{{ session('error') }}</div>@endif
     @if($errors->any())
         <div class="lph-flash err">
@@ -338,10 +713,10 @@
                     @php $hasAttempts = $quizzes->contains(fn ($q) => $q->attempts->count() > 0); @endphp
                     @if($hasAttempts)
                     <div class="lph-hero-actions">
-                        <a class="lph-btn lph-btn-brand" style="width:auto;" href="{{ route('student_portal.materials.results.export', ['format' => 'xlsx']) }}">
+                        <a class="lph-btn lph-btn-light" style="width:auto;" href="{{ route('student_portal.materials.results.export', ['format' => 'xlsx']) }}">
                             <i class="fa fa-file-excel-o"></i> Export all (Excel)
                         </a>
-                        <a class="lph-btn lph-btn-soft" href="{{ route('student_portal.materials.results.export', ['format' => 'csv']) }}">
+                        <a class="lph-btn lph-btn-light" href="{{ route('student_portal.materials.results.export', ['format' => 'csv']) }}">
                             <i class="fa fa-download"></i> Export all (CSV)
                         </a>
                     </div>
@@ -357,10 +732,10 @@
                                 <strong>{{ $quiz->title }}</strong>
                                 <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center;">
                                     <span class="lph-type-line" style="font-size:0.82rem;">{{ $quiz->attempts->count() }} attempts · {{ $quiz->questions->count() }} questions</span>
-                                    <a class="lph-btn lph-btn-soft" href="{{ route('student_portal.materials.results.export.quiz', ['quizId' => $quiz->id, 'format' => 'xlsx']) }}">
+                                    <a class="lph-btn lph-btn-light" href="{{ route('student_portal.materials.results.export.quiz', ['quizId' => $quiz->id, 'format' => 'xlsx']) }}">
                                         <i class="fa fa-file-excel-o"></i> Excel
                                     </a>
-                                    <a class="lph-btn lph-btn-soft" href="{{ route('student_portal.materials.results.export.quiz', ['quizId' => $quiz->id, 'format' => 'csv']) }}">
+                                    <a class="lph-btn lph-btn-light" href="{{ route('student_portal.materials.results.export.quiz', ['quizId' => $quiz->id, 'format' => 'csv']) }}">
                                         CSV
                                     </a>
                                 </div>
@@ -395,7 +770,7 @@
                                             </td>
                                             <td>{{ $attempt->submitted_at ? $attempt->submitted_at->format('d M Y H:i') : '—' }}</td>
                                             <td>
-                                                <a class="lph-btn lph-btn-brand" style="width:auto;padding:4px 10px;font-size:0.8rem;"
+                                                <a class="lph-btn lph-btn-light" style="width:auto;padding:4px 10px;font-size:0.8rem;"
                                                    href="{{ route('student_portal.materials.attempts.review', ['quizId' => $quiz->id, 'attemptId' => $attempt->id]) }}">
                                                     <i class="fa fa-eye"></i> Review / Mark
                                                 </a>
@@ -415,6 +790,9 @@
     @endif
 </div>
 
+@endsection
+
+@push('scripts')
 @if(!empty($enabled))
 <script>
 (function () {
@@ -739,4 +1117,4 @@
 })();
 </script>
 @endif
-@include('includes.footer')
+@endpush

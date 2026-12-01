@@ -75,12 +75,16 @@ class WatchmanMobileApiController extends Controller
                     ['key' => 'contact', 'label' => 'Simu / Email', 'required' => false, 'default_prefix' => '255'],
                     ['key' => 'occupation', 'label' => 'Kazi', 'required' => false],
                     ['key' => 'reason', 'label' => 'Lengo', 'required' => false],
-                    ['key' => 'office_visited', 'label' => 'Ofisi', 'required' => false],
+                    ['key' => 'office_visited', 'label' => 'Ofisi / Department', 'required' => false],
+                    ['key' => 'host_type', 'label' => 'Aina ya mtu (teacher|staff)', 'required' => false],
+                    ['key' => 'host_id', 'label' => 'Mtu anayetafutwa', 'required' => false],
                     ['key' => 'signature', 'label' => 'Saini', 'required' => false, 'type' => 'signature_png_data_url'],
                 ],
                 'actions' => [
                     'today' => 'GET /watchman/visitors/today',
                     'search' => 'GET /watchman/visitors/search?q=',
+                    'offices' => 'GET /watchman/visitors/offices',
+                    'hosts' => 'GET /watchman/visitors/hosts?office=&type=&q=',
                     'store' => 'POST /watchman/visitors',
                     'sign_in' => 'POST /watchman/visitors/sign-in',
                     'sign_out' => 'POST /watchman/visitors/sign-out',
@@ -95,6 +99,20 @@ class WatchmanMobileApiController extends Controller
         return $this->passthrough(WatchmanController::class, 'todayVisitors');
     }
 
+    /** GET /watchman/visitors/offices */
+    public function offices()
+    {
+        return $this->passthrough(WatchmanController::class, 'visitOffices');
+    }
+
+    /** GET /watchman/visitors/hosts?office=&type=&q= */
+    public function hosts(Request $request)
+    {
+        return $this->passthrough(WatchmanController::class, 'visitHosts', [
+            'request' => $request,
+        ]);
+    }
+
     /** GET /watchman/visitors/search?q= */
     public function search(Request $request)
     {
@@ -107,9 +125,9 @@ class WatchmanMobileApiController extends Controller
      * POST /watchman/visitors
      *
      * Accepts either website parallel arrays:
-     *   name[], contact[], occupation[], reason[], office_visited[], signature[]
+     *   name[], contact[], occupation[], reason[], office_visited[], host_type[], host_id[], signature[]
      * or a mobile-friendly list:
-     *   visitors: [{ name, contact, occupation, reason, office_visited, signature }, ...]
+     *   visitors: [{ name, contact, occupation, reason, office_visited, host_type, host_id, signature }, ...]
      */
     public function store(Request $request)
     {
@@ -166,6 +184,8 @@ class WatchmanMobileApiController extends Controller
         $occupations = [];
         $reasons = [];
         $offices = [];
+        $hostTypes = [];
+        $hostIds = [];
         $signatures = [];
 
         foreach ($list as $row) {
@@ -177,6 +197,8 @@ class WatchmanMobileApiController extends Controller
             $occupations[] = $row['occupation'] ?? null;
             $reasons[] = $row['reason'] ?? null;
             $offices[] = $row['office_visited'] ?? ($row['officeVisited'] ?? null);
+            $hostTypes[] = $row['host_type'] ?? ($row['hostType'] ?? null);
+            $hostIds[] = $row['host_id'] ?? ($row['hostId'] ?? null);
             $signatures[] = $row['signature'] ?? null;
         }
 
@@ -186,6 +208,8 @@ class WatchmanMobileApiController extends Controller
             'occupation' => $occupations,
             'reason' => $reasons,
             'office_visited' => $offices,
+            'host_type' => $hostTypes,
+            'host_id' => $hostIds,
             'signature' => $signatures,
         ]);
     }

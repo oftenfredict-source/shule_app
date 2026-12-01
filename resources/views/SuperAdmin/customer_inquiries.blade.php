@@ -93,18 +93,40 @@
         flex-wrap: wrap;
         align-items: center;
         justify-content: space-between;
-        gap: 0.75rem;
-        margin-bottom: 0.95rem;
+        gap: 0.75rem 1rem;
+        margin-bottom: 1rem;
         padding-bottom: 0.85rem;
         border-bottom: 1px solid #eee;
+    }
+    .sx-ci .sx-ci-card-head-text {
+        min-width: 0;
+        flex: 1 1 auto;
     }
     .sx-ci .sx-ci-card-title {
         margin: 0;
         font-size: 0.8rem;
-        font-weight: 600;
+        font-weight: 700;
         letter-spacing: 0.04em;
         text-transform: uppercase;
         color: #000;
+    }
+    .sx-ci .sx-ci-card-desc {
+        display: block;
+        margin-top: 0.25rem;
+        font-size: 0.82rem;
+        color: #666 !important;
+        line-height: 1.35;
+    }
+    .sx-ci .sx-ci-filter-actions {
+        display: flex;
+        flex-wrap: nowrap;
+        align-items: center;
+        gap: 0.5rem;
+        padding-bottom: 1px;
+    }
+    .sx-ci .sx-ci-filter-actions .btn {
+        white-space: nowrap;
+        min-height: 40px;
     }
     .sx-ci .form-label {
         font-size: 0.72rem;
@@ -845,11 +867,13 @@
     <div class="card sx-ci-card mb-3">
         <div class="card-body">
             <div class="sx-ci-card-head">
-                <h6 class="sx-ci-card-title">{{ __('superadmin.customer_inquiries.filters') }}</h6>
-                <span class="small text-muted">{{ __('superadmin.customer_inquiries.filters_desc') }}</span>
+                <div class="sx-ci-card-head-text">
+                    <h6 class="sx-ci-card-title">{{ __('superadmin.customer_inquiries.filters') }}</h6>
+                    <span class="sx-ci-card-desc">{{ __('superadmin.customer_inquiries.filters_desc') }}</span>
+                </div>
             </div>
             <form id="filterForm" class="row g-3 align-items-end" onsubmit="return false;">
-                <div class="col-md-2">
+                <div class="col-6 col-md-3 col-xl-2">
                     <label class="form-label" for="filterPeriod">{{ __('superadmin.customer_inquiries.period') }}</label>
                     <select id="filterPeriod" class="form-select">
                         <option value="all">{{ __('superadmin.customer_inquiries.period_all') }}</option>
@@ -859,15 +883,7 @@
                         <option value="range">{{ __('superadmin.customer_inquiries.period_range') }}</option>
                     </select>
                 </div>
-                <div class="col-md-2 range-field d-none">
-                    <label class="form-label" for="filterStart">{{ __('superadmin.customer_inquiries.from') }}</label>
-                    <input type="date" id="filterStart" class="form-control">
-                </div>
-                <div class="col-md-2 range-field d-none">
-                    <label class="form-label" for="filterEnd">{{ __('superadmin.customer_inquiries.to') }}</label>
-                    <input type="date" id="filterEnd" class="form-control">
-                </div>
-                <div class="col-md-2">
+                <div class="col-6 col-md-3 col-xl-2">
                     <label class="form-label" for="filterStatus">{{ __('superadmin.customer_inquiries.status') }}</label>
                     <select id="filterStatus" class="form-select">
                         <option value="all">{{ __('superadmin.customer_inquiries.status_all') }}</option>
@@ -875,59 +891,74 @@
                         <option value="read">{{ __('superadmin.customer_inquiries.status_read') }}</option>
                     </select>
                 </div>
-                <div class="col-md-3">
+                <div class="col-12 col-md-6 col-xl-5">
                     <label class="form-label" for="filterSearch">{{ __('superadmin.customer_inquiries.search') }}</label>
                     <input type="text" id="filterSearch" class="form-control" placeholder="{{ __('superadmin.customer_inquiries.search_placeholder') }}">
                 </div>
-                <div class="col-md-3 d-flex flex-wrap gap-2 align-items-end">
-                    <button type="button" class="btn btn-primary waves-effect waves-light" id="applyFilters">
-                        <i class="fi fi-rr-filters me-1"></i> {{ __('superadmin.customer_inquiries.apply') }}
-                    </button>
-                    <button type="button" class="btn btn-outline-secondary" id="resetFilters">{{ __('superadmin.customer_inquiries.reset') }}</button>
-                    <div class="sx-view-toggle ms-auto" role="group" aria-label="{{ __('superadmin.customer_inquiries.view_mode') }}">
-                        <button type="button" class="sx-view-btn is-active" data-view="list" title="{{ __('superadmin.customer_inquiries.list_view') }}">
-                            <i class="fi fi-rr-list"></i>
+                <div class="col-12 col-xl-3">
+                    <div class="sx-ci-filter-actions">
+                        <button type="button" class="btn btn-primary waves-effect waves-light flex-grow-1" id="applyFilters">
+                            <i class="fi fi-rr-filters me-1"></i> {{ __('superadmin.customer_inquiries.apply') }}
                         </button>
-                        <button type="button" class="sx-view-btn" data-view="grid" title="{{ __('superadmin.customer_inquiries.grid_view') }}">
-                            <i class="fi fi-rr-apps"></i>
-                        </button>
+                        <button type="button" class="btn btn-outline-secondary flex-grow-1" id="resetFilters">{{ __('superadmin.customer_inquiries.reset') }}</button>
                     </div>
+                </div>
+                <div class="col-6 col-md-3 col-xl-2 range-field d-none">
+                    <label class="form-label" for="filterStart">{{ __('superadmin.customer_inquiries.from') }}</label>
+                    <input type="date" id="filterStart" class="form-control">
+                </div>
+                <div class="col-6 col-md-3 col-xl-2 range-field d-none">
+                    <label class="form-label" for="filterEnd">{{ __('superadmin.customer_inquiries.to') }}</label>
+                    <input type="date" id="filterEnd" class="form-control">
                 </div>
             </form>
         </div>
     </div>
 
-    <div id="listView" class="card sx-ci-card">
+    <div class="card sx-ci-card">
         <div class="card-body">
             <div class="sx-ci-card-head">
-                <h6 class="sx-ci-card-title">{{ __('superadmin.customer_inquiries.inquiries') }}</h6>
-            </div>
-            <div class="sx-table-wrap">
-                <div class="table-responsive">
-                    <table class="table table-hover align-middle mb-0 w-100" id="inquiriesTable">
-                        <thead>
-                            <tr>
-                                <th>{{ __('superadmin.customer_inquiries.th_customer') }}</th>
-                                <th>{{ __('superadmin.customer_inquiries.th_contact') }}</th>
-                                <th>{{ __('superadmin.customer_inquiries.th_subject') }}</th>
-                                <th>{{ __('superadmin.customer_inquiries.th_message') }}</th>
-                                <th>{{ __('superadmin.customer_inquiries.th_received') }}</th>
-                                <th class="text-end">{{ __('superadmin.customer_inquiries.th_actions') }}</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
+                <div class="sx-ci-card-head-text">
+                    <h6 class="sx-ci-card-title">{{ __('superadmin.customer_inquiries.inquiries') }}</h6>
+                </div>
+                <div class="sx-view-toggle" role="group" aria-label="{{ __('superadmin.customer_inquiries.view_mode') }}">
+                    <button type="button" class="sx-view-btn is-active" data-view="list" title="{{ __('superadmin.customer_inquiries.list_view') }}">
+                        <i class="fi fi-rr-list"></i>
+                    </button>
+                    <button type="button" class="sx-view-btn" data-view="grid" title="{{ __('superadmin.customer_inquiries.grid_view') }}">
+                        <i class="fi fi-rr-apps"></i>
+                    </button>
                 </div>
             </div>
-        </div>
-    </div>
 
-    <div id="gridView" class="d-none">
-        <div class="row g-3" id="gridContainer"></div>
-        <div class="d-flex justify-content-between align-items-center mt-3">
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="gridPrev" disabled>{{ __('superadmin.customer_inquiries.previous') }}</button>
-            <span class="small text-muted" id="gridPageInfo"></span>
-            <button type="button" class="btn btn-outline-secondary btn-sm" id="gridNext">{{ __('superadmin.customer_inquiries.next') }}</button>
+            <div id="listView">
+                <div class="sx-table-wrap">
+                    <div class="table-responsive">
+                        <table class="table table-hover align-middle mb-0 w-100" id="inquiriesTable">
+                            <thead>
+                                <tr>
+                                    <th>{{ __('superadmin.customer_inquiries.th_customer') }}</th>
+                                    <th>{{ __('superadmin.customer_inquiries.th_contact') }}</th>
+                                    <th>{{ __('superadmin.customer_inquiries.th_subject') }}</th>
+                                    <th>{{ __('superadmin.customer_inquiries.th_message') }}</th>
+                                    <th>{{ __('superadmin.customer_inquiries.th_received') }}</th>
+                                    <th class="text-end">{{ __('superadmin.customer_inquiries.th_actions') }}</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div id="gridView" class="d-none">
+                <div class="row g-3" id="gridContainer"></div>
+                <div class="d-flex justify-content-between align-items-center mt-3">
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="gridPrev" disabled>{{ __('superadmin.customer_inquiries.previous') }}</button>
+                    <span class="small text-muted" id="gridPageInfo"></span>
+                    <button type="button" class="btn btn-outline-secondary btn-sm" id="gridNext">{{ __('superadmin.customer_inquiries.next') }}</button>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -993,9 +1024,14 @@ function sxFmt(str, map) {
 
     function updateSummary(summary) {
         if (!summary) return;
-        $('#summaryUnread').text(summary.unread ?? 0);
-        $('#summaryTotal').text(summary.total ?? 0);
-        if (window.refreshCustomerInquiryNotifications) {
+        var unread = parseInt(summary.unread, 10) || 0;
+        $('#summaryUnread').text(unread);
+        if (summary.total !== undefined && summary.total !== null) {
+            $('#summaryTotal').text(summary.total);
+        }
+        if (typeof window.applyCustomerInquiryUnreadBadges === 'function') {
+            window.applyCustomerInquiryUnreadBadges(unread);
+        } else if (window.refreshCustomerInquiryNotifications) {
             window.refreshCustomerInquiryNotifications();
         }
     }
@@ -1058,12 +1094,16 @@ function sxFmt(str, map) {
                 return;
             }
             renderModal(res.data);
+            if (res.summary) {
+                updateSummary(res.summary);
+            } else if (res.data && res.data.was_unread) {
+                updateSummary({
+                    unread: Math.max(0, (parseInt($('#summaryUnread').text(), 10) || 0) - 1),
+                    total: $('#summaryTotal').text()
+                });
+            }
             if (currentView === 'list' && table) table.ajax.reload(null, false);
             else if (currentView === 'grid') loadGrid();
-            updateSummary({
-                unread: Math.max(0, parseInt($('#summaryUnread').text(), 10) - (res.data.is_read ? 0 : 1)),
-                total: $('#summaryTotal').text()
-            });
         }).fail(function () {
             $('#inquiryModalBody').html('<div class="text-center py-5 text-muted">' + escapeHtml(SX.js.load_failed) + '</div>');
         });
@@ -1250,6 +1290,11 @@ function sxFmt(str, map) {
     });
 
     initTable();
+
+    // Page open marks inquiries read server-side — clear header/sidebar badges immediately.
+    if (typeof window.applyCustomerInquiryUnreadBadges === 'function') {
+        window.applyCustomerInquiryUnreadBadges(0);
+    }
 
     const openId = new URLSearchParams(window.location.search).get('open');
     if (openId) {

@@ -1,13 +1,41 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
-<meta name="csrf-token" content="{{ csrf_token() }}">
+@extends(Session::get('user_type') === 'Admin' ? 'layouts.admin_corp' : (Session::get('user_type') === 'Staff' ? 'layouts.admin_corp' : 'layouts.teacher_corp'))
+@section('title', 'Examinations - ShuleXpert')
+@section('page_title', 'Examinations')
+@section('page_breadcrumb', 'Academic Management')
+@section('content')
 
 <style>
+    /* Examinations - premium shell (structural) */
+    .sx-me-page,
+    .sx-me-page .card,
+    .sx-me-page .btn,
+    .sx-me-page .form-control,
+    .sx-me-page .form-select,
+    .sx-me-page .table {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-me-page,
+    .sx-me-page .form-label,
+    .sx-me-page .card-body,
+    .sx-me-page .table,
+    .sx-me-page .table th,
+    .sx-me-page .table td,
+    .sx-me-page .text-muted {
+        color: #000 !important;
+    }
+    .sx-me-page .btn,
+    .sx-me-page .form-control,
+    .sx-me-page .form-select {
+        border-radius: 0 !important;
+    }
+    .sx-me-page > .card,
+    .sx-me-page .row > .col-12 > .card {
+        border: 1px solid #e6e6e6;
+        border-top: 4px solid #940000;
+        border-radius: 0;
+        background: #fff;
+    }
+
     /* Color scheme for #940000 */
     .bg-primary-custom {
         background-color: #940000 !important;
@@ -398,6 +426,15 @@
         text-align: center;
         color: #333;
         text-decoration: none !important;
+        background: #fff;
+        appearance: none;
+        -webkit-appearance: none;
+        border-top: 1px solid #dee2e6;
+        border-right: 1px solid #dee2e6;
+        border-bottom: 1px solid #dee2e6;
+        margin: 0;
+        font-family: inherit;
+        line-height: 1.4;
     }
     .exam-menu .list-group-item.active {
         border-left-color: #940000;
@@ -409,6 +446,10 @@
     .exam-menu .list-group-item:hover {
         background: #fffafa;
         color: #940000;
+    }
+    .exam-menu .list-group-item:focus {
+        outline: none;
+        box-shadow: inset 0 0 0 2px rgba(148, 0, 0, 0.15);
     }
     .exam-section-toolbar {
         display: flex;
@@ -442,32 +483,105 @@
     .exam-data-wrapper[data-active-view="list"] .exam-grid-view { display: none !important; }
     .exam-data-wrapper[data-active-view="grid"] .exam-list-view { display: none !important; }
     .exam-data-wrapper[data-active-view="grid"] .exam-grid-view { display: flex !important; flex-wrap: wrap; }
-    .store-action-dropdown { display: inline-block; }
-    .store-action-dropdown .store-action-toggle {
-        padding: 4px 12px;
-        color: #555;
+    .store-action-dropdown,
+    .sx-exam-more { display: inline-block; position: relative; }
+    .store-action-dropdown .store-action-toggle,
+    .sx-exam-more-toggle {
+        width: 36px;
+        height: 36px;
+        padding: 0;
+        color: #000;
         background: #fff;
-        border: 1px solid #dee2e6;
-        line-height: 1.2;
-        min-height: 32px !important;
+        border: 1px solid #ddd;
+        line-height: 1;
+        min-height: 36px !important;
+        min-width: 36px !important;
         display: inline-flex !important;
         align-items: center;
         justify-content: center;
+        border-radius: 0;
+        cursor: pointer;
     }
-    .store-action-dropdown .store-action-toggle i {
+    .store-action-dropdown .store-action-toggle i,
+    .sx-exam-more-toggle i {
         font-size: 1.1rem;
         line-height: 1;
         display: inline-block !important;
-        color: #555;
+        color: #000;
+        pointer-events: none;
     }
     .store-action-dropdown .store-action-toggle:hover,
-    .store-action-dropdown.show .store-action-toggle { background: #f8f9fa; color: #940000; border-color: #ccc; }
-    .exam-action-dropdown .dropdown-menu { min-width: 200px; font-size: 0.875rem; }
-    .exam-action-dropdown .dropdown-item { padding: 8px 14px; min-height: auto; justify-content: flex-start; }
-    .exam-action-dropdown .dropdown-item i { width: 18px; margin-right: 6px; }
-    .store-actions-cell { width: 60px; text-align: center; position: relative; }
-    .manage-exam-wrapper .table-responsive { overflow: visible; }
-    .manage-exam-wrapper .exam-action-dropdown .dropdown-menu { z-index: 1060; }
+    .store-action-dropdown.show .store-action-toggle,
+    .sx-exam-more-toggle:hover,
+    .sx-exam-more.show .sx-exam-more-toggle {
+        background: #fff5f5; color: #940000; border-color: #940000;
+    }
+    .sx-exam-more-menu {
+        display: none;
+        position: absolute;
+        right: 0;
+        top: calc(100% + 4px);
+        min-width: 230px;
+        background: #fff;
+        border: 1px solid #dee2e6;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12);
+        z-index: 5000;
+        padding: 4px 0;
+        margin: 0;
+        pointer-events: auto !important;
+    }
+    .sx-exam-more.show .sx-exam-more-menu,
+    .sx-exam-more-menu.is-ported {
+        display: block !important;
+        pointer-events: auto !important;
+    }
+    .sx-exam-more-menu.is-ported {
+        position: fixed !important;
+        z-index: 20050 !important;
+    }
+    .sx-exam-more-item {
+        display: flex !important;
+        align-items: center;
+        gap: 10px;
+        width: 100%;
+        padding: 10px 14px !important;
+        min-height: 40px !important;
+        justify-content: flex-start !important;
+        border: 0;
+        background: #fff !important;
+        color: #000 !important;
+        text-align: left;
+        font-weight: 600;
+        font-size: 0.88rem;
+        cursor: pointer !important;
+        text-decoration: none;
+        pointer-events: auto !important;
+        opacity: 1 !important;
+        border-radius: 0;
+    }
+    .sx-exam-more-item:hover,
+    .sx-exam-more-item:focus {
+        background: #fff5f5 !important;
+        color: #940000 !important;
+        outline: none;
+    }
+    .sx-exam-more-item i {
+        width: 18px;
+        flex: 0 0 18px;
+        color: #940000 !important;
+        text-align: center;
+        pointer-events: none;
+    }
+    .sx-exam-more-item.text-success,
+    .sx-exam-more-item.text-success i { color: #198754 !important; }
+    .sx-exam-more-item.text-danger,
+    .sx-exam-more-item.text-danger i { color: #dc3545 !important; }
+    .sx-exam-more-divider {
+        height: 0; margin: 4px 0; border-top: 1px solid #f0e4e4;
+    }
+    .store-actions-cell { width: 60px; text-align: center; position: relative; overflow: visible !important; }
+    .manage-exam-wrapper .table-responsive { overflow: visible !important; }
+    .manage-exam-wrapper .sx-exam-more-menu { z-index: 5000; }
     .exam-table-compact td, .exam-table-compact th { vertical-align: middle !important; }
     .exam-grid-card {
         border: 1px solid #dee2e6; border-radius: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.04);
@@ -498,6 +612,318 @@
         .exam-menu { flex-wrap: wrap; }
     }
 
+
+    /* ===== Premium shell overlay ===== */
+    .sx-me-toolbar,
+    .sx-me-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        margin-bottom: 1.25rem;
+        border-radius: 0;
+    }
+    .sx-me-toolbar { padding: 1rem 1.15rem; }
+    .sx-me-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-me-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-me-toolbar .section-hint {
+        font-size: 0.82rem; margin: 0; color: #000 !important;
+    }
+    .sx-me-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .sx-me-toolbar .btn,
+    .sx-me-panel .btn:not(.store-action-toggle):not(.dropdown-item) {
+        font-weight: 700; font-size: 0.84rem; min-height: 38px; border-radius: 0 !important;
+    }
+    .sx-me-panel,
+    .sx-me-panel .card-body,
+    .sx-me-panel .table-responsive,
+    .sx-me-panel .exam-data-wrapper {
+        overflow: visible !important;
+    }
+    .sx-me-panel-head {
+        display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+        gap: 0.75rem; padding: 0.85rem 1.15rem; border-bottom: 1px solid #f0e4e4;
+    }
+    .sx-me-panel-head strong { font-size: 0.95rem; font-weight: 700; color: #000 !important; }
+    .sx-me-panel .card-body { padding: 1rem 1.15rem; }
+    .sx-me-count {
+        display: inline-flex; align-items: center; gap: 0.35rem;
+        font-size: 0.82rem; font-weight: 700; padding: 0.35rem 0.65rem;
+        border: 1px solid #ddd; background: #fff; color: #000 !important;
+    }
+    .sx-me-count .n {
+        background: #940000; color: #fff !important; padding: 0.1rem 0.4rem; font-weight: 800;
+    }
+    .sx-me-page .btn-primary-custom {
+        background-color: #940000 !important; border-color: #940000 !important; color: #fff !important;
+    }
+    .sx-me-page .btn-primary-custom:hover,
+    .sx-me-page .btn-primary-custom:focus {
+        background-color: #7a0000 !important; border-color: #7a0000 !important; color: #fff !important;
+    }
+    .sx-me-page .btn-outline-dark,
+    .sx-me-page .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+    }
+    .sx-me-page .btn-outline-dark:hover,
+    .sx-me-page .btn-secondary:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
+    }
+    .sx-me-page .exam-card,
+    .sx-me-page .exam-widget-card,
+    .sx-me-page .exam-grid-card {
+        border: 1px solid #f0e4e4 !important;
+        border-top: 4px solid #940000 !important;
+        border-radius: 0 !important;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04) !important;
+        background: #fff !important;
+    }
+    .sx-me-page .exam-card:hover,
+    .sx-me-page .exam-grid-card:hover {
+        transform: none;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.08) !important;
+    }
+    .sx-me-page .exam-widget-title { color: #000 !important; font-weight: 700; }
+    .sx-me-page .exam-widget-meta { color: #000 !important; }
+    .sx-me-page .exam-widget-status {
+        border-radius: 0 !important; border: 1px solid #f0e4e4;
+        background: #fff5f5 !important; color: #000 !important;
+    }
+    .sx-me-page .table thead th,
+    .sx-me-page .table thead.bg-light th {
+        background: #fff5f5 !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important; font-weight: 700;
+    }
+    .sx-me-page tbody tr:hover > td { background: #fffafaf0 !important; color: #000 !important; }
+    .sx-me-page .alert {
+        border-radius: 0 !important; border: 1px solid #f0e4e4 !important;
+        background: #fff5f5 !important; color: #000 !important;
+    }
+    .sx-me-page .dropdown-item { color: #000 !important; }
+    .sx-me-page .dropdown-item:hover {
+        background: #f5f5f5 !important; color: #940000 !important;
+    }
+    .sx-me-page .exam-menu .list-group-item {
+        border-radius: 0 !important; border-color: #f0e4e4;
+    }
+    .sx-me-page .badge-status-wait-approval,
+    .sx-me-page .badge-status-scheduled,
+    .sx-me-page .badge-status-ongoing,
+    .sx-me-page .badge-status-awaiting-results,
+    .sx-me-page .badge-status-results-available {
+        border-radius: 0 !important; font-weight: 700;
+    }
+    /* Readable status badges */
+    .sx-me-page .badge-status-wait-approval { background: #fdecea !important; color: #b71c1c !important; }
+    .sx-me-page .badge-status-scheduled { background: #eceff1 !important; color: #37474f !important; }
+    .sx-me-page .badge-status-ongoing { background: #e8f5e9 !important; color: #146c2e !important; }
+    .sx-me-page .badge-status-awaiting-results { background: #fff8e1 !important; color: #f57f17 !important; }
+    .sx-me-page .badge-status-results-available { background: #e3f2fd !important; color: #0d47a1 !important; }
+
+    /* SweetAlert must sit above exam modals (sx-me-modal is 1080+) */
+    .swal2-container {
+        z-index: 30000 !important;
+    }
+
+    /* Premium modals */
+    .sx-me-modal { z-index: 1080 !important; }
+    .sx-me-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem); margin: 0.75rem auto;
+        display: flex; align-items: flex-start;
+    }
+    .sx-me-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem); width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important; color: #000 !important;
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-me-modal .modal-content > form {
+        display: flex !important; flex-direction: column;
+        flex: 1 1 auto; min-height: 0; overflow: hidden;
+    }
+    .sx-me-modal .modal-header,
+    .sx-me-modal .modal-header.bg-primary-custom,
+    .sx-me-modal .modal-header.bg-danger,
+    .sx-me-modal .modal-header.text-white,
+    .sx-me-modal .modal-header[style] {
+        background: #fff !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
+    }
+    .sx-me-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-me-modal .modal-title,
+    .sx-me-modal .modal-header .modal-title,
+    .sx-me-modal .modal-header.text-white .modal-title {
+        color: #000 !important; font-weight: 700; font-size: 1.1rem; margin: 0;
+    }
+    .sx-me-modal .modal-title i { color: #940000 !important; }
+    .sx-me-modal .modal-header .close,
+    .sx-me-modal .modal-header .close.text-white,
+    .sx-me-modal .btn-close {
+        color: #000 !important; opacity: 1; text-shadow: none;
+    }
+    .sx-me-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        background: #fcfcfc !important; color: #000 !important; padding: 1.15rem 1.25rem;
+    }
+    .sx-me-modal .modal-body label,
+    .sx-me-modal .modal-body p,
+    .sx-me-modal .modal-body small,
+    .sx-me-modal .modal-body .text-muted,
+    .sx-me-modal .modal-body strong { color: #000 !important; }
+    .sx-me-modal .form-control,
+    .sx-me-modal .form-select {
+        border-radius: 0 !important; border-color: #ddd; color: #000 !important; min-height: 40px;
+    }
+    .sx-me-modal .btn { border-radius: 0 !important; font-weight: 700; }
+    .sx-me-modal .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+    }
+    .sx-me-modal .btn-secondary:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
+    }
+    .sx-me-modal .btn-primary-custom:hover {
+        background: #7a0000 !important; border-color: #7a0000 !important; color: #fff !important;
+    }
+    .sx-me-modal .modal-footer {
+        flex: 0 0 auto !important; background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+        display: flex !important; flex-wrap: wrap; justify-content: flex-end;
+    }
+    .sx-me-modal .alert {
+        border-radius: 0 !important; border: 1px solid #f0e4e4 !important;
+        background: #fff5f5 !important; color: #000 !important;
+    }
+    .sx-me-modal .modal-footer.bg-light { background: #fff !important; }
+    .sx-me-modal .btn-primary-custom {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
+    }
+    .sx-me-modal .btn-danger {
+        background: #fff !important; border: 1px solid #dc3545 !important; color: #dc3545 !important;
+    }
+    .sx-me-modal .btn-danger:hover {
+        background: #fdecea !important; border-color: #b71c1c !important; color: #b71c1c !important;
+    }
+    .sx-me-modal .table thead th {
+        background: #fafafa !important; color: #000 !important; border-color: #eee !important;
+        font-weight: 700; white-space: nowrap;
+    }
+    .sx-me-modal .table td { color: #000 !important; vertical-align: middle; }
+    .sx-me-modal .nav-tabs {
+        border-bottom: 1px solid #f0e4e4 !important; background: #fff !important;
+        flex: 0 0 auto;
+    }
+    .sx-me-modal .nav-tabs .nav-link {
+        border: 0 !important; border-radius: 0 !important; color: #444 !important;
+        font-weight: 700; padding: 0.85rem 1rem;
+    }
+    .sx-me-modal .nav-tabs .nav-link:hover { color: #940000 !important; background: #fff5f5 !important; }
+    .sx-me-modal .nav-tabs .nav-link.active {
+        color: #940000 !important; background: #fff5f5 !important;
+        border-bottom: 3px solid #940000 !important;
+    }
+    .sx-me-modal .badge.badge-light,
+    .sx-me-modal .badge.bg-light {
+        background: #fff5f5 !important; color: #940000 !important; border: 1px solid #f0dada;
+        border-radius: 0; font-weight: 700;
+    }
+    .sx-me-modal .sx-me-modal-sub {
+        display: block; font-size: 0.82rem; font-weight: 600; color: #555 !important; margin-top: 0.15rem;
+    }
+    .sx-me-modal .progress { border-radius: 0 !important; background: #f5f5f5; }
+    .sx-me-modal .card { border-radius: 0 !important; border-color: #eee !important; }
+    .sx-me-modal .modal-body.p-0 { padding: 0 !important; background: #fff !important; }
+    .sx-me-modal .modal-body.p-0 .tab-content { background: #fcfcfc; }
+    .sx-me-modal .sx-me-paper-group {
+        border: 1px solid #eee !important; border-radius: 0 !important; overflow: hidden;
+        box-shadow: none !important;
+    }
+    .sx-me-modal .sx-me-paper-group-head {
+        background: #fff !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        border-top: 3px solid #940000 !important;
+        padding: 0.85rem 1rem !important;
+    }
+    .sx-me-modal .sx-me-paper-group-head h5 {
+        color: #000 !important; font-weight: 700; font-size: 1rem; margin: 0;
+    }
+    .sx-me-modal .sx-me-paper-group-head h5 i { color: #940000 !important; }
+    .sx-me-modal .sx-me-stat {
+        border: 1px solid #eee; background: #fff; padding: 0.85rem 0.5rem; text-align: center; height: 100%;
+    }
+    .sx-me-modal .sx-me-stat-num {
+        font-size: 1.25rem; font-weight: 800; color: #940000; line-height: 1.2;
+    }
+    .sx-me-modal .sx-me-stat-label {
+        font-size: 0.75rem; font-weight: 700; color: #000; margin-top: 0.2rem;
+    }
+    .sx-me-modal .sx-me-stat-ok .sx-me-stat-num { color: #146c2e; }
+    .sx-me-modal .sx-me-stat-wait .sx-me-stat-num { color: #b26a00; }
+    .sx-me-modal .badge-warning,
+    .sx-me-modal .badge.bg-warning {
+        background: #fff8e1 !important; color: #b26a00 !important; border: 1px solid #ffe0a3; border-radius: 0;
+    }
+    .sx-me-modal .badge-success,
+    .sx-me-modal .badge.bg-success {
+        background: #e8f5e9 !important; color: #146c2e !important; border: 1px solid #c8e6c9; border-radius: 0;
+    }
+    .sx-me-modal .badge-danger,
+    .sx-me-modal .badge.bg-danger {
+        background: #fdecea !important; color: #b71c1c !important; border: 1px solid #f5c6cb; border-radius: 0;
+    }
+    .sx-me-modal .badge-info,
+    .sx-me-modal .badge.bg-info {
+        background: #eef6ff !important; color: #0d47a1 !important; border: 1px solid #c5dbf5; border-radius: 0;
+    }
+
+    .sx-me-loading {
+        position: fixed; inset: auto 0 0 0; height: 0; background: transparent;
+        display: block; pointer-events: none; z-index: 20000;
+        opacity: 0; visibility: hidden;
+        transition: opacity 0.18s ease, visibility 0.18s ease;
+    }
+    .sx-me-loading.show { opacity: 1; visibility: visible; }
+    .sx-me-loading .sx-me-load-bar {
+        position: fixed; top: 0; left: 0; right: 0; height: 3px;
+        background: #f0e4e4; overflow: hidden; z-index: 20001;
+    }
+    .sx-me-loading .sx-me-load-bar::after {
+        content: ""; position: absolute; top: 0; left: 0; height: 100%; width: 35%;
+        background: #940000; animation: sxMeBar 1s ease-in-out infinite;
+    }
+    @keyframes sxMeBar { 0% { left: -35%; } 100% { left: 100%; } }
+    .sx-me-loading .sx-me-load-box {
+        position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%) translateY(12px);
+        background: #fff; border: 1px solid #f0e4e4; border-top: 3px solid #940000;
+        padding: 0.55rem 0.9rem; display: flex; align-items: center; gap: 0.55rem;
+        box-shadow: 0 8px 24px rgba(0,0,0,0.12); z-index: 20002;
+        transition: transform 0.18s ease;
+    }
+    .sx-me-loading.show .sx-me-load-box { transform: translateX(-50%) translateY(0); }
+    .sx-me-loading .sx-me-load-dot {
+        width: 8px; height: 8px; border-radius: 50%; background: #940000;
+        animation: sxMePulse 0.9s ease-in-out infinite;
+    }
+    @keyframes sxMePulse {
+        0%,100% { transform: scale(1); opacity: 1; }
+        50% { transform: scale(1.25); opacity: 0.65; }
+    }
+    .sx-me-loading .sx-me-load-text {
+        font-size: 0.82rem; font-weight: 700; color: #000; white-space: nowrap;
+    }
 </style>
 
 <!-- Bootstrap Icons -->
@@ -527,57 +953,51 @@
     // For individual exam actions, the hierarchy already covers them through the global variables
 @endphp
 
-<div class="container-fluid mt-4 manage-exam-wrapper">
+<div class="container-fluid mt-4 manage-exam-wrapper sx-me-page">
     <div class="row">
         <div class="col-12">
             @if(session('success'))
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
                     <i class="bi bi-check-circle"></i> {{ session('success') }}
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
+                    <button type="button" class="btn-close" data-dismiss="alert" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             @endif
 
             @if(session('error'))
                 <div class="alert alert-danger alert-dismissible fade show" role="alert">
                     <i class="bi bi-exclamation-triangle"></i> {{ session('error') }}
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
+                    <button type="button" class="btn-close" data-dismiss="alert" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             @endif
 
-            <!-- Page Header -->
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-body exam-page-header rounded p-3 p-md-4">
-                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3">
-                        <h4 class="mb-0 text-primary-custom">
-                            <i class="bi bi-clipboard-check"></i> Manage Examinations
-                            @if(($totalExams ?? 0) > 0)
-                            <small class="ms-md-2 d-block d-md-inline" style="font-size: 0.85rem;">
-                                ({{ $totalExams }} {{ $totalExams == 1 ? 'Exam' : 'Exams' }})
-                            </small>
-                            @endif
-                        </h4>
+            <div class="sx-me-toolbar">
+                <div class="sx-me-toolbar-row">
+                    <div>
+                        <div class="section-title">Examinations</div>
+                        <p class="section-hint">Create, schedule, and manage school exams, tests, and special examinations.</p>
+                    </div>
+                    <div class="sx-me-btns">
+                        @if(($totalExams ?? 0) > 0)
+                        <span class="sx-me-count">Total <span class="n">{{ $totalExams }}</span></span>
+                        @endif
                         @if($canCreateExam)
-                        <button class="btn btn-primary-custom fw-bold mt-2 mt-md-0 d-inline-flex align-items-center justify-content-center" type="button" data-toggle="modal" data-target="#createExamModal">
-                            <i class="bi bi-plus-circle me-2"></i> Create New Examination
+                        <button class="btn btn-primary-custom" type="button" data-toggle="modal" data-bs-toggle="modal" data-target="#createExamModal" data-bs-target="#createExamModal">
+                            <i class="bi bi-plus-circle"></i> Create examination
                         </button>
                         @endif
                     </div>
                 </div>
             </div>
 
-            <!-- Search and Filter Section -->
-            <div class="card border-0 shadow-sm mb-4">
+            <div class="sx-me-panel">
+                <div class="sx-me-panel-head">
+                    <strong><i class="bi bi-funnel"></i> Filters</strong>
+                </div>
                 <div class="card-body">
                     <form id="searchExamForm" method="GET" action="{{ route('manageExamination') }}">
-                        <div class="row search-filters">
+                        <div class="row search-filters align-items-end">
                             <div class="col-md-4 mb-3">
-                                <label for="filter_exam_category" class="form-label">
-                                    <i class="bi bi-grid"></i> Filter by Category
-                                </label>
+                                <label for="filter_exam_category" class="form-label">Category</label>
                                 <select class="form-control" id="filter_exam_category" name="exam_category">
                                     <option value="">All Categories</option>
                                     <option value="school_exams" {{ ($examCategoryFilter ?? '') == 'school_exams' ? 'selected' : '' }}>School Exams</option>
@@ -586,9 +1006,7 @@
                                 </select>
                             </div>
                             <div class="col-md-3 mb-3">
-                                <label for="filter_term" class="form-label">
-                                    <i class="bi bi-calendar-week"></i> Filter by Term
-                                </label>
+                                <label for="filter_term" class="form-label">Term</label>
                                 <select class="form-control" id="filter_term" name="term">
                                     <option value="">All Terms</option>
                                     <option value="first_term" {{ ($termFilter ?? '') == 'first_term' ? 'selected' : '' }}>First Term</option>
@@ -596,9 +1014,7 @@
                                 </select>
                             </div>
                             <div class="col-md-3 mb-3">
-                                <label class="form-label">
-                                    <i class="bi bi-calendar"></i> Academic Year
-                                </label>
+                                <label class="form-label">Academic year</label>
                                 <input type="text" class="form-control" id="filter_year_display"
                                        value="{{ $headerAcademicYearLabel ?? '-' }}" readonly
                                        style="background-color: #e9ecef; font-weight: 600; cursor: not-allowed;"
@@ -608,39 +1024,37 @@
                                 @endforeach
                                 <input type="hidden" id="filter_year" value="{{ implode(',', $selectedYearIds ?? []) }}">
                             </div>
-                            <div class="col-md-2 mb-3 d-flex align-items-end">
+                            <div class="col-md-2 mb-3">
                                 <button type="submit" class="btn btn-primary-custom w-100" title="Search Examinations">
                                     <i class="bi bi-search"></i> Search
                                 </button>
                             </div>
                         </div>
                         @if(!empty($examCategoryFilter) || !empty($termFilter))
-                        <div class="row">
-                            <div class="col-12">
-                                <a href="{{ route('manageExamination') }}" class="btn btn-sm btn-secondary">
-                                    <i class="bi bi-x-circle"></i> Clear Filters
-                                </a>
-                            </div>
-                        </div>
+                        <a href="{{ route('manageExamination') }}" class="btn btn-sm btn-outline-dark">
+                            <i class="bi bi-x-circle"></i> Clear filters
+                        </a>
                         @endif
                     </form>
                 </div>
             </div>
 
-            <!-- Examinations Tabs -->
-            <div class="card border-0 shadow-sm">
+            <div class="sx-me-panel mb-0">
+                <div class="sx-me-panel-head">
+                    <strong><i class="bi bi-clipboard-check"></i> Examination list</strong>
+                </div>
                 <div class="card-body">
                     <div class="exam-menu-wrap">
                         <div class="list-group list-group-horizontal exam-menu" id="examTabs" role="tablist">
-                            <a class="list-group-item active flex-fill text-center" id="school-exams-tab" data-toggle="tab" href="#school-exams" role="tab">
+                            <button type="button" class="list-group-item active flex-fill text-center" id="school-exams-tab" data-toggle="tab" data-bs-toggle="tab" data-bs-target="#school-exams" data-target="#school-exams" role="tab" aria-controls="school-exams" aria-selected="true">
                                 <i class="bi bi-building"></i> School Exams
-                            </a>
-                            <a class="list-group-item flex-fill text-center" id="test-tab" data-toggle="tab" href="#test" role="tab">
+                            </button>
+                            <button type="button" class="list-group-item flex-fill text-center" id="test-tab" data-toggle="tab" data-bs-toggle="tab" data-bs-target="#test" data-target="#test" role="tab" aria-controls="test" aria-selected="false">
                                 <i class="bi bi-clipboard-check"></i> Test
-                            </a>
-                            <a class="list-group-item flex-fill text-center" id="special-exams-tab" data-toggle="tab" href="#special-exams" role="tab">
+                            </button>
+                            <button type="button" class="list-group-item flex-fill text-center" id="special-exams-tab" data-toggle="tab" data-bs-toggle="tab" data-bs-target="#special-exams" data-target="#special-exams" role="tab" aria-controls="special-exams" aria-selected="false">
                                 <i class="bi bi-star"></i> Special Exams
-                            </a>
+                            </button>
                         </div>
                     </div>
 
@@ -683,7 +1097,7 @@
                                             </div>
                                         @endforeach
                                     @else
-                                        <div class="col-12"><div class="alert alert-info text-center mb-0">No school examinations found.</div></div>
+                                        <div class="col-12"><div class="alert text-center mb-0">No school examinations found.</div></div>
                                     @endif
                                 </div>
                             </div>
@@ -727,7 +1141,7 @@
                                             </div>
                                         @endforeach
                                     @else
-                                        <div class="col-12"><div class="alert alert-info text-center mb-0">No test examinations found.</div></div>
+                                        <div class="col-12"><div class="alert text-center mb-0">No test examinations found.</div></div>
                                     @endif
                                 </div>
                             </div>
@@ -771,7 +1185,7 @@
                                             </div>
                                         @endforeach
                                     @else
-                                        <div class="col-12"><div class="alert alert-info text-center mb-0">No special examinations found.</div></div>
+                                        <div class="col-12"><div class="alert text-center mb-0">No special examinations found.</div></div>
                                     @endif
                                 </div>
                             </div>
@@ -785,16 +1199,19 @@
 
 
 <!-- Exam View More Modal -->
-<div class="modal fade" id="examViewMoreModal" tabindex="-1">
+<div class="modal fade sx-me-modal" id="examViewMoreModal" tabindex="-1">
     <div class="modal-dialog modal-lg">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="examViewMoreTitle">Exam Details</h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Examinations</div>
+                    <h5 class="modal-title" id="examViewMoreTitle">Exam details</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="examViewMoreBody"></div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -803,23 +1220,24 @@
 <!-- Create Examination Modal -->
 
 <!-- Exam Shift Modal -->
-<div class="modal fade" id="examShiftModal" tabindex="-1" role="dialog" aria-hidden="true">
+<div class="modal fade sx-me-modal" id="examShiftModal" tabindex="-1" role="dialog" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
         <div class="modal-content">
-            <div class="modal-header" style="background:#940000;color:#fff;">
-                <h5 class="modal-title" id="examShiftModalTitle">Shift Students</h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Examinations</div>
+                    <h5 class="modal-title" id="examShiftModalTitle"><i class="bi bi-arrow-right-circle"></i> Shift students</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p class="small text-muted mb-2">
+                <p class="small mb-3">
                     Select students to shift. Destination is suggested from marks / subclass grade range.
                     You can change subclass if needed. Shift saves enrollment history (Undo available).
                 </p>
                 <div class="table-responsive">
                     <table class="table table-bordered table-sm">
-                        <thead class="bg-light">
+                        <thead>
                             <tr>
                                 <th width="40"><input type="checkbox" id="examShiftSelectAll"></th>
                                 <th>Student</th>
@@ -831,30 +1249,29 @@
                             </tr>
                         </thead>
                         <tbody id="examShiftTableBody">
-                            <tr><td colspan="7" class="text-center text-muted">Loading...</td></tr>
+                            <tr><td colspan="7" class="text-center">Loading...</td></tr>
                         </tbody>
                     </table>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
-                <button type="button" class="btn btn-outline-secondary" id="examShiftUndoBtn" disabled>Undo Last Shift</button>
-                <button type="button" class="btn" id="examShiftExecuteBtn" style="background:#940000;color:#fff;">Confirm &amp; Shift</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" id="examShiftUndoBtn" disabled>Undo last shift</button>
+                <button type="button" class="btn btn-primary-custom" id="examShiftExecuteBtn">Confirm &amp; shift</button>
             </div>
         </div>
     </div>
 </div>
 
-<div class="modal fade" id="createExamModal" tabindex="-1" role="dialog" aria-labelledby="createExamModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
+<div class="modal fade sx-me-modal" id="createExamModal" tabindex="-1" role="dialog" aria-labelledby="createExamModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="createExamModalLabel">
-                    <i class="bi bi-plus-circle"></i> Create New Examination
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Examinations</div>
+                    <h5 class="modal-title" id="createExamModalLabel"><i class="bi bi-plus-circle"></i> Create examination</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="createExamForm">
                 <div class="modal-body">
@@ -1210,7 +1627,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom">
                         <i class="bi bi-check-circle"></i> Create Examination
                     </button>
@@ -1221,16 +1638,15 @@
 </div>
 
 <!-- Reject Examination Modal -->
-<div class="modal fade" id="rejectExamModal" tabindex="-1" role="dialog" aria-labelledby="rejectExamModalLabel" aria-hidden="true">
+<div class="modal fade sx-me-modal" id="rejectExamModal" tabindex="-1" role="dialog" aria-labelledby="rejectExamModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content">
-            <div class="modal-header bg-danger text-white">
-                <h5 class="modal-title" id="rejectExamModalLabel">
-                    <i class="bi bi-x-circle"></i> Reject Examination
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Examinations</div>
+                    <h5 class="modal-title" id="rejectExamModalLabel"><i class="bi bi-x-circle"></i> Reject examination</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="rejectExamForm">
                 @csrf
@@ -1238,22 +1654,18 @@
                 <input type="hidden" name="approval_status" value="Rejected">
                 <div class="modal-body">
                     <div class="mb-3">
-                        <label class="form-label fw-bold">Examination Name</label>
-                        <input type="text" class="form-control" id="reject_exam_name" readonly style="background-color: #e9ecef;">
+                        <label class="form-label fw-bold">Examination name</label>
+                        <input type="text" class="form-control" id="reject_exam_name" readonly style="background-color: #f5f5f5;">
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-bold">Rejection Reason <span class="text-danger">*</span></label>
+                        <label class="form-label fw-bold">Rejection reason <span class="text-danger">*</span></label>
                         <textarea name="rejection_reason" id="rejection_reason" class="form-control" rows="4" placeholder="Please provide a reason for rejecting this examination..." required maxlength="500"></textarea>
-                        <small class="text-muted">Maximum 500 characters</small>
+                        <small>Maximum 500 characters</small>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
-                        <i class="bi bi-x-circle"></i> Cancel
-                    </button>
-                    <button type="submit" class="btn btn-danger">
-                        <i class="bi bi-x-circle"></i> Reject Examination
-                    </button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-danger"><i class="bi bi-x-circle"></i> Reject examination</button>
                 </div>
             </form>
         </div>
@@ -1261,16 +1673,17 @@
 </div>
 
 <!-- View Exam Details Modal -->
-<div class="modal fade" id="viewExamDetailsModal" tabindex="-1" role="dialog" aria-labelledby="viewExamDetailsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-fullscreen-lg-down" role="document" style="max-width: 95%; width: 95%; margin: 1.75rem auto;">
+<div class="modal fade sx-me-modal" id="viewExamDetailsModal" tabindex="-1" role="dialog" aria-labelledby="viewExamDetailsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document" style="max-width: min(1100px, 96vw);">
         <div class="modal-content">
-            <div class="modal-header" style="border-bottom: 2px solid #e9ecef; padding: 20px 25px;">
-                <h5 class="modal-title" id="viewExamDetailsModalLabel" style="font-weight: 600; font-size: 1.25rem;">
-                    <i class="bi bi-clipboard-check me-2"></i>Examination Details
-                </h5>
-                <button type="button" class="btn-close" data-dismiss="modal" aria-label="Close"></button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Examinations</div>
+                    <h5 class="modal-title" id="viewExamDetailsModalLabel"><i class="bi bi-clipboard-check"></i> Examination details</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" id="examDetailsContent" style="padding: 25px; max-height: calc(100vh - 200px); overflow-y: auto;">
+            <div class="modal-body" id="examDetailsContent">
                 <div class="text-center py-5">
                     <div class="spinner-border text-primary-custom" role="status" style="width: 3rem; height: 3rem;">
                         <span class="sr-only">Loading...</span>
@@ -1279,25 +1692,22 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">
-                    <i class="bi bi-x-circle"></i> Close
-                </button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
 </div>
 
 <!-- Edit Examination Modal -->
-<div class="modal fade" id="editExamModal" tabindex="-1" role="dialog" aria-labelledby="editExamModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-lg" role="document">
+<div class="modal fade sx-me-modal" id="editExamModal" tabindex="-1" role="dialog" aria-labelledby="editExamModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="editExamModalLabel">
-                    <i class="bi bi-pencil"></i> Edit Examination
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Examinations</div>
+                    <h5 class="modal-title" id="editExamModalLabel"><i class="bi bi-pencil"></i> Edit examination</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editExamForm">
                 <input type="hidden" id="edit_examID" name="examID">
@@ -1591,7 +2001,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-primary-custom">
@@ -1620,56 +2030,151 @@ jQuery(document).ready(function($) {
         }
     });
 
-    // Initialize Bootstrap dropdowns manually to ensure they work
-    // Only handle dropdowns in the main content area, not sidebar navigation
-    $(document).on('click', '[data-toggle="dropdown"]', function(e) {
-        // Skip if this is a sidebar navigation dropdown (they use collapse, not dropdown)
-        if ($(this).closest('#left-panel, .sidebar-links-container, .dropdown-nav-item').length > 0) {
-            return; // Let sidebar dropdowns be handled by Admin_nav.blade.php
+    // Exam Actions (⋮) — custom menu (no Bootstrap dropdown classes)
+    function sxExamRestorePortedMenus() {
+        $('.sx-exam-more-menu.is-ported').each(function() {
+            var $menu = $(this);
+            var ownerId = $menu.attr('data-owner');
+            var $owner = ownerId ? $('.sx-exam-more[data-menu-owner="' + ownerId + '"]') : $();
+            $menu.removeClass('is-ported').removeAttr('style').removeAttr('data-owner');
+            if ($owner.length) {
+                $owner.append($menu);
+                $owner.removeAttr('data-menu-owner');
+            }
+        });
+    }
+    function sxExamCloseAllMore(except) {
+        var $all = $('.sx-exam-more');
+        if (except && except.length) $all = $all.not(except);
+        $all.removeClass('show').find('.sx-exam-more-toggle').attr('aria-expanded', 'false');
+        if (!except || !except.length) sxExamRestorePortedMenus();
+        else {
+            $all.each(function() {
+                var ownerId = $(this).attr('data-menu-owner');
+                if (!ownerId) return;
+                var $menu = $('.sx-exam-more-menu.is-ported[data-owner="' + ownerId + '"]');
+                if ($menu.length) {
+                    $menu.removeClass('is-ported').removeAttr('style').removeAttr('data-owner');
+                    $(this).append($menu).removeAttr('data-menu-owner');
+                }
+            });
         }
-        
+    }
+    window.sxMeOpenModal = function(selector) {
+        var $m = jQuery(selector);
+        if (!$m.length) {
+            console.error('sxMeOpenModal: modal not found', selector);
+            return false;
+        }
+        // Prefer Bootstrap 5 Modal API (layout uses BS5 via global.min.js)
+        if (window.bootstrap && bootstrap.Modal) {
+            try {
+                var el = $m[0];
+                if (el.parentElement !== document.body) document.body.appendChild(el);
+                var inst = bootstrap.Modal.getOrCreateInstance
+                    ? bootstrap.Modal.getOrCreateInstance(el)
+                    : (bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el));
+                inst.show();
+                return true;
+            } catch (err) {
+                console.error('sxMeOpenModal BS5 failed', err);
+            }
+        }
+        try {
+            if (typeof $m.modal === 'function') {
+                $m.modal('show');
+                return true;
+            }
+        } catch (err2) {
+            console.error('sxMeOpenModal jQuery modal failed', err2);
+        }
+        // Last-resort fallback
+        $m.addClass('show').css('display', 'block').attr('aria-hidden', 'false');
+        if (!$('.modal-backdrop').length) {
+            jQuery('<div class="modal-backdrop fade show"></div>').appendTo(document.body);
+        }
+        jQuery('body').addClass('modal-open');
+        return true;
+    };
+    $(document).on('click', '.sx-exam-more-toggle', function(e) {
         e.preventDefault();
         e.stopPropagation();
-
-        const $dropdown = $(this).closest('.dropdown');
-        const $menu = $dropdown.find('.dropdown-menu');
-        const isOpen = $menu.hasClass('show');
-
-        // Close all other dropdowns (only in content area, not sidebar)
-        $('.dropdown-menu').not($menu).not('#left-panel .dropdown-menu, .sidebar-links-container .dropdown-menu').removeClass('show');
-        $('[data-toggle="dropdown"]').not(this).not('#left-panel [data-toggle="dropdown"], .sidebar-links-container [data-toggle="dropdown"]').attr('aria-expanded', 'false');
-
-        // Toggle current dropdown
-        if (!isOpen) {
-            $menu.addClass('show');
+        var $wrap = $(this).closest('.sx-exam-more');
+        var willOpen = !$wrap.hasClass('show');
+        sxExamCloseAllMore();
+        if (willOpen) {
+            $wrap.addClass('show');
             $(this).attr('aria-expanded', 'true');
-        } else {
-            $menu.removeClass('show');
-            $(this).attr('aria-expanded', 'false');
+            // Port menu to <body> so table overflow / stacking cannot block clicks
+            var $menu = $wrap.children('.sx-exam-more-menu').first();
+            if ($menu.length) {
+                var ownerId = 'm' + String(Date.now()) + Math.floor(Math.random() * 1000);
+                var rect = this.getBoundingClientRect();
+                var menuWidth = Math.max(230, $menu.outerWidth() || 230);
+                var left = Math.min(Math.max(8, rect.right - menuWidth), window.innerWidth - menuWidth - 8);
+                var top = rect.bottom + 4;
+                if (top + 280 > window.innerHeight) top = Math.max(8, rect.top - 4 - Math.min(280, $menu.outerHeight() || 200));
+                $wrap.attr('data-menu-owner', ownerId);
+                $menu.attr('data-owner', ownerId).addClass('is-ported').css({
+                    position: 'fixed',
+                    top: top + 'px',
+                    left: left + 'px',
+                    right: 'auto',
+                    display: 'block',
+                    zIndex: 20050,
+                    minWidth: menuWidth + 'px'
+                }).appendTo(document.body);
+            }
         }
     });
-
-    // Close dropdown when clicking on dropdown items (do not stop propagation, action handlers on document need the event)
-    $(document).on('click', '.exam-action-dropdown .dropdown-item', function() {
-        const $dropdown = $(this).closest('.dropdown');
-        setTimeout(function() {
-            $dropdown.find('.dropdown-menu').removeClass('show');
-            $dropdown.find('[data-toggle="dropdown"]').attr('aria-expanded', 'false');
-        }, 50);
+    // Close menu after choosing an action (action handlers run first in same turn)
+    $(document).on('click', '.sx-exam-more-item', function() {
+        setTimeout(function() { sxExamCloseAllMore(); }, 50);
     });
-
-    // Close dropdown when clicking outside (only for content area dropdowns, not sidebar)
     $(document).on('click', function(e) {
-        // Don't close sidebar dropdowns
-        if ($(e.target).closest('#left-panel, .sidebar-links-container, .dropdown-nav-item').length > 0) {
-            return;
-        }
-        
-        if (!$(e.target).closest('.dropdown').length) {
-            $('.dropdown-menu').not('#left-panel .dropdown-menu, .sidebar-links-container .dropdown-menu').removeClass('show');
-            $('[data-toggle="dropdown"]').not('#left-panel [data-toggle="dropdown"], .sidebar-links-container [data-toggle="dropdown"]').attr('aria-expanded', 'false');
-        }
+        if ($(e.target).closest('.sx-exam-more, .sx-exam-more-menu').length) return;
+        sxExamCloseAllMore();
     });
+    $(document).on('keydown', function(e) {
+        if (e.key === 'Escape') sxExamCloseAllMore();
+    });
+    $(window).on('scroll resize', function() {
+        if ($('.sx-exam-more-menu.is-ported').length) sxExamCloseAllMore();
+    });
+
+    // Exam category tabs (School / Test / Special) — BS5-safe, no URL hash
+    window.sxMeActivateExamTab = function(targetSelector) {
+        var target = targetSelector || '#school-exams';
+        if (target.charAt(0) !== '#') target = '#' + target;
+        var $pane = $(target);
+        if (!$pane.length) return false;
+        $('#examTabsContent .tab-pane').removeClass('show active');
+        $pane.addClass('show active');
+        $('#examTabs .list-group-item').removeClass('active').attr('aria-selected', 'false');
+        $('#examTabs .list-group-item[data-bs-target="' + target + '"], #examTabs .list-group-item[data-target="' + target + '"]')
+            .addClass('active')
+            .attr('aria-selected', 'true');
+        try {
+            if (window.history && window.history.replaceState) {
+                var clean = window.location.pathname + window.location.search;
+                window.history.replaceState(null, '', clean);
+            }
+        } catch (err) {}
+        return true;
+    };
+    $(document).on('click', '#examTabs .list-group-item', function(e) {
+        e.preventDefault();
+        e.stopPropagation();
+        var target = $(this).attr('data-bs-target') || $(this).attr('data-target') || $(this).attr('href');
+        window.sxMeActivateExamTab(target);
+    });
+    // If page loaded with a leftover hash, show that tab then clean URL
+    (function() {
+        var hash = (window.location.hash || '').toLowerCase();
+        if (hash === '#test' || hash === '#special-exams' || hash === '#school-exams') {
+            window.sxMeActivateExamTab(hash);
+        }
+    })();
 
     let subclassCount = 0;
     let subjectCount = 0;
@@ -2490,29 +2995,34 @@ jQuery(document).ready(function($) {
     };
 
 
-    // Store user permissions for JavaScript checks - Make globally accessible
-    window.userPermissions = @json($teacherPermissions ?? collect());
+    // Store user permissions for JavaScript checks - always a flat string array
+    @php
+        $__sxPerms = collect($teacherPermissions ?? [])->map(function ($p) {
+            if (is_string($p)) return $p;
+            if (is_array($p)) return $p['name'] ?? $p['permission'] ?? null;
+            if (is_object($p)) return $p->name ?? $p->permission ?? null;
+            return null;
+        })->filter()->values()->all();
+    @endphp
+    window.userPermissions = @json($__sxPerms);
     window.userType = @json($user_type ?? '');
 
     // Helper function to check permission - Make globally accessible
-    // Note: Admin has ALL permissions by default, other users need explicit permissions
+    // Note: Admin/Staff with manage rights have ALL permissions by default
     window.hasPermission = function(permissionName) {
-        // Admin has all permissions automatically
-        if (window.userType === 'Admin') {
+        if (window.userType === 'Admin' || window.userType === 'Staff') {
             return true;
         }
-        // For non-admin users, check if they have the specific permission
-        if (!window.userPermissions || !Array.isArray(window.userPermissions)) {
-            return false;
+        var perms = window.userPermissions;
+        if (!perms) return false;
+        if (!Array.isArray(perms)) {
+            try { perms = Object.values(perms); } catch (e) { return false; }
         }
+        if (perms.indexOf(permissionName) !== -1) return true;
 
-        if (window.userPermissions.includes(permissionName)) {
-            return true;
-        }
-
-        // Permission aliases / hierarchy for new + legacy formats
-        const permissionAliases = {
+        var permissionAliases = {
             'view_exam_papers': [
+                'view_exam_papers',
                 'examination_read_only',
                 'examination_create',
                 'examination_update',
@@ -2523,10 +3033,9 @@ jQuery(document).ready(function($) {
             'approve_exam_paper': ['examination_update', 'approve_exam_paper'],
             'reject_exam_paper': ['examination_update', 'reject_exam_paper']
         };
-
-        const aliases = permissionAliases[permissionName] || [];
+        var aliases = permissionAliases[permissionName] || [];
         return aliases.some(function(alias) {
-            return window.userPermissions.includes(alias);
+            return perms.indexOf(alias) !== -1;
         });
     };
 
@@ -2929,7 +3438,8 @@ jQuery(document).ready(function($) {
 
     // View Exam More - Detailed view like manage_attendance
     window.viewExamMore = function(examID) {
-        $('#viewExamDetailsModal').modal('show');
+        if (typeof window.sxMeOpenModal === 'function') window.sxMeOpenModal('#viewExamDetailsModal');
+        else $('#viewExamDetailsModal').modal('show');
         $('#examDetailsContent').html(`
             <div class="text-center py-5">
                 <div class="spinner-border text-primary-custom" role="status" style="width: 3rem; height: 3rem;">
@@ -2992,105 +3502,68 @@ jQuery(document).ready(function($) {
                 </h4>
                 
                 <!-- Statistics Cards -->
-                <div class="row mb-4">
-                    <div class="col-md-3 mb-3">
-                        <div class="card border-0 shadow-sm h-100" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
-                            <div class="card-body text-white">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <h6 class="mb-1" style="font-size: 0.85rem; opacity: 0.9;">Total Students</h6>
-                                        <h3 class="mb-0 fw-bold">${data.total_students}</h3>
-                                    </div>
-                                    <i class="bi bi-people" style="font-size: 2.5rem; opacity: 0.5;"></i>
-                                </div>
-                            </div>
+                <div class="row mb-4 g-2">
+                    <div class="col-6 col-md-3">
+                        <div class="sx-me-stat">
+                            <div class="sx-me-stat-num">${data.total_students}</div>
+                            <div class="sx-me-stat-label">Total students</div>
                         </div>
                     </div>
-                    <div class="col-md-3 mb-3">
-                        <div class="card border-0 shadow-sm h-100" style="background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);">
-                            <div class="card-body text-white">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <h6 class="mb-1" style="font-size: 0.85rem; opacity: 0.9;">Total Classes</h6>
-                                        <h3 class="mb-0 fw-bold">${data.total_classes}</h3>
-                                    </div>
-                                    <i class="bi bi-building" style="font-size: 2.5rem; opacity: 0.5;"></i>
-                                </div>
-                            </div>
+                    <div class="col-6 col-md-3">
+                        <div class="sx-me-stat">
+                            <div class="sx-me-stat-num">${data.total_classes}</div>
+                            <div class="sx-me-stat-label">Total classes</div>
                         </div>
                     </div>
-                    <div class="col-md-3 mb-3">
-                        <div class="card border-0 shadow-sm h-100" style="background: linear-gradient(135deg, #4facfe 0%, #00f2fe 100%);">
-                            <div class="card-body text-white">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <h6 class="mb-1" style="font-size: 0.85rem; opacity: 0.9;">Total Subjects</h6>
-                                        <h3 class="mb-0 fw-bold">${data.total_subjects}</h3>
-                                    </div>
-                                    <i class="bi bi-book" style="font-size: 2.5rem; opacity: 0.5;"></i>
-                                </div>
-                            </div>
+                    <div class="col-6 col-md-3">
+                        <div class="sx-me-stat">
+                            <div class="sx-me-stat-num">${data.total_subjects}</div>
+                            <div class="sx-me-stat-label">Total subjects</div>
                         </div>
                     </div>
-                    <div class="col-md-3 mb-3">
-                        <div class="card border-0 shadow-sm h-100" style="background: linear-gradient(135deg, #fa709a 0%, #fee140 100%);">
-                            <div class="card-body text-white">
-                                <div class="d-flex justify-content-between align-items-center">
-                                    <div>
-                                        <h6 class="mb-1" style="font-size: 0.85rem; opacity: 0.9;">Exam Period</h6>
-                                        ${dateDisplay}
-                                    </div>
-                                    <i class="bi bi-calendar-range" style="font-size: 2.5rem; opacity: 0.5;"></i>
-                                </div>
-                            </div>
+                    <div class="col-6 col-md-3">
+                        <div class="sx-me-stat">
+                            <div class="sx-me-stat-label mb-1">Exam period</div>
+                            <div style="font-size:0.85rem;font-weight:700;color:#000;">${dateDisplay}</div>
                         </div>
                     </div>
                 </div>
                 
                 ${examHasEnded && attendance ? `
                 <!-- Exam Attendance Statistics (Only shown after exam ends) -->
-                <div class="card border-0 shadow-sm mb-4" style="border-left: 4px solid #940000 !important;">
-                    <div class="card-header bg-primary-custom text-white">
+                <div class="card mb-4 sx-me-paper-group">
+                    <div class="card-header sx-me-paper-group-head">
                         <h5 class="mb-0">
-                            <i class="bi bi-clipboard-check"></i> Exam Attendance Summary
+                            <i class="bi bi-clipboard-check"></i> Exam attendance summary
                         </h5>
                     </div>
                     <div class="card-body">
-                        <div class="row mb-3">
-                            <div class="col-md-4 mb-3">
-                                <div class="card bg-info text-white h-100">
-                                    <div class="card-body text-center">
-                                        <h4 class="mb-1 fw-bold">${attendance.expected || 0}</h4>
-                                        <p class="mb-0">Walio Takwa Kufanya</p>
-                                        <small>(Expected Students)</small>
-                                    </div>
+                        <div class="row mb-3 g-2">
+                            <div class="col-md-4">
+                                <div class="sx-me-stat">
+                                    <div class="sx-me-stat-num">${attendance.expected || 0}</div>
+                                    <div class="sx-me-stat-label">Expected students</div>
                                 </div>
                             </div>
-                            <div class="col-md-4 mb-3">
-                                <div class="card bg-success text-white h-100">
-                                    <div class="card-body text-center">
-                                        <h4 class="mb-1 fw-bold">${attendance.present || 0}</h4>
-                                        <p class="mb-0">Walio Fanya</p>
-                                        <small>(Present)</small>
-                                    </div>
+                            <div class="col-md-4">
+                                <div class="sx-me-stat sx-me-stat-ok">
+                                    <div class="sx-me-stat-num">${attendance.present || 0}</div>
+                                    <div class="sx-me-stat-label">Present</div>
                                 </div>
                             </div>
-                            <div class="col-md-4 mb-3">
-                                <div class="card bg-danger text-white h-100">
-                                    <div class="card-body text-center">
-                                        <h4 class="mb-1 fw-bold">${attendance.absent || 0}</h4>
-                                        <p class="mb-0">Wasio Fanya</p>
-                                        <small>(Absent)</small>
-                                    </div>
+                            <div class="col-md-4">
+                                <div class="sx-me-stat" style="border-color:#f5c6cb;">
+                                    <div class="sx-me-stat-num" style="color:#b71c1c;">${attendance.absent || 0}</div>
+                                    <div class="sx-me-stat-label">Absent</div>
                                 </div>
                             </div>
                         </div>
                         ${attendance.by_subclass && attendance.by_subclass.length > 0 ? `
                         <hr>
-                        <h6 class="mb-3"><i class="bi bi-list-ul"></i> Attendance by Class</h6>
+                        <h6 class="mb-3"><i class="bi bi-list-ul"></i> Attendance by class</h6>
                         <div class="table-responsive">
                             <table class="table table-bordered table-hover">
-                                <thead class="bg-light">
+                                <thead>
                                     <tr>
                                         <th>Class</th>
                                         <th class="text-center">Expected</th>
@@ -4552,89 +5025,8 @@ jQuery(document).ready(function($) {
         }
     });
 
-    // View Exam Papers
-    // View Exam Halls
-    $(document).on('click', '.view-exam-halls-btn', function(e) {
-        e.preventDefault();
-        const examID = $(this).data('exam-id');
-        const examName = $(this).data('exam-name');
-        
-        if (!examID) {
-            Swal.fire({
-                icon: 'error',
-                title: 'Error',
-                text: 'Exam ID not found.'
-            });
-            return;
-        }
-        
-        // Show modal
-        $('#viewExamHallsModalLabel').html('<i class="bi bi-building"></i> Exam Halls - ' + examName);
-        $('#viewExamHallsModal').modal('show');
-        $('#examHallsContent').html('<div class="text-center py-5"><div class="spinner-border text-primary-custom" role="status"><span class="sr-only">Loading...</span></div></div>');
-        
-        // Load exam halls
-        $.ajax({
-            url: '/admin/get-exam-halls/' + examID,
-            method: 'GET',
-            headers: {
-                'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content')
-            },
-            success: function(response) {
-                if (response.success && response.halls) {
-                    let html = '<div class="table-responsive"><table class="table table-striped table-hover"><thead class="thead-light"><tr><th>Hall Name</th><th>Class</th><th>Capacity</th><th>Gender Allowed</th><th>Supervisors</th></tr></thead><tbody>';
-                    
-                    if (response.halls.length === 0) {
-                        html += '<tr><td colspan="5" class="text-center text-muted py-4">No exam halls found for this examination.</td></tr>';
-                    } else {
-                        response.halls.forEach(function(hall) {
-                            const supervisors = hall.supervisors && hall.supervisors.length > 0 
-                                ? hall.supervisors.map(s => s.teacher_name).join(', ') 
-                                : '<span class="text-muted">No supervisors assigned</span>';
-                            
-                            html += `<tr>
-                                <td><strong>${hall.hall_name || 'N/A'}</strong></td>
-                                <td>${hall.class_name || 'N/A'}</td>
-                                <td>${hall.capacity || 0}</td>
-                                <td><span class="badge badge-info">${hall.gender_allowed ? hall.gender_allowed.charAt(0).toUpperCase() + hall.gender_allowed.slice(1) : 'N/A'}</span></td>
-                                <td>${supervisors}</td>
-                            </tr>`;
-                        });
-                    }
-                    
-                    html += '</tbody></table></div>';
-                    $('#examHallsContent').html(html);
-                } else {
-                    $('#examHallsContent').html('<div class="alert alert-info text-center">No exam halls found for this examination.</div>');
-                }
-            },
-            error: function(xhr) {
-                let errorMsg = 'Failed to load exam halls.';
-                if (xhr.responseJSON && xhr.responseJSON.error) {
-                    errorMsg = xhr.responseJSON.error;
-                }
-                $('#examHallsContent').html(`<div class="alert alert-danger text-center">${errorMsg}</div>`);
-            }
-        });
-    });
-    
-    $(document).on('click', '.view-exam-papers-btn', function(e) {
-        e.preventDefault();
-
-        // Check permission
-        if (!hasPermission('view_exam_papers')) {
-            Swal.fire({
-                icon: 'error',
-                title: 'Access Denied',
-                text: 'You do not have permission to view exam papers.'
-            });
-            return;
-        }
-
-        const examID = $(this).data('exam-id');
-        const examName = $(this).data('exam-name');
-        viewExamPapers(examID, examName);
-    });
+    // View Exam Halls / Papers click bindings are registered at file end
+    // (after window.viewExamPapers exists) — see sxMeBindExamActionMenus.
 
     // View Exam Details
     $(document).on('click', '.view-exam-details-btn', function(e) {
@@ -4715,32 +5107,23 @@ jQuery(document).ready(function($) {
                                     </div>
                                 </div>
                             </div>
-                            <div class="row mb-3">
+                            <div class="row mb-3 g-2">
                                 <div class="col-md-4">
-                                    <div class="card shadow-sm" style="background: linear-gradient(135deg, #940000 0%, #c50000 100%); border: none;">
-                                        <div class="card-body text-center p-3 text-white">
-                                            <i class="bi bi-building" style="font-size: 1.5rem; opacity: 0.9; margin-bottom: 0.3rem;"></i>
-                                            <h4 class="mb-1" style="font-weight: 700; font-size: 1.5rem;">${response.total_classes}</h4>
-                                            <small style="font-weight: 500; font-size: 0.85rem;">Classes</small>
-                                        </div>
+                                    <div class="sx-me-stat">
+                                        <div class="sx-me-stat-num">${response.total_classes}</div>
+                                        <div class="sx-me-stat-label">Classes</div>
                                     </div>
                                 </div>
                                 <div class="col-md-4">
-                                    <div class="card shadow-sm" style="background: linear-gradient(135deg, #940000 0%, #c50000 100%); border: none;">
-                                        <div class="card-body text-center p-3 text-white">
-                                            <i class="bi bi-people" style="font-size: 1.5rem; opacity: 0.9; margin-bottom: 0.3rem;"></i>
-                                            <h4 class="mb-1" style="font-weight: 700; font-size: 1.5rem;">${response.total_students}</h4>
-                                            <small style="font-weight: 500; font-size: 0.85rem;">Total Students</small>
-                                        </div>
+                                    <div class="sx-me-stat">
+                                        <div class="sx-me-stat-num">${response.total_students}</div>
+                                        <div class="sx-me-stat-label">Total students</div>
                                     </div>
                                 </div>
                                 <div class="col-md-4">
-                                    <div class="card shadow-sm" style="background: linear-gradient(135deg, #940000 0%, #c50000 100%); border: none;">
-                                        <div class="card-body text-center p-3 text-white">
-                                            <i class="bi bi-book" style="font-size: 1.5rem; opacity: 0.9; margin-bottom: 0.3rem;"></i>
-                                            <h4 class="mb-1" style="font-weight: 700; font-size: 1.5rem;">${response.total_subjects}</h4>
-                                            <small style="font-weight: 500; font-size: 0.85rem;">Total Subjects</small>
-                                        </div>
+                                    <div class="sx-me-stat">
+                                        <div class="sx-me-stat-num">${response.total_subjects}</div>
+                                        <div class="sx-me-stat-label">Total subjects</div>
                                     </div>
                                 </div>
                             </div>
@@ -4763,27 +5146,13 @@ jQuery(document).ready(function($) {
 
                             subjectsList += `
                                 <div class="col-md-4 mb-3">
-                                    <div class="card h-100 shadow-sm" style="border-left: 4px solid #940000; border-top: 1px solid #dee2e6; border-right: 1px solid #dee2e6; border-bottom: 1px solid #dee2e6;">
+                                    <div class="card h-100 sx-me-paper-group">
                                         <div class="card-body">
-                                            <div class="d-flex align-items-start mb-3">
-                                                <div class="mr-3" style="width: 50px; height: 50px; background: linear-gradient(135deg, #940000 0%, #c50000 100%); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
-                                                    <i class="bi bi-book text-white" style="font-size: 1.5rem;"></i>
-                                                </div>
-                                                <div class="flex-grow-1">
-                                                    <h6 class="card-title mb-1" style="color: #940000; font-weight: 600;">
-                                                        <strong>${subject.subject_name}</strong>
-                                                    </h6>
-                                                    ${subject.subject_code ? '<p class="mb-0"><small class="text-muted"><i class="bi bi-tag"></i> ' + subject.subject_code + '</small></p>' : ''}
-                                                </div>
-                                            </div>
-                                            <hr class="my-2" style="border-color: #e9ecef;">
-                                            <div class="d-flex align-items-center">
-                                                <i class="bi bi-person-circle text-primary mr-2" style="font-size: 1.2rem;"></i>
-                                                <div>
-                                                    <small class="text-muted d-block" style="font-size: 0.75rem;">Teacher</small>
-                                                    <strong style="color: #940000; font-size: 0.9rem;">${teacherName}</strong>
-                                                </div>
-                                            </div>
+                                            <h6 class="mb-1" style="font-weight:700;color:#000;">
+                                                <i class="bi bi-book" style="color:#940000;"></i> ${subject.subject_name}
+                                            </h6>
+                                            ${subject.subject_code ? '<p class="mb-2 small">Code: ' + subject.subject_code + '</p>' : '<div class="mb-2"></div>'}
+                                            <div class="small"><strong>Teacher:</strong> ${teacherName}</div>
                                         </div>
                                     </div>
                                 </div>
@@ -5002,42 +5371,44 @@ window.updateResultsStatus = function(examID, permission, status, statusName, st
 </script>
 
 <!-- View Exam Papers Modal -->
-<div class="modal fade" id="viewExamPapersModal" tabindex="-1" role="dialog" aria-labelledby="viewExamPapersModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%; width: 95%; margin: 1.75rem auto;">
+<div class="modal fade sx-me-modal" id="viewExamPapersModal" tabindex="-1" role="dialog" aria-labelledby="viewExamPapersModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document" style="max-width: min(1180px, 96vw);">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h4 class="modal-title" id="viewExamPapersModalLabel">
-                    <i class="bi bi-file-earmark-text"></i> Exam Papers
-                    <span class="badge badge-light ml-2 d-none" id="examPaperModalCount"></span>
-                </h4>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close" style="font-size: 1.5rem;">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Examinations</div>
+                    <h5 class="modal-title" id="viewExamPapersModalLabel">
+                        <i class="bi bi-file-earmark-text"></i> Exam papers
+                        <span class="badge badge-light ms-2 d-none" id="examPaperModalCount"></span>
+                    </h5>
+                    <div class="sx-me-modal-sub" id="viewExamPapersExamName"></div>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" style="max-height: calc(100vh - 200px); overflow-y: auto; padding: 2rem;">
+            <div class="modal-body">
                 <!-- Search and Filter -->
-                <div class="row mb-3">
+                <div class="row mb-3 g-2">
                     <div class="col-md-4">
                         <input type="text" class="form-control" id="search_exam_papers" placeholder="Search by subject, class, or teacher...">
                     </div>
                     <div class="col-md-4" id="week_filter_container" style="display: none;">
                         <input type="hidden" id="filter_exam_paper_week" value="">
-                        <div class="d-flex justify-content-between align-items-center bg-white rounded border p-1" style="height: 38px;">
-                            <button class="btn btn-sm btn-light text-primary-custom font-weight-bold" id="prev_week_btn" title="Previous Week">
+                        <div class="d-flex justify-content-between align-items-center bg-white border p-1" style="height: 40px;">
+                            <button type="button" class="btn btn-sm btn-secondary" id="prev_week_btn" title="Previous Week">
                                 <i class="bi bi-chevron-left"></i>
                             </button>
-                            <span class="font-weight-bold small text-center flex-grow-1 text-truncate px-2" id="current_week_display" style="font-size: 0.85rem;">
+                            <span class="small text-center flex-grow-1 text-truncate px-2 fw-bold" id="current_week_display">
                                 Loading...
                             </span>
-                            <button class="btn btn-sm btn-light text-primary-custom font-weight-bold" id="next_week_btn" title="Next Week">
+                            <button type="button" class="btn btn-sm btn-secondary" id="next_week_btn" title="Next Week">
                                 <i class="bi bi-chevron-right"></i>
                             </button>
                         </div>
                     </div>
                     <div class="col-md-4">
                         <select class="form-control" id="filter_exam_paper_status">
-                            <option value="">All Status</option>
-                            <option value="wait_approval">Waiting Approval</option>
+                            <option value="">All status</option>
+                            <option value="wait_approval">Waiting approval</option>
                             <option value="approved">Approved</option>
                             <option value="rejected">Rejected</option>
                         </select>
@@ -5054,42 +5425,39 @@ window.updateResultsStatus = function(examID, permission, status, statusName, st
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary btn-lg" data-dismiss="modal">
-                    <i class="bi bi-x-circle"></i> Close
-                </button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
 </div>
 
 <!-- Approve/Reject Exam Paper Modal -->
-<div class="modal fade" id="approveRejectExamPaperModal" tabindex="-1" role="dialog" aria-labelledby="approveRejectExamPaperModalLabel" aria-hidden="true" data-backdrop="static" data-keyboard="false">
+<div class="modal fade sx-me-modal" id="approveRejectExamPaperModal" tabindex="-1" role="dialog" aria-labelledby="approveRejectExamPaperModalLabel" aria-hidden="true" data-backdrop="static" data-bs-backdrop="static" data-keyboard="false" data-bs-keyboard="false">
     <div class="modal-dialog modal-dialog-centered" role="document">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="approveRejectExamPaperModalLabel">
-                    <i class="bi bi-check-circle"></i> Approve/Reject Exam Paper
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Exam papers</div>
+                    <h5 class="modal-title" id="approveRejectExamPaperModalLabel"><i class="bi bi-check-circle"></i> Approve / reject paper</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="approveRejectExamPaperForm">
                 <input type="hidden" id="approve_reject_paper_id">
                 <input type="hidden" id="approve_reject_action" name="action">
                 <div class="modal-body">
-                    <div class="form-group" id="approval_comment_group">
-                        <label for="approval_comment" id="approval_comment_label">Approval Comment (Optional)</label>
+                    <div class="form-group mb-3" id="approval_comment_group">
+                        <label for="approval_comment" id="approval_comment_label">Approval comment (optional)</label>
                         <textarea class="form-control" id="approval_comment" name="approval_comment" rows="4" placeholder="Enter approval comment (optional)..."></textarea>
                     </div>
-                    <div class="form-group" id="rejection_reason_group" style="display: none;">
-                        <label for="rejection_reason_text">Rejection Reason <span class="text-danger">*</span></label>
+                    <div class="form-group mb-0" id="rejection_reason_group" style="display: none;">
+                        <label for="rejection_reason_text">Rejection reason <span class="text-danger">*</span></label>
                         <textarea class="form-control" id="rejection_reason_text" name="rejection_reason" rows="4" placeholder="Enter rejection reason..." required></textarea>
-                        <small class="text-muted">Please provide a reason for rejecting this exam paper.</small>
+                        <small>Please provide a reason for rejecting this exam paper.</small>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom" id="submitApproveReject">
                         <i class="bi bi-check-circle"></i> Submit
                     </button>
@@ -5100,18 +5468,18 @@ window.updateResultsStatus = function(examID, permission, status, statusName, st
 </div>
 
 <!-- View Exam Halls Modal -->
-<div class="modal fade" id="viewExamHallsModal" tabindex="-1" role="dialog" aria-labelledby="viewExamHallsModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
+<div class="modal fade sx-me-modal" id="viewExamHallsModal" tabindex="-1" role="dialog" aria-labelledby="viewExamHallsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document" style="max-width: min(1100px, 96vw);">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h4 class="modal-title" id="viewExamHallsModalLabel">
-                    <i class="bi bi-building"></i> Exam Halls
-                </h4>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Examinations</div>
+                    <h5 class="modal-title" id="viewExamHallsModalLabel"><i class="bi bi-building"></i> Exam halls</h5>
+                    <div class="sx-me-modal-sub" id="viewExamHallsExamName"></div>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" id="examHallsContent" style="max-height: 80vh; overflow-y: auto;">
+            <div class="modal-body" id="examHallsContent">
                 <div class="text-center py-5">
                     <div class="spinner-border text-primary-custom" role="status">
                         <span class="sr-only">Loading...</span>
@@ -5119,33 +5487,32 @@ window.updateResultsStatus = function(examID, permission, status, statusName, st
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
 </div>
 
 <!-- View Exam Paper Modal -->
-<div class="modal fade" id="viewExamPaperModal" tabindex="-1" role="dialog" aria-labelledby="viewExamPaperModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
+<div class="modal fade sx-me-modal" id="viewExamPaperModal" tabindex="-1" role="dialog" aria-labelledby="viewExamPaperModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document" style="max-width: min(1100px, 96vw);">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-<h5 class="modal-title" id="viewExamPaperModalLabel">
-                    <i class="bi bi-file-earmark-text"></i> View Exam Paper
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Exam papers</div>
+                    <h5 class="modal-title" id="viewExamPaperModalLabel"><i class="bi bi-file-earmark-text"></i> View exam paper</h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <div class="modal-body" id="viewExamPaperContent" style="max-height: 80vh; overflow-y: auto;">
-                <div class="text-center">
+            <div class="modal-body" id="viewExamPaperContent">
+                <div class="text-center py-5">
                     <div class="spinner-border text-primary-custom" role="status">
                         <span class="sr-only">Loading...</span>
                     </div>
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -5159,71 +5526,40 @@ window.viewExamPapers = function(examID, examName) {
         return;
     }
     var $ = jQuery;
+    examName = examName || '';
 
-            // Check permission
-            if (typeof window.hasPermission === 'function') {
-                if (!window.hasPermission('view_exam_papers')) {
-                    if (typeof Swal !== 'undefined') {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Access Denied',
-                            text: 'You do not have permission to view exam papers.'
-                        });
-                    } else {
-                        alert('You do not have permission to view exam papers.');
-                    }
-                    return;
-                }
-            } else {
-                // Fallback: check userType directly
-                if (typeof window.userType === 'undefined' || window.userType !== 'Admin') {
-                    if (typeof Swal !== 'undefined') {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Access Denied',
-                            text: 'You do not have permission to view exam papers.'
-                        });
-                    } else {
-                        alert('You do not have permission to view exam papers.');
-                    }
-                    return;
-                }
-            }
+    // Menu button is only rendered when allowed — never soft-block here.
+    if ($('#viewExamPapersModal').length === 0) {
+        console.error('View Exam Papers Modal not found');
+        alert('Error: Modal not found. Please refresh the page.');
+        return;
+    }
 
-            // Check if modal exists
-            if ($('#viewExamPapersModal').length === 0) {
-                console.error('View Exam Papers Modal not found');
-                alert('Error: Modal not found. Please refresh the page.');
-                return;
-            }
+    $('#viewExamPapersExamName').text(examName || '');
+    $('#examPapersContent').html(`
+        <div class="text-center py-5">
+            <div class="spinner-border text-primary-custom" role="status">
+                <span class="sr-only">Loading...</span>
+            </div>
+            <p class="mt-3">Loading exam papers...</p>
+        </div>
+    `);
+    $('#viewExamPapersModal').data('exam-id', examID);
 
-            $('#viewExamPapersModalLabel').html('<i class="bi bi-file-earmark-text"></i> Exam Papers - ' + examName + ' <span class="badge badge-light ml-2 d-none" id="examPaperModalCount"></span>');
-            $('#viewExamPapersModal').modal('show');
+    if (typeof window.sxMeOpenModal === 'function') window.sxMeOpenModal('#viewExamPapersModal');
+    else $('#viewExamPapersModal').modal('show');
 
-            updateExamPaperModalCount();
-    markExamPaperNotificationsReadForExam(examID);
+    if (typeof window.updateExamPaperModalCount === 'function') window.updateExamPaperModalCount();
+    if (typeof window.markExamPaperNotificationsReadForExam === 'function') {
+        window.markExamPaperNotificationsReadForExam(examID);
+    }
 
-            // Reset content
-            $('#examPapersContent').html(`
-                <div class="text-center py-5">
-                    <div class="spinner-border text-primary-custom" role="status">
-                        <span class="sr-only">Loading...</span>
-                    </div>
-                    <p class="mt-3">Loading exam papers...</p>
-                </div>
-            `);
-
-            // Store exam ID for filtering
-            $('#viewExamPapersModal').data('exam-id', examID);
-
-            // Load exam papers
-            if (typeof loadExamPapers === 'function') {
-                loadExamPapers(examID);
-            } else {
-                console.error('loadExamPapers function is not defined');
-                $('#examPapersContent').html('<div class="alert alert-danger">Error: Failed to load exam papers. Please refresh the page.</div>');
-            }
-
+    if (typeof window.loadExamPapers === 'function') {
+        window.loadExamPapers(examID);
+    } else {
+        console.error('loadExamPapers function is not defined');
+        $('#examPapersContent').html('<div class="alert alert-danger">Error: Failed to load exam papers. Please refresh the page.</div>');
+    }
 };
 
 window.updateExamPaperModalCount = function() {
@@ -5370,49 +5706,41 @@ window.loadExamPapers = function(examID, search = '', status = '', week = '') {
 
                         // Subclass header with statistics
                         html += `
-                            <div class="card mb-4 border-primary-custom">
-                                <div class="card-header bg-primary-custom text-white">
-                                    <div class="d-flex justify-content-between align-items-center">
+                            <div class="card mb-4 sx-me-paper-group">
+                                <div class="card-header sx-me-paper-group-head">
+                                    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2">
                                         <h5 class="mb-0">
                                             <i class="bi bi-folder"></i> ${group.className} ${group.subclassName}
                                         </h5>
-                                        <button class="btn btn-sm btn-light toggle-subclass-btn" data-subclass-id="${subclassID}">
-                                            <i class="bi bi-chevron-down"></i> View Papers
+                                        <button type="button" class="btn btn-sm btn-secondary toggle-subclass-btn" data-subclass-id="${subclassID}">
+                                            <i class="bi bi-chevron-down"></i> View papers
                                         </button>
                                     </div>
                                 </div>
                                 <div class="card-body">
-                                    <div class="row mb-3">
-                                        <div class="col-6 col-md-3 mb-2">
-                                            <div class="card bg-info h-100" style="background-color: #17a2b8 !important;">
-                                                <div class="card-body text-center p-2 p-md-3" style="color: #ffffff !important;">
-                                                    <h4 style="color: #ffffff !important; font-weight: bold; font-size: 1.2rem;">${totalPapers}</h4>
-                                                    <p class="mb-0 small" style="color: #ffffff !important; font-weight: 500;">Total Papers</p>
-                                                </div>
+                                    <div class="row mb-3 g-2">
+                                        <div class="col-6 col-md-3">
+                                            <div class="sx-me-stat">
+                                                <div class="sx-me-stat-num">${totalPapers}</div>
+                                                <div class="sx-me-stat-label">Total papers</div>
                                             </div>
                                         </div>
-                                        <div class="col-6 col-md-3 mb-2">
-                                            <div class="card bg-primary h-100" style="background-color: #007bff !important;">
-                                                <div class="card-body text-center p-2 p-md-3" style="color: #ffffff !important;">
-                                                    <h4 style="color: #ffffff !important; font-weight: bold; font-size: 1.2rem;">${totalSubjects}</h4>
-                                                    <p class="mb-0 small" style="color: #ffffff !important; font-weight: 500;">Subjects</p>
-                                                </div>
+                                        <div class="col-6 col-md-3">
+                                            <div class="sx-me-stat">
+                                                <div class="sx-me-stat-num">${totalSubjects}</div>
+                                                <div class="sx-me-stat-label">Subjects</div>
                                             </div>
                                         </div>
-                                        <div class="col-6 col-md-3 mb-2">
-                                            <div class="card bg-success h-100" style="background-color: #28a745 !important;">
-                                                <div class="card-body text-center p-2 p-md-3" style="color: #ffffff !important;">
-                                                    <h4 style="color: #ffffff !important; font-weight: bold; font-size: 1.2rem;">${approvedCount}</h4>
-                                                    <p class="mb-0 small" style="color: #ffffff !important; font-weight: 500;">Approved</p>
-                                                </div>
+                                        <div class="col-6 col-md-3">
+                                            <div class="sx-me-stat sx-me-stat-ok">
+                                                <div class="sx-me-stat-num">${approvedCount}</div>
+                                                <div class="sx-me-stat-label">Approved</div>
                                             </div>
                                         </div>
-                                        <div class="col-6 col-md-3 mb-2">
-                                            <div class="card bg-warning h-100" style="background-color: #ffc107 !important;">
-                                                <div class="card-body text-center p-2 p-md-3" style="color: #000000 !important;">
-                                                    <h4 style="color: #000000 !important; font-weight: bold; font-size: 1.2rem;">${pendingCount}</h4>
-                                                    <p class="mb-0 small" style="color: #000000 !important; font-weight: 500;">Pending</p>
-                                                </div>
+                                        <div class="col-6 col-md-3">
+                                            <div class="sx-me-stat sx-me-stat-wait">
+                                                <div class="sx-me-stat-num">${pendingCount}</div>
+                                                <div class="sx-me-stat-label">Pending</div>
                                             </div>
                                         </div>
                                     </div>
@@ -6060,23 +6388,23 @@ $(document).on('click', '.view-paper-btn', function() {
                     }
 
                     let html = `
-                        <div class="card mb-3">
-                            <div class="card-header bg-primary-custom text-white">
+                        <div class="card mb-3 sx-me-paper-group">
+                            <div class="card-header sx-me-paper-group-head">
                                 <h5 class="mb-0"><i class="bi bi-file-earmark-text"></i> ${subjectName}</h5>
                             </div>
                             <div class="card-body">
                                 <div class="row mb-3">
                                     <div class="col-md-6">
-                                        <p><strong>Class:</strong> ${subclassName || className}</p>
-                                        <p><strong>Teacher:</strong> ${teacherName}</p>
-                                        <p><strong>Type:</strong> <span class="badge badge-info">${paper.upload_type === 'upload' ? 'File Upload' : 'Created'}</span></p>
-                                        <p><strong>Status:</strong> ${statusBadge}</p>
+                                        <p class="mb-2"><strong>Class:</strong> ${subclassName || className}</p>
+                                        <p class="mb-2"><strong>Teacher:</strong> ${teacherName}</p>
+                                        <p class="mb-2"><strong>Type:</strong> ${paper.upload_type === 'upload' ? 'File upload' : 'Created'}</p>
+                                        <p class="mb-2"><strong>Status:</strong> ${statusBadge}</p>
                                     </div>
                                     <div class="col-md-6">
-                                        <p><strong>Uploaded:</strong> ${new Date(paper.created_at).toLocaleString()}</p>
+                                        <p class="mb-3"><strong>Uploaded:</strong> ${new Date(paper.created_at).toLocaleString()}</p>
                                         ${paper.upload_type === 'upload' && paper.file_path ? `
                                             <a href="/download_exam_paper/${paper.exam_paperID}" class="btn btn-primary-custom" target="_blank">
-                                                <i class="bi bi-download"></i> Download Exam Paper
+                                                <i class="bi bi-download"></i> Download exam paper
                                             </a>
                                         ` : ''}
                                     </div>
@@ -6243,7 +6571,6 @@ $(document).on('click', '#next_week_btn', function(e) {
 
 <style>
     #examAttendanceModal .modal-content,
-    #examAttendanceModal .modal-header,
     #examAttendanceModal .nav-link,
     #examAttendanceModal .btn,
     #examAttendanceModal .card,
@@ -6252,71 +6579,38 @@ $(document).on('click', '#next_week_btn', function(e) {
     #examAttendanceModal .alert {
         border-radius: 0 !important;
     }
-    #examAttendanceModal .modal-content {
-        overflow: hidden;
-        border: none;
-        background-color: #FFFFFF;
+    #examAttendanceModal .modal-body.p-0 {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        max-height: calc(100vh - 11rem);
     }
-    #examAttendanceModal .modal-header {
-        background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%) !important;
-        color: #940000 !important;
-        border-bottom: 2px solid #940000 !important;
-    }
-    #examAttendanceModal .modal-header .modal-title, 
-    #examAttendanceModal .modal-header .close {
-        color: #940000 !important;
-        opacity: 1;
-    }
-    #examAttendanceModal .nav-tabs {
-        border-bottom: 1px solid #eee;
-        background-color: #FFFFFF;
-    }
-    #examAttendanceModal .nav-link {
-        color: #666;
-        border: none;
-        padding: 15px 20px;
-        font-weight: 600;
-        transition: all 0.3s ease;
-    }
-    #examAttendanceModal .nav-link.active {
-        background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%) !important;
-        color: #940000 !important;
-        border-bottom: 3px solid #940000 !important;
-    }
-    #examAttendanceModal .nav-link:hover:not(.active) {
-        background-color: #FFF5F5;
-        color: #940000;
-    }
-    #examAttendanceModal .btn-primary-custom {
-        background-color: #940000 !important;
-        border-color: #940000 !important;
-        color: #FFFFFF !important;
-        font-weight: 600;
-        transition: all 0.3s ease;
-    }
-    #examAttendanceModal .btn-primary-custom:hover {
-        background-color: #7a0000 !important;
-        transform: translateY(-2px);
-        box-shadow: 0 4px 12px rgba(148, 0, 0, 0.2);
-    }
-    #examAttendanceModal .card {
-        border: 1px solid #eee;
-        transition: all 0.3s ease;
+    #examAttendanceModal .tab-content {
+        flex: 1 1 auto;
+        overflow-y: auto;
+        min-height: 0;
     }
     #examAttendanceModal .assignment-widget:hover {
-        background-color: #FFF5F5 !important;
+        background-color: #fff5f5 !important;
     }
     #examAttendanceModal .badge-primary { background-color: #940000; }
     #examAttendanceModal .text-primary-custom { color: #940000 !important; }
-    
-    .subject-checkbox-wrapper {
-        transition: all 0.2s ease;
+    #examAttendanceModal .card.bg-success,
+    #examAttendanceModal .card.bg-danger {
+        background: #fff !important;
+        color: #000 !important;
+        border: 1px solid #f0e4e4 !important;
     }
+    #examAttendanceModal .card.bg-success h2 { color: #146c2e !important; }
+    #examAttendanceModal .card.bg-danger h2 { color: #b71c1c !important; }
+    #examAttendanceModal .card.bg-success h6,
+    #examAttendanceModal .card.bg-danger h6 { color: #555 !important; }
+
+    .subject-checkbox-wrapper { transition: background 0.15s ease, border-color 0.15s ease; }
     .subject-checkbox-wrapper:hover:not(.disabled) {
-        background-color: #FFF5F5 !important;
+        background-color: #fff5f5 !important;
         border-color: #940000 !important;
     }
-    
     .custom-switch .custom-control-input:checked ~ .custom-control-label::before {
         background-color: #940000 !important;
         border-color: #940000 !important;
@@ -6324,26 +6618,31 @@ $(document).on('click', '#next_week_btn', function(e) {
     .animate-pulse { animation: pulse 1.5s infinite; }
     @keyframes pulse {
         0% { transform: scale(1); opacity: 1; }
-        50% { transform: scale(1.1); opacity: 0.8; }
+        50% { transform: scale(1.05); opacity: 0.85; }
         100% { transform: scale(1); opacity: 1; }
     }
 </style>
 
 <!-- DOWNLOAD PROGRESS MODAL -->
-<div class="modal fade" id="downloadProgressModal" data-backdrop="static" tabindex="-1" style="z-index: 9999 !important;">
+<div class="modal fade sx-me-modal" id="downloadProgressModal" data-backdrop="static" data-bs-backdrop="static" data-keyboard="false" data-bs-keyboard="false" tabindex="-1" style="z-index: 9999 !important;">
     <div class="modal-dialog modal-dialog-centered">
-        <div class="modal-content border-0 shadow-lg" style="border-radius: 0 !important;">
-            <div class="modal-body p-4 text-center">
-                <div class="mb-4">
-                    <i class="bi bi-file-pdf fa-3x text-danger animate-pulse" style="font-size: 3rem;"></i>
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Attendance</div>
+                    <h5 class="modal-title"><i class="bi bi-file-earmark-pdf"></i> Generating PDF</h5>
                 </div>
-                <h5 class="mb-4" style="color: #940000; font-weight: bold;">Generating Attendance PDF</h5>
-                <div class="progress mb-2" style="height: 12px; border-radius: 0;">
-                    <div id="pdfProgressBar" class="progress-bar progress-bar-striped progress-bar-animated" 
+            </div>
+            <div class="modal-body text-center py-4">
+                <div class="mb-3">
+                    <i class="bi bi-file-earmark-pdf animate-pulse" style="font-size: 2.5rem; color: #940000;"></i>
+                </div>
+                <div class="progress mb-2" style="height: 10px;">
+                    <div id="pdfProgressBar" class="progress-bar progress-bar-striped progress-bar-animated"
                         role="progressbar" style="width: 0%; background-color: #940000;"></div>
                 </div>
-                <div id="pdfProgressPercent" class="font-weight-bold text-muted" style="font-size: 14px;">0%</div>
-                <p class="mt-3 text-muted small">Please wait while we prepare your document. This might take a moment.</p>
+                <div id="pdfProgressPercent" class="fw-bold" style="font-size: 0.9rem;">0%</div>
+                <p class="mt-3 mb-0 small">Please wait while we prepare your document.</p>
             </div>
         </div>
     </div>
@@ -6362,19 +6661,29 @@ $(document).on('hide.bs.modal', '.modal', function() {
 });
 
 // Modal Open Handler
-$(document).on('click', '.view-exam-attendance-btn', function() {
-    const examID = $(this).data('exam-id');
-    const examName = $(this).data('exam-name');
+$(document).on('click', '.view-exam-attendance-btn', function(e) {
+    e.preventDefault();
+    e.stopPropagation();
+    const examID = $(this).data('exam-id') || $(this).attr('data-exam-id');
+    const examName = $(this).data('exam-name') || $(this).attr('data-exam-name') || '';
     
     $('#attendance_exam_id').val(examID);
-    $('#attendance_exam_name').text(examName);
-    $('#examAttendanceModal').modal('show');
+    $('#attendance_exam_name').text(examName || '');
+    if (typeof window.sxMeOpenModal === 'function') window.sxMeOpenModal('#examAttendanceModal');
+    else $('#examAttendanceModal').modal('show');
     
     // Load classes for this exam
     loadAttendanceClasses(examID);
     
     // Switch to first tab by default
-    $('#attendanceTabs a[href="#assign-teacher"]').tab('show');
+    try {
+        var tabEl = document.querySelector('#attendanceTabs a[href="#assign-teacher"]');
+        if (tabEl && window.bootstrap && bootstrap.Tab) {
+            bootstrap.Tab.getOrCreateInstance(tabEl).show();
+        } else {
+            $('#attendanceTabs a[href="#assign-teacher"]').tab('show');
+        }
+    } catch (err) {}
 });
 
 function loadAttendanceClasses(examID) {
@@ -6474,11 +6783,35 @@ $('#assignAttendanceTeacherForm').on('submit', function(e) {
     
     $.post("{{ route('admin.exam_attendance.assign') }}", formData, function(response) {
         if (response.success) {
-            Swal.fire('Success', response.message, 'success');
+            Swal.fire({
+                icon: 'success',
+                title: 'Success',
+                text: response.message || 'Assignment saved.',
+                confirmButtonColor: '#940000',
+                heightAuto: false
+            });
             loadAttendanceSubjects(); // Refresh subjects
+            if (typeof loadAssignedTeachers === 'function') {
+                const examID = $('#attendance_exam_id').val();
+                if (examID) loadAssignedTeachers(examID);
+            }
         } else {
-            Swal.fire('Error', response.error || 'Failed to save assignment', 'error');
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: response.error || 'Failed to save assignment',
+                confirmButtonColor: '#940000',
+                heightAuto: false
+            });
         }
+    }).fail(function(xhr) {
+        Swal.fire({
+            icon: 'error',
+            title: 'Error',
+            text: (xhr.responseJSON && xhr.responseJSON.error) ? xhr.responseJSON.error : 'Failed to save assignment',
+            confirmButtonColor: '#940000',
+            heightAuto: false
+        });
     });
 });
 
@@ -7513,41 +7846,41 @@ $(document).on('change', '.attendance-select-view', function() {
 </script>
 
 <!-- Exam Attendance Modal -->
-<div class="modal fade" id="examAttendanceModal" tabindex="-1" role="dialog" aria-labelledby="examAttendanceModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl modal-fullscreen-lg-down" role="document" style="max-width: 95%;">
-        <div class="modal-content border-0 shadow-lg">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="examAttendanceModalLabel">
-                    <i class="bi bi-person-check"></i> Exam Attendance Management - <span id="attendance_exam_name"></span>
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+<div class="modal fade sx-me-modal" id="examAttendanceModal" tabindex="-1" role="dialog" aria-labelledby="examAttendanceModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl" role="document" style="max-width: min(1180px, 96vw);">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Examinations</div>
+                    <h5 class="modal-title" id="examAttendanceModalLabel"><i class="bi bi-person-check"></i> Exam attendance</h5>
+                    <div class="sx-me-modal-sub" id="attendance_exam_name"></div>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-0">
                 <ul class="nav nav-tabs nav-justified" id="attendanceTabs" role="tablist">
                     <li class="nav-item">
-                        <a class="nav-link active py-3" id="assign-teacher-tab" data-toggle="tab" href="#assign-teacher" role="tab">
-                            <i class="bi bi-person-plus"></i> Assign Teacher
+                        <a class="nav-link active" id="assign-teacher-tab" data-toggle="tab" data-bs-toggle="tab" href="#assign-teacher" role="tab">
+                            <i class="bi bi-person-plus"></i> Assign teacher
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link py-3" id="admin-collect-tab" data-toggle="tab" href="#admin-collect" role="tab">
-                            <i class="bi bi-pencil-square"></i> Collect Attendance
+                        <a class="nav-link" id="admin-collect-tab" data-toggle="tab" data-bs-toggle="tab" href="#admin-collect" role="tab">
+                            <i class="bi bi-pencil-square"></i> Collect attendance
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link py-3" id="view-assigned-tab" data-toggle="tab" href="#view-assigned" role="tab">
-                            <i class="bi bi-people"></i> Assigned Teachers
+                        <a class="nav-link" id="view-assigned-tab" data-toggle="tab" data-bs-toggle="tab" href="#view-assigned" role="tab">
+                            <i class="bi bi-people"></i> Assigned teachers
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link py-3" id="view-attendance-tab" data-toggle="tab" href="#view-attendance" role="tab">
-                            <i class="bi bi-card-checklist"></i> View Attendance
+                        <a class="nav-link" id="view-attendance-tab" data-toggle="tab" data-bs-toggle="tab" href="#view-attendance" role="tab">
+                            <i class="bi bi-card-checklist"></i> View attendance
                         </a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link py-3" id="attendance-stats-tab" data-toggle="tab" href="#attendance-stats" role="tab">
+                        <a class="nav-link" id="attendance-stats-tab" data-toggle="tab" data-bs-toggle="tab" href="#attendance-stats" role="tab">
                             <i class="bi bi-graph-up"></i> Statistics
                         </a>
                     </li>
@@ -7594,11 +7927,11 @@ $(document).on('change', '.attendance-select-view', function() {
                                 </div>
                             </div>
                             <div class="text-right mt-4">
-                                <button type="button" id="cancel_edit_assignment" class="btn btn-secondary btn-lg px-4 mr-2 shadow-sm" style="display: none;">
-                                    Cancel Edit
+                                <button type="button" id="cancel_edit_assignment" class="btn btn-secondary me-2" style="display: none;">
+                                    Cancel edit
                                 </button>
-                                <button type="submit" id="save_assignment_btn" class="btn btn-primary-custom btn-lg px-5 shadow-sm">
-                                    <i class="bi bi-save"></i> Save Assignment & Notify Teacher
+                                <button type="submit" id="save_assignment_btn" class="btn btn-primary-custom">
+                                    <i class="bi bi-save"></i> Save assignment
                                 </button>
                             </div>
                         </form>
@@ -7662,7 +7995,7 @@ $(document).on('change', '.attendance-select-view', function() {
                             </div>
 
                             <div class="text-right mt-4 pt-3 border-top">
-                                <button class="btn btn-primary-custom btn-lg px-5 shadow-sm" onclick="saveAdminAttendance()">
+                                <button type="button" class="btn btn-primary-custom" onclick="saveAdminAttendance()">
                                     <i class="bi bi-cloud-arrow-up"></i> Save Attendance
                                 </button>
                             </div>
@@ -7765,8 +8098,8 @@ $(document).on('change', '.attendance-select-view', function() {
                     </div>
                 </div>
             </div>
-            <div class="modal-footer bg-light">
-                <button type="button" class="btn btn-secondary px-4" data-dismiss="modal">Close</button>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -7829,4 +8162,139 @@ $(document).on('change', '.attendance-select-view', function() {
 })();
 </script>
 
-@include('includes.footer')
+
+<div class="sx-me-loading" id="sxMeLoading" aria-live="polite" aria-busy="false" aria-hidden="true">
+    <div class="sx-me-load-bar"></div>
+    <div class="sx-me-load-box">
+        <span class="sx-me-load-dot"></span>
+        <span class="sx-me-load-text" id="sxMeLoadText">Loading…</span>
+    </div>
+</div>
+
+<script>
+(function(){
+    var $sx = window.jQuery || window.$;
+    if (!$sx) return;
+
+    // Only add a BS5 shim when jQuery Bootstrap modal plugin is missing.
+    // Never overwrite a working $.fn.modal — that breaks exam Actions (.modal('show')).
+    if (typeof $sx.fn.modal !== 'function') {
+        $sx.fn.modal = function(action){
+            return this.each(function(){
+                var el = this;
+                if (!(window.bootstrap && bootstrap.Modal)) return;
+                var opts = {};
+                if (el.getAttribute('data-backdrop') === 'static' || el.getAttribute('data-bs-backdrop') === 'static') {
+                    opts.backdrop = 'static';
+                    opts.keyboard = false;
+                }
+                var inst = bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el, opts);
+                if (action === 'hide' || action === 'dispose') inst.hide();
+                else inst.show();
+            });
+        };
+        $sx.fn.modal._sxBs5 = true;
+    }
+
+    document.querySelectorAll('.sx-me-modal').forEach(function(m){
+        if (m.parentElement !== document.body) document.body.appendChild(m);
+    });
+
+    window.sxMeShowLoading = function(text){
+        var box = document.getElementById('sxMeLoading');
+        var label = document.getElementById('sxMeLoadText');
+        if (label && text) label.textContent = text;
+        if (box) {
+            box.classList.add('show');
+            box.setAttribute('aria-busy', 'true');
+            box.setAttribute('aria-hidden', 'false');
+        }
+    };
+    window.sxMeHideLoading = function(){
+        var box = document.getElementById('sxMeLoading');
+        if (box) {
+            box.classList.remove('show');
+            box.setAttribute('aria-busy', 'false');
+            box.setAttribute('aria-hidden', 'true');
+        }
+    };
+
+    // Halls opener (defined here so Papers/Halls binds always have it)
+    window.sxMeOpenExamHalls = function(examID, examName) {
+        examID = examID || '';
+        examName = examName || '';
+        if (!examID) {
+            if (typeof Swal !== 'undefined') Swal.fire({ icon: 'error', title: 'Error', text: 'Exam ID not found.' });
+            return;
+        }
+        $sx('#viewExamHallsExamName').text(examName || '');
+        $sx('#examHallsContent').html('<div class="text-center py-5"><div class="spinner-border text-primary-custom" role="status"><span class="sr-only">Loading...</span></div></div>');
+        if (typeof window.sxMeOpenModal === 'function') window.sxMeOpenModal('#viewExamHallsModal');
+        else $sx('#viewExamHallsModal').modal('show');
+
+        $sx.ajax({
+            url: '/admin/get-exam-halls/' + examID,
+            method: 'GET',
+            headers: { 'X-CSRF-TOKEN': $sx('meta[name="csrf-token"]').attr('content') },
+            success: function(response) {
+                if (response.success && response.halls) {
+                    var html = '<div class="table-responsive"><table class="table table-striped table-hover"><thead class="thead-light"><tr><th>Hall Name</th><th>Class</th><th>Capacity</th><th>Gender Allowed</th><th>Supervisors</th></tr></thead><tbody>';
+                    if (response.halls.length === 0) {
+                        html += '<tr><td colspan="5" class="text-center text-muted py-4">No exam halls found for this examination.</td></tr>';
+                    } else {
+                        response.halls.forEach(function(hall) {
+                            var supervisors = hall.supervisors && hall.supervisors.length > 0
+                                ? hall.supervisors.map(function(s) { return s.teacher_name; }).join(', ')
+                                : '<span class="text-muted">No supervisors assigned</span>';
+                            var gender = hall.gender_allowed
+                                ? hall.gender_allowed.charAt(0).toUpperCase() + hall.gender_allowed.slice(1)
+                                : 'N/A';
+                            html += '<tr><td><strong>' + (hall.hall_name || 'N/A') + '</strong></td><td>' +
+                                (hall.class_name || 'N/A') + '</td><td>' + (hall.capacity || 0) +
+                                '</td><td><span class="badge badge-info">' + gender + '</span></td><td>' +
+                                supervisors + '</td></tr>';
+                        });
+                    }
+                    html += '</tbody></table></div>';
+                    $sx('#examHallsContent').html(html);
+                } else {
+                    $sx('#examHallsContent').html('<div class="alert text-center">No exam halls found for this examination.</div>');
+                }
+            },
+            error: function(xhr) {
+                var errorMsg = 'Failed to load exam halls.';
+                if (xhr.responseJSON && xhr.responseJSON.error) errorMsg = xhr.responseJSON.error;
+                $sx('#examHallsContent').html('<div class="alert alert-danger text-center">' + errorMsg + '</div>');
+            }
+        });
+    };
+
+    // Bind AFTER viewExamPapers / modals / bootstrap shim exist
+    window.sxMeBindExamActionMenus = function() {
+        $sx(document).off('click.sxMeHalls').on('click.sxMeHalls', '.view-exam-halls-btn', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var examID = $sx(this).data('exam-id') || $sx(this).attr('data-exam-id');
+            var examName = $sx(this).data('exam-name') || $sx(this).attr('data-exam-name') || '';
+            window.sxMeOpenExamHalls(examID, examName);
+        });
+        $sx(document).off('click.sxMePapers').on('click.sxMePapers', '.view-exam-papers-btn', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var examID = $sx(this).data('exam-id') || $sx(this).attr('data-exam-id');
+            var examName = $sx(this).data('exam-name') || $sx(this).attr('data-exam-name') || '';
+            if (typeof window.viewExamPapers === 'function') {
+                window.viewExamPapers(examID, examName);
+            } else if (typeof Swal !== 'undefined') {
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Exam Papers viewer is not ready. Please refresh the page.' });
+            }
+        });
+    };
+    window.sxMeBindExamActionMenus();
+    // Re-bind after full page scripts (bootstrap in layout loads after @content)
+    $sx(function(){ window.sxMeBindExamActionMenus(); });
+    setTimeout(function(){ window.sxMeBindExamActionMenus(); }, 0);
+})();
+</script>
+
+@endsection

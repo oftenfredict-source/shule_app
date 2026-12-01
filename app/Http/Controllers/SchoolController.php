@@ -130,6 +130,7 @@ class SchoolController extends Controller
             'exam_center_number' => 'nullable|string|max:50|unique:schools,exam_center_number,' . $schoolID . ',schoolID',
             'school_type' => 'required|in:Primary,Secondary',
             'ownership' => 'required|in:Public,Private',
+            'country_code' => 'required|string|size:2|in:' . implode(',', array_keys(config('public_holidays.countries', ['TZ' => 'Tanzania']))),
             'region' => 'required|string|max:100',
             'district' => 'required|string|max:100',
             'ward' => 'nullable|string|max:100',
@@ -148,6 +149,8 @@ class SchoolController extends Controller
             'social_media.*.platform' => 'nullable|string|max:40',
             'social_media.*.value' => 'nullable|string|max:500',
         ]);
+
+        $validated['country_code'] = strtoupper((string) ($validated['country_code'] ?? config('public_holidays.default_country', 'TZ')));
 
         $validated['is_under_organization'] = $request->boolean('is_under_organization');
         if (!$validated['is_under_organization']) {

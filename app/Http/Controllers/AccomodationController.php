@@ -14,6 +14,7 @@ use App\Models\Block;
 use App\Models\Room;
 use App\Models\Bed;
 use App\Models\BedAssignment;
+use App\Models\OtherStaff;
 use App\Models\ParentModel;
 use Illuminate\Support\Facades\Session;
 use Illuminate\Support\Facades\Validator;
@@ -82,7 +83,10 @@ class AccomodationController extends Controller
         $blocks = Block::where('schoolID', $schoolID)
             ->orderBy('created_at', 'desc')
             ->get()
-            ->map(function ($block) {
+            ->map(function ($block) use ($schoolID) {
+                $matron = $this->resolveSupervisor($schoolID, $block->matron_type ?? null, $block->matron_ref_id ?? null);
+                $patron = $this->resolveSupervisor($schoolID, $block->patron_type ?? null, $block->patron_ref_id ?? null);
+
                 return [
                     'blockID' => $block->blockID,
                     'blockName' => $block->block_name,
@@ -94,6 +98,12 @@ class AccomodationController extends Controller
                     'items' => (Schema::hasColumn('blocks', 'block_items') && $block->block_items)
                         ? json_decode($block->block_items, true)
                         : [],
+                    'matron_type' => $block->matron_type ?? null,
+                    'matron_ref_id' => $block->matron_ref_id ?? null,
+                    'matron' => $matron,
+                    'patron_type' => $block->patron_type ?? null,
+                    'patron_ref_id' => $block->patron_ref_id ?? null,
+                    'patron' => $patron,
                 ];
             });
 
@@ -732,5 +742,252 @@ class AccomodationController extends Controller
             }
         }
         return 0;
+    }
+
+    /**
+     * Search teachers and other staff for matron/patron assignment.
+     */
+    public function apiSearchPeople(Request $request)
+    {
+        [$ok, $schoolID] = $this->ensureAdminAccess();
+        if (!$ok) {
+            return $schoolID;
+        }
+
+        $search = trim((string) $request->input('search', ''));
+        $role = strtolower((string) $request->input('role', '')); // matron|patron|any
+
+        $people = collect();
+
+        $teachersQuery = Teacher::where('schoolID', $schoolID)->where('status', 'Active');
+        if ($search !== '') {
+            $teachersQuery->where(function ($q) use ($search) {
+                $q->where('first_name', 'like', "%{$search}%")
+                    ->orWhere('middle_name', 'like', "%{$search}%")
+                    ->orWhere('last_name', 'like', "%{$search}%")
+                    ->orWhere('employee_number', 'like', "%{$search}%");
+            });
+        }
+        if ($role === 'matron') {
+            $teachersQuery->whereRaw('LOWER(gender) = ?', ['female']);
+        } elseif ($role === 'patron') {
+            $teachersQuery->whereRaw('LOWER(gender) = ?', ['male']);
+        }
+        $people = $people->merge($teachersQuery->orderBy('first_name')->limit(25)->get()->map(function ($t) {
+            return [
+                'type' => 'teacher',
+                'id' => (int) $t->id,
+                'name' => trim(implode(' ', array_filter([$t->first_name, $t->middle_name, $t->last_name]))),
+                'gender' => $t->gender,
+                'label' => 'Teacher',
+                'employee_number' => $t->employee_number,
+            ];
+        }));
+
+        $staffQuery = OtherStaff::where('schoolID', $schoolID)->where('status', 'Active');
+        if ($search !== '') {
+            $staffQuery->where(function ($q) use ($search) {
+                $q->where('first_name', 'like', "%{$search}%")
+                    ->orWhere('middle_name', 'like', "%{$search}%")
+                    ->orWhere('last_name', 'like', "%{$search}%")
+                    ->orWhere('employee_number', 'like', "%{$search}%");
+            });
+        }
+        if ($role === 'matron') {
+            $staffQuery->whereRaw('LOWER(gender) = ?', ['female']);
+        } elseif ($role === 'patron') {
+            $staffQuery->whereRaw('LOWER(gender) = ?', ['male']);
+        }
+        $people = $people->merge($staffQuery->orderBy('first_name')->limit(25)->get()->map(function ($s) {
+            return [
+                'type' => 'staff',
+                'id' => (int) $s->id,
+                'name' => trim(implode(' ', array_filter([$s->first_name, $s->middle_name, $s->last_name]))),
+                'gender' => $s->gender,
+                'label' => 'Staff',
+                'employee_number' => $s->employee_number,
+            ];
+        }));
+
+        return response()->json([
+            'success' => true,
+            'data' => $people->sortBy('name')->values()->take(40),
+        ]);
+    }
+
+    /**
+     * Assign / clear matron and patron for a hostel block.
+     */
+    public function apiAssignBlockSupervisors(Request $request, $blockID)
+    {
+        [$ok, $schoolID] = $this->ensureAdminAccess();
+        if (!$ok) {
+            return $schoolID;
+        }
+
+        if (!Schema::hasColumn('blocks', 'matron_type')) {
+            return response()->json(['success' => false, 'message' => 'Supervisor columns missing. Run migrations.'], 500);
+        }
+
+        $validated = $request->validate([
+            'matron_type' => 'nullable|in:teacher,staff',
+            'matron_ref_id' => 'nullable|integer',
+            'patron_type' => 'nullable|in:teacher,staff',
+            'patron_ref_id' => 'nullable|integer',
+            'clear_matron' => 'nullable|boolean',
+            'clear_patron' => 'nullable|boolean',
+        ]);
+
+        $block = Block::where('schoolID', $schoolID)->where('blockID', $blockID)->firstOrFail();
+
+        $update = [];
+
+        if ($request->boolean('clear_matron')) {
+            $update['matron_type'] = null;
+            $update['matron_ref_id'] = null;
+        } elseif (!empty($validated['matron_type']) && !empty($validated['matron_ref_id'])) {
+            if (!$this->supervisorExists($schoolID, $validated['matron_type'], (int) $validated['matron_ref_id'])) {
+                return response()->json(['success' => false, 'message' => 'Selected matron not found.'], 422);
+            }
+            $update['matron_type'] = $validated['matron_type'];
+            $update['matron_ref_id'] = (int) $validated['matron_ref_id'];
+        }
+
+        if ($request->boolean('clear_patron')) {
+            $update['patron_type'] = null;
+            $update['patron_ref_id'] = null;
+        } elseif (!empty($validated['patron_type']) && !empty($validated['patron_ref_id'])) {
+            if (!$this->supervisorExists($schoolID, $validated['patron_type'], (int) $validated['patron_ref_id'])) {
+                return response()->json(['success' => false, 'message' => 'Selected patron not found.'], 422);
+            }
+            $update['patron_type'] = $validated['patron_type'];
+            $update['patron_ref_id'] = (int) $validated['patron_ref_id'];
+        }
+
+        if (empty($update)) {
+            return response()->json(['success' => false, 'message' => 'Nothing to update.'], 422);
+        }
+
+        $block->update($update);
+        $block->refresh();
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Block supervisors updated.',
+            'data' => [
+                'blockID' => $block->blockID,
+                'matron' => $this->resolveSupervisor($schoolID, $block->matron_type, $block->matron_ref_id),
+                'patron' => $this->resolveSupervisor($schoolID, $block->patron_type, $block->patron_ref_id),
+                'matron_type' => $block->matron_type,
+                'matron_ref_id' => $block->matron_ref_id,
+                'patron_type' => $block->patron_type,
+                'patron_ref_id' => $block->patron_ref_id,
+            ],
+        ]);
+    }
+
+    /**
+     * Students currently assigned to beds in a block + available beds.
+     */
+    public function apiBlockOccupancy($blockID)
+    {
+        [$ok, $schoolID] = $this->ensureAdminAccess();
+        if (!$ok) {
+            return $schoolID;
+        }
+
+        $block = Block::where('schoolID', $schoolID)->where('blockID', $blockID)->firstOrFail();
+        $beds = Bed::where('schoolID', $schoolID)->where('blockID', $block->blockID)->get();
+        $bedIds = $beds->pluck('bedID');
+
+        $assignments = BedAssignment::with(['student.subclass.class', 'student.oldSubclass.class', 'bed'])
+            ->where('schoolID', $schoolID)
+            ->whereIn('bedID', $bedIds)
+            ->whereNull('released_at')
+            ->get()
+            ->map(function ($assignment) {
+                $student = $assignment->student;
+                $subclass = $student?->subclass ?: $student?->oldSubclass;
+                $className = $subclass?->class?->class_name ?? '';
+                $stream = $subclass->subclass_name ?? '';
+
+                return [
+                    'assignmentID' => $assignment->assignmentID,
+                    'bedID' => $assignment->bedID,
+                    'bedNumber' => $assignment->bed->bed_number ?? null,
+                    'studentID' => $assignment->studentID,
+                    'studentName' => $student
+                        ? trim(implode(' ', array_filter([$student->first_name, $student->middle_name, $student->last_name])))
+                        : 'Unknown',
+                    'admissionNumber' => $student->admission_number ?? null,
+                    'gender' => $student->gender ?? null,
+                    'className' => trim($className . ($stream ? ' / ' . $stream : '')),
+                ];
+            });
+
+        $availableBeds = $beds->filter(fn ($bed) => $bed->status === 'Available')
+            ->map(fn ($bed) => [
+                'bedID' => $bed->bedID,
+                'bedNumber' => $bed->bed_number,
+                'roomID' => $bed->roomID,
+                'status' => $bed->status,
+            ])->values();
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'block' => [
+                    'blockID' => $block->blockID,
+                    'blockName' => $block->block_name,
+                    'blockSex' => $block->block_sex ?? null,
+                    'matron' => $this->resolveSupervisor($schoolID, $block->matron_type ?? null, $block->matron_ref_id ?? null),
+                    'patron' => $this->resolveSupervisor($schoolID, $block->patron_type ?? null, $block->patron_ref_id ?? null),
+                ],
+                'students' => $assignments->values(),
+                'availableBeds' => $availableBeds,
+                'totalBeds' => $beds->count(),
+                'occupiedBeds' => $assignments->count(),
+            ],
+        ]);
+    }
+
+    private function supervisorExists(int $schoolID, string $type, int $id): bool
+    {
+        if ($type === 'teacher') {
+            return Teacher::where('schoolID', $schoolID)->where('id', $id)->where('status', 'Active')->exists();
+        }
+        if ($type === 'staff') {
+            return OtherStaff::where('schoolID', $schoolID)->where('id', $id)->where('status', 'Active')->exists();
+        }
+
+        return false;
+    }
+
+    private function resolveSupervisor(int $schoolID, ?string $type, $refId): ?array
+    {
+        if (!$type || !$refId) {
+            return null;
+        }
+
+        if ($type === 'teacher') {
+            $person = Teacher::where('schoolID', $schoolID)->where('id', $refId)->first();
+        } elseif ($type === 'staff') {
+            $person = OtherStaff::where('schoolID', $schoolID)->where('id', $refId)->first();
+        } else {
+            return null;
+        }
+
+        if (!$person) {
+            return null;
+        }
+
+        return [
+            'type' => $type,
+            'id' => (int) $person->id,
+            'name' => trim(implode(' ', array_filter([$person->first_name, $person->middle_name, $person->last_name]))),
+            'gender' => $person->gender ?? null,
+            'label' => $type === 'teacher' ? 'Teacher' : 'Staff',
+            'employee_number' => $person->employee_number ?? null,
+        ];
     }
 }

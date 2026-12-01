@@ -9,6 +9,9 @@
         <a href="{{ route('student_portal.login') }}" target="_blank" rel="noopener" class="btn btn-primary btn-sm waves-effect">
             <i class="fa-solid fa-arrow-up-right-from-square me-1"></i> {{ __('teacher.portal.open_student_view') }}
         </a>
+        <a href="{{ route('student_portal.math') }}" target="_blank" rel="noopener" class="btn btn-outline-secondary btn-sm waves-effect">
+            <i class="fa-solid fa-calculator me-1"></i> Math Space
+        </a>
     @endif
 @endsection
 

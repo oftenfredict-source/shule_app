@@ -22,14 +22,33 @@ use Illuminate\Support\Facades\Storage;
 
 class BoardPortalController extends Controller
 {
+    private function ensureBoardLocale(): void
+    {
+        // Board portal UI defaults to Kiswahili until the user picks EN/SW.
+        if (! Session::get('sx_lang_user_set')) {
+            Session::put('locale', 'sw');
+            app()->setLocale('sw');
+
+            return;
+        }
+
+        $locale = Session::get('locale', 'sw');
+        if (! in_array($locale, ['en', 'sw'], true)) {
+            $locale = 'sw';
+        }
+        app()->setLocale($locale);
+    }
+
     protected function authorizeMember(?Request $request = null)
     {
+        $this->ensureBoardLocale();
+
         if (Session::get('user_type') !== 'BoardMember' || !Session::get('boardMemberID')) {
             if ($request && ($request->ajax() || $request->expectsJson() || $request->wantsJson())) {
-                return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+                return response()->json(['success' => false, 'message' => __('board_portal.errors.unauthorized')], 403);
             }
 
-            return redirect()->route('login')->with('error', 'Please sign in as a board member.');
+            return redirect()->route('login')->with('error', __('board_portal.errors.sign_in_board'));
         }
 
         return null;
@@ -151,31 +170,31 @@ class BoardPortalController extends Controller
         }
 
         $menu = [
-            ['key' => 'dashboard', 'label' => 'Dashboard', 'route' => 'board.portal.dashboard', 'icon' => 'fa-dashboard'],
+            ['key' => 'dashboard', 'label' => __('board_portal.menu.dashboard'), 'route' => 'board.portal.dashboard', 'icon' => 'fa-dashboard'],
         ];
         if (!empty($base['can_view_messages'])) {
-            $menu[] = ['key' => 'messages', 'label' => 'Messages', 'route' => 'board.portal.messages', 'icon' => 'fa-envelope'];
+            $menu[] = ['key' => 'messages', 'label' => __('board_portal.menu.messages'), 'route' => 'board.portal.messages', 'icon' => 'fa-envelope'];
         }
         if (!empty($base['can_view_members'])) {
-            $menu[] = ['key' => 'members', 'label' => 'Members', 'route' => 'board.portal.members', 'icon' => 'fa-users'];
+            $menu[] = ['key' => 'members', 'label' => __('board_portal.menu.members'), 'route' => 'board.portal.members', 'icon' => 'fa-users'];
         }
         if ($base['can_view_committees']) {
-            $menu[] = ['key' => 'committees', 'label' => 'Committees', 'route' => 'board.portal.committees', 'icon' => 'fa-sitemap'];
+            $menu[] = ['key' => 'committees', 'label' => __('board_portal.menu.committees'), 'route' => 'board.portal.committees', 'icon' => 'fa-sitemap'];
         }
         if ($base['can_view_meetings']) {
-            $menu[] = ['key' => 'meetings', 'label' => 'Meetings', 'route' => 'board.portal.meetings', 'icon' => 'fa-calendar'];
+            $menu[] = ['key' => 'meetings', 'label' => __('board_portal.menu.meetings'), 'route' => 'board.portal.meetings', 'icon' => 'fa-calendar'];
         }
         if ($base['can_view_minutes']) {
-            $menu[] = ['key' => 'minutes', 'label' => 'Minutes', 'route' => 'board.portal.minutes', 'icon' => 'fa-file-text-o'];
+            $menu[] = ['key' => 'minutes', 'label' => __('board_portal.menu.minutes'), 'route' => 'board.portal.minutes', 'icon' => 'fa-file-text-o'];
         }
         if ($base['can_view_resolutions']) {
-            $menu[] = ['key' => 'resolutions', 'label' => 'Resolutions', 'route' => 'board.portal.resolutions', 'icon' => 'fa-gavel'];
+            $menu[] = ['key' => 'resolutions', 'label' => __('board_portal.menu.resolutions'), 'route' => 'board.portal.resolutions', 'icon' => 'fa-gavel'];
         }
         if ($base['can_view_action_items']) {
-            $menu[] = ['key' => 'action_items', 'label' => 'Action Items', 'route' => 'board.portal.action_items', 'icon' => 'fa-check-square-o'];
+            $menu[] = ['key' => 'action_items', 'label' => __('board_portal.menu.action_items'), 'route' => 'board.portal.action_items', 'icon' => 'fa-check-square-o'];
         }
         if ($base['can_view_documents']) {
-            $menu[] = ['key' => 'documents', 'label' => 'Documents', 'route' => 'board.portal.documents', 'icon' => 'fa-folder-open-o'];
+            $menu[] = ['key' => 'documents', 'label' => __('board_portal.menu.documents'), 'route' => 'board.portal.documents', 'icon' => 'fa-folder-open-o'];
         }
 
         $base['menu'] = $menu;
@@ -190,7 +209,7 @@ class BoardPortalController extends Controller
             return null;
         }
 
-        $msg = 'You do not have permission for this action.';
+        $msg = __('board_portal.errors.no_permission');
         if ($request && ($request->ajax() || $request->expectsJson() || $request->wantsJson())) {
             return response()->json(['success' => false, 'message' => $msg], 403);
         }
@@ -208,11 +227,13 @@ class BoardPortalController extends Controller
 
     private function portalView(string $view, array $data = [])
     {
+        $this->ensureBoardLocale();
+
         $member = $this->currentMember();
         if (!$member) {
             Session::flush();
 
-            return redirect()->route('login')->with('error', 'Board member account is inactive or missing.');
+            return redirect()->route('login')->with('error', __('board_portal.errors.inactive'));
         }
 
         $caps = $this->capabilities($member);
@@ -292,7 +313,7 @@ class BoardPortalController extends Controller
 
         $member = $this->currentMember();
         if (!$member) {
-            return redirect()->route('login')->with('error', 'Board member not found.');
+            return redirect()->route('login')->with('error', __('board_portal.errors.not_found'));
         }
 
         $schoolID = (int) $member->schoolID;
@@ -361,16 +382,16 @@ class BoardPortalController extends Controller
         ];
 
         $roleBlurb = match ($caps['position_code']) {
-            'CHAIR', 'VICE_CHAIR' => 'Lead the board — schedule meetings, manage committees, and track decisions.',
-            'SECRETARY' => 'Keep official records — meetings, minutes, resolutions, and action items.',
-            'TREASURER' => 'Follow resolutions, documents, and action items related to board work.',
-            'HEAD_EXOFFICIO' => 'School leadership view of board meetings, minutes, and decisions.',
-            default => 'Your meetings, assigned action items, and board documents.',
+            'CHAIR', 'VICE_CHAIR' => __('board_portal.dashboard.blurb_lead'),
+            'SECRETARY' => __('board_portal.dashboard.blurb_records'),
+            'TREASURER' => __('board_portal.dashboard.blurb_follow'),
+            'HEAD_EXOFFICIO' => __('board_portal.dashboard.blurb_leadership'),
+            default => __('board_portal.dashboard.blurb_member'),
         };
 
         return $this->portalView('BoardPortal.dashboard', [
             'section' => 'dashboard',
-            'title' => 'Board Member Dashboard',
+            'title' => __('board_portal.dashboard.title'),
             'subtitle' => $roleBlurb,
             'stats' => $stats,
             'upcomingMeetings' => $upcomingMeetings,
@@ -393,7 +414,7 @@ class BoardPortalController extends Controller
 
         $caps = $this->capabilities($member);
         if (empty($caps['can_view_committees'])) {
-            return redirect()->route('board.portal.dashboard')->with('error', 'You do not have access to committees.');
+            return redirect()->route('board.portal.dashboard')->with('error', __('board_portal.errors.no_committees'));
         }
 
         $committees = SchoolBoardCommittee::where('schoolID', $member->schoolID)
@@ -403,10 +424,10 @@ class BoardPortalController extends Controller
 
         return $this->portalView('BoardPortal.committees', [
             'section' => 'committees',
-            'title' => 'Committees',
+            'title' => __('board_portal.committees.title'),
             'subtitle' => $caps['can_manage_committees']
-                ? 'Create and manage board committees.'
-                : 'Board committees.',
+                ? __('board_portal.committees.subtitle_manage')
+                : __('board_portal.committees.subtitle_view'),
             'committees' => $committees,
         ]);
     }
@@ -419,7 +440,7 @@ class BoardPortalController extends Controller
 
         $member = $this->currentMember();
         if (!$member) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            return response()->json(['success' => false, 'message' => __('board_portal.errors.unauthorized')], 403);
         }
         if ($deny = $this->requireCapability($member, 'can_manage_committees', $request)) {
             return $deny;
@@ -446,7 +467,7 @@ class BoardPortalController extends Controller
             'formed_date' => $validated['formed_date'] ?? now()->toDateString(),
         ]);
 
-        return response()->json(['success' => true, 'message' => 'Committee created.']);
+        return response()->json(['success' => true, 'message' => __('board_portal.success.committee_created')]);
     }
 
     public function meetings(Request $request)
@@ -463,10 +484,23 @@ class BoardPortalController extends Controller
         $caps = $this->capabilities($member);
         SchoolBoardMeeting::syncOngoingStatusesForSchool((int) $member->schoolID);
 
-        // All members can browse school meetings so they can comment even if absent
+        // All members can browse school meetings so they can comment even if absent.
+        // Comments (including absent-member notes) are shared school-wide — visible to every member.
         $query = SchoolBoardMeeting::where('schoolID', $member->schoolID)
-            ->with(['committee', 'chair', 'attendees'])
+            ->with([
+                'committee',
+                'chair',
+                'attendees',
+                'comments' => function ($q) {
+                    $q->with(['member.position'])->orderByDesc('created_at');
+                },
+            ])
             ->withCount('comments')
+            ->withCount([
+                'comments as absent_comments_count' => function ($q) {
+                    $q->where('was_absent', true);
+                },
+            ])
             ->orderByDesc('meeting_date');
 
         $meetings = $query->get();
@@ -481,6 +515,7 @@ class BoardPortalController extends Controller
                     ->first();
 
             if ($openMeeting) {
+                // Shared thread: every board member sees every comment on this meeting
                 $meetingComments = SchoolBoardMeetingComment::with(['member.position'])
                     ->where('schoolID', $member->schoolID)
                     ->where('meetingID', $openMeeting->meetingID)
@@ -490,24 +525,57 @@ class BoardPortalController extends Controller
         }
 
         $isAttendee = false;
+        $viewerWasAbsent = false;
         if ($openMeeting) {
-            $isAttendee = (int) $openMeeting->chair_memberID === (int) $member->memberID
-                || $openMeeting->attendees->contains('memberID', $member->memberID);
+            $isAttendee = $this->memberIsListedOnMeeting($openMeeting, (int) $member->memberID);
+            $viewerWasAbsent = $this->memberWasAbsentFromMeeting($openMeeting, (int) $member->memberID);
         }
 
         return $this->portalView('BoardPortal.meetings', [
             'section' => 'meetings',
-            'title' => 'Meetings',
+            'title' => __('board_portal.meetings.title'),
             'subtitle' => $caps['can_manage_meetings']
-                ? 'Schedule meetings, track attendance, and read member comments.'
-                : 'Browse board meetings and leave comments — even if you missed the sitting.',
+                ? __('board_portal.meetings.subtitle_manage')
+                : __('board_portal.meetings.subtitle_view'),
             'meetings' => $meetings,
             'openMeeting' => $openMeeting,
             'meetingComments' => $meetingComments,
             'isAttendeeOfOpen' => $isAttendee,
+            'viewerWasAbsent' => $viewerWasAbsent,
             'committees' => SchoolBoardCommittee::where('schoolID', $member->schoolID)->where('status', 'Active')->orderBy('committee_name')->get(),
             'boardMembers' => $this->activeMembers((int) $member->schoolID),
         ]);
+    }
+
+    /**
+     * Member appears on the meeting invite/attendee list (or is chair).
+     */
+    private function memberIsListedOnMeeting(SchoolBoardMeeting $meeting, int $memberID): bool
+    {
+        if ((int) $meeting->chair_memberID === $memberID) {
+            return true;
+        }
+
+        return $meeting->attendees->contains('memberID', $memberID);
+    }
+
+    /**
+     * True when the member missed the sitting: not invited, or marked Absent/Excused.
+     */
+    private function memberWasAbsentFromMeeting(SchoolBoardMeeting $meeting, int $memberID): bool
+    {
+        if ((int) $meeting->chair_memberID === $memberID) {
+            return false;
+        }
+
+        $attendee = $meeting->attendees->firstWhere('memberID', $memberID);
+        if (!$attendee) {
+            return true; // not invited / not listed
+        }
+
+        $status = strtolower((string) ($attendee->pivot->attendance_status ?? 'Expected'));
+
+        return in_array($status, ['absent', 'excused'], true);
     }
 
     public function storeMeetingComment(Request $request)
@@ -518,7 +586,7 @@ class BoardPortalController extends Controller
 
         $member = $this->currentMember();
         if (!$member) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            return response()->json(['success' => false, 'message' => __('board_portal.errors.unauthorized')], 403);
         }
         if ($deny = $this->requireCapability($member, 'can_comment_meetings', $request)) {
             return $deny;
@@ -539,8 +607,7 @@ class BoardPortalController extends Controller
             return response()->json(['success' => false, 'message' => 'Meeting not found.'], 404);
         }
 
-        $wasAbsent = (int) $meeting->chair_memberID !== (int) $member->memberID
-            && !$meeting->attendees->contains('memberID', $member->memberID);
+        $wasAbsent = $this->memberWasAbsentFromMeeting($meeting, (int) $member->memberID);
 
         $comment = SchoolBoardMeetingComment::create([
             'schoolID' => $schoolID,
@@ -550,11 +617,24 @@ class BoardPortalController extends Controller
             'was_absent' => $wasAbsent,
         ]);
 
+        $comment->load(['member.position']);
+
         return response()->json([
             'success' => true,
-            'message' => 'Comment posted.',
+            'message' => $wasAbsent
+                ? __('board_portal.success.comment_posted')
+                : 'Comment posted. All board members can see this comment.',
             'commentID' => $comment->commentID,
             'meetingID' => $meeting->meetingID,
+            'was_absent' => $wasAbsent,
+            'comment' => [
+                'commentID' => $comment->commentID,
+                'body' => $comment->body,
+                'was_absent' => (bool) $comment->was_absent,
+                'created_at' => optional($comment->created_at)->format('d M Y H:i'),
+                'member_name' => $comment->member->full_name ?? 'Member',
+                'position' => optional(optional($comment->member)->position)->position_name,
+            ],
         ]);
     }
 
@@ -566,7 +646,7 @@ class BoardPortalController extends Controller
 
         $member = $this->currentMember();
         if (!$member) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            return response()->json(['success' => false, 'message' => __('board_portal.errors.unauthorized')], 403);
         }
         if ($deny = $this->requireCapability($member, 'can_manage_meetings', $request)) {
             return $deny;
@@ -638,7 +718,7 @@ class BoardPortalController extends Controller
 
         $this->syncMeetingAttendees($schoolID, (int) $meeting->meetingID, $validated['attendee_ids'] ?? []);
 
-        return response()->json(['success' => true, 'message' => 'Meeting scheduled successfully.']);
+        return response()->json(['success' => true, 'message' => __('board_portal.success.meeting_scheduled')]);
     }
 
     public function minutes()
@@ -673,10 +753,10 @@ class BoardPortalController extends Controller
 
         return $this->portalView('BoardPortal.minutes', [
             'section' => 'minutes',
-            'title' => 'Minutes',
+            'title' => __('board_portal.minutes.title'),
             'subtitle' => $caps['can_manage_minutes']
-                ? 'Record meeting minutes and keep official records.'
-                : 'Board meeting minutes available to you.',
+                ? __('board_portal.minutes.subtitle_manage')
+                : __('board_portal.minutes.subtitle_view'),
             'minutes' => $query->get(),
             'eligibleMeetings' => $eligibleMeetings,
         ]);
@@ -690,7 +770,7 @@ class BoardPortalController extends Controller
 
         $member = $this->currentMember();
         if (!$member) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            return response()->json(['success' => false, 'message' => __('board_portal.errors.unauthorized')], 403);
         }
         if ($deny = $this->requireCapability($member, 'can_manage_minutes', $request)) {
             return $deny;
@@ -739,7 +819,7 @@ class BoardPortalController extends Controller
             'notes' => $validated['notes'] ?? null,
         ]);
 
-        return response()->json(['success' => true, 'message' => 'Minutes saved.']);
+        return response()->json(['success' => true, 'message' => __('board_portal.success.minutes_saved')]);
     }
 
     public function resolutions()
@@ -773,10 +853,10 @@ class BoardPortalController extends Controller
 
         return $this->portalView('BoardPortal.resolutions', [
             'section' => 'resolutions',
-            'title' => 'Resolutions',
+            'title' => __('board_portal.resolutions.title'),
             'subtitle' => $caps['can_manage_resolutions']
-                ? 'Record board resolutions and assignments.'
-                : ($caps['see_all_resolutions'] ? 'All board resolutions.' : 'Resolutions linked to you.'),
+                ? __('board_portal.resolutions.subtitle_manage')
+                : ($caps['see_all_resolutions'] ? __('board_portal.resolutions.subtitle_all') : __('board_portal.resolutions.subtitle_mine')),
             'resolutions' => $query->get(),
             'sourceMeetings' => $sourceMeetings,
             'boardMembers' => $this->activeMembers((int) $member->schoolID),
@@ -791,7 +871,7 @@ class BoardPortalController extends Controller
 
         $member = $this->currentMember();
         if (!$member) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            return response()->json(['success' => false, 'message' => __('board_portal.errors.unauthorized')], 403);
         }
         if ($deny = $this->requireCapability($member, 'can_manage_resolutions', $request)) {
             return $deny;
@@ -847,7 +927,7 @@ class BoardPortalController extends Controller
             'notes' => $validated['notes'] ?? null,
         ]);
 
-        return response()->json(['success' => true, 'message' => 'Resolution saved.']);
+        return response()->json(['success' => true, 'message' => __('board_portal.success.resolution_saved')]);
     }
 
     public function actionItems()
@@ -878,10 +958,10 @@ class BoardPortalController extends Controller
 
         return $this->portalView('BoardPortal.action_items', [
             'section' => 'action_items',
-            'title' => 'Action Items',
+            'title' => __('board_portal.action_items.title'),
             'subtitle' => $caps['can_manage_action_items']
-                ? 'Create follow-ups and assign owners.'
-                : ($caps['see_all_action_items'] ? 'Board follow-ups and assignments.' : 'Action items assigned to you.'),
+                ? __('board_portal.action_items.subtitle_manage')
+                : ($caps['see_all_action_items'] ? __('board_portal.action_items.subtitle_all') : __('board_portal.action_items.subtitle_mine')),
             'actionItems' => $query->get(),
             'sourceMeetings' => $sourceMeetings,
             'boardMembers' => $this->activeMembers((int) $member->schoolID),
@@ -896,7 +976,7 @@ class BoardPortalController extends Controller
 
         $member = $this->currentMember();
         if (!$member) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            return response()->json(['success' => false, 'message' => __('board_portal.errors.unauthorized')], 403);
         }
         if ($deny = $this->requireCapability($member, 'can_manage_action_items', $request)) {
             return $deny;
@@ -943,7 +1023,7 @@ class BoardPortalController extends Controller
             'notes' => $validated['notes'] ?? null,
         ]);
 
-        return response()->json(['success' => true, 'message' => 'Action item created.']);
+        return response()->json(['success' => true, 'message' => __('board_portal.success.action_created')]);
     }
 
     public function updateActionItemStatus(Request $request)
@@ -954,7 +1034,7 @@ class BoardPortalController extends Controller
 
         $member = $this->currentMember();
         if (!$member) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            return response()->json(['success' => false, 'message' => __('board_portal.errors.unauthorized')], 403);
         }
 
         $caps = $this->capabilities($member);
@@ -978,7 +1058,7 @@ class BoardPortalController extends Controller
         $item->completed_at = $item->status === 'Completed' ? now() : null;
         $item->save();
 
-        return response()->json(['success' => true, 'message' => 'Action item updated.']);
+        return response()->json(['success' => true, 'message' => __('board_portal.success.action_updated')]);
     }
 
     public function documents()
@@ -1002,12 +1082,12 @@ class BoardPortalController extends Controller
 
         return $this->portalView('BoardPortal.documents', [
             'section' => 'documents',
-            'title' => 'Documents',
+            'title' => __('board_portal.documents.title'),
             'subtitle' => $caps['can_manage_documents']
-                ? 'Upload and share board documents.'
+                ? __('board_portal.documents.subtitle_manage')
                 : ($caps['is_treasurer']
-                    ? 'Board documents — finance-related items highlighted first.'
-                    : 'Shared school board documents.'),
+                    ? __('board_portal.documents.subtitle_finance')
+                    : __('board_portal.documents.subtitle_view')),
             'documents' => $query->get(),
         ]);
     }
@@ -1020,7 +1100,7 @@ class BoardPortalController extends Controller
 
         $member = $this->currentMember();
         if (!$member) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            return response()->json(['success' => false, 'message' => __('board_portal.errors.unauthorized')], 403);
         }
         if ($deny = $this->requireCapability($member, 'can_manage_documents', $request)) {
             return $deny;
@@ -1050,7 +1130,7 @@ class BoardPortalController extends Controller
             'uploaded_by_name' => $member->full_name,
         ]);
 
-        return response()->json(['success' => true, 'message' => 'Document uploaded.']);
+        return response()->json(['success' => true, 'message' => __('board_portal.success.document_uploaded')]);
     }
 
     public function downloadDocument($documentID)
@@ -1066,7 +1146,7 @@ class BoardPortalController extends Controller
 
         $caps = $this->capabilities($member);
         if (empty($caps['can_download_documents']) && empty($caps['can_view_documents'])) {
-            return back()->with('error', 'You cannot download documents.');
+            return back()->with('error', __('board_portal.errors.no_download'));
         }
 
         $doc = SchoolBoardDocument::where('schoolID', $member->schoolID)
@@ -1074,7 +1154,7 @@ class BoardPortalController extends Controller
             ->firstOrFail();
 
         if (!$doc->file_path || !Storage::disk('public')->exists($doc->file_path)) {
-            return back()->with('error', 'File not found.');
+            return back()->with('error', __('board_portal.errors.file_not_found'));
         }
 
         return Storage::disk('public')->download(
@@ -1097,7 +1177,7 @@ class BoardPortalController extends Controller
         $caps = $this->capabilities($member);
         if (empty($caps['can_view_members'])) {
             return redirect()->route('board.portal.dashboard')
-                ->with('error', 'You do not have access to the members directory.');
+                ->with('error', __('board_portal.errors.no_members'));
         }
 
         $school = School::find($member->schoolID);
@@ -1110,10 +1190,10 @@ class BoardPortalController extends Controller
 
         return $this->portalView('BoardPortal.members', [
             'section' => 'members',
-            'title' => 'Board Members',
+            'title' => __('board_portal.members.title'),
             'subtitle' => !empty($caps['can_message_members'])
-                ? 'Directory of all board members — send SMS through the school system.'
-                : 'Directory of all active board members.',
+                ? __('board_portal.members.subtitle_sms')
+                : __('board_portal.members.subtitle_view'),
             'boardMembers' => $members,
             'smsEnabled' => $school ? $school->isSmsEnabled() : false,
         ]);
@@ -1127,7 +1207,7 @@ class BoardPortalController extends Controller
 
         $member = $this->currentMember();
         if (!$member) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            return response()->json(['success' => false, 'message' => __('board_portal.errors.unauthorized')], 403);
         }
         if ($deny = $this->requireCapability($member, 'can_message_members', $request)) {
             return $deny;
@@ -1249,7 +1329,7 @@ class BoardPortalController extends Controller
         $caps = $this->capabilities($member);
         if (empty($caps['can_view_messages'])) {
             return redirect()->route('board.portal.dashboard')
-                ->with('error', 'You do not have access to messages.');
+                ->with('error', __('board_portal.errors.no_messages'));
         }
 
         $tab = $request->query('tab', 'inbox');
@@ -1329,10 +1409,10 @@ class BoardPortalController extends Controller
 
         return $this->portalView('BoardPortal.messages', [
             'section' => 'messages',
-            'title' => 'Messages',
+            'title' => __('board_portal.messages.title'),
             'subtitle' => !empty($caps['can_compose_messages'])
-                ? 'In-app board messages — inbox, compose, and reply (separate from SMS).'
-                : 'Your in-app board messages — open and reply.',
+                ? __('board_portal.messages.subtitle_compose')
+                : __('board_portal.messages.subtitle_inbox'),
             'tab' => $tab,
             'inbox' => $inbox,
             'sent' => $sent,
@@ -1355,7 +1435,7 @@ class BoardPortalController extends Controller
 
         $member = $this->currentMember();
         if (!$member) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            return response()->json(['success' => false, 'message' => __('board_portal.errors.unauthorized')], 403);
         }
         if ($deny = $this->requireCapability($member, 'can_compose_messages', $request)) {
             return $deny;
@@ -1429,7 +1509,7 @@ class BoardPortalController extends Controller
 
         $member = $this->currentMember();
         if (!$member) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            return response()->json(['success' => false, 'message' => __('board_portal.errors.unauthorized')], 403);
         }
 
         $caps = $this->capabilities($member);
@@ -1526,7 +1606,7 @@ class BoardPortalController extends Controller
 
         $member = $this->currentMember();
         if (!$member) {
-            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+            return response()->json(['success' => false, 'message' => __('board_portal.errors.unauthorized')], 403);
         }
 
         $validated = $request->validate([

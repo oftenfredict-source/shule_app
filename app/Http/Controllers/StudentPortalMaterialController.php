@@ -66,7 +66,7 @@ class StudentPortalMaterialController extends Controller
 
         $materialsView = $userType === 'Teacher'
             ? 'Teacher.student_portal_materials'   // GXON teacher_corp layout
-            : 'Admin.student_portal_materials';    // legacy Admin_nav layout
+            : 'Admin.student_portal_materials';    // GXON admin_corp layout
 
         return view($materialsView, [
             'school' => $school,

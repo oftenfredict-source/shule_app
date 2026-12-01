@@ -2,8 +2,10 @@
 
 namespace App\Services;
 
+use App\Models\School;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Str;
 
 class OnlineApplicationApplyTokenService
 {
@@ -82,7 +84,7 @@ class OnlineApplicationApplyTokenService
         if ($this->isStableSchoolToken($token)) {
             [$schoolIDRaw, $sig] = explode('.', $token, 2);
             $schoolID = (int) $schoolIDRaw;
-            if ($schoolID <= 0 || !hash_equals($this->schoolSignature($schoolID), strtolower($sig))) {
+            if ($schoolID <= 0 || !$this->schoolSignatureMatches($schoolID, $sig)) {
                 throw new \InvalidArgumentException('Invalid school link.');
             }
 
@@ -112,9 +114,67 @@ class OnlineApplicationApplyTokenService
         return $schoolID;
     }
 
-    public function schoolUrl(int $schoolID): string
+    /**
+     * Recover school ID from a branded share link whose HMAC was signed with an old APP_KEY.
+     * Requires matching school-name slug so random IDs cannot be probed without knowing the name.
+     */
+    public function resolveSchoolIdFromStaleBrandedToken(string $token, ?string $schoolSlug): ?int
     {
+        if (!$this->isStableSchoolToken($token) || $schoolSlug === null || trim($schoolSlug) === '') {
+            return null;
+        }
+
+        [$schoolIDRaw] = explode('.', $token, 2);
+        $schoolID = (int) $schoolIDRaw;
+        if ($schoolID <= 0) {
+            return null;
+        }
+
+        $schoolName = School::where('schoolID', $schoolID)
+            ->where('status', 'Active')
+            ->value('school_name');
+
+        if (!$schoolName) {
+            return null;
+        }
+
+        if (strcasecmp($this->schoolSlug((string) $schoolName), (string) $schoolSlug) !== 0) {
+            return null;
+        }
+
+        return $schoolID;
+    }
+
+    /**
+     * URL-safe school name for branded admission links.
+     * Example: "Green Valley Secondary" → "green-valley-secondary"
+     */
+    public function schoolSlug(?string $schoolName): string
+    {
+        $slug = Str::slug((string) $schoolName);
+
+        return $slug !== '' ? $slug : 'school';
+    }
+
+    public function resolveSchoolName(int $schoolID, ?string $schoolName = null): string
+    {
+        if (is_string($schoolName) && trim($schoolName) !== '') {
+            return trim($schoolName);
+        }
+
+        return (string) (School::where('schoolID', $schoolID)->value('school_name') ?: 'School');
+    }
+
+    /**
+     * Public school application link with school name in the path.
+     * Example: https://shulexpert.com/online-application/s/green-valley-secondary/12.abc...
+     */
+    public function schoolUrl(int $schoolID, ?string $schoolName = null): string
+    {
+        $name = $this->resolveSchoolName($schoolID, $schoolName);
+
         return $this->publicAbsoluteUrl(route('online_application.school', [
+            'schoolSlug' => $this->schoolSlug($name),
             'token' => $this->encodeSchool($schoolID),
         ], false));
     }
@@ -122,9 +182,12 @@ class OnlineApplicationApplyTokenService
     /**
      * In-app school landing URL (same host as the request - local/LAN/prod).
      */
-    public function localSchoolUrl(int $schoolID): string
+    public function localSchoolUrl(int $schoolID, ?string $schoolName = null): string
     {
+        $name = $this->resolveSchoolName($schoolID, $schoolName);
+
         return route('online_application.school', [
+            'schoolSlug' => $this->schoolSlug($name),
             'token' => $this->encodeSchool($schoolID),
         ], false);
     }
@@ -159,9 +222,57 @@ class OnlineApplicationApplyTokenService
         return substr(hash_hmac('sha256', 'oa-school-v1:' . $schoolID, $this->signingKey()), 0, 32);
     }
 
+    private function schoolSignatureMatches(int $schoolID, string $sig): bool
+    {
+        $sig = strtolower(trim($sig));
+        foreach ($this->signingKeys() as $key) {
+            $expected = substr(hash_hmac('sha256', 'oa-school-v1:' . $schoolID, $key), 0, 32);
+            if (hash_equals($expected, $sig)) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Prefer a stable OA school key so APP_KEY rotation does not break share links.
+     *
+     * @return list<string>
+     */
+    private function signingKeys(): array
+    {
+        $keys = [];
+        foreach ([
+            (string) config('shulexpert.online_application_school_key', ''),
+            (string) config('shulexpert.online_application_school_key_previous', ''),
+            (string) config('app.key'),
+        ] as $raw) {
+            $normalized = $this->normalizeSigningKey($raw);
+            if ($normalized !== '' && !in_array($normalized, $keys, true)) {
+                $keys[] = $normalized;
+            }
+        }
+
+        if ($keys === []) {
+            $keys[] = 'shulexpert-oa-school';
+        }
+
+        return $keys;
+    }
+
     private function signingKey(): string
     {
-        $key = (string) config('app.key');
+        return $this->signingKeys()[0];
+    }
+
+    private function normalizeSigningKey(string $key): string
+    {
+        $key = trim($key);
+        if ($key === '') {
+            return '';
+        }
+
         if (str_starts_with($key, 'base64:')) {
             $decoded = base64_decode(substr($key, 7), true);
             if ($decoded !== false && $decoded !== '') {
@@ -169,7 +280,7 @@ class OnlineApplicationApplyTokenService
             }
         }
 
-        return $key !== '' ? $key : 'shulexpert-oa-school';
+        return $key;
     }
 
     /**

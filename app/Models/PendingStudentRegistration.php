@@ -24,6 +24,7 @@ class PendingStudentRegistration extends Model
         'intended_classID',
         'intended_subclassID',
         'intended_academic_yearID',
+        'target_year',
         'parent_first_name',
         'parent_middle_name',
         'parent_last_name',

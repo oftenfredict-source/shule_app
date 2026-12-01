@@ -1,4 +1,7 @@
-@extends('layouts.vali')
+@extends('layouts.admin_corp')
+@section('title', 'Teacher on Duties - ShuleXpert')
+@section('page_title', 'Teacher on Duties')
+@section('page_breadcrumb', 'Duties Book')
 
 @push('styles')
 <style>
@@ -74,134 +77,294 @@
         letter-spacing: 0.5px;
         border: none !important;
     }
+
+    /* ===== Premium admin_corp shell ===== */
+    .sx-duty-page, .sx-duty-page .btn, .sx-duty-page .form-control, .sx-duty-page .form-select,
+    .sx-duty-page .table, .sx-duty-modal, .sx-duty-modal .btn, .sx-duty-modal .form-control {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-duty-page .fa, .sx-duty-modal .fa { font-family: FontAwesome !important; }
+    .sx-duty-page, .sx-duty-page label, .sx-duty-page p, .sx-duty-page small,
+    .sx-duty-page .text-muted, .sx-duty-page strong, .sx-duty-page h2,
+    .sx-duty-page h4, .sx-duty-page td, .sx-duty-page th { color: #000; }
+    .sx-duty-page .btn, .sx-duty-page .form-control, .sx-duty-page .form-select,
+    .sx-duty-page .card, .sx-duty-page .alert, .sx-duty-page .badge,
+    .sx-duty-modal .btn, .sx-duty-modal .form-control, .sx-duty-modal .modal-content {
+        border-radius: 0 !important;
+    }
+    .sx-duty-toolbar, .sx-duty-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
+    }
+    .sx-duty-toolbar { padding: 1rem 1.15rem; }
+    .sx-duty-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-duty-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-duty-toolbar .section-hint { font-size: 0.82rem; margin: 0; color: #000 !important; }
+    .sx-duty-btns { display: flex; flex-wrap: wrap; align-items: center; gap: 0.45rem; }
+    .sx-duty-panel-body { padding: 1rem 1.15rem 1.25rem; }
+    .sx-duty-stats {
+        display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.85rem;
+        margin-bottom: 1.25rem;
+    }
+    @media (max-width: 767.98px) { .sx-duty-stats { grid-template-columns: 1fr; } }
+    .sx-duty-stat {
+        background: #fff; border: 1px solid #f0e4e4; border-top: 4px solid #940000;
+        padding: 0.9rem 1rem; text-align: center;
+    }
+    .sx-duty-stat .stat-label {
+        display: block; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000; margin-bottom: 0.25rem;
+    }
+    .sx-duty-stat .stat-value { font-size: 1.35rem; font-weight: 800; color: #000; margin: 0; }
+    .sx-duty-page .btn-primary-custom,
+    .sx-duty-page .btn-primary {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
+        border-radius: 0; font-weight: 700;
+    }
+    .sx-duty-page .form-control, .sx-duty-modal .form-control, .sx-duty-modal textarea {
+        color: #000 !important; -webkit-text-fill-color: #000 !important;
+    }
+    .sx-duty-page .table thead th,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-duty-page .table thead th {
+        background: #fcf7f7 !important;
+        color: #940000 !important;
+        -webkit-text-fill-color: #940000 !important;
+        font-weight: 800; font-size: 0.72rem; letter-spacing: 0.04em; text-transform: uppercase;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-duty-page .badge.badge-warning,
+    .sx-duty-page .badge.badge-warning { background:#ffc107!important; color:#000!important; -webkit-text-fill-color:#000!important; }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-duty-page .badge.badge-info,
+    .sx-duty-page .badge.badge-info { background:#0dcaf0!important; color:#000!important; -webkit-text-fill-color:#000!important; }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-duty-page .badge.badge-secondary,
+    .sx-duty-page .badge.badge-secondary { background:#6c757d!important; color:#fff!important; -webkit-text-fill-color:#fff!important; }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-duty-page .badge.badge-success,
+    .sx-duty-page .badge.badge-success { background:#198754!important; color:#fff!important; -webkit-text-fill-color:#fff!important; }
+    .sx-duty-page .sx-week-badge,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-duty-page .sx-week-badge {
+        display: inline-block;
+        padding: 0.35rem 0.75rem;
+        font-weight: 800;
+        font-size: 0.75rem;
+        letter-spacing: 0.04em;
+        border-radius: 0;
+        background: #f8f9fa !important;
+        color: #940000 !important;
+        -webkit-text-fill-color: #940000 !important;
+        border: 1px solid #f0e4e4;
+    }
+    .sx-duty-page .sx-week-badge.is-active,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-sa-content-wrap .sx-duty-page .sx-week-badge.is-active {
+        background: #940000 !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+        border-color: #940000;
+    }
+    .swal2-container { z-index: 30000 !important; }
+    .sx-duty-modal { z-index: 1080 !important; overflow: visible !important; }
+    .sx-duty-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem); margin: 0.75rem auto;
+        display: flex; align-items: flex-start;
+    }
+    .sx-duty-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem); width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-duty-modal .modal-content > form {
+        display: flex !important; flex-direction: column; flex: 1 1 auto;
+        min-height: 0; overflow: hidden; margin: 0;
+    }
+    .sx-duty-modal .modal-header {
+        background: #fff !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
+    }
+    .sx-duty-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-duty-modal .modal-title {
+        background: transparent !important; color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+        font-weight: 700; font-size: 1.05rem; margin: 0;
+    }
+    .sx-duty-modal .modal-header .close, .sx-duty-modal .btn-close {
+        color: #000 !important; opacity: 1; margin-left: auto;
+    }
+    .sx-duty-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        max-height: calc(100vh - 11rem); background: #fcfcfc !important;
+        color: #000 !important; padding: 1.15rem 1.25rem;
+    }
+    .sx-duty-modal .modal-footer {
+        flex: 0 0 auto !important; background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+        display: flex !important; flex-wrap: wrap; justify-content: flex-end;
+    }
+    .sx-duty-modal .btn-secondary, .sx-duty-modal .btn-light {
+        background: #fff !important; border: 1px solid #ddd !important;
+        color: #000 !important; border-radius: 0 !important; font-weight: 700;
+    }
+
 </style>
 @endpush
 
 @section('content')
+@php
+    $weekCount = $duties->groupBy(function ($item) {
+        return $item->start_date . '_' . $item->end_date;
+    })->count();
+@endphp
+<div class="sx-duty-page">
+    <div class="sx-duty-toolbar">
+        <div class="sx-duty-toolbar-row">
+            <div>
+                <h2 class="section-title" id="sxDutyTitle">Teacher on Duties in <u>{{ $monthTitle }}</u></h2>
+                <p class="section-hint">Monitor and manage weekly academic responsibilities.</p>
+            </div>
+            <div class="sx-duty-btns">
+                <button type="button" class="btn btn-primary-custom btn-sm" id="openAssignModal">
+                    <i class="fa fa-plus"></i> Assign Teacher Duties
+                </button>
+                <button type="button" class="btn btn-dark btn-sm" id="downloadPdf" style="border-radius:0;font-weight:700;">
+                    <i class="fa fa-file-pdf-o"></i> Download PDF
+                </button>
+            </div>
+        </div>
+    </div>
 
-<div class="content-wrapper" style="font-family: 'Century Gothic', CenturyGothic, AppleGothic, sans-serif; background-color: #FFFFFF;">
-    <div class="content mt-3">
-        <div class="animated fadeIn">
-            <!-- Header Section -->
-            <div class="row mb-4">
-                <div class="col-md-12">
-                    <div class="card border-0 shadow-sm" style="border-radius: 0; border-left: 5px solid #940000 !important; background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%);">
-                        <div class="card-body p-4">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <div>
-                                    <h4 class="mb-1" style="color: #940000; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase;">Teacher on Duties in <u>{{ $monthTitle }}</u></h4>
-                                    <p class="text-muted mb-0 small" style="font-weight: 600;">Monitor and Manage Weekly Academic Responsibilities</p>
-                                </div>
-                                <div class="d-flex">
-                                    <button class="btn shadow-sm text-white mr-2" id="openAssignModal" style="border-radius: 0; background: #940000; border: none; font-weight: 700; padding: 10px 20px;">
-                                        <i class="fa fa-plus"></i> ASSIGN TEACHER DUTIES
-                                    </button>
-                                    <button class="btn shadow-sm text-white" id="downloadPdf" style="border-radius: 0; background: #2f2f2f; border: none; font-weight: 700; padding: 10px 20px;">
-                                        <i class="fa fa-file-pdf-o"></i> DOWNLOAD PDF
-                                    </button>
-                                </div>
-                            </div>
-                        </div>
-                    </div>
+    <div class="sx-duty-stats">
+        <div class="sx-duty-stat">
+            <span class="stat-label">Current Month Assignments</span>
+            <p class="stat-value" id="sxDutyWeekCount">{{ $weekCount }} Weeks</p>
+        </div>
+        <div class="sx-duty-stat">
+            <span class="stat-label">Sent Reports (Sidebar Badge)</span>
+            <p class="stat-value" style="color:{{ ($pendingSentReports->count() ?? 0) > 0 ? '#940000' : '#198754' }};">
+                {{ $pendingSentReports->count() ?? 0 }}
+            </p>
+        </div>
+    </div>
+
+    @if(($pendingSentReports->count() ?? 0) > 0)
+    <div class="sx-duty-panel">
+        <div class="sx-duty-panel-body">
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <div>
+                    <strong style="color:#940000;"><i class="fa fa-exclamation-triangle"></i> Pending Sent Reports</strong>
+                    <div class="small text-muted">These keep the Duties Book badge. Approve (View &amp; Sign) or Delete to clear.</div>
                 </div>
             </div>
-
-            <!-- Breadcrumbs -->
-            <div class="row mb-4">
-                <div class="col-md-12">
-                    <nav aria-label="breadcrumb">
-                        <ol class="breadcrumb bg-transparent p-0 m-0" style="font-size: 13px; font-weight: 600;">
-                            <li class="breadcrumb-item"><a href="#" style="color: #940000;">Dashboard</a></li>
-                            <li class="breadcrumb-item"><a href="#" style="color: #940000;">Duties Book</a></li>
-                            <li class="breadcrumb-item active text-muted" aria-current="page">Teacher on Duties</li>
-                        </ol>
-                    </nav>
-                </div>
-            </div>
-
-            <!-- Stats Bar (Using Accent Soft Red) -->
-            @php
-                $weekCount = $duties->groupBy(function ($item) {
-                                return $item->start_date . '_' . $item->end_date;
-                             })->count();
-            @endphp
-            <div class="row mb-4">
-                <div class="col-md-6">
-                    <div class="card border-0 shadow-sm p-3 text-center" style="border-radius: 0; background-color: #FFF5F5;">
-                        <span class="text-uppercase small font-weight-bold mb-1" style="color: #940000; letter-spacing: 1px;">Current Month Assignments</span>
-                        <h2 class="mb-0 font-weight-bold" style="color: #2f2f2f;">{{ $weekCount }} Weeks</h2>
-                    </div>
-                </div>
-                <div class="col-md-6">
-                    <div class="card border-0 shadow-sm p-3 text-center" style="border-radius: 0; background-color: #FFF5F5;">
-                        <span class="text-uppercase small font-weight-bold mb-1" style="color: #940000; letter-spacing: 1px;">Status</span>
-                        <h2 class="mb-0 font-weight-bold" style="color: #28a745;">Ready</h2>
-                    </div>
-                </div>
-            </div>
-
-            <!-- Filter & Table Content -->
-            <div class="row">
-                <div class="col-md-12">
-                    <div class="card border-0 shadow-sm" style="border-radius: 0; background-color: #FFFFFF;">
-                        <!-- Filter Bar -->
-                        <div class="card-header border-0 p-4" style="background: #fafafa;">
-                            <form id="filterForm" class="row align-items-end">
-                                <div class="col-md-4">
-                                    <label class="small font-weight-bold text-muted mb-2 text-uppercase" style="letter-spacing: 1px;">From Date</label>
-                                    <input type="date" name="from_date" id="filter_from" class="form-control" value="{{ $fromDate }}" style="border-radius:0; border:1px solid #ddd; font-weight:600;">
-                                </div>
-                                <div class="col-md-4">
-                                    <label class="small font-weight-bold text-muted mb-2 text-uppercase" style="letter-spacing: 1px;">To Date</label>
-                                    <input type="date" name="to_date" id="filter_to" class="form-control" value="{{ $toDate }}" style="border-radius:0; border:1px solid #ddd; font-weight:600;">
-                                </div>
-                                <div class="col-md-2">
-                                    <button type="submit" class="btn btn-block text-white" style="background:#940000; border-radius:0; height:calc(1.5em + .75rem + 2px); font-weight: 700;">
-                                        <i class="fa fa-filter"></i> FILTER
+            <div class="table-responsive">
+                <table class="table table-sm mb-0">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Teacher</th>
+                            <th>Status</th>
+                            <th class="text-end">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach($pendingSentReports as $rep)
+                            @php $dateStr = \Carbon\Carbon::parse($rep->report_date)->format('Y-m-d'); @endphp
+                            <tr>
+                                <td>{{ \Carbon\Carbon::parse($rep->report_date)->format('d M Y') }}</td>
+                                <td>
+                                    @if($rep->teacher)
+                                        {{ $rep->teacher->first_name }} {{ $rep->teacher->last_name }}
+                                    @else
+                                        #{{ $rep->teacherID }}
+                                    @endif
+                                </td>
+                                <td><span class="badge" style="background:#940000;color:#fff;border-radius:0;">Sent</span></td>
+                                <td class="text-end">
+                                    <button class="btn btn-xs btn-primary view-sign-report"
+                                            data-id="{{ $rep->reportID }}"
+                                            data-date="{{ $dateStr }}">
+                                        <i class="fa fa-pencil"></i> View &amp; Sign
                                     </button>
-                                </div>
-                                <div class="col-md-2">
-                                    <button type="button" id="resetFilters" class="btn btn-block btn-outline-dark" style="border-radius:0; height:calc(1.5em + .75rem + 2px); font-weight: 700;">
-                                        <i class="fa fa-refresh"></i> RESET
+                                    <button type="button" class="btn btn-xs btn-outline-danger delete-duty-report"
+                                            data-id="{{ $rep->reportID }}">
+                                        <i class="fa fa-trash"></i>
                                     </button>
-                                </div>
-                            </form>
-                        </div>
+                                </td>
+                            </tr>
+                        @endforeach
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+    @endif
 
-                        <div class="card-body p-0">
-                            <div class="table-responsive">
-                                <table class="table table-hover mb-0">
-                                    <thead>
-                                        <tr class="small font-weight-bold text-uppercase" style="background-color: #f8f9fa;">
-                                            <th class="py-3 pl-4 border-0" style="color: #940000;">Week</th>
-                                            <th class="py-3 border-0" style="color: #940000;">Teacher(s)</th>
-                                            <th class="py-3 border-0" style="color: #940000;">Dates</th>
-                                            <th class="py-3 pr-4 border-0 text-right" style="color: #940000;">Actions</th>
-                                        </tr>
-                                    </thead>
-                                    <tbody id="dutiesTableBody">
-                                        @include('Admin.teacher_duties.table_body')
-                                    </tbody>
-                                </table>
-                            </div>
-                        </div>
-                    </div>
+    <div class="sx-duty-panel">
+        <div class="sx-duty-panel-body">
+            <form id="filterForm" class="row g-2 align-items-end mb-3">
+                <div class="col-md-4">
+                    <label class="small fw-bold text-uppercase" style="letter-spacing:.04em;">From Date</label>
+                    <input type="date" name="from_date" id="filter_from" class="form-control" value="{{ $fromDate }}">
                 </div>
+                <div class="col-md-4">
+                    <label class="small fw-bold text-uppercase" style="letter-spacing:.04em;">To Date</label>
+                    <input type="date" name="to_date" id="filter_to" class="form-control" value="{{ $toDate }}">
+                </div>
+                <div class="col-md-2">
+                    <button type="submit" class="btn btn-primary-custom w-100">
+                        <i class="fa fa-filter"></i> Filter
+                    </button>
+                </div>
+                <div class="col-md-2">
+                    <button type="button" id="resetFilters" class="btn btn-outline-secondary w-100" style="border-radius:0;font-weight:700;">
+                        <i class="fa fa-refresh"></i> Reset
+                    </button>
+                </div>
+            </form>
+
+            <div class="table-responsive">
+                <table class="table table-hover mb-0">
+                    <thead>
+                        <tr>
+                            <th>Week</th>
+                            <th>Teacher(s)</th>
+                            <th>Dates</th>
+                            <th class="text-end">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="dutiesTableBody">
+                        @include('Admin.teacher_duties.table_body')
+                    </tbody>
+                </table>
             </div>
         </div>
     </div>
 </div>
 
 <!-- Assign Duty Modal -->
-<div class="modal fade" id="assignDutyModal" tabindex="-1" role="dialog" aria-labelledby="assignDutyModalLabel" aria-hidden="true">
+<div class="modal fade sx-duty-modal" id="assignDutyModal" tabindex="-1" role="dialog" aria-labelledby="assignDutyModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg" role="document">
-        <div class="modal-content border-0" style="border-radius: 0;">
-            <div class="modal-header border-0 p-4 d-block" style="background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%);">
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close" style="color: #940000; opacity: 1;">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-                <h5 class="modal-title font-weight-bold mb-1" id="assignDutyModalLabel" style="color: #940000; letter-spacing: 0.5px;">ASSIGN TEACHER DUTIES</h5>
-                <p class="text-muted small mb-0 font-weight-bold">Configure weekly academic responsibilities for staff members.</p>
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Duties Book</div>
+                    <h5 class="modal-title" id="assignDutyModalLabel">Assign Teacher Duties</h5>
+                    <p class="small mb-0" style="color:#000;">Configure weekly academic responsibilities for staff members.</p>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="dutyForm">
                 @csrf
@@ -212,7 +375,7 @@
                         <div class="card-body">
                             <h6 class="card-title">Continuity Check</h6>
                             <p class="mb-2">Your last duty roster ended on <strong>{{ \Carbon\Carbon::parse($lastDutyEndDate)->format('d M Y') }}</strong>.</p>
-                            <div class="btn-group btn-group-toggle" data-toggle="buttons">
+                            <div class="btn-group btn-group-toggle" data-toggle="buttons" data-bs-toggle="buttons">
                                 <label class="btn btn-outline-primary active" id="btnContinue">
                                     <input type="radio" name="options" id="optContinue" autocomplete="off" checked> Continue Assignment
                                 </label>
@@ -244,7 +407,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary" id="btnSaveRoster">Save Roster & Send SMS</button>
                 </div>
             </form>
@@ -274,6 +437,40 @@
 
 @push('scripts')
 <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.1/moment.min.js"></script>
+
+<script>
+(function () {
+    if (typeof jQuery === 'undefined' || typeof bootstrap === 'undefined') return;
+    var $ = jQuery;
+    if (!($.fn.modal && $.fn.modal._sxShim)) {
+        $.fn.modal = function (action) {
+            return this.each(function () {
+                var el = this;
+                var instance = bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el);
+                if (action && typeof action === 'object') {
+                    if (action.show !== false) instance.show();
+                } else if (action === 'show') instance.show();
+                else if (action === 'hide') instance.hide();
+                else if (action === 'toggle') instance.toggle();
+                else if (!action) instance.show();
+            });
+        };
+        $.fn.modal._sxShim = true;
+    }
+    if (!($.fn.collapse && $.fn.collapse._sxShim) && bootstrap.Collapse) {
+        $.fn.collapse = function (action) {
+            return this.each(function () {
+                var el = this;
+                var instance = bootstrap.Collapse.getInstance(el) || new bootstrap.Collapse(el, { toggle: false });
+                if (action === 'show') instance.show();
+                else if (action === 'hide') instance.hide();
+                else if (action === 'toggle') instance.toggle();
+            });
+        };
+        $.fn.collapse._sxShim = true;
+    }
+})();
+</script>
 <script>
     jQuery(document).ready(function($) {
         let signaturePad;
@@ -466,7 +663,7 @@
             const teacherIds = $(this).data('teachers'); 
 
             $('#dutyForm')[0].reset();
-            $('.modal-title').text('Update Teacher Duty');
+            $('#assignDutyModalLabel').text('Update Teacher Duty');
             $('#weeks-container').empty();
             $('#no-weeks-msg').hide();
             $('#continuityPrompt').hide(); 
@@ -502,7 +699,7 @@
 
             Swal.fire({
                 title: 'Are you sure?',
-                text: `You want to delete the duties for the week starting ${startDate}?`,
+                text: `Delete duties for the week starting ${startDate}? Unfinished Sent/Draft reports in that week will also be removed.`,
                 icon: 'warning',
                 showCancelButton: true,
                 confirmButtonColor: '#940000',
@@ -526,8 +723,7 @@
                         },
                         success: function(response) {
                             if (response.success) {
-                                Swal.fire('Deleted!', response.message, 'success');
-                                $(`#duty-row-${startDate}`).fadeOut(300, function() { $(this).remove(); });
+                                Swal.fire('Deleted!', response.message, 'success').then(() => location.reload());
                             } else {
                                 Swal.fire('Error', response.message || 'Error occurred', 'error');
                             }
@@ -540,9 +736,48 @@
             });
         });
 
+        // DELETE individual Sent/Draft duty report (clears sidebar badge)
+        $(document).on('click', '.delete-duty-report', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const reportID = $(this).data('id');
+
+            Swal.fire({
+                title: 'Delete this report?',
+                text: 'This removes the Sent/Draft duty report and lowers the Duties Book badge.',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#940000',
+                cancelButtonColor: '#2f2f2f',
+                confirmButtonText: 'Yes, delete'
+            }).then((result) => {
+                if (!result.isConfirmed) return;
+
+                $.ajax({
+                    url: "{{ route('admin.teacher_duties.report.destroy') }}",
+                    method: "DELETE",
+                    data: {
+                        _token: "{{ csrf_token() }}",
+                        reportID: reportID
+                    },
+                    success: function(response) {
+                        if (response.success) {
+                            Swal.fire('Deleted!', response.message, 'success').then(() => location.reload());
+                        } else {
+                            Swal.fire('Error', response.message || 'Error occurred', 'error');
+                        }
+                    },
+                    error: function(xhr) {
+                        const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to delete report.';
+                        Swal.fire('Error', msg, 'error');
+                    }
+                });
+            });
+        });
+
         // Open Modal for New Assignment
         $('#openAssignModal').click(function() {
-            $('.modal-title').text('Assign Teacher Duties');
+            $('#assignDutyModalLabel').text('Assign Teacher Duties');
             $('#dutyForm')[0].reset();
             $('#weeks-container').empty();
             $('#no-weeks-msg').show();
@@ -584,8 +819,9 @@
                     $('#dutiesTableBody').html(response.html);
                     
                     // Update Page Headers
-                    $('.breadcrumbs h1').html(response.title);
-                    $('.card-header .card-title').text('Duties Roster - ' + response.title.split(' in ')[1]);
+                    if (response.title) {
+                        $('#sxDutyTitle').html(response.title);
+                    }
                 },
                 error: function() {
                     Swal.fire('Error', 'Failed to retrieve filtered data.', 'error');

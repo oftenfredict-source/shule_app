@@ -1,20 +1,81 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
-
-<meta name="csrf-token" content="{{ csrf_token() }}">
-
+@extends(Session::get('user_type') === 'Admin' ? 'layouts.admin_corp' : 'layouts.teacher_corp')
+@section('title', 'Teachers & Staff - ShuleXpert')
+@section('page_title', 'Teachers & Staff')
+@section('page_breadcrumb', 'Teachers & Staff')
+@section('content')
 
 <style>
-    body, .content, .card, .btn, .form-control, .form-select, .table, .list-group-item {
+    .sx-mt-page,
+    .sx-mt-page .card,
+    .sx-mt-page .btn,
+    .sx-mt-page .form-control,
+    .sx-mt-page .form-select,
+    .sx-mt-page .table,
+    .sx-mt-page .list-group-item {
         font-family: "Century Gothic", Arial, sans-serif;
     }
-    /* Remove border-radius from all widgets */
-    .card, .alert, .btn, div, .form-control, .form-select {
+    /* Keep Teacher/Staff panes independent — page itself stays still */
+    .sx-sa-content-wrap:has(.sx-mt-page) {
+        padding-bottom: 0 !important;
+        overflow: hidden;
+    }
+    .sx-mt-page {
+        --sx-mt-pane-h: calc(100vh - 9.75rem);
+        max-width: 100%;
+        overflow: hidden;
+        height: var(--sx-mt-pane-h);
+    }
+    .sx-mt-page > .row {
+        align-items: stretch !important;
+        height: 100%;
+        margin: 0;
+    }
+    .sx-mt-page > .row > .sx-mt-col-side,
+    .sx-mt-page > .row > .sx-mt-col-main {
+        display: flex;
+        flex-direction: column;
+        min-height: 0;
+        max-height: var(--sx-mt-pane-h);
+    }
+    .sx-mt-page .card {
+        border: 1px solid #e6e6e6;
+        border-radius: 0.35rem;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
+        background: #fff;
+    }
+    .sx-mt-side,
+    .sx-mt-main {
+        border-top: 4px solid #940000;
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: 100%;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+    }
+    .sx-mt-main {
+        min-width: 0;
+    }
+    .sx-mt-side .card-body,
+    .sx-mt-main > .card-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow-x: hidden;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+    }
+    .sx-mt-side .card-body {
+        padding: 1rem 1.1rem 1.15rem;
+    }
+    .sx-mt-main > .card-body {
+        padding: 1.15rem 1.25rem;
+    }
+    .sx-mt-page .btn,
+    .sx-mt-page .form-control,
+    .sx-mt-page .form-select,
+    .sx-mt-page .list-group-item,
+    .sx-mt-page .modal-content {
         border-radius: 0 !important;
     }
 
@@ -151,57 +212,449 @@
         font-weight: 500;
     }
 
-    .teachers-menu .list-group-item {
-        cursor: pointer;
-        border-left: 4px solid transparent;
+    .sx-mt-page .teachers-menu,
+    .sx-mt-page .staff-menu {
+        gap: 4px;
     }
-    .teachers-menu .list-group-item.active {
+    .sx-mt-page .teachers-menu .list-group-item,
+    .sx-mt-page .staff-menu .list-group-item {
+        cursor: pointer;
+        border: 1px solid #eee;
+        border-left: 4px solid transparent;
+        margin-bottom: 4px;
+        padding: 0.7rem 0.85rem;
+        background: #fff;
+        color: #1f1f1f;
+        font-weight: 600;
+        font-size: 0.92rem;
+    }
+    .sx-mt-page .teachers-menu .list-group-item:hover,
+    .sx-mt-page .staff-menu .list-group-item:hover {
+        background: #fff5f5;
+        border-color: #f0dada;
+        color: #940000;
+    }
+    .sx-mt-page .teachers-menu .list-group-item.active,
+    .sx-mt-page .staff-menu .list-group-item.active {
         border-left-color: #940000;
+        border-color: #f0dada;
         background: #fff5f5;
         color: #940000;
-        font-weight: 600;
+        font-weight: 700;
     }
-    .teacher-section {
-        margin-bottom: 1.5rem;
-    }
-    .staff-menu .list-group-item {
-        cursor: pointer;
-        border-left: 4px solid transparent;
-    }
-    .staff-menu .list-group-item.active {
-        border-left-color: #940000;
-        background: #fff5f5;
-        color: #940000;
-        font-weight: 600;
-    }
+    .teacher-section,
     .staff-section {
-        margin-bottom: 1.5rem;
+        margin-bottom: 0;
     }
     .section-title {
-        font-weight: 600;
-        margin-bottom: 12px;
+        font-weight: 700;
+        font-size: 0.78rem;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #940000;
+        margin-bottom: 10px;
+    }
+    .teachers-content > .teacher-section > .section-title,
+    .teachers-content > .staff-section > .section-title,
+    .teachers-content .d-flex > .section-title,
+    .teachers-content .sx-teachers-toolbar > .section-title {
+        font-size: 1.05rem;
+        letter-spacing: 0;
+        text-transform: none;
+        color: #1f1f1f;
+    }
+    @media (max-width: 991.98px) {
+        .sx-sa-content-wrap:has(.sx-mt-page) {
+            overflow: visible;
+            padding-bottom: 24px !important;
+        }
+        .sx-mt-page {
+            --sx-mt-pane-h: none;
+            height: auto;
+            overflow: visible;
+        }
+        .sx-mt-page > .row > .sx-mt-col-side,
+        .sx-mt-page > .row > .sx-mt-col-main {
+            max-height: none;
+        }
+        .sx-mt-side,
+        .sx-mt-main {
+            max-height: none;
+            overflow: visible;
+        }
+        .sx-mt-side .card-body,
+        .sx-mt-main > .card-body {
+            overflow: visible;
+        }
+    }
+    html[data-sx-theme="dark"] .sx-mt-page .card,
+    html[data-bs-theme="dark"] .sx-mt-page .card,
+    html[data-sx-theme="dark"] .sx-mt-page .sx-mt-guide,
+    html[data-bs-theme="dark"] .sx-mt-page .sx-mt-guide,
+    html[data-sx-theme="dark"] .sx-mt-page .teachers-menu .list-group-item,
+    html[data-bs-theme="dark"] .sx-mt-page .teachers-menu .list-group-item,
+    html[data-sx-theme="dark"] .sx-mt-page .staff-menu .list-group-item,
+    html[data-bs-theme="dark"] .sx-mt-page .staff-menu .list-group-item {
+        background: #24181c !important;
+        border-color: rgba(255, 180, 180, 0.16) !important;
+        color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-mt-page .teachers-menu .list-group-item.active,
+    html[data-bs-theme="dark"] .sx-mt-page .teachers-menu .list-group-item.active,
+    html[data-sx-theme="dark"] .sx-mt-page .staff-menu .list-group-item.active,
+    html[data-bs-theme="dark"] .sx-mt-page .staff-menu .list-group-item.active {
+        background: rgba(148, 0, 0, 0.28) !important;
+        color: #ffd0d0 !important;
+        border-left-color: #940000 !important;
     }
     .muted-help {
         color: #6c757d;
-        font-size: 0.9rem;
+        font-size: 0.85rem;
+        line-height: 1.45;
+    }
+    .sx-mt-tools .btn {
+        font-weight: 650;
+        font-size: 0.86rem;
+    }
+    .sx-mt-guide {
+        background: #fcf7f7;
+        border: 1px solid #f0dada;
+        padding: 0.85rem 0.9rem;
     }
     .teachers-content {
-        max-height: 70vh;
-        overflow-y: auto;
-        overflow-x: hidden;
-        padding-right: 6px;
+        padding-right: 0;
+        min-width: 0;
+    }
+    .sx-mt-page .teachers-content > .card {
+        border: 1px solid #eee;
+        box-shadow: none;
+    }
+    #section-teachers .sx-teachers-toolbar,
+    #section-add-teacher .sx-teachers-toolbar {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 0.75rem;
+        margin-bottom: 1rem;
+        padding-bottom: 0.85rem;
+        border-bottom: 1px solid #f0e4e4;
+    }
+    #section-teachers .sx-teachers-table-wrap {
+        border: 1px solid #eee;
+        background: #fff;
+        overflow-x: auto;
+    }
+    #teachersTable.teachers-table {
+        width: 100% !important;
+        table-layout: auto;
+        min-width: 720px;
+        margin: 0;
+    }
+    #teachersTable.teachers-table thead th {
+        white-space: nowrap;
+        vertical-align: middle;
+        background: #fcf7f7 !important;
+        color: #940000;
+        font-size: 0.8rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        border-bottom: 1px solid #f0dada !important;
+        padding: 0.85rem 0.9rem;
+    }
+    #teachersTable.teachers-table tbody td {
+        white-space: normal;
+        vertical-align: middle;
+        padding: 0.85rem 0.9rem;
+        border-bottom: 1px solid #f3f3f3;
+        font-size: 0.92rem;
+        color: #1f1f1f;
+    }
+    #teachersTable.teachers-table tbody tr:hover {
+        background: #fff8f8;
+    }
+    #teachersTable .sx-teacher-avatar {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        object-fit: cover;
+        border: 2px solid #940000;
+        display: block;
+    }
+    #teachersTable .sx-tange-cell {
+        min-width: 120px;
+        max-width: 160px;
+    }
+    #teachersTable_wrapper .dataTables_length,
+    #teachersTable_wrapper .dataTables_filter,
+    #teachersTable_wrapper .dataTables_info,
+    #teachersTable_wrapper .dataTables_paginate {
+        padding: 0.65rem 0.25rem;
+        font-size: 0.88rem;
+    }
+    #teachersTable_wrapper .dataTables_filter input {
+        border: 1px solid #ddd;
+        padding: 0.35rem 0.6rem;
+        min-width: 180px;
+    }
+
+    /* Add New Teacher wizard */
+    #section-add-teacher .sx-form-panel {
+        border: 1px solid #eee;
+        background: #fff;
+        padding: 1.15rem 1.25rem 1.25rem;
+    }
+    #section-add-teacher .sx-wizard-steps {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.45rem;
+        margin-bottom: 1.1rem;
+        padding-bottom: 0.95rem;
+        border-bottom: 1px solid #f0e4e4;
+    }
+    #section-add-teacher .sx-wizard-step {
+        flex: 1 1 140px;
+        min-width: 120px;
+        border: 1px solid #eee;
+        background: #fcfbfb;
+        padding: 0.55rem 0.7rem;
+        display: flex;
+        align-items: center;
+        gap: 0.55rem;
+        color: #666;
+    }
+    #section-add-teacher .sx-wizard-step .sx-wizard-num {
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        border: 1px solid #ddd;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 0.78rem;
+        font-weight: 800;
+        flex: 0 0 auto;
+        background: #fff;
+    }
+    #section-add-teacher .sx-wizard-step .sx-wizard-label {
+        font-size: 0.78rem;
+        font-weight: 700;
+        line-height: 1.25;
+    }
+    #section-add-teacher .sx-wizard-step.is-active {
+        border-color: #f0dada;
+        background: #fff5f5;
+        color: #940000;
+    }
+    #section-add-teacher .sx-wizard-step.is-active .sx-wizard-num {
+        background: #940000;
+        border-color: #940000;
+        color: #fff;
+    }
+    #section-add-teacher .sx-wizard-step.is-done {
+        border-color: #d8efd8;
+        background: #f4fbf4;
+        color: #1f6b2e;
+    }
+    #section-add-teacher .sx-wizard-step.is-done .sx-wizard-num {
+        background: #198754;
+        border-color: #198754;
+        color: #fff;
+    }
+    #section-add-teacher .sx-form-block {
+        border: 1px solid #f0e4e4;
+        background: #fcfbfb;
+        padding: 1rem 1.1rem 1.15rem;
+        margin-bottom: 0.85rem;
+    }
+    #section-add-teacher .sx-form-block-title {
+        font-size: 0.8rem;
+        font-weight: 800;
+        letter-spacing: 0.04em;
+        text-transform: uppercase;
+        color: #940000;
+        margin: 0 0 0.9rem;
+        padding-bottom: 0.55rem;
+        border-bottom: 1px solid #f0dada;
+    }
+    #section-add-teacher .sx-wizard-pane {
+        display: none;
+    }
+    #section-add-teacher .sx-wizard-pane.is-active {
+        display: block;
+    }
+    #section-add-teacher .form-label {
+        font-size: 0.84rem;
+        margin-bottom: 0.35rem;
+        color: #333;
+    }
+    #section-add-teacher .form-control,
+    #section-add-teacher .form-select {
+        min-height: 40px;
+        border-color: #ddd;
+    }
+    #section-add-teacher #addTeacherModalBody {
+        overflow: visible !important;
+        max-height: none !important;
+    }
+    #section-add-teacher .sx-form-actions {
+        display: flex;
+        flex-wrap: wrap;
+        justify-content: space-between;
+        gap: 0.6rem;
+        padding-top: 0.85rem;
+        border-top: 1px solid #f0e4e4;
+        margin-top: 0.35rem;
+    }
+    #section-add-teacher .sx-form-actions-right {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+        margin-left: auto;
+    }
+    #section-add-teacher .text-primary-custom {
+        color: #940000 !important;
+    }
+    #section-add-teacher .sx-form-block .col-12.mt-2 {
+        display: none;
+    }
+    #section-add-teacher .sx-form-block .js-emp-no-mode {
+        margin-right: 0.35rem;
+    }
+    #section-add-teacher .sx-review-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+        gap: 0.75rem 1rem;
+    }
+    #section-add-teacher .sx-review-item {
+        border: 1px solid #f0e4e4;
+        background: #fff;
+        padding: 0.65rem 0.75rem;
+    }
+    #section-add-teacher .sx-review-item .sx-review-label {
+        display: block;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.03em;
+        text-transform: uppercase;
+        color: #888;
+        margin-bottom: 0.2rem;
+    }
+    #section-add-teacher .sx-review-item .sx-review-value {
+        font-size: 0.92rem;
+        font-weight: 650;
+        color: #1f1f1f;
+        word-break: break-word;
+    }
+    #section-add-teacher .sx-form-block small.text-muted {
+        display: none;
+    }
+
+    /* Assign Role — pure black text */
+    #section-assign-role,
+    #section-assign-role .section-title,
+    #section-assign-role .form-label,
+    #section-assign-role .form-select,
+    #section-assign-role .form-control,
+    #section-assign-role .card-body,
+    #section-assign-role option {
+        color: #000 !important;
+    }
+    #section-assign-role .section-title {
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 1.05rem;
+    }
+    #section-assign-role .card-header,
+    #section-assign-role .card-header * {
+        color: #fff !important;
+    }
+
+    /* Add New Staff — pure black text */
+    #section-add-staff,
+    #section-add-staff .section-title,
+    #section-add-staff .form-label,
+    #section-add-staff .form-select,
+    #section-add-staff .form-control,
+    #section-add-staff .card-body,
+    #section-add-staff option,
+    #section-add-staff small,
+    #section-add-staff .text-muted {
+        color: #000 !important;
+    }
+    #section-add-staff .section-title {
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 1.05rem;
+    }
+    #section-add-staff .card-header,
+    #section-add-staff .card-header * {
+        color: #fff !important;
+    }
+    #section-add-staff .text-danger {
+        color: #dc3545 !important;
+    }
+
+    /* Assign Position to Staff — pure black text */
+    #section-assign-position,
+    #section-assign-position .section-title,
+    #section-assign-position .form-label,
+    #section-assign-position .form-select,
+    #section-assign-position .form-control,
+    #section-assign-position .card-body,
+    #section-assign-position option,
+    #section-assign-position small,
+    #section-assign-position .text-muted {
+        color: #000 !important;
+    }
+    #section-assign-position .section-title {
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 1.05rem;
+    }
+    #section-assign-position .card-header,
+    #section-assign-position .card-header * {
+        color: #fff !important;
+    }
+    #section-assign-position .text-danger {
+        color: #dc3545 !important;
+    }
+
+    /* Manage Positions and Permission — pure black text */
+    #section-manage-positions,
+    #section-manage-positions .section-title,
+    #section-manage-positions .form-label,
+    #section-manage-positions .form-select,
+    #section-manage-positions .form-control,
+    #section-manage-positions .card-body,
+    #section-manage-positions option,
+    #section-manage-positions small,
+    #section-manage-positions .text-muted,
+    #section-manage-positions .table,
+    #section-manage-positions .table th,
+    #section-manage-positions .table td {
+        color: #000 !important;
+    }
+    #section-manage-positions .section-title {
+        text-transform: none;
+        letter-spacing: 0;
+        font-size: 1.05rem;
+    }
+    #section-manage-positions .card-header,
+    #section-manage-positions .card-header * {
+        color: #fff !important;
+    }
+    #section-manage-positions .text-danger {
+        color: #dc3545 !important;
     }
     .teachers-table {
         width: 100% !important;
-        table-layout: fixed;
-        min-width: 900px;
     }
     .teachers-table th,
     .teachers-table td {
         white-space: normal;
-        word-wrap: break-word;
-        overflow-wrap: anywhere;
-        vertical-align: top;
+        vertical-align: middle;
     }
 
     /* Teacher Profile Modal Styles */
@@ -386,111 +839,100 @@
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
 <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css">
 
-<div class="container-fluid mt-4">
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-header bg-primary-custom text-white">
-            <strong><i class="bi bi-people-fill"></i> Manage Teachers and Staff</strong>
-        </div>
-        <div class="card-body">
-            <div class="row">
-                <div class="col-sm-4">
-                    <div style="max-height: 65vh; overflow-y: auto;">
-                        <div class="section-title mb-2">Teacher Management</div>
-                        <div class="list-group teachers-menu">
-                            <a class="list-group-item active" data-target="#section-teachers">
-                                <i class="bi bi-people-fill"></i> Teachers List
-                            </a>
-                            <a class="list-group-item" data-target="#section-add-teacher" data-permission="teacher_create">
-                    <i class="bi bi-person-plus"></i> Add New Teacher
-                            </a>
-                            <a class="list-group-item" data-target="#section-assign-role" data-permission="teacher_update">
-                                <i class="bi bi-person-badge"></i> Assign Roles
-                            </a>
-                            <a class="list-group-item" data-target="#section-view-roles" data-permission="teacher_read_only">
-                                <i class="bi bi-eye"></i> View Teachers Roles
-                            </a>
-                            <a class="list-group-item" data-target="#section-manage-roles" data-permission="teacher_update">
-                                <i class="bi bi-shield-check"></i> Manage Roles & Permissions
-                            </a>
-                        </div>
-
-                        <div class="section-title mt-4 mb-2">Staff Management</div>
-                        <div class="list-group staff-menu">
-                            <a class="list-group-item" data-target="#section-staff" data-permission="staff_read_only">
-                                <i class="bi bi-people-fill"></i> Staff List
-                            </a>
-                            <a class="list-group-item" data-target="#section-add-staff" data-permission="staff_create">
-                                <i class="bi bi-person-plus"></i> Add New Staff
-                            </a>
-                            <a class="list-group-item" data-target="#section-assign-position" data-permission="staff_update">
-                                <i class="bi bi-person-badge"></i> Assign Position to Staff
-                            </a>
-                            <a class="list-group-item" data-target="#section-view-positions" data-permission="staff_read_only">
-                                <i class="bi bi-eye"></i> View Staff Positions
-                            </a>
-                            <a class="list-group-item" data-target="#section-manage-positions" data-permission="staff_update">
-                                <i class="bi bi-shield-check"></i> Manage Positions and Permission
-                            </a>
-                        </div>
-                        <div class="mt-4">
-                            <button class="btn btn-warning w-100 text-dark" id="openQuickTeacherRegBtn" data-permission="teacher_create">
-                                <i class="bi bi-lightning-charge"></i> Quick Register Teacher
-                            </button>
-                            <button class="btn btn-outline-success w-100 mt-2" id="downloadTeacherImportTemplateBtn" data-permission="teacher_create">
-                                <i class="bi bi-file-earmark-excel"></i> Quick Export Teachers Template
-                            </button>
-                            <button class="btn btn-primary-custom w-100 mt-2" id="openTeacherImportModalBtn" data-permission="teacher_create">
-                                <i class="bi bi-upload"></i> Quick Import Teachers
-                            </button>
-                            <hr>
-                            <button class="btn btn-success w-100" id="exportUserRolesBtn">
-                                <i class="bi bi-file-earmark-excel"></i> Export User Roles to Excel
-                            </button>
-                            <button class="btn btn-outline-success w-100 mt-2" id="downloadStaffImportTemplateBtn">
-                                <i class="bi bi-file-earmark-excel"></i> Download Staff Excel Template
-                            </button>
-                            <button class="btn btn-primary-custom w-100 mt-2" id="openStaffImportModalBtn" data-permission="staff_create">
-                                <i class="bi bi-upload"></i> Upload Staff Excel
-                            </button>
-                        </div>
-                        <div class="card border-primary-custom mt-3">
-                            <div class="card-body">
-                                <div class="section-title">Guide</div>
-                                <div class="muted-help">
-                                    - Use Teachers List to view, edit, or send to fingerprint.<br>
-                                    - Add New Teacher registers a teacher profile.<br>
-                                    - Assign Roles controls access permissions.<br>
-                                    - Add staff members like Secretary, Accountant, etc.<br>
-                                    - Positions define permissions for staff users.<br>
-                                    - Assign a position after adding staff.
-                                </div>
-                            </div>
-                        </div>
+<div class="sx-mt-page">
+    <div class="row g-3 align-items-stretch">
+        {{-- Left tools / section switcher --}}
+        <div class="col-lg-3 col-md-4 sx-mt-col-side">
+            <div class="card sx-mt-side">
+                <div class="card-body">
+                    <div class="section-title mb-2">Teacher Management</div>
+                    <div class="list-group teachers-menu list-group-flush">
+                        <a class="list-group-item active" data-target="#section-teachers">
+                            <i class="bi bi-people-fill me-1"></i> Teachers List
+                        </a>
+                        <a class="list-group-item" data-target="#section-add-teacher" data-permission="teacher_create">
+                            <i class="bi bi-person-plus me-1"></i> Add New Teacher
+                        </a>
+                        <a class="list-group-item" data-target="#section-assign-role" data-permission="teacher_update">
+                            <i class="bi bi-person-badge me-1"></i> Assign Roles
+                        </a>
+                        <a class="list-group-item" data-target="#section-view-roles" data-permission="teacher_read_only">
+                            <i class="bi bi-eye me-1"></i> View Teachers Roles
+                        </a>
+                        <a class="list-group-item" data-target="#section-manage-roles" data-permission="teacher_update">
+                            <i class="bi bi-shield-check me-1"></i> Manage Roles & Permissions
+                        </a>
                     </div>
+
+                    <div class="section-title mt-4 mb-2">Staff Management</div>
+                    <div class="list-group staff-menu list-group-flush">
+                        <a class="list-group-item" data-target="#section-staff" data-permission="staff_read_only">
+                            <i class="bi bi-people-fill me-1"></i> Staff List
+                        </a>
+                        <a class="list-group-item" data-target="#section-add-staff" data-permission="staff_create">
+                            <i class="bi bi-person-plus me-1"></i> Add New Staff
+                        </a>
+                        <a class="list-group-item" data-target="#section-assign-position" data-permission="staff_update">
+                            <i class="bi bi-person-badge me-1"></i> Assign Position to Staff
+                        </a>
+                        <a class="list-group-item" data-target="#section-view-positions" data-permission="staff_read_only">
+                            <i class="bi bi-eye me-1"></i> View Staff Positions
+                        </a>
+                        <a class="list-group-item" data-target="#section-manage-positions" data-permission="staff_update">
+                            <i class="bi bi-shield-check me-1"></i> Manage Positions and Permission
+                        </a>
+                    </div>
+
+                    <div class="sx-mt-tools mt-4">
+                        <button class="btn btn-warning w-100 text-dark" id="openQuickTeacherRegBtn" data-permission="teacher_create">
+                            <i class="bi bi-lightning-charge"></i> Quick Register Teacher
+                        </button>
+                        <button class="btn btn-outline-success w-100 mt-2" id="downloadTeacherImportTemplateBtn" data-permission="teacher_create">
+                            <i class="bi bi-file-earmark-excel"></i> Teachers Template
+                        </button>
+                        <button class="btn btn-primary-custom w-100 mt-2" id="openTeacherImportModalBtn" data-permission="teacher_create">
+                            <i class="bi bi-upload"></i> Import Teachers
+                        </button>
+                        <hr class="my-3">
+                        <button class="btn btn-success w-100" id="exportUserRolesBtn">
+                            <i class="bi bi-file-earmark-excel"></i> Export User Roles
+                        </button>
+                        <button class="btn btn-outline-success w-100 mt-2" id="downloadStaffImportTemplateBtn">
+                            <i class="bi bi-file-earmark-excel"></i> Staff Template
+                        </button>
+                        <button class="btn btn-primary-custom w-100 mt-2" id="openStaffImportModalBtn" data-permission="staff_create">
+                            <i class="bi bi-upload"></i> Upload Staff Excel
+                        </button>
+                    </div>
+
                 </div>
-                <div class="col-md-8 teachers-content">
+            </div>
+        </div>
+
+        {{-- Right workspace --}}
+        <div class="col-lg-9 col-md-8 sx-mt-col-main">
+            <div class="card sx-mt-main">
+                <div class="card-body teachers-content">
                     <div id="section-teachers" class="teacher-section">
-                        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div class="sx-teachers-toolbar">
                             <div class="section-title mb-0">Teachers List</div>
-                            <a href="{{ route('admin.teachers.tange.download_all') }}" class="btn btn-outline-danger btn-sm js-download-tange" data-filename="TANGE_All_Teachers">
+                            <a href="{{ route('admin.teachers.tange.download_all') }}" class="btn btn-primary-custom btn-sm js-download-tange" data-filename="TANGE_All_Teachers">
                                 <i class="bi bi-file-earmark-pdf"></i> Download All Teachers TANGE
                             </a>
                         </div>
-    <div class="card border-0 shadow-sm">
-        <div class="card-body">
-        <div class="table-responsive">
-                                    <table id="teachersTable" class="table table-hover align-middle mb-0 teachers-table" style="width:100%">
-                    <thead>
-                    <tr>
-                        <th>Image</th>
-                        <th>Full Name</th>
-                        <th>Phone</th>
-                        <th>Status</th>
-                        <th>Registration Status</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody>
+                        <div class="sx-teachers-table-wrap table-responsive">
+                            <table id="teachersTable" class="table table-hover align-middle mb-0 teachers-table" style="width:100%">
+                                <thead>
+                                    <tr>
+                                        <th style="width:64px;">Photo</th>
+                                        <th>Full Name</th>
+                                        <th>Phone</th>
+                                        <th style="width:100px;">Status</th>
+                                        <th style="width:150px;">TANGE</th>
+                                        <th style="width:110px;">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
                     @if(count($teachers) > 0)
                     @foreach ($teachers as $index => $teacher)
                         @php
@@ -507,7 +949,7 @@
                                             ? asset('images/female.png')
                                             : asset('images/male.png'));
                                 @endphp
-                                    <img src="{{ $imgPath }}" class="rounded-circle" style="width: 50px; height: 50px; object-fit: cover; border: 3px solid #940000;" alt="Teacher">
+                                <img src="{{ $imgPath }}" class="sx-teacher-avatar" alt="Teacher">
                             </td>
                             <td>
                                 <strong>{{ $teacher->first_name }} {{ $teacher->middle_name }} {{ $teacher->last_name }}</strong>
@@ -519,13 +961,13 @@
                             </td>
                             <td>{{ $teacher->phone_number }}</td>
                             <td>
-                                    <span class="badge {{ strtolower($teacher->status) == 'active' ? 'bg-success' : 'bg-secondary' }}">
+                                <span class="badge {{ strtolower($teacher->status) == 'active' ? 'bg-success' : 'bg-secondary' }}">
                                     {{ $teacher->status }}
                                 </span>
                             </td>
-                            <td style="min-width:140px;">
+                            <td class="sx-tange-cell">
                                 <div class="d-flex justify-content-between small mb-1">
-                                    <span class="text-muted">TANGE</span>
+                                    <span class="text-muted">Progress</span>
                                     <strong>{{ $tangePct }}%</strong>
                                 </div>
                                 <div class="progress" style="height: 8px;">
@@ -533,53 +975,70 @@
                                 </div>
                             </td>
                             <td>
-                                                        <div class="actions-dropdown">
-                                                            <button class="btn btn-sm btn-outline-primary js-actions-toggle" type="button" aria-expanded="false">
-                                                                Actions
-                                                            </button>
-                                                            <ul class="actions-menu">
-                                                                <li>
-                                                                    <a href="#" class="dropdown-item view-teacher-btn" data-teacher-id="{{ $teacher->id }}">
-                                                                        <i class="bi bi-eye-fill"></i> View Details
-                                                                    </a>
-                                                                </li>
-                                                                <li>
-                                                                    <a href="#" class="dropdown-item edit-teacher-btn" data-teacher-id="{{ $teacher->id }}">
-                                                                        <i class="bi bi-pencil-square"></i> Edit
-                                                                    </a>
-                                                                </li>
-                                                                <li>
-                                                                    <a href="{{ route('admin.teacher.profile.download_pdf', $teacher->id) }}" class="dropdown-item js-download-tange" data-filename="TANGE_{{ preg_replace('/[^A-Za-z0-9_\-]/', '_', trim($teacher->first_name.' '.$teacher->last_name)) }}">
-                                                                        <i class="bi bi-file-earmark-pdf"></i> Download TANGE
-                                                                    </a>
-                                                                </li>
-                                                                <li>
-                                                                    <a href="#" class="dropdown-item send-to-fingerprint-btn" data-teacher-id="{{ $teacher->id }}" data-teacher-name="{{ $teacher->first_name }}">
-                                                                        <i class="bi bi-fingerprint"></i> Send to Fingerprint
-                                                                    </a>
-                                                                </li>
-                                                                <li>
-                                                                    <button type="button" class="dropdown-item generate-password-btn"
-                                                                        data-kind="teacher"
-                                                                        data-id="{{ $teacher->id }}"
-                                                                        data-name="{{ trim($teacher->first_name.' '.$teacher->last_name) }}"
-                                                                        data-username="{{ $teacher->employee_number }}">
-                                                                        <i class="bi bi-key"></i> Generate Password
-                                                                    </button>
-                                                                </li>
-                                                                <li class="actions-divider" role="separator"></li>
-                                                                <li>
-                                                                    <a href="#" class="dropdown-item text-danger delete-teacher-btn"
-                                                                       data-teacher-id="{{ $teacher->id }}"
-                                                                       data-teacher-name="{{ trim($teacher->first_name.' '.$teacher->last_name) }}">
-                                                                        <i class="bi bi-trash"></i> Delete
-                                                                    </a>
-                                                                </li>
-                                                            </ul>
+                                <div class="actions-dropdown">
+                                    <button class="btn btn-sm btn-outline-primary js-actions-toggle" type="button" aria-expanded="false">
+                                        Actions
+                                    </button>
+                                    <ul class="actions-menu">
+                                        <li>
+                                            <a href="#" class="dropdown-item view-teacher-btn" data-teacher-id="{{ $teacher->id }}">
+                                                <i class="bi bi-eye-fill"></i> View Details
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="#" class="dropdown-item edit-teacher-btn" data-teacher-id="{{ $teacher->id }}">
+                                                <i class="bi bi-pencil-square"></i> Edit
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <a href="{{ route('admin.teacher.profile.download_pdf', $teacher->id) }}" class="dropdown-item js-download-tange" data-filename="TANGE_{{ preg_replace('/[^A-Za-z0-9_\-]/', '_', trim($teacher->first_name.' '.$teacher->last_name)) }}">
+                                                <i class="bi bi-file-earmark-pdf"></i> Download TANGE
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <button type="button" class="dropdown-item generate-staff-id-card-btn"
+                                                data-kind="teachers"
+                                                data-id="{{ $teacher->id }}"
+                                                data-name="{{ trim($teacher->first_name.' '.$teacher->last_name) }}">
+                                                <i class="bi bi-person-vcard"></i> {{ __('admin.nav.generate_id_card') }}
+                                            </button>
+                                        </li>
+                                        <li>
+                                            <a href="#" class="dropdown-item send-to-fingerprint-btn" data-teacher-id="{{ $teacher->id }}" data-teacher-name="{{ $teacher->first_name }}">
+                                                <i class="bi bi-fingerprint"></i> Send to Fingerprint
+                                            </a>
+                                        </li>
+                                        <li>
+                                            <button type="button" class="dropdown-item generate-password-btn"
+                                                data-kind="teacher"
+                                                data-id="{{ $teacher->id }}"
+                                                data-name="{{ trim($teacher->first_name.' '.$teacher->last_name) }}"
+                                                data-username="{{ $teacher->employee_number }}">
+                                                <i class="bi bi-key"></i> Generate Password
+                                            </button>
+                                        </li>
+                                        <li class="actions-divider" role="separator"></li>
+                                        <li>
+                                            <a href="#" class="dropdown-item text-danger delete-teacher-btn"
+                                               data-teacher-id="{{ $teacher->id }}"
+                                               data-teacher-name="{{ trim($teacher->first_name.' '.$teacher->last_name) }}">
+                                                <i class="bi bi-trash"></i> Delete
+                                            </a>
+                                        </li>
+                                    </ul>
                                 </div>
                             </td>
-                            <!-- Hidden data for View More - stored in data attribute -->
-                            <div style="display:none;" class="teacher-full-details" data-teacher-id="{{ $teacher->id }}">
+                        </tr>
+                    @endforeach
+                    @endif
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div id="teacherDetailsStore" class="d-none" aria-hidden="true">
+                    @foreach ($teachers as $teacher)
+    <div style="display:none;" class="teacher-full-details" data-teacher-id="{{ $teacher->id }}">
                                 @php
                                     $teacherImgPath = $teacher->image
                                         ? asset('userImages/' . $teacher->image)
@@ -752,139 +1211,169 @@
                                     </div>
                                 </div>
                             </div>
-                            </tr>
-                        @endforeach
-                        @endif
-                    </tbody>
-                </table>
-                                </div>
-                                </div>
-                            </div>
-    </div>
+                    @endforeach
+                    </div>
 
                     <div id="section-add-teacher" class="teacher-section d-none">
-                        <div class="section-title">Add New Teacher</div>
-                        <div class="card border-primary-custom">
-                            <div class="card-header bg-primary-custom text-white">
-                                <strong><i class="bi bi-person-plus-fill"></i> Add New Teacher</strong>
+                        <div class="sx-teachers-toolbar">
+                            <div class="section-title mb-0"><i class="bi bi-person-plus-fill me-1"></i> Add New Teacher</div>
+                        </div>
+
+                        @if (session('success'))
+                            <div class="alert alert-success alert-dismissible fade show" role="alert">
+                                {{ session('success') }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
                             </div>
-                            <div class="card-body">
-                                @if (session('success'))
-                                    <div class="alert alert-success alert-dismissible fade show" role="alert">
-                                        {{ session('success') }}
-                                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                        @endif
+                        @if (session('error'))
+                            <div class="alert alert-danger alert-dismissible fade show" role="alert">
+                                {{ session('error') }}
+                                <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                            </div>
+                        @endif
+
+                        <div class="sx-form-panel">
+                            <form id="teacherForm" enctype="multipart/form-data" data-wizard-step="1" novalidate>
+                                @csrf
+                                <div class="sx-wizard-steps" role="list">
+                                    <div class="sx-wizard-step is-active" data-step-indicator="1" role="listitem">
+                                        <span class="sx-wizard-num">1</span>
+                                        <span class="sx-wizard-label">Personal Details</span>
                                     </div>
-                                @endif
-                                @if (session('error'))
-                                    <div class="alert alert-danger alert-dismissible fade show" role="alert">
-                                        {{ session('error') }}
-                                        <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+                                    <div class="sx-wizard-step" data-step-indicator="2" role="listitem">
+                                        <span class="sx-wizard-num">2</span>
+                                        <span class="sx-wizard-label">Contact &amp; Banking</span>
                                     </div>
-                                @endif
-                                <form id="teacherForm" enctype="multipart/form-data">
-                                    @csrf
-                                    <div class="mb-3" id="addTeacherModalBody">
-                                        <style>
-                                            #addTeacherModalBody {
-                                                overflow-y: auto !important;
-                                                overflow-x: hidden !important;
-                                                scrollbar-width: thin;
-                                                scrollbar-color: #cbd5e0 #f7fafc;
-                                            }
-                                            #addTeacherModalBody::-webkit-scrollbar {
-                                                width: 8px;
-                                                height: 8px;
-                                            }
-                                            #addTeacherModalBody::-webkit-scrollbar-track {
-                                                background: #f1f1f1;
-                                                border-radius: 10px;
-                                            }
-                                            #addTeacherModalBody::-webkit-scrollbar-thumb {
-                                                background: #888;
-                                                border-radius: 10px;
-                                            }
-                                            #addTeacherModalBody::-webkit-scrollbar-thumb:hover {
-                                                background: #555;
-                                            }
-                                        </style>
-                                        <div class="row g-3">
-                                            <div class="col-md-4">
-                                                <label class="form-label fw-bold">First Name <span class="text-danger">*</span></label>
-                                                <input type="text" name="first_name" class="form-control" required>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label fw-bold">Middle Name</label>
-                                                <input type="text" name="middle_name" class="form-control">
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label fw-bold">Last Name <span class="text-danger">*</span></label>
-                                                <input type="text" name="last_name" class="form-control" required>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label fw-bold">Sex <span class="text-danger">*</span></label>
-                                                <select name="gender" class="form-select" required>
-                                                    <option value="">Select Sex</option>
-                                                    <option value="Male">Male</option>
-                                                    <option value="Female">Female</option>
-                                                </select>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label fw-bold">Email <span class="text-danger">*</span></label>
-                                                <input type="email" name="email" class="form-control" required>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label fw-bold">Phone Number <span class="text-danger">*</span></label>
-                                                <input type="text"
-                                                       name="phone_number"
-                                                       class="form-control"
-                                                       id="phone_number"
-                                                       pattern="^255\d{9}$"
-                                                       placeholder="255614863345"
-                                                       required
-                                                       maxlength="12">
-                                                <small class="text-muted">Must start with 255 followed by 9 digits (12 digits total, e.g., 255614863345)</small>
-                                                <div class="invalid-feedback" id="phone_error" style="display: none;">
-                                                    Phone number must have 12 digits: start with 255 followed by 9 digits
+                                    <div class="sx-wizard-step" data-step-indicator="3" role="listitem">
+                                        <span class="sx-wizard-num">3</span>
+                                        <span class="sx-wizard-label">TANGE / Employment</span>
+                                    </div>
+                                    <div class="sx-wizard-step" data-step-indicator="4" role="listitem">
+                                        <span class="sx-wizard-num">4</span>
+                                        <span class="sx-wizard-label">Review &amp; Register</span>
+                                    </div>
+                                </div>
+
+                                <div id="addTeacherModalBody">
+                                    <div class="sx-wizard-pane is-active" data-wizard-pane="1">
+                                        <div class="sx-form-block">
+                                            <div class="sx-form-block-title">Step 1 — Personal Details</div>
+                                            <div class="row g-3">
+                                                <div class="col-md-4">
+                                                    <label class="form-label fw-bold">First Name <span class="text-danger">*</span></label>
+                                                    <input type="text" name="first_name" class="form-control" required>
                                                 </div>
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label fw-bold">Bank Account Number</label>
-                                                <input type="text" name="bank_account_number" class="form-control" placeholder="e.g., 1234567890">
-                                            </div>
-                                            <div class="col-md-4">
-                                                <label class="form-label fw-bold">National ID <span class="text-danger">*</span></label>
-                                                <input type="text" name="national_id" class="form-control" required>
-                                            </div>
-
-                                            @include('partials.teacher_tange_fields', ['prefix' => ''])
-
-                                            <div class="col-md-4">
-                                                <label class="form-label fw-bold">Status</label>
-                                                <select name="status" class="form-select">
-                                                    <option value="Active">Active</option>
-                                                    <option value="On Leave">On Leave</option>
-                                                    <option value="Retired">Retired</option>
-                                                </select>
-                                            </div>
-                                            <div class="col-md-12">
-                                                <label class="form-label fw-bold">Teacher Image</label>
-                                                <input type="file" name="image" class="form-control" accept="image/*">
-                                                <small class="text-muted">Supported formats: JPG, PNG (Max: 2MB)</small>
+                                                <div class="col-md-4">
+                                                    <label class="form-label fw-bold">Middle Name</label>
+                                                    <input type="text" name="middle_name" class="form-control">
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label fw-bold">Last Name <span class="text-danger">*</span></label>
+                                                    <input type="text" name="last_name" class="form-control" required>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label fw-bold">Sex <span class="text-danger">*</span></label>
+                                                    <select name="gender" class="form-select" required>
+                                                        <option value="">Select Sex</option>
+                                                        <option value="Male">Male</option>
+                                                        <option value="Female">Female</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label fw-bold">National ID <span class="text-danger">*</span></label>
+                                                    <input type="text" name="national_id" class="form-control" required>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label fw-bold">Status</label>
+                                                    <select name="status" class="form-select">
+                                                        <option value="Active">Active</option>
+                                                        <option value="On Leave">On Leave</option>
+                                                        <option value="Retired">Retired</option>
+                                                    </select>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label fw-bold">{{ __('teacher.prof.date_of_birth') }}</label>
+                                                    <input type="date" name="date_of_birth" id="date_of_birth" class="form-control tange-dob" data-age-target="age_display">
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label fw-bold">{{ __('teacher.prof.age_auto') }}</label>
+                                                    <input type="text" id="age_display" class="form-control" readonly placeholder="{{ __('teacher.prof.age_ph') }}">
+                                                </div>
                                             </div>
                                         </div>
                                     </div>
-                                    <div class="d-flex justify-content-end gap-2">
-                                        <button type="button" class="btn btn-secondary js-teachers-section-link" data-target="#section-teachers">
-                                            <i class="bi bi-x-circle"></i> Back
+
+                                    <div class="sx-wizard-pane" data-wizard-pane="2">
+                                        <div class="sx-form-block">
+                                            <div class="sx-form-block-title">Step 2 — Contact &amp; Banking</div>
+                                            <div class="row g-3">
+                                                <div class="col-md-4">
+                                                    <label class="form-label fw-bold">Email <span class="text-danger">*</span></label>
+                                                    <input type="email" name="email" class="form-control" required>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label fw-bold">Phone Number <span class="text-danger">*</span></label>
+                                                    <input type="text"
+                                                           name="phone_number"
+                                                           class="form-control"
+                                                           id="phone_number"
+                                                           pattern="^255\d{9}$"
+                                                           value="255"
+                                                           placeholder="255XXXXXXXXX"
+                                                           required
+                                                           maxlength="12">
+                                                    <div class="invalid-feedback" id="phone_error" style="display: none;">
+                                                        Enter a valid phone number (255 + 9 digits)
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-4">
+                                                    <label class="form-label fw-bold">Bank Account Number</label>
+                                                    <input type="text" name="bank_account_number" class="form-control">
+                                                </div>
+                                                <div class="col-md-12">
+                                                    <label class="form-label fw-bold">Teacher Image</label>
+                                                    <input type="file" name="image" class="form-control" accept="image/*">
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="sx-wizard-pane" data-wizard-pane="3">
+                                        <div class="sx-form-block">
+                                            <div class="sx-form-block-title">Step 3 — TANGE / Employment</div>
+                                            <div class="row g-3">
+                                                @include('partials.teacher_tange_fields', ['prefix' => '', 'includeDobAge' => false])
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="sx-wizard-pane" data-wizard-pane="4">
+                                        <div class="sx-form-block">
+                                            <div class="sx-form-block-title">Step 4 — Review &amp; Register</div>
+                                            <div id="teacherWizardReview" class="sx-review-grid"></div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="sx-form-actions">
+                                    <button type="button" class="btn btn-primary-custom js-teachers-section-link" data-target="#section-teachers" id="teacherWizardCancel">
+                                        <i class="bi bi-x-circle"></i> Cancel
+                                    </button>
+                                    <div class="sx-form-actions-right">
+                                        <button type="button" class="btn btn-primary-custom" id="teacherWizardPrev" style="display:none;">
+                                            <i class="bi bi-arrow-left"></i> Previous
                                         </button>
-                                        <button type="submit" class="btn btn-primary-custom">
-                                            <i class="bi bi-save"></i> Save Teacher
+                                        <button type="button" class="btn btn-primary-custom" id="teacherWizardNext">
+                                            Next <i class="bi bi-arrow-right"></i>
+                                        </button>
+                                        <button type="submit" class="btn btn-primary-custom" id="teacherWizardSubmit" style="display:none;">
+                                            <i class="bi bi-save"></i> Register Teacher
                                         </button>
                                     </div>
-                                </form>
-                            </div>
+                                </div>
+                            </form>
                         </div>
-</div>
+                    </div>
 
                     <div id="section-assign-role" class="teacher-section d-none">
                         <div class="section-title">Assign Role to Teacher</div>
@@ -1068,6 +1557,14 @@
                                                                 <li>
                                                                     <button class="dropdown-item assign-position-btn" data-staff-id="{{ $staffMember->id }}">
                                                                         <i class="bi bi-person-badge"></i> Assign Position
+                                                                    </button>
+                                                                </li>
+                                                                <li>
+                                                                    <button type="button" class="dropdown-item generate-staff-id-card-btn"
+                                                                        data-kind="staff"
+                                                                        data-id="{{ $staffMember->id }}"
+                                                                        data-name="{{ trim(($staffMember->first_name ?? '').' '.($staffMember->last_name ?? '')) }}">
+                                                                        <i class="bi bi-person-vcard"></i> {{ __('admin.nav.generate_id_card') }}
                                                                     </button>
                                                                 </li>
                                                                 <li>
@@ -1275,8 +1772,8 @@
                                             </select>
                                         </div>
                                         <div class="col-md-4">
-                                            <label class="form-label fw-bold">Email <span class="text-danger">*</span></label>
-                                            <input type="email" name="email" class="form-control" required>
+                                            <label class="form-label fw-bold">Email <span class="text-muted">(optional)</span></label>
+                                            <input type="email" name="email" class="form-control">
                                         </div>
                                         <div class="col-md-4">
                                             <label class="form-label fw-bold">Phone Number <span class="text-danger">*</span></label>
@@ -1285,12 +1782,12 @@
                                                    class="form-control"
                                                    id="staff_phone_number"
                                                    pattern="^255\d{9}$"
-                                                   placeholder="255614863345"
+                                                   value="255"
+                                                   placeholder="255XXXXXXXXX"
                                                    required
                                                    maxlength="12">
-                                            <small class="text-muted">Must start with 255 followed by 9 digits (12 digits total)</small>
                                             <div class="invalid-feedback" id="staff_phone_error" style="display: none;">
-                                                Phone number must have 12 digits: start with 255 followed by 9 digits
+                                                Enter a valid phone number (255 + 9 digits)
                                             </div>
                                         </div>
                                         <div class="col-md-4">
@@ -1298,15 +1795,16 @@
                                             <input type="text" name="national_id" class="form-control" required>
                                         </div>
                                         <div class="col-md-4">
-                                            <label class="form-label fw-bold">Employee Number <span class="text-danger">*</span></label>
-                                            <input type="text" name="employee_number" class="form-control" required>
+                                            <label class="form-label fw-bold">Employee Number <span class="text-muted">(optional)</span></label>
+                                            <input type="text" name="employee_number" class="form-control">
+                                            <small class="text-muted">If empty, phone number is used as login username.</small>
                                         </div>
                                         <div class="col-md-4">
-                                            <label class="form-label fw-bold">Position</label>
-                                            <select name="profession_id" class="form-select">
+                                            <label class="form-label fw-bold">Position <span class="text-danger">*</span></label>
+                                            <select name="profession_id" id="add_staff_profession_id" class="form-select" required>
                                                 <option value="">Choose position...</option>
                                                 @foreach(($staffProfessions ?? []) as $profession)
-                                                    <option value="{{ $profession->id }}">{{ $profession->name }}</option>
+                                                    <option value="{{ $profession->id }}" data-position-name="{{ $profession->name }}">{{ $profession->name }}</option>
                                                 @endforeach
                                             </select>
                                         </div>
@@ -1481,7 +1979,7 @@
                                     <div class="row g-3">
                                         <div class="col-md-6">
                                             <label class="form-label fw-bold">Position Name <span class="text-danger">*</span></label>
-                                            <input type="text" name="name" class="form-control" placeholder="e.g., Secretary, Accountant" required>
+                                            <input type="text" name="name" class="form-control" placeholder="e.g., Watchman, Secretary, Accountant" required>
                                         </div>
                                         <div class="col-md-6">
                                             <label class="form-label fw-bold">Description</label>
@@ -1497,7 +1995,8 @@
                                                     '2. Classes Management' => 'classes',
                                                     '3. Subject Management' => 'subject',
                                                     '4. Result Management' => 'result',
-                                                    '5. Attendance Management' => 'attendance',
+                                                    '5. Student Attendance' => 'student_attendance',
+                                                    '5b. Teacher Attendance' => 'teacher_attendance',
                                                     '6. Student Management' => 'student',
                                                     '7. Parent Management' => 'parent',
                                                     '8. Timetable Management' => 'timetable',
@@ -1528,6 +2027,8 @@
                                                     '33. Goal Management' => 'goal',
                                                     '34. Departments Management' => 'department',
                                                     '35. Staff Management' => 'staff',
+                                                    '36. Black Book' => 'black_book',
+                                                    '37. Inventory' => 'inventory',
                                                 ];
                                                 $staffPermissionActions = ['create', 'update', 'delete', 'read_only'];
                                             @endphp
@@ -1739,13 +2240,11 @@
                             </div>
                         </div>
                     </div>
-                    </div>
-                </div>
-                </div>
-            </div>
-        </div>
-    </div>
-</div>
+                </div>{{-- /.teachers-content --}}
+            </div>{{-- /.sx-mt-main --}}
+        </div>{{-- /.col-lg-9 --}}
+    </div>{{-- /.row --}}
+</div>{{-- /.sx-mt-page --}}
 
 {{-- Edit Staff Position Modal --}}
 <div class="modal fade" id="editStaffPositionModal" tabindex="-1" aria-labelledby="editStaffPositionModalLabel" aria-hidden="true">
@@ -1940,8 +2439,8 @@
                             </select>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold">Email <span class="text-danger">*</span></label>
-                            <input type="email" name="email" id="edit_staff_email" class="form-control" required>
+                            <label class="form-label fw-bold">Email <span class="text-muted">(optional)</span></label>
+                            <input type="email" name="email" id="edit_staff_email" class="form-control">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-bold">Phone Number <span class="text-danger">*</span></label>
@@ -1961,8 +2460,8 @@
                             <input type="text" name="national_id" id="edit_staff_national_id" class="form-control" required>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold">Employee Number <span class="text-danger">*</span></label>
-                            <input type="text" name="employee_number" id="edit_staff_employee_number" class="form-control" required>
+                            <label class="form-label fw-bold">Employee Number <span class="text-muted">(optional)</span></label>
+                            <input type="text" name="employee_number" id="edit_staff_employee_number" class="form-control">
                         </div>
                         <div class="col-md-4">
                             <label class="form-label fw-bold">Position</label>
@@ -2245,7 +2744,7 @@
                                    id="searchPermissionCategory"
                                    placeholder="Search by category name (e.g., Examination, Class, Timetable...)">
                             <small class="text-muted">
-                                <i class="bi bi-info-circle"></i> Type to filter categories. Categories: Examination, Classes, Subject, Result, Attendance, Student, Parent, Timetable, Fees, Accommodation, Library, Calendar, Fingerprint, Task, SMS, Topic Analysis, Printing Unit, Watchman, School Visitors, Scheme of Work, Lesson Plans, Academic Years, School, Sponsor, Student ID Card, HR, Teacher Duty, Feedback, Staff Feedback, Performance, Accountant, Goal, Department, Staff
+                                <i class="bi bi-info-circle"></i> Type to filter categories. Categories: Examination, Classes, Subject, Result, Attendance, Student, Parent, Timetable, Fees, Accommodation, Library, Calendar, Fingerprint, Task, SMS, Topic Analysis, Printing Unit, Watchman, School Visitors, Scheme of Work, Lesson Plans, Academic Years, School, Sponsor, Student ID Card, HR, Teacher Duty, Feedback, Staff Feedback, Performance, Accountant, Goal, Department, Staff, Black Book, Inventory
                             </small>
                         </div>
                         <div class="border rounded p-3" style="max-height: 400px; overflow-y: auto;" id="permissionsContainer">
@@ -2256,7 +2755,8 @@
                                     '2. Classes Management' => 'classes',
                                     '3. Subject Management' => 'subject',
                                     '4. Result Management' => 'result',
-                                    '5. Attendance Management' => 'attendance',
+                                    '5. Student Attendance' => 'student_attendance',
+                                    '5b. Teacher Attendance' => 'teacher_attendance',
                                     '6. Student Management' => 'student',
                                     '7. Parent Management' => 'parent',
                                     '8. Timetable Management' => 'timetable',
@@ -2287,6 +2787,8 @@
                                     '33. Goal Management' => 'goal',
                                     '34. Departments Management' => 'department',
                                     '35. Staff Management' => 'staff',
+                                    '36. Black Book' => 'black_book',
+                                    '37. Inventory' => 'inventory',
                                 ];
                                 $permissionActions = ['create', 'update', 'delete', 'read_only'];
                             @endphp
@@ -2490,7 +2992,7 @@
                                    id="searchEditPermissionCategory"
                                    placeholder="Search by category name (e.g., Examination, Class, Timetable...)">
                             <small class="text-muted">
-                                <i class="bi bi-info-circle"></i> Type to filter categories. Categories: Examination, Classes, Subject, Result, Attendance, Student, Parent, Timetable, Fees, Accommodation, Library, Calendar, Fingerprint, Task, SMS, Topic Analysis, Printing Unit, Watchman, School Visitors, Scheme of Work, Lesson Plans, Academic Years, School, Sponsor, Student ID Card, HR, Teacher Duty, Feedback, Staff Feedback, Performance, Accountant, Goal, Department, Staff
+                                <i class="bi bi-info-circle"></i> Type to filter categories. Categories: Examination, Classes, Subject, Result, Attendance, Student, Parent, Timetable, Fees, Accommodation, Library, Calendar, Fingerprint, Task, SMS, Topic Analysis, Printing Unit, Watchman, School Visitors, Scheme of Work, Lesson Plans, Academic Years, School, Sponsor, Student ID Card, HR, Teacher Duty, Feedback, Staff Feedback, Performance, Accountant, Goal, Department, Staff, Black Book, Inventory
                             </small>
                         </div>
                         <div class="border rounded p-3" style="max-height: 400px; overflow-y: auto;" id="editPermissionsContainer">
@@ -2933,6 +3435,9 @@
     </div>
 </div>
 
+@endsection
+
+@push('scripts')
 {{-- DataTables JS --}}
 <script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
 <script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
@@ -2949,7 +3454,24 @@
 <script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.1/dist/jspdf.umd.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.5.31/dist/jspdf.plugin.autotable.min.js"></script>
 
-@include('includes.footer')
+{{-- BS4-style jQuery .modal() bridge for Bootstrap 5 (GXON) --}}
+<script>
+(function ($) {
+    if (!$ || !$.fn || typeof bootstrap === 'undefined' || !bootstrap.Modal) return;
+    if ($.fn.modal && $.fn.modal.Constructor) return; // real BS4 plugin present
+    $.fn.modal = function (action, _relatedTarget) {
+        return this.each(function () {
+            var opts = (typeof action === 'object' && action) ? action : {};
+            var instance = bootstrap.Modal.getOrCreateInstance(this, opts);
+            if (action === 'show' || action === undefined || typeof action === 'object') instance.show(_relatedTarget);
+            else if (action === 'hide') instance.hide();
+            else if (action === 'toggle') instance.toggle();
+            else if (action === 'dispose' && instance.dispose) instance.dispose();
+            else if (action === 'handleUpdate' && instance.handleUpdate) instance.handleUpdate();
+        });
+    };
+})(window.jQuery);
+</script>
 
 <script>
     (function($) {
@@ -3132,6 +3654,9 @@
             }
             $('.teacher-section, .staff-section').addClass('d-none');
             $('#' + targetId).removeClass('d-none');
+            if (targetId === 'section-add-teacher' && typeof goToTeacherWizardStep === 'function') {
+                goToTeacherWizardStep(1);
+            }
         }
 
         function initRolesTable() {
@@ -3202,6 +3727,9 @@
             }
             $('.teacher-section, .staff-section').addClass('d-none');
             $('#' + targetId).removeClass('d-none');
+            if (targetId === 'section-add-staff' && typeof resetAddStaffPhoneDefault === 'function') {
+                resetAddStaffPhoneDefault();
+            }
         }
 
         $(document).on('click', '.staff-menu .list-group-item', function(e) {
@@ -3252,6 +3780,43 @@
                 $('#staff-tab').tab('show');
             }
         }
+
+        // Deep-link: ?tab=staff&section=add-staff&position=watchman
+        (function openStaffDeepLink() {
+            try {
+                var params = new URLSearchParams(window.location.search || '');
+                var tab = (params.get('tab') || '').toLowerCase();
+                var section = (params.get('section') || '').toLowerCase();
+                var position = (params.get('position') || '').toLowerCase();
+                if (tab !== 'staff' && section !== 'add-staff' && position !== 'watchman') {
+                    return;
+                }
+                openStaffTab();
+                var target = section === 'add-staff' || position === 'watchman'
+                    ? '#section-add-staff'
+                    : (section ? '#section-' + section : '#section-staff');
+                var $menuItem = $('.staff-menu .list-group-item[data-target="' + target + '"]');
+                if ($menuItem.length) {
+                    $menuItem.trigger('click');
+                } else if (typeof showStaffSection === 'function') {
+                    showStaffSection(target.replace('#', ''));
+                }
+                if (position === 'watchman') {
+                    var $sel = $('#add_staff_profession_id');
+                    var watchmanVal = null;
+                    $sel.find('option').each(function () {
+                        var name = String($(this).data('position-name') || $(this).text() || '').toLowerCase();
+                        if (name.indexOf('watchman') === 0 || name === 'watchman') {
+                            watchmanVal = $(this).val();
+                            return false;
+                        }
+                    });
+                    if (watchmanVal) {
+                        $sel.val(watchmanVal).trigger('change');
+                    }
+                }
+            } catch (e) {}
+        })();
 
         // Tab navigation handled via server-side links.
 
@@ -3347,26 +3912,53 @@
             });
         }
 
-        // Staff phone validation
+        function resetAddStaffPhoneDefault() {
+            var $phone = $('#staff_phone_number');
+            if (!$phone.length) return;
+            var current = ($phone.val() || '').toString().replace(/\D/g, '');
+            if (!current || current === '255' || !current.startsWith('255')) {
+                $phone.val('255');
+            }
+            $phone.removeClass('is-invalid is-valid');
+            $('#staff_phone_error').hide();
+        }
+
+        // Staff phone validation (keep 255 prefix)
         $('#staff_phone_number').on('input', function() {
-            var phoneValue = $(this).val().replace(/\D/g, '');
-            var phoneRegex = /^255\d{9}$/;
             var $input = $(this);
             var $errorDiv = $('#staff_phone_error');
+            var phoneValue = ($input.val() || '').toString().replace(/\D/g, '');
+
+            if (!phoneValue.startsWith('255')) {
+                phoneValue = '255' + phoneValue.replace(/^255*/, '');
+            }
+            if (phoneValue.length > 12) {
+                phoneValue = phoneValue.substring(0, 12);
+            }
             $input.val(phoneValue);
 
-            if (phoneValue.length === 0) {
+            if (phoneValue === '255') {
                 $input.removeClass('is-invalid is-valid');
                 $errorDiv.hide();
                 return;
             }
 
-            if (phoneRegex.test(phoneValue)) {
+            if (/^255\d{9}$/.test(phoneValue)) {
                 $input.removeClass('is-invalid').addClass('is-valid');
                 $errorDiv.hide();
             } else {
                 $input.removeClass('is-valid').addClass('is-invalid');
-                $errorDiv.show();
+                $errorDiv.text('Enter a valid phone number (255 + 9 digits)').show();
+            }
+        });
+
+        $('#staff_phone_number').on('blur', function() {
+            var $input = $(this);
+            var phoneValue = ($input.val() || '').toString().replace(/\D/g, '');
+            if (!phoneValue.startsWith('255')) {
+                $input.val('255');
+                $input.removeClass('is-invalid is-valid');
+                $('#staff_phone_error').hide();
             }
         });
 
@@ -3409,8 +4001,7 @@
                 contentType: false,
                 success: function(response) {
                     $('#staffForm')[0].reset();
-                    $('#staff_phone_number').removeClass('is-invalid is-valid');
-                    $('#staff_phone_error').hide();
+                    resetAddStaffPhoneDefault();
                     $submitBtn.prop('disabled', false).html(originalText);
                     Swal.fire({
                         title: 'Staff Registered Successfully!',
@@ -4039,49 +4630,31 @@
             });
         });
 
-        // Initialize DataTable (like manage_library style)
-        if ($('#teachersTable tbody tr').length > 0) {
-            var table = $('#teachersTable').DataTable({
-                "order": [[1, "asc"]], // Sort by name
-                "pageLength": 25,
-                "lengthMenu": [[10, 25, 50, 100, -1], [10, 25, 50, 100, "All"]],
-                "autoWidth": false, // Let CSS control width
-                "responsive": false, // Disable responsive mode to allow horizontal scroll
-                "responsive": true,
-                "pageLength": 10,
-                "lengthMenu": [[10, 25, 50, -1], [10, 25, 50, "All"]],
-                "order": [[1, "asc"]],
-                "language": {
-                    "search": "Search:",
-                    "lengthMenu": "Show _MENU_ entries",
-                    "info": "Showing _START_ to _END_ of _TOTAL_ teachers",
-                    "infoEmpty": "No teachers found",
-                    "infoFiltered": "(filtered from _MAX_ total teachers)",
-                    "zeroRecords": "No matching teachers found"
-                },
-                "columnDefs": [
-                    { "orderable": false, "targets": [0, 5] }
-                ]
-            });
-        } else {
-            var table = $('#teachersTable').DataTable({
-                "responsive": true,
-                "pageLength": 10,
-                "lengthMenu": [[10, 25, 50, -1], [10, 25, 50, "All"]],
-                "language": {
-                    "search": "Search:",
-                    "lengthMenu": "Show _MENU_ entries",
-                    "info": "Showing _START_ to _END_ of _TOTAL_ teachers",
-                    "infoEmpty": "No teachers found",
-                    "infoFiltered": "(filtered from _MAX_ total teachers)",
-                    "zeroRecords": "No matching teachers found",
-                    "emptyTable": "<div class='text-center py-5'><i class='bi bi-inbox' style='font-size: 48px; color: #940000;'></i><p class='mt-3 mb-0 text-muted'>No teachers found. Click 'Add New Teacher' to get started.</p></div>"
-                },
-                "columnDefs": [
-                    { "orderable": false, "targets": [0, 5] }
-                ]
-            });
+        // Initialize Teachers List DataTable
+        if ($.fn.DataTable.isDataTable('#teachersTable')) {
+            $('#teachersTable').DataTable().destroy();
         }
+        var table = $('#teachersTable').DataTable({
+            order: [[1, 'asc']],
+            pageLength: 10,
+            lengthMenu: [[10, 25, 50, -1], [10, 25, 50, 'All']],
+            autoWidth: false,
+            responsive: false,
+            scrollX: true,
+            language: {
+                search: 'Search:',
+                lengthMenu: 'Show _MENU_',
+                info: 'Showing _START_ to _END_ of _TOTAL_ teachers',
+                infoEmpty: 'No teachers found',
+                infoFiltered: '(filtered from _MAX_ total teachers)',
+                zeroRecords: 'No matching teachers found',
+                emptyTable: "<div class='text-center py-5'><i class='bi bi-inbox' style='font-size: 48px; color: #940000;'></i><p class='mt-3 mb-0 text-muted'>No teachers found. Click 'Add New Teacher' to get started.</p></div>"
+            },
+            columnDefs: [
+                { orderable: false, targets: [0, 5] },
+                { className: 'text-nowrap', targets: [2, 3, 5] }
+            ]
+        });
 
         // Auto age / experience from TANGE dates
         function tangeYearsFromDate(dateStr) {
@@ -4137,6 +4710,60 @@
         });
 
         // Generate a new login password when someone forgot theirs
+        $(document).on('click', '.generate-staff-id-card-btn', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var kind = $(this).data('kind') === 'staff' ? 'staff' : 'teachers';
+            var personId = $(this).data('id');
+            var personName = $(this).data('name') || 'ID Card';
+            if (!personId) return;
+
+            var url = "{{ url('/admin/export-staff-id-card-pdf') }}/" + encodeURIComponent(kind) + "/" + encodeURIComponent(personId);
+            var filename = (kind === 'staff' ? 'Staff' : 'Teacher') + '_ID_Card_' + String(personName).replace(/[^A-Za-z0-9_\-]+/g, '_') + '.pdf';
+
+            Swal.fire({
+                title: 'Generating ID card…',
+                html: 'Please wait while the PDF is prepared for <strong>' + $('<div>').text(personName).html() + '</strong>.',
+                allowOutsideClick: false,
+                didOpen: function() { Swal.showLoading(); }
+            });
+
+            fetch(url, { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+                .then(function(response) {
+                    var ct = (response.headers.get('content-type') || '').toLowerCase();
+                    if (!response.ok || ct.indexOf('pdf') === -1) {
+                        return response.json().catch(function() { return {}; }).then(function(data) {
+                            throw new Error((data && data.error) || 'Could not generate ID card PDF.');
+                        });
+                    }
+                    var headerName = response.headers.get('content-disposition') || '';
+                    var match = /filename\*?=(?:UTF-8''|")?([^\";]+)/i.exec(headerName);
+                    if (match && match[1]) {
+                        filename = decodeURIComponent(match[1].replace(/"/g, '').trim());
+                    }
+                    return response.blob();
+                })
+                .then(function(blob) {
+                    Swal.close();
+                    var objectUrl = URL.createObjectURL(blob);
+                    var a = document.createElement('a');
+                    a.href = objectUrl;
+                    a.download = filename;
+                    document.body.appendChild(a);
+                    a.click();
+                    a.remove();
+                    setTimeout(function() { URL.revokeObjectURL(objectUrl); }, 1500);
+                })
+                .catch(function(err) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'ID card failed',
+                        text: err.message || 'Could not generate ID card.',
+                        confirmButtonColor: '#940000'
+                    });
+                });
+        });
+
         $(document).on('click', '.generate-password-btn', function(e) {
             e.preventDefault();
             e.stopPropagation();
@@ -4386,59 +5013,63 @@
             });
         });
 
-        // Phone Number Validation - Real-time
+        function resetAddTeacherPhoneDefault() {
+            var $phone = $('#phone_number');
+            if (!$phone.length) return;
+            var current = ($phone.val() || '').toString().replace(/\D/g, '');
+            if (!current || current === '255' || !current.startsWith('255')) {
+                $phone.val('255');
+            }
+            $phone.removeClass('is-invalid is-valid');
+            $('#phone_error').hide();
+        }
+
+        // Phone Number Validation - Real-time (keep 255 prefix)
         $('#phone_number').on('input', function() {
-            var phoneValue = $(this).val();
-            var phoneRegex = /^255\d{9}$/;
             var $input = $(this);
             var $errorDiv = $('#phone_error');
+            var phoneValue = ($input.val() || '').toString().replace(/\D/g, '');
 
-            phoneValue = phoneValue.replace(/\D/g, '');
-            $(this).val(phoneValue);
+            if (!phoneValue.startsWith('255')) {
+                phoneValue = '255' + phoneValue.replace(/^255*/, '');
+            }
+            if (phoneValue.length > 12) {
+                phoneValue = phoneValue.substring(0, 12);
+            }
+            $input.val(phoneValue);
 
-            if (phoneValue.length === 0) {
+            if (phoneValue === '255') {
                 $input.removeClass('is-invalid is-valid');
                 $errorDiv.hide();
                 return;
             }
 
-            if (phoneRegex.test(phoneValue)) {
-                $input.removeClass('is-invalid');
-                $input.addClass('is-valid');
+            if (/^255\d{9}$/.test(phoneValue)) {
+                $input.removeClass('is-invalid').addClass('is-valid');
                 $errorDiv.hide();
             } else {
-                $input.removeClass('is-valid');
-                $input.addClass('is-invalid');
-                $errorDiv.show();
-
-                if (!phoneValue.startsWith('255')) {
-                    $errorDiv.text('Phone number must start with 255');
-                } else if (phoneValue.length < 12) {
-                    var remaining = 12 - phoneValue.length;
-                    $errorDiv.text('Phone number must have 12 digits. Add ' + remaining + ' more digit(s).');
-                } else if (phoneValue.length > 12) {
-                    $errorDiv.text('Phone number cannot exceed 12 digits');
-                } else {
-                    $errorDiv.text('Phone number must have 12 digits: start with 255 followed by 9 digits');
-                }
+                $input.removeClass('is-valid').addClass('is-invalid');
+                $errorDiv.text('Enter a valid phone number (255 + 9 digits)').show();
             }
         });
 
         // Phone Number Validation on Blur
         $('#phone_number').on('blur', function() {
-            var phoneValue = $(this).val();
-            var phoneRegex = /^255\d{9}$/;
             var $input = $(this);
             var $errorDiv = $('#phone_error');
-
-            if (phoneValue.length > 0 && !phoneRegex.test(phoneValue)) {
-                $input.addClass('is-invalid');
-                $errorDiv.show();
-                if (!phoneValue.startsWith('255')) {
-                    $errorDiv.text('Phone number must start with 255');
-                } else if (phoneValue.length !== 12) {
-                    $errorDiv.text('Phone number must have exactly 12 digits (255 + 9 digits)');
-                }
+            var phoneValue = ($input.val() || '').toString().replace(/\D/g, '');
+            if (!phoneValue.startsWith('255')) {
+                phoneValue = '255';
+                $input.val(phoneValue);
+            }
+            if (phoneValue === '255') {
+                $input.removeClass('is-invalid is-valid');
+                $errorDiv.hide();
+                return;
+            }
+            if (!/^255\d{9}$/.test(phoneValue)) {
+                $input.addClass('is-invalid').removeClass('is-valid');
+                $errorDiv.text('Enter a valid phone number (255 + 9 digits)').show();
             }
         });
 
@@ -4757,6 +5388,150 @@
             });
         });
 
+        // Add New Teacher — step wizard
+        var teacherWizardStep = 1;
+        var teacherWizardTotal = 4;
+
+        function teacherWizardFieldValue(name) {
+            var $form = $('#teacherForm');
+            var $radios = $form.find('[name="' + name + '"][type="radio"]');
+            if ($radios.length) {
+                return ($radios.filter(':checked').val() || '').toString().trim();
+            }
+            var $el = $form.find('[name="' + name + '"]').first();
+            if (!$el.length) return '';
+            if ($el.is(':file')) {
+                return ($el[0].files && $el[0].files[0]) ? $el[0].files[0].name : '';
+            }
+            return ($el.val() || '').toString().trim();
+        }
+
+        function fillTeacherWizardReview() {
+            var empMode = teacherWizardFieldValue('employee_number_mode') || 'auto';
+            var empNo = teacherWizardFieldValue('employee_number');
+            var rows = [
+                ['First Name', teacherWizardFieldValue('first_name')],
+                ['Middle Name', teacherWizardFieldValue('middle_name')],
+                ['Last Name', teacherWizardFieldValue('last_name')],
+                ['Sex', teacherWizardFieldValue('gender')],
+                ['National ID', teacherWizardFieldValue('national_id')],
+                ['Status', teacherWizardFieldValue('status') || 'Active'],
+                ['Email', teacherWizardFieldValue('email')],
+                ['Phone Number', teacherWizardFieldValue('phone_number')],
+                ['Bank Account', teacherWizardFieldValue('bank_account_number')],
+                ['Teacher Image', teacherWizardFieldValue('image') || 'Not selected'],
+                ['Employee No Mode', empMode === 'custom' ? 'Custom' : 'Auto (unique)'],
+                ['Employee / Check No', empMode === 'custom' ? (empNo || '—') : 'Will be generated'],
+                ['TSC Number', teacherWizardFieldValue('tsc_number')],
+                ['Establishment Rank', teacherWizardFieldValue('establishment_rank')],
+                ['Salary Scale', teacherWizardFieldValue('salary_scale')],
+                ['Position', teacherWizardFieldValue('position')],
+                ['Work Station', teacherWizardFieldValue('work_station')],
+                ['Date of Birth', teacherWizardFieldValue('date_of_birth')],
+                ['Age', ($('#age_display').val() || '').toString().trim()],
+                ['Date of Employment', teacherWizardFieldValue('date_hired')],
+                ['Date of Confirmation', teacherWizardFieldValue('date_confirmed')],
+                ['Date of Current Rank', teacherWizardFieldValue('date_current_rank')],
+                ['Date of Retirement', teacherWizardFieldValue('date_of_retirement')],
+                ['Highest Education', teacherWizardFieldValue('qualification')],
+                ['Subjects Studied', teacherWizardFieldValue('specialization')],
+                ['Subjects Teaching', teacherWizardFieldValue('subjects_teaching')],
+                ['Place of Residence', teacherWizardFieldValue('address')]
+            ];
+            var html = '';
+            rows.forEach(function (row) {
+                html += '<div class="sx-review-item">' +
+                    '<span class="sx-review-label">' + row[0] + '</span>' +
+                    '<span class="sx-review-value">' + (row[1] ? $('<div>').text(row[1]).html() : '—') + '</span>' +
+                    '</div>';
+            });
+            $('#teacherWizardReview').html(html);
+        }
+
+        function goToTeacherWizardStep(step) {
+            teacherWizardStep = Math.max(1, Math.min(teacherWizardTotal, parseInt(step, 10) || 1));
+            $('#teacherForm').attr('data-wizard-step', teacherWizardStep);
+            $('#teacherForm .sx-wizard-pane').removeClass('is-active');
+            $('#teacherForm .sx-wizard-pane[data-wizard-pane="' + teacherWizardStep + '"]').addClass('is-active');
+            $('#teacherForm .sx-wizard-step').each(function () {
+                var n = parseInt($(this).data('step-indicator'), 10);
+                $(this).toggleClass('is-active', n === teacherWizardStep);
+                $(this).toggleClass('is-done', n < teacherWizardStep);
+            });
+            $('#teacherWizardPrev').toggle(teacherWizardStep > 1);
+            $('#teacherWizardNext').toggle(teacherWizardStep < teacherWizardTotal);
+            $('#teacherWizardSubmit').toggle(teacherWizardStep === teacherWizardTotal);
+            if (teacherWizardStep === teacherWizardTotal) {
+                fillTeacherWizardReview();
+            }
+            if (teacherWizardStep === 1) {
+                resetAddTeacherPhoneDefault();
+            }
+        }
+
+        function validateTeacherWizardStep(step) {
+            var $pane = $('#teacherForm .sx-wizard-pane[data-wizard-pane="' + step + '"]');
+            var valid = true;
+            var $firstInvalid = null;
+
+            $pane.find('input, select, textarea').each(function () {
+                var el = this;
+                if (el.disabled || el.type === 'hidden' || el.type === 'radio') {
+                    return;
+                }
+                if (typeof el.setCustomValidity === 'function') {
+                    el.setCustomValidity('');
+                }
+                if (!el.checkValidity()) {
+                    valid = false;
+                    if (!$firstInvalid) $firstInvalid = $(el);
+                }
+            });
+
+            if (step === 2) {
+                var $phone = $('#phone_number');
+                var phone = ($phone.val() || '').toString().trim();
+                if (!/^255\d{9}$/.test(phone)) {
+                    $phone.addClass('is-invalid').removeClass('is-valid');
+                    $('#phone_error').show();
+                    valid = false;
+                    if (!$firstInvalid) $firstInvalid = $phone;
+                }
+            }
+
+            if (step === 3) {
+                var empMode = $('#teacherForm input[name="employee_number_mode"]:checked').val() || 'auto';
+                var $emp = $('#employee_number');
+                if (empMode === 'custom' && !($emp.val() || '').toString().trim()) {
+                    if ($emp[0] && typeof $emp[0].setCustomValidity === 'function') {
+                        $emp[0].setCustomValidity('Employee / Check number is required for custom mode.');
+                    }
+                    valid = false;
+                    if (!$firstInvalid) $firstInvalid = $emp;
+                }
+            }
+
+            if (!valid && $firstInvalid && $firstInvalid.length) {
+                try {
+                    $firstInvalid[0].reportValidity();
+                } catch (err) {
+                    $firstInvalid.focus();
+                }
+            }
+            return valid;
+        }
+
+        $(document).on('click', '#teacherWizardNext', function () {
+            if (!validateTeacherWizardStep(teacherWizardStep)) {
+                return;
+            }
+            goToTeacherWizardStep(teacherWizardStep + 1);
+        });
+
+        $(document).on('click', '#teacherWizardPrev', function () {
+            goToTeacherWizardStep(teacherWizardStep - 1);
+        });
+
         // Handle Teacher Form Submission
         $(document).on('submit', '#teacherForm', function(e) {
             e.preventDefault();
@@ -4770,6 +5545,17 @@
             }
             e.stopPropagation();
 
+            if (teacherWizardStep !== teacherWizardTotal) {
+                goToTeacherWizardStep(teacherWizardTotal);
+                return false;
+            }
+            for (var s = 1; s <= 3; s++) {
+                if (!validateTeacherWizardStep(s)) {
+                    goToTeacherWizardStep(s);
+                    return false;
+                }
+            }
+
             let formData = new FormData(this);
             var empMode = $('#teacherForm input[name="employee_number_mode"]:checked').val() || 'auto';
             formData.set('employee_number_mode', empMode);
@@ -4777,9 +5563,26 @@
                 formData.delete('employee_number');
             }
 
-            var $submitBtn = $(this).find('button[type="submit"]');
+            var $form = $(this);
+            var $submitBtn = $form.find('button[type="submit"]');
             var originalText = $submitBtn.html();
-            $submitBtn.prop('disabled', true).html('<i class="bi bi-hourglass-split"></i> Saving...');
+            var $wizardBtns = $form.find('#teacherWizardCancel, #teacherWizardPrev, #teacherWizardNext, #teacherWizardSubmit');
+            $wizardBtns.prop('disabled', true);
+            $submitBtn.html('<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Saving...');
+
+            Swal.fire({
+                title: 'Saving teacher...',
+                html: '<div class="text-center py-2">' +
+                      '<div class="spinner-border text-danger mb-3" role="status" style="width:2.4rem;height:2.4rem;color:#940000!important;border-color:#940000;border-right-color:transparent;"></div>' +
+                      '<p class="mb-0 text-muted">Please wait while we register this teacher.</p>' +
+                      '</div>',
+                allowOutsideClick: false,
+                allowEscapeKey: false,
+                showConfirmButton: false,
+                didOpen: function () {
+                    Swal.showLoading();
+                }
+            });
 
             $.ajax({
                 url: "{{ route('save_teachers') }}",
@@ -4789,8 +5592,11 @@
                 contentType: false,
                 success: function(response) {
                     $('#teacherForm')[0].reset();
+                    resetAddTeacherPhoneDefault();
                     if (typeof syncAddFormEmpNoMode === 'function') syncAddFormEmpNoMode();
-                    $submitBtn.prop('disabled', false).html(originalText);
+                    goToTeacherWizardStep(1);
+                    $wizardBtns.prop('disabled', false);
+                    $submitBtn.html(originalText);
 
                     var smsInfoHtml = '';
                     if (typeof response.sms_success !== 'undefined') {
@@ -4819,7 +5625,9 @@
                     });
                 },
                 error: function(xhr, status, error) {
-                    $submitBtn.prop('disabled', false).html(originalText);
+                    Swal.close();
+                    $wizardBtns.prop('disabled', false);
+                    $submitBtn.html(originalText);
 
                     if (xhr.status === 422) {
                         let errors = xhr.responseJSON && xhr.responseJSON.errors ? xhr.responseJSON.errors : {};
@@ -5561,7 +6369,8 @@
                             'Classes Management': 'classes',
                             'Subject Management': 'subject',
                             'Result Management': 'result',
-                            'Attendance Management': 'attendance',
+                            'Student Attendance': 'student_attendance',
+                            'Teacher Attendance': 'teacher_attendance',
                             'Student Management': 'student',
                             'Parent Management': 'parent',
                             'Timetable Management': 'timetable',
@@ -5592,6 +6401,8 @@
                             'Goal Management': 'goal',
                             'Departments Management': 'department',
                             'Staff Management': 'staff',
+                            'Black Book': 'black_book',
+                            'Inventory': 'inventory',
                         };
                         var permissionActions = ['create', 'update', 'delete', 'read_only'];
                         var actionLabels = {
@@ -5620,7 +6431,11 @@
 
                             $.each(permissionActions, function(index, action) {
                                 var permissionName = categoryKey + '_' + action;
-                                var isChecked = rolePermissionNames.includes(permissionName) ? 'checked' : '';
+                                // Legacy attendance_* counts for both student + teacher attendance checkboxes
+                                var isChecked = rolePermissionNames.includes(permissionName)
+                                    || ((categoryKey === 'student_attendance' || categoryKey === 'teacher_attendance')
+                                        && rolePermissionNames.includes('attendance_' + action))
+                                    ? 'checked' : '';
                                 var permId = btoa(permissionName).replace(/[^a-zA-Z0-9]/g, '');
                                 html += '<div class="col-md-6 col-lg-3 mb-2">';
                                 html += '<div class="form-check">';
@@ -7458,7 +8273,7 @@
                 ['NOTES'],
                 ['- gender: Male/Female'],
                 ['- phone_number: 255XXXXXXXXX (12 digits)'],
-                ['- profession_id: optional (id ya position kwenye Staff Professions). Ukiiacha tupu, staff atasajiliwa bila position.'],
+                ['- profession_id: required (id ya position kwenye Staff Professions).'],
                 ['- status: Active/Inactive (optional, default Active)'],
                 ['- Mfumo utatengeneza fingerprint_id automatically, na password itakuwa first_name.']
             ];
@@ -8669,3 +9484,4 @@
     });
 })(jQuery);
 </script>
+@endpush

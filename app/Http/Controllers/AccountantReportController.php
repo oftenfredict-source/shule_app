@@ -405,4 +405,267 @@ class AccountantReportController extends Controller
 
         return $pdf->download("Budget_Report_{$year}.pdf");
     }
+
+    /**
+     * Ledger Book — chronological income & expense journal with running balance.
+     */
+    public function ledger(Request $request)
+    {
+        $schoolID = Session::get('schoolID');
+        if (!$schoolID) {
+            return redirect()->route('login')->with('error', 'Please login first');
+        }
+
+        [$from, $to, $year] = $this->resolveReportPeriod($request, $schoolID);
+        $entries = $this->buildLedgerEntries($schoolID, $from, $to);
+        $availableYears = $this->availableReportYears($schoolID);
+        $school = School::find($schoolID);
+
+        $totalDebit = $entries->sum('debit');
+        $totalCredit = $entries->sum('credit');
+        $closingBalance = $entries->isNotEmpty()
+            ? (float) $entries->last()->balance
+            : 0.0;
+
+        return view('accountant.reports.ledger', compact(
+            'entries',
+            'from',
+            'to',
+            'year',
+            'availableYears',
+            'school',
+            'totalDebit',
+            'totalCredit',
+            'closingBalance'
+        ));
+    }
+
+    /**
+     * Profit & Loss statement for a period.
+     */
+    public function profitAndLoss(Request $request)
+    {
+        $schoolID = Session::get('schoolID');
+        if (!$schoolID) {
+            return redirect()->route('login')->with('error', 'Please login first');
+        }
+
+        [$from, $to, $year] = $this->resolveReportPeriod($request, $schoolID);
+        $statement = $this->buildProfitAndLoss($schoolID, $from, $to);
+        $availableYears = $this->availableReportYears($schoolID);
+        $school = School::find($schoolID);
+
+        return view('accountant.reports.profit_and_loss', array_merge($statement, compact(
+            'from',
+            'to',
+            'year',
+            'availableYears',
+            'school'
+        )));
+    }
+
+    public function exportLedgerPdf(Request $request)
+    {
+        $schoolID = Session::get('schoolID');
+        if (!$schoolID) {
+            return redirect()->route('login');
+        }
+
+        [$from, $to, $year] = $this->resolveReportPeriod($request, $schoolID);
+        $entries = $this->buildLedgerEntries($schoolID, $from, $to);
+        $school = School::find($schoolID);
+
+        $data = [
+            'school' => $school,
+            'from' => $from,
+            'to' => $to,
+            'year' => $year,
+            'entries' => $entries,
+            'totalDebit' => $entries->sum('debit'),
+            'totalCredit' => $entries->sum('credit'),
+            'closingBalance' => $entries->isNotEmpty() ? (float) $entries->last()->balance : 0.0,
+            'title' => 'Ledger Book',
+        ];
+
+        $pdf = PDF::loadView('accountant.pdf.ledger_book_pdf', $data)
+            ->setPaper('a4', 'portrait')
+            ->setOptions([
+                'tempDir' => public_path(),
+                'chroot' => public_path(),
+                'isRemoteEnabled' => true,
+            ]);
+
+        return $pdf->download('Ledger_Book_' . $from . '_to_' . $to . '.pdf');
+    }
+
+    public function exportProfitAndLossPdf(Request $request)
+    {
+        $schoolID = Session::get('schoolID');
+        if (!$schoolID) {
+            return redirect()->route('login');
+        }
+
+        [$from, $to, $year] = $this->resolveReportPeriod($request, $schoolID);
+        $statement = $this->buildProfitAndLoss($schoolID, $from, $to);
+        $school = School::find($schoolID);
+
+        $data = array_merge($statement, [
+            'school' => $school,
+            'from' => $from,
+            'to' => $to,
+            'year' => $year,
+            'title' => 'Profit and Loss Statement',
+        ]);
+
+        $pdf = PDF::loadView('accountant.pdf.profit_and_loss_pdf', $data)
+            ->setPaper('a4', 'portrait')
+            ->setOptions([
+                'tempDir' => public_path(),
+                'chroot' => public_path(),
+                'isRemoteEnabled' => true,
+            ]);
+
+        return $pdf->download('Profit_and_Loss_' . $from . '_to_' . $to . '.pdf');
+    }
+
+    /**
+     * @return array{0:string,1:string,2:int} [from, to, year]
+     */
+    private function resolveReportPeriod(Request $request, $schoolID): array
+    {
+        $year = (int) $request->input('year', date('Y'));
+        $from = $request->input('from', sprintf('%04d-01-01', $year));
+        $to = $request->input('to', sprintf('%04d-12-31', $year));
+
+        try {
+            $from = Carbon::parse($from)->format('Y-m-d');
+            $to = Carbon::parse($to)->format('Y-m-d');
+        } catch (\Throwable $e) {
+            $from = sprintf('%04d-01-01', $year);
+            $to = sprintf('%04d-12-31', $year);
+        }
+
+        if ($from > $to) {
+            [$from, $to] = [$to, $from];
+        }
+
+        return [$from, $to, $year];
+    }
+
+    private function availableReportYears($schoolID): array
+    {
+        $budgetYears = Budget::where('schoolID', $schoolID)
+            ->select('fiscal_year as year')
+            ->distinct()
+            ->pluck('year')
+            ->toArray();
+
+        $expenseYears = Expense::where('schoolID', $schoolID)
+            ->selectRaw('YEAR(date) as year')
+            ->distinct()
+            ->pluck('year')
+            ->toArray();
+
+        $incomeYears = Income::where('schoolID', $schoolID)
+            ->selectRaw('YEAR(date) as year')
+            ->distinct()
+            ->pluck('year')
+            ->toArray();
+
+        $years = array_unique(array_filter(array_merge($budgetYears, $expenseYears, $incomeYears, [date('Y')])));
+        rsort($years, SORT_NUMERIC);
+
+        return array_values($years);
+    }
+
+    private function buildLedgerEntries($schoolID, string $from, string $to)
+    {
+        $incomes = Income::where('schoolID', $schoolID)
+            ->whereDate('date', '>=', $from)
+            ->whereDate('date', '<=', $to)
+            ->get()
+            ->map(function ($row) {
+                return (object) [
+                    'date' => Carbon::parse($row->date)->format('Y-m-d'),
+                    'ref' => $row->receipt_number ?: ('INC-' . $row->incomeID),
+                    'type' => 'Income',
+                    'category' => $row->income_category ?: 'Uncategorized',
+                    'description' => $row->description ?: ($row->payer_name ?: 'Income'),
+                    'debit' => 0.0,
+                    'credit' => (float) $row->amount,
+                    'sort_key' => Carbon::parse($row->date)->timestamp . '-1-' . $row->incomeID,
+                ];
+            });
+
+        $expenses = Expense::where('schoolID', $schoolID)
+            ->where('status', 'Approved')
+            ->whereDate('date', '>=', $from)
+            ->whereDate('date', '<=', $to)
+            ->get()
+            ->map(function ($row) {
+                return (object) [
+                    'date' => Carbon::parse($row->date)->format('Y-m-d'),
+                    'ref' => $row->voucher_number ?: ('EXP-' . $row->expenseID),
+                    'type' => 'Expense',
+                    'category' => $row->expense_category ?: 'Uncategorized',
+                    'description' => $row->description ?: 'Expense',
+                    'debit' => (float) $row->amount,
+                    'credit' => 0.0,
+                    'sort_key' => Carbon::parse($row->date)->timestamp . '-2-' . $row->expenseID,
+                ];
+            });
+
+        $entries = $incomes->concat($expenses)->sortBy('sort_key')->values();
+
+        $balance = 0.0;
+        foreach ($entries as $entry) {
+            $balance += $entry->credit - $entry->debit;
+            $entry->balance = $balance;
+        }
+
+        return $entries;
+    }
+
+    private function buildProfitAndLoss($schoolID, string $from, string $to): array
+    {
+        $incomeRows = Income::where('schoolID', $schoolID)
+            ->whereDate('date', '>=', $from)
+            ->whereDate('date', '<=', $to)
+            ->select('income_category', DB::raw('SUM(amount) as total'))
+            ->groupBy('income_category')
+            ->orderBy('income_category')
+            ->get()
+            ->map(function ($row) {
+                return (object) [
+                    'category' => $row->income_category ?: 'Uncategorized',
+                    'amount' => (float) $row->total,
+                ];
+            });
+
+        $expenseRows = Expense::where('schoolID', $schoolID)
+            ->where('status', 'Approved')
+            ->whereDate('date', '>=', $from)
+            ->whereDate('date', '<=', $to)
+            ->select('expense_category', DB::raw('SUM(amount) as total'))
+            ->groupBy('expense_category')
+            ->orderBy('expense_category')
+            ->get()
+            ->map(function ($row) {
+                return (object) [
+                    'category' => $row->expense_category ?: 'Uncategorized',
+                    'amount' => (float) $row->total,
+                ];
+            });
+
+        $totalIncome = (float) $incomeRows->sum('amount');
+        $totalExpenses = (float) $expenseRows->sum('amount');
+
+        return [
+            'incomeRows' => $incomeRows,
+            'expenseRows' => $expenseRows,
+            'totalIncome' => $totalIncome,
+            'totalExpenses' => $totalExpenses,
+            'netResult' => $totalIncome - $totalExpenses,
+        ];
+    }
 }

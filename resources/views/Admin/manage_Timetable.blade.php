@@ -1,13 +1,10 @@
-@if($user_type == 'Admin')
-@include('includes.Admin_nav')
-@elseif($user_type == 'Staff')
-@include('includes.staff_nav')
-@else
-@include('includes.teacher_nav')
-@endif
+@extends(($user_type == 'Admin' || $user_type == 'Staff') ? 'layouts.admin_corp' : 'layouts.teacher_corp')
+@section('title', 'Timetable Management - ShuleXpert')
+@section('page_title', 'Timetable Management')
+@section('page_breadcrumb', 'Academic')
+@section('content')
+
 <link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-<meta name="csrf-token" content="{{ csrf_token() }}">
 
 <style>
     /* Color scheme for #940000 */
@@ -34,17 +31,7 @@
         border-color: #940000;
         box-shadow: 0 0 0 0.2rem rgba(148, 0, 0, 0.25);
     }
-    /* Increase modal width */
-    #createTimetableModal .modal-dialog {
-        max-width: 90%;
-        width: 90%;
-    }
-    @media (min-width: 992px) {
-        #createTimetableModal .modal-dialog {
-            max-width: 95%;
-            width: 95%;
-        }
-    }
+    /* Create modal width overridden in premium create-modal CSS */
     #subjectSupervisorModal .modal-dialog {
         max-width: 90%;
         width: 90%;
@@ -117,36 +104,342 @@
         font-weight: 600;
         font-size: 0.72rem;
     }
+
+    /* Premium shell */
+    .sx-tt-page,
+    .sx-tt-page .btn,
+    .sx-tt-page .form-control,
+    .sx-tt-page .form-select,
+    .sx-tt-page .table,
+    .sx-tt-modal,
+    .sx-tt-modal .btn,
+    .sx-tt-modal .form-control,
+    .sx-tt-modal .form-select {
+        font-family: "Century Gothic", Arial, sans-serif;
+    }
+    .sx-tt-page,
+    .sx-tt-page label,
+    .sx-tt-page p,
+    .sx-tt-page small,
+    .sx-tt-page .text-muted,
+    .sx-tt-page strong {
+        color: #000;
+    }
+    .sx-tt-page .btn,
+    .sx-tt-page .form-control,
+    .sx-tt-page .form-select,
+    .sx-tt-page .card,
+    .sx-tt-modal .btn,
+    .sx-tt-modal .form-control,
+    .sx-tt-modal .form-select,
+    .sx-tt-modal .modal-content {
+        border-radius: 0 !important;
+    }
+    .sx-tt-toolbar {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
+        padding: 1rem 1.15rem;
+    }
+    .sx-tt-toolbar-row {
+        display: flex; flex-wrap: wrap; align-items: flex-start;
+        justify-content: space-between; gap: 0.85rem;
+    }
+    .sx-tt-toolbar .section-title {
+        font-weight: 700; font-size: 1.05rem; margin: 0 0 0.2rem; color: #000 !important;
+    }
+    .sx-tt-toolbar .section-hint {
+        font-size: 0.82rem; margin: 0; color: #000 !important;
+    }
+    .sx-tt-btns { display: flex; flex-wrap: wrap; gap: 0.45rem; }
+    .sx-tt-panel {
+        background: #fff;
+        border: 1px solid #f0e4e4;
+        border-top: 4px solid #940000;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04);
+        border-radius: 0;
+        margin-bottom: 1.25rem;
+    }
+    .sx-tt-panel > .card-body { padding: 1rem 1.15rem 1.25rem; }
+
+    .btn-primary-custom {
+        background: #940000 !important; border-color: #940000 !important; color: #fff !important;
+        border-radius: 0; font-weight: 700;
+    }
+    .btn-primary-custom:hover,
+    .btn-primary-custom:focus {
+        background: #7a0000 !important; border-color: #7a0000 !important; color: #fff !important;
+    }
+    .sx-tt-page .btn-secondary,
+    .sx-tt-modal .btn-secondary {
+        background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+        border-radius: 0 !important; font-weight: 700;
+    }
+    .sx-tt-page .btn-secondary:hover,
+    .sx-tt-modal .btn-secondary:hover {
+        border-color: #940000 !important; color: #940000 !important; background: #fff5f5 !important;
+    }
+
+    .sx-tt-tabs {
+        display: flex; flex-wrap: wrap; gap: 0.35rem; margin: 0 0 1rem; padding: 0; list-style: none;
+    }
+    .sx-tt-tabs .sx-tt-tab {
+        border: 1px solid #ddd; background: #fff; color: #000; font-weight: 700;
+        padding: 0.45rem 0.75rem; cursor: pointer; border-radius: 0;
+        font-size: 0.82rem; text-decoration: none !important;
+    }
+    .sx-tt-tabs .sx-tt-tab:hover { border-color: #940000; color: #940000; background: #fff5f5; }
+    .sx-tt-tabs .sx-tt-tab.active {
+        background: #fff5f5; border-color: #940000; color: #940000;
+        border-bottom: 3px solid #940000;
+    }
+
+    .sx-tt-page .card {
+        border: 1px solid #f0e4e4 !important;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.04) !important;
+        border-radius: 0 !important;
+    }
+    .sx-tt-page .card-header.bg-primary-custom,
+    .sx-tt-page .card-header.bg-info {
+        background: #fff !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+    }
+    .sx-tt-page .card-header.bg-primary-custom h6,
+    .sx-tt-page .card-header.bg-info h6,
+    .sx-tt-page .card-header.bg-primary-custom i,
+    .sx-tt-page .card-header.bg-info i {
+        color: #940000 !important;
+    }
+    .sx-tt-page .table thead th,
+    .sx-tt-page .timetable-table th {
+        background: #fafafa !important; color: #000 !important; border-color: #eee !important;
+        font-weight: 700;
+    }
+    .sx-tt-page label {
+        font-weight: 700; font-size: 0.78rem; text-transform: uppercase;
+        letter-spacing: 0.04em; color: #000 !important;
+    }
+    .sx-tt-page .form-control,
+    .sx-tt-page .form-select {
+        min-height: 40px; border-color: #ddd;
+    }
+    .sx-tt-page .alert {
+        border-radius: 0 !important;
+    }
+    .swal2-container { z-index: 30000 !important; }
+    .select2-container--open { z-index: 20060 !important; }
+    .select2-dropdown { z-index: 20061 !important; }
+    .select2-container--bootstrap-5 .select2-selection,
+    .select2-container .select2-selection { border-radius: 0 !important; }
+
+    .sx-tt-modal { z-index: 1080 !important; }
+    .sx-tt-modal .modal-dialog {
+        max-height: calc(100vh - 1.5rem); margin: 0.75rem auto;
+        display: flex; align-items: flex-start;
+    }
+    .sx-tt-modal .modal-content {
+        border: 0 !important; border-radius: 0 !important;
+        border-top: 4px solid #940000 !important;
+        box-shadow: 0 12px 40px rgba(15, 23, 42, 0.18) !important;
+        max-height: calc(100vh - 1.5rem); width: 100%;
+        display: flex !important; flex-direction: column; overflow: hidden;
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-tt-modal .modal-header {
+        background: #fff !important; color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+        align-items: flex-start; padding: 1rem 1.25rem; flex: 0 0 auto;
+    }
+    .sx-tt-modal .modal-header.bg-primary-custom,
+    .sx-tt-modal .modal-header.bg-danger,
+    .sx-tt-modal .modal-header.bg-info {
+        background: #fff !important; color: #000 !important;
+    }
+    .sx-tt-modal .sx-reg-kicker {
+        font-size: 0.72rem; font-weight: 800; letter-spacing: 0.06em;
+        text-transform: uppercase; color: #940000 !important; margin-bottom: 0.2rem;
+    }
+    .sx-tt-modal .modal-title {
+        color: #000 !important; font-weight: 700; font-size: 1.05rem; margin: 0;
+    }
+    .sx-tt-modal .modal-title i { color: #940000 !important; }
+    .sx-tt-modal .btn-close,
+    .sx-tt-modal .close { color: #000 !important; opacity: 1; text-shadow: none; }
+    .sx-tt-modal .modal-body {
+        flex: 1 1 auto; overflow-y: auto !important; min-height: 0;
+        background: #fcfcfc !important; color: #000 !important; padding: 1.15rem 1.25rem;
+    }
+    .sx-tt-modal .modal-footer {
+        flex: 0 0 auto !important; background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.85rem 1.25rem !important; gap: 0.5rem;
+        display: flex !important; flex-wrap: wrap; justify-content: flex-end;
+    }
+
+    /* Create Timetable modal layout */
+    #createTimetableModal .modal-dialog {
+        max-width: min(1100px, 96vw) !important;
+        width: min(1100px, 96vw) !important;
+        margin: 0.75rem auto;
+        max-height: calc(100vh - 1.5rem);
+        height: calc(100vh - 1.5rem);
+    }
+    #createTimetableModal .modal-content {
+        max-height: 100%;
+        height: 100%;
+    }
+    /* Form wraps body+footer — make it the flex scroll shell so footer stays visible */
+    #createTimetableModal .modal-content > form {
+        display: flex !important;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+    }
+    #createTimetableModal .modal-body {
+        flex: 1 1 auto !important;
+        overflow-y: auto !important;
+        min-height: 0 !important;
+        -webkit-overflow-scrolling: touch;
+    }
+    #createTimetableModal .modal-footer {
+        flex: 0 0 auto !important;
+        position: sticky;
+        bottom: 0;
+        z-index: 2;
+    }
+    #createTimetableModal .sx-tt-choice {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.65rem;
+        margin-bottom: 1.1rem;
+    }
+    @media (max-width: 575.98px) {
+        #createTimetableModal .sx-tt-choice { grid-template-columns: 1fr; }
+    }
+    #createTimetableModal .sx-tt-choice-item {
+        position: relative;
+        margin: 0;
+        cursor: pointer;
+    }
+    #createTimetableModal .sx-tt-choice-item input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+    }
+    #createTimetableModal .sx-tt-choice-card {
+        border: 1px solid #ddd;
+        background: #fff;
+        padding: 0.85rem 1rem;
+        min-height: 78px;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        gap: 0.2rem;
+        transition: border-color .15s ease, background .15s ease;
+    }
+    #createTimetableModal .sx-tt-choice-card strong {
+        font-size: 0.92rem;
+        font-weight: 800;
+        color: #000;
+    }
+    #createTimetableModal .sx-tt-choice-card span {
+        font-size: 0.76rem;
+        color: #444;
+        font-weight: 600;
+    }
+    #createTimetableModal .sx-tt-choice-item:hover .sx-tt-choice-card {
+        border-color: #940000;
+        background: #fff8f8;
+    }
+    #createTimetableModal .sx-tt-choice-item input:checked + .sx-tt-choice-card {
+        border-color: #940000;
+        border-top: 3px solid #940000;
+        background: #fff5f5;
+    }
+    #createTimetableModal .sx-tt-section {
+        border: 1px solid #f0e4e4;
+        border-top: 3px solid #940000;
+        background: #fff;
+        padding: 1rem 1.05rem 1.1rem;
+        margin-bottom: 1rem;
+    }
+    #createTimetableModal .sx-tt-section-title {
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.05em;
+        text-transform: uppercase;
+        color: #940000;
+        margin: 0 0 0.85rem;
+    }
+    #createTimetableModal .sx-tt-step-title {
+        font-size: 1rem;
+        font-weight: 800;
+        color: #000;
+        margin: 0 0 0.85rem;
+        display: flex;
+        align-items: center;
+        gap: 0.45rem;
+    }
+    #createTimetableModal .sx-tt-step-title i { color: #940000; }
+    #createTimetableModal .form-group { margin-bottom: 0.95rem; }
+    #createTimetableModal .form-row-2 {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.85rem;
+    }
+    @media (max-width: 767.98px) {
+        #createTimetableModal .form-row-2 { grid-template-columns: 1fr; }
+    }
+    #createTimetableModal .alert {
+        border-radius: 0 !important;
+        border: 1px solid #f0e4e4 !important;
+        background: #fff5f5 !important;
+        color: #000 !important;
+    }
+    #createTimetableModal .card-header.bg-primary-custom,
+    #createTimetableModal .card-header.bg-success {
+        background: #fff !important;
+        color: #000 !important;
+        border-bottom: 1px solid #f0e4e4 !important;
+    }
+    #createTimetableModal .card-header h6 {
+        color: #000 !important;
+        font-weight: 800;
+        margin: 0;
+    }
+    #createTimetableModal .card-header h6 i { color: #940000 !important; }
+    #createTimetableModal .dashed-border {
+        border: 1px dashed #940000 !important;
+        background: #fff !important;
+        color: #940000 !important;
+        font-weight: 700;
+        border-radius: 0 !important;
+    }
+    #createTimetableModal .dashed-border:hover {
+        background: #fff5f5 !important;
+    }
 </style>
 
 <!-- Bootstrap Icons -->
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-<!-- SweetAlert2 -->
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<!-- jsPDF for PDF generation -->
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
-<!-- SheetJS for Excel export -->
-<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
 
-<div class="container-fluid mt-4">
-    <div class="row">
-        <div class="col-12">
+<div class="sx-tt-page">
             @if(session('success'))
                 <div class="alert alert-success alert-dismissible fade show" role="alert">
                     <i class="bi bi-check-circle"></i> {{ session('success') }}
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
+                    <button type="button" class="btn-close" data-dismiss="alert" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             @endif
 
             @if(session('error'))
                 <div class="alert alert-danger alert-dismissible fade show" role="alert">
                     <i class="bi bi-exclamation-triangle"></i> {{ session('error') }}
-                    <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
+                    <button type="button" class="btn-close" data-dismiss="alert" data-bs-dismiss="alert" aria-label="Close"></button>
                 </div>
             @endif
 
@@ -156,19 +449,19 @@
                 $canDelete = ($user_type ?? '') == 'Admin' || ($teacherPermissions ?? collect())->contains('timetable_delete');
             @endphp
 
-            <!-- Page Header -->
-            <div class="card border-0 shadow-sm mb-4">
-                <div class="card-body bg-primary-custom text-white rounded">
-                    <div class="d-flex justify-content-between align-items-center">
-                        <h4 class="mb-0">
-                            <i class="bi bi-calendar-week"></i> Timetable Management
-                        </h4>
-                        @if($canCreate)
-                        <button class="btn btn-light btn-sm font-weight-bold" id="createTimetableBtn" style="border-radius: 20px !important; padding: 5px 15px;">
-                            <i class="bi bi-plus-circle"></i> Create Timetable
-                        </button>
-                        @endif
+            <div class="sx-tt-toolbar">
+                <div class="sx-tt-toolbar-row">
+                    <div>
+                        <h2 class="section-title">Timetable management</h2>
+                        <p class="section-hint">Class, school, exam and test schedules.</p>
                     </div>
+                    @if($canCreate)
+                    <div class="sx-tt-btns">
+                        <button type="button" class="btn btn-primary-custom btn-sm" id="createTimetableBtn">
+                            <i class="bi bi-plus-circle"></i> Create timetable
+                        </button>
+                    </div>
+                    @endif
                 </div>
             </div>
 
@@ -183,25 +476,24 @@
             </div>
 
             <!-- Teacher session conflicts modal -->
-            <div class="modal fade" id="teacherSessionConflictsModal" tabindex="-1" role="dialog" aria-labelledby="teacherSessionConflictsModalLabel" aria-hidden="true">
+            <div class="modal fade sx-tt-modal" id="teacherSessionConflictsModal" tabindex="-1" role="dialog" aria-labelledby="teacherSessionConflictsModalLabel" aria-hidden="true">
                 <div class="modal-dialog modal-lg modal-dialog-scrollable" role="document">
                     <div class="modal-content" style="border-radius: 0 !important;">
                         <div class="modal-header bg-danger text-white">
                             <h5 class="modal-title" id="teacherSessionConflictsModalLabel">
                                 <i class="bi bi-exclamation-triangle"></i> Teacher Session Conflicts
                             </h5>
-                            <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                            <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
                                 <span aria-hidden="true">&times;</span>
                             </button>
                         </div>
                         <div class="modal-body">
-                            <p class="text-muted small mb-3">These teachers have overlapping class sessions at the same time. Resolve by editing one of the conflicting class timetables.</p>
                             <div id="teacherSessionConflictsList">
                                 <div class="text-center text-muted py-4">Loading…</div>
                             </div>
                         </div>
                         <div class="modal-footer">
-                            <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                            <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                             <button type="button" class="btn btn-outline-danger" id="refreshTeacherConflictsBtn">
                                 <i class="bi bi-arrow-clockwise"></i> Refresh
                             </button>
@@ -211,32 +503,24 @@
             </div>
 
             <!-- View Timetables Tabs -->
-            <div class="card border-0 shadow-sm">
+            <div class="sx-tt-panel">
                 <div class="card-body">
-                    <ul class="nav nav-tabs" id="timetableTabs" role="tablist">
-                        <li class="nav-item" role="presentation">
-                            <a class="nav-link active" id="class-timetable-tab" data-toggle="tab" href="#class-timetable" role="tab">
-                                <i class="bi bi-calendar-event"></i> Class Timetable
-                            </a>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <a class="nav-link" id="school-timetable-tab" data-toggle="tab" href="#school-timetable" role="tab">
-                                <i class="bi bi-building"></i> School Timetable
-                            </a>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <a class="nav-link" id="exam-timetable-tab" data-toggle="tab" href="#exam-timetable" role="tab">
-                                <i class="bi bi-clipboard-check"></i> Exam Timetable
-                            </a>
-                        </li>
-                        <li class="nav-item" role="presentation">
-                            <a class="nav-link" id="test-timetable-tab" data-toggle="tab" href="#test-timetable" role="tab">
-                                <i class="bi bi-clock-history"></i> Test Schedules
-                            </a>
-                        </li>
-                    </ul>
+                    <div class="sx-tt-tabs" id="timetableTabs" role="tablist">
+                        <button type="button" class="sx-tt-tab active" id="class-timetable-tab" data-toggle="tab" data-bs-toggle="tab" data-target="#class-timetable" data-bs-target="#class-timetable" role="tab">
+                            <i class="bi bi-calendar-event"></i> Class timetable
+                        </button>
+                        <button type="button" class="sx-tt-tab" id="school-timetable-tab" data-toggle="tab" data-bs-toggle="tab" data-target="#school-timetable" data-bs-target="#school-timetable" role="tab">
+                            <i class="bi bi-building"></i> School timetable
+                        </button>
+                        <button type="button" class="sx-tt-tab" id="exam-timetable-tab" data-toggle="tab" data-bs-toggle="tab" data-target="#exam-timetable" data-bs-target="#exam-timetable" role="tab">
+                            <i class="bi bi-clipboard-check"></i> Exam timetable
+                        </button>
+                        <button type="button" class="sx-tt-tab" id="test-timetable-tab" data-toggle="tab" data-bs-toggle="tab" data-target="#test-timetable" data-bs-target="#test-timetable" role="tab">
+                            <i class="bi bi-clock-history"></i> Test schedules
+                        </button>
+                    </div>
 
-                    <div class="tab-content mt-4" id="timetableTabsContent">
+                    <div class="tab-content" id="timetableTabsContent">
                         <!-- Class Timetable Tab -->
                         <div class="tab-pane fade show active" id="class-timetable" role="tabpanel">
                             <!-- Filters -->
@@ -452,12 +736,10 @@
                     </div>
                 </div>
             </div>
-        </div>
-    </div>
 </div>
 
 <!-- Timetable PDF download progress (same UX as fees structure) -->
-<div class="modal fade" id="timetablePdfProgressModal" data-backdrop="static" tabindex="-1" style="z-index: 10000;">
+<div class="modal fade sx-tt-modal" id="timetablePdfProgressModal" data-backdrop="static" data-bs-backdrop="static" data-keyboard="false" data-bs-keyboard="false" tabindex="-1" style="z-index: 10000;">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg" style="border-radius: 0 !important;">
             <div class="modal-body p-4 text-center">
@@ -484,573 +766,467 @@
 </style>
 
 <!-- Create Timetable Modal -->
-<div class="modal fade" id="createTimetableModal" tabindex="-1" role="dialog" aria-labelledby="createTimetableModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
+<div class="modal fade sx-tt-modal" id="createTimetableModal" tabindex="-1" role="dialog" aria-labelledby="createTimetableModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable" role="document">
         <div class="modal-content">
-            <div class="modal-header bg-primary-custom text-white">
-                <h5 class="modal-title" id="createTimetableModalLabel">
-                    <i class="bi bi-plus-circle"></i> Create Timetable
-                </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+            <div class="modal-header">
+                <div>
+                    <div class="sx-reg-kicker">Timetable</div>
+                    <h5 class="modal-title" id="createTimetableModalLabel">
+                        <i class="bi bi-plus-circle"></i> Create timetable
+                    </h5>
+                </div>
+                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="createTimetableForm">
                 <div class="modal-body">
                     <div id="timetableFormErrors" class="alert alert-danger" style="display: none;"></div>
 
-                    <!-- Timetable Type -->
-                    <div class="form-group">
-                        <label>Timetable Category <span class="text-danger">*</span></label>
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="timetable_category_main" id="exam_timetable_radio" value="exam" checked>
-                            <label class="form-check-label" for="exam_timetable_radio">
-                                Exam/Test Schedule
+                    <div class="sx-tt-section">
+                        <div class="sx-tt-section-title">Timetable category</div>
+                        <div class="sx-tt-choice">
+                            <label class="sx-tt-choice-item" for="exam_timetable_radio">
+                                <input type="radio" name="timetable_category_main" id="exam_timetable_radio" value="exam" checked>
+                                <span class="sx-tt-choice-card">
+                                    <strong><i class="bi bi-clipboard-check"></i> Exam / Test</strong>
+                                    <span>Seasonal exams and recurring test cycles</span>
+                                </span>
                             </label>
-                        </div>
-                        <div class="form-check">
-                        <div class="form-check">
-                            <input class="form-check-input" type="radio" name="timetable_category_main" id="class_timetable_radio" value="class">
-                            <label class="form-check-label" for="class_timetable_radio">
-                                Class Session Timetable
+                            <label class="sx-tt-choice-item" for="class_timetable_radio">
+                                <input type="radio" name="timetable_category_main" id="class_timetable_radio" value="class">
+                                <span class="sx-tt-choice-card">
+                                    <strong><i class="bi bi-calendar-week"></i> Class session</strong>
+                                    <span>Weekly teaching timetable for classes</span>
+                                </span>
                             </label>
                         </div>
                     </div>
 
                     <div id="examTimetableForm">
-                        <!-- Exam/Test Category Selection -->
-                        <div class="form-group">
-                            <label for="exam_category_select">Schedule Type <span class="text-danger">*</span></label>
-                            <select class="form-control" id="exam_category_select" name="exam_category_select">
-                                <option value="school_exam">School Exam (Seasonal/Termly)</option>
-                                <option value="test">Test (Recurring/Cycles)</option>
-                            </select>
+                        <div class="sx-tt-section">
+                            <div class="sx-tt-section-title">Schedule type</div>
+                            <div class="form-group mb-0">
+                                <label for="exam_category_select">Schedule type <span class="text-danger">*</span></label>
+                                <select class="form-control" id="exam_category_select" name="exam_category_select">
+                                    <option value="school_exam">School exam (seasonal / termly)</option>
+                                    <option value="test">Test (recurring / cycles)</option>
+                                </select>
+                            </div>
                         </div>
 
-                        <!-- SECTION A: Standard School Exam (Existing Logic) -->
                         <div id="school_exam_section">
-                            <div class="form-group">
-                                <label for="examID">Examination <span class="text-danger">*</span></label>
-                                <select class="form-control" id="examID" name="examID">
-                                    <option value="">Select Examination</option>
-                                    @foreach($examinations ?? [] as $exam)
-                                        <option value="{{ $exam->examID }}" 
-                                                data-category="{{ $exam->exam_category }}" 
-                                                data-year="{{ $exam->year }}">
-                                            {{ $exam->exam_name }} ({{ \Carbon\Carbon::parse($exam->start_date)->format('M d') }} - {{ \Carbon\Carbon::parse($exam->start_date)->format('M d, Y') }})
-                                        </option>
-                                    @endforeach
-                                </select>
-                                <small class="text-muted">Approved examinations are shown</small>
-                            </div>
-                        </div>
-
-                        <!-- SECTION B: Test Schedule (New Logic) -->
-                        <div id="test_schedule_section" style="display: none;">
-                            <!-- Link to Examination -->
-                            <div class="form-group">
-                                <label for="test_exam_id">Link to Examination <span class="text-danger">*</span></label>
-                                <select class="form-control" id="test_exam_id" name="test_exam_id">
-                                    <option value="">Select Examination</option>
-                                    @foreach($examinations ?? [] as $exam)
-                                        <option value="{{ $exam->examID }}" 
-                                                data-category="{{ $exam->exam_category }}" 
-                                                data-year="{{ $exam->year }}"
-                                                data-start-date="{{ $exam->start_date }}">
-                                            {{ $exam->exam_name }} ({{ \Carbon\Carbon::parse($exam->start_date)->format('M d') }} - {{ \Carbon\Carbon::parse($exam->start_date)->format('M d, Y') }})
-                                        </option>
-                                    @endforeach
-                                </select>
-                                <small class="text-muted">Select the examination to store results for.</small>
-                            </div>
-
-                            <!-- Start Date Override -->
-                            <div class="form-group">
-                                <label for="test_start_date">Cycle Start Date (Optional)</label>
-                                <input type="date" class="form-control" id="test_start_date" name="start_date">
-                                <small class="text-muted">If set, Cycle 1 will start on this date. Otherwise, it uses the examination start date.</small>
-                            </div>
-
-                            <!-- Test Type -->
-                            <div class="form-group">
-                                <label for="test_type_select">Test Type <span class="text-danger">*</span></label>
-                                <select class="form-control" id="test_type_select" name="test_type">
-                                    <option value="">Select Test Type</option>
-                                    <option value="weekly">Weekly Test</option>
-                                    <option value="monthly">Monthly Test</option>
-                                </select>
-                            </div>
-
-                            <!-- TEST BUILDER CONFIGURATION -->
-                            <div id="test_builder_config" style="display: none;">
-                                <div class="alert alert-info py-2" id="test_mode_alert">
-                                    <i class="bi bi-info-circle"></i> <strong>Test Mode:</strong> Create recurring cycles. This schedule will rotate automatically.
-                                </div>
-
-                                <!-- Scope Selection -->
-                                <div class="form-group">
-                                    <label for="test_scope">Target Audience (Scope) <span class="text-danger">*</span></label>
-                                    <select class="form-control" id="test_scope" name="test_scope">
-                                        <option value="">Select Scope</option>
-                                        <option value="school_wide">All School (School Wide)</option>
-                                        <option value="class">Specific Main Class</option>
-                                        <option value="subclass">Specific Subclass (Stream)</option>
-                                    </select>
-                                </div>
-
-                                <!-- Dynamic Scope Inputs -->
-                                <div class="form-group" id="scope_class_group" style="display: none;">
-                                    <label for="test_class_id">Select Class <span class="text-danger">*</span></label>
-                                    <select class="form-control" id="test_class_id" name="test_class_id">
-                                        <option value="">Select Class</option>
-                                        @foreach($classes ?? [] as $class)
-                                            <option value="{{ $class->classID }}">{{ $class->class_name }}</option>
-                                        @endforeach
-                                    </select>
-                                </div>
-
-                                <div class="form-group" id="scope_subclass_group" style="display: none;">
-                                    <label for="test_subclass_id">Select Subclass <span class="text-danger">*</span></label>
-                                    <select class="form-control subclass-select" id="test_subclass_id" name="test_subclass_id">
-                                        <option value="">Select Subclass</option>
-                                        @foreach($subclasses ?? [] as $subclass)
-                                            <option value="{{ $subclass->subclassID }}">
-                                                {{ $subclass->class->class_name ?? '' }} {{ $subclass->subclass_name }}
+                            <div class="sx-tt-section">
+                                <div class="sx-tt-section-title">Examination</div>
+                                <div class="form-group mb-0">
+                                    <label for="examID">Examination <span class="text-danger">*</span></label>
+                                    <select class="form-control" id="examID" name="examID">
+                                        <option value="">Select examination</option>
+                                        @foreach($examinations ?? [] as $exam)
+                                            <option value="{{ $exam->examID }}"
+                                                    data-category="{{ $exam->exam_category }}"
+                                                    data-year="{{ $exam->year }}">
+                                                {{ $exam->exam_name }} ({{ \Carbon\Carbon::parse($exam->start_date)->format('M d') }} - {{ \Carbon\Carbon::parse($exam->start_date)->format('M d, Y') }})
                                             </option>
                                         @endforeach
                                     </select>
                                 </div>
+                            </div>
+                        </div>
 
-                                <!-- Constraints & Automation -->
-                                <div class="row">
-                                    <div class="col-md-6 mb-3">
-                                        <label for="test_duration" class="fw-bold">Time per Exam (Minutes) <span class="text-danger">*</span></label>
-                                        <div class="input-group">
-                                            <input type="number" class="form-control" id="test_duration" name="test_duration" min="15" max="300" value="60">
-                                            <span class="input-group-text">min</span>
-                                        </div>
-                                        <small class="text-muted">Used to calculate end times automatically.</small>
+                        <div id="test_schedule_section" style="display: none;">
+                            <div class="sx-tt-section">
+                                <div class="sx-tt-section-title">Test setup</div>
+                                <div class="form-group">
+                                    <label for="test_exam_id">Link to examination <span class="text-danger">*</span></label>
+                                    <select class="form-control" id="test_exam_id" name="test_exam_id">
+                                        <option value="">Select examination</option>
+                                        @foreach($examinations ?? [] as $exam)
+                                            <option value="{{ $exam->examID }}"
+                                                    data-category="{{ $exam->exam_category }}"
+                                                    data-year="{{ $exam->year }}"
+                                                    data-start-date="{{ $exam->start_date }}">
+                                                {{ $exam->exam_name }} ({{ \Carbon\Carbon::parse($exam->start_date)->format('M d') }} - {{ \Carbon\Carbon::parse($exam->start_date)->format('M d, Y') }})
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="form-row-2">
+                                    <div class="form-group mb-0">
+                                        <label for="test_start_date">Cycle start date</label>
+                                        <input type="date" class="form-control" id="test_start_date" name="start_date">
                                     </div>
-                                    <div class="col-md-6 mb-3">
-                                        <label for="exams_per_week_limit" id="limit_label" class="fw-bold">Max Exams Per Cycle <span class="text-danger">*</span></label>
-                                        <input type="number" class="form-control" id="exams_per_week_limit" name="exams_per_week_limit" min="1" max="20" placeholder="e.g. 2">
-                                        <small class="text-muted" id="limit_help">How many exams allowed in one cycle.</small>
+                                    <div class="form-group mb-0">
+                                        <label for="test_type_select">Test type <span class="text-danger">*</span></label>
+                                        <select class="form-control" id="test_type_select" name="test_type">
+                                            <option value="">Select test type</option>
+                                            <option value="weekly">Weekly test</option>
+                                            <option value="monthly">Monthly test</option>
+                                        </select>
                                     </div>
                                 </div>
+                            </div>
 
-                                <!-- Slot Configuration -->
-                                <div id="test_slots_config_section" class="card bg-light border-0 mb-4" style="display: none;">
-                                    <div class="card-body p-3">
-                                        <p class="small fw-bold mb-2 text-primary-custom"><i class="bi bi-clock-history"></i> Set Default Start Times for each Slot:</p>
-                                        <div id="test_slots_container" class="row gx-2 gy-2">
-                                            <!-- Dynamic Start Times will be injected here -->
-                                        </div>
-                                        <div class="mt-2">
-                                            <small class="text-muted"><i class="bi bi-info-circle"></i> These times will auto-fill when you add subjects below.</small>
-                                        </div>
-                                    </div>
+                            <div id="test_builder_config" style="display: none;">
+                                <div class="alert alert-info py-2" id="test_mode_alert">
+                                    <i class="bi bi-info-circle"></i> <strong>Test mode:</strong> Create recurring cycles. This schedule will rotate automatically.
                                 </div>
 
-                                <hr class="my-4">
-
-                                <!-- Weeks/Months Builder -->
-                                <div id="weeks_container">
-                                    <!-- Dynamic Cycles go here -->
-                                </div>
-
-                                <button type="button" class="btn btn-outline-primary btn-block dashed-border mt-3" id="add_week_btn">
-                                    <i class="bi bi-plus-lg"></i> Add Another Cycle
-                                </button>
-                            </div>
-                        </div>
-
-                        <!-- Additional Standard Exam Configuration (Hidden for Tests) -->
-                        <div id="standard_exam_additional_fields">
-                            <!-- Timetable Type (Class Specific or School Wide) -->
-                            <div class="form-group">
-                            <label for="timetable_type">Timetable Type <span class="text-danger">*</span></label>
-                            <select class="form-control" id="timetable_type" name="timetable_type" required>
-                                <option value="class_specific">Class Specific</option>
-                                <option value="school_wide">School Wide</option>
-                            </select>
-                            <small class="text-muted">Class Specific: For specific class subjects | School Wide: For school-wide subjects</small>
-                        </div>
-
-                        <!-- Timetable Creation Method (for School Wide only) -->
-                        <div class="form-group" id="creation_method_group" style="display: none;">
-                            <label for="creation_method">Timetable Creation Method <span class="text-danger">*</span></label>
-                            <select class="form-control" id="creation_method" name="creation_method">
-                                <option value="custom">Custom - I will enter schedule manually</option>
-                                <option value="automatic">Automatic - System generates schedule automatically</option>
-                            </select>
-                            <small class="text-muted">Choose how you want to create the timetable</small>
-                        </div>
-
-                        <div class="alert alert-info" id="method_info_custom" style="display:none;">
-                            <i class="bi bi-pencil"></i> <strong>Custom Mode:</strong> You will manually enter subjects, dates, and times for each exam day.
-                        </div>
-                        <div class="alert alert-success" id="method_info_automatic" style="display:none;">
-                            <i class="bi bi-magic"></i> <strong>Automatic Mode:</strong> System will automatically generate timetable based on:
-                            <ul class="mb-0 mt-2">
-                                <li>Available subjects</li>
-                                <li>Exam duration settings</li>
-                                <li>Break times</li>
-                                <li>Date range (weekends can be included)</li>
-                            </ul>
-                        </div>
-
-                        <!-- Class Specific Fields -->
-                        <div id="class_specific_fields">
-                            <!-- Subclass Selection -->
-                            <div class="form-group">
-                                <label for="subclassID">Class <span class="text-danger">*</span></label>
-                                <select class="form-control" id="subclassID" name="subclassID">
-                                    <option value="">Select Class</option>
-                                    @foreach($subclasses ?? [] as $subclass)
-                                        @php
-                                            $className = $subclass->class->class_name ?? $subclass->class_name ?? '';
-                                            $subclassName = trim($subclass->subclass_name ?? '');
-                                            $displayName = $subclassName ? $className . ' ' . $subclassName : $className;
-                                        @endphp
-                                        <option value="{{ $subclass->subclassID }}">
-                                            {{ $displayName }}
-                                            @if($subclass->stream_code)
-                                                ({{ $subclass->stream_code }})
-                                            @endif
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-
-                            <!-- Subject Selection (Class Specific) -->
-                            <div class="form-group">
-                                <label for="class_subjectID">Subject <span class="text-danger">*</span></label>
-                                <select class="form-control" id="class_subjectID" name="class_subjectID">
-                                    <option value="">Select Class First</option>
-                                </select>
-                                <small class="text-muted">Active subjects for the selected class</small>
-                            </div>
-
-                            <!-- Exam Date -->
-                            <div class="form-group">
-                                <label for="exam_date">Exam Date <span class="text-danger">*</span></label>
-                                <input type="date" class="form-control" id="exam_date" name="exam_date">
-                            </div>
-
-                            <!-- Time Selection -->
-                            <div class="row">
-                                <div class="col-md-6">
+                                <div class="sx-tt-section">
+                                    <div class="sx-tt-section-title">Audience & limits</div>
                                     <div class="form-group">
-                                        <label for="start_time">Start Time <span class="text-danger">*</span></label>
-                                        <input type="time" class="form-control" id="start_time" name="start_time">
+                                        <label for="test_scope">Target audience <span class="text-danger">*</span></label>
+                                        <select class="form-control" id="test_scope" name="test_scope">
+                                            <option value="">Select scope</option>
+                                            <option value="school_wide">All school (school wide)</option>
+                                            <option value="class">Specific main class</option>
+                                            <option value="subclass">Specific subclass (stream)</option>
+                                        </select>
                                     </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="form-group">
-                                        <label for="end_time">End Time <span class="text-danger">*</span></label>
-                                        <input type="time" class="form-control" id="end_time" name="end_time" max="12:00">
-                                        <small class="text-muted">Must end by 12:00 PM (noon)</small>
+                                    <div class="form-group" id="scope_class_group" style="display: none;">
+                                        <label for="test_class_id">Select class <span class="text-danger">*</span></label>
+                                        <select class="form-control" id="test_class_id" name="test_class_id">
+                                            <option value="">Select class</option>
+                                            @foreach($classes ?? [] as $class)
+                                                <option value="{{ $class->classID }}">{{ $class->class_name }}</option>
+                                            @endforeach
+                                        </select>
                                     </div>
-                                </div>
-                            </div>
-
-                            <!-- Teacher Selection -->
-                            <div class="form-group">
-                                <label for="teacherID">Supervising Teacher <span class="text-danger">*</span></label>
-                                <select class="form-control" id="teacherID" name="teacherID">
-                                    <option value="">Select Teacher</option>
-                                    @foreach($teachers ?? [] as $teacher)
-                                        <option value="{{ $teacher->id }}">
-                                            {{ $teacher->first_name }} {{ $teacher->last_name }}
-                                            @if($teacher->employee_number)
-                                                ({{ $teacher->employee_number }})
-                                            @endif
-                                        </option>
-                                    @endforeach
-                                </select>
-                            </div>
-                        </div>
-
-                        <!-- School Wide Fields -->
-                        <div id="school_wide_fields" style="display: none;">
-                            <div class="alert alert-info">
-                                <i class="bi bi-info-circle"></i> <strong>School Wide Timetable:</strong> Create a timetable that applies to all classes. Weekends are automatically excluded.
-                            </div>
-
-                            <!-- Exam Date Range -->
-                            <div class="row mb-3">
-                                <div class="col-md-6">
-                                    <div class="form-group">
-                                        <label for="exam_start_date">Exam Start Date <span class="text-danger">*</span></label>
-                                        <input type="date" class="form-control" id="exam_start_date" name="exam_start_date">
-                                        <small class="text-muted">First day of exams</small>
-                                </div>
+                                    <div class="form-group" id="scope_subclass_group" style="display: none;">
+                                        <label for="test_subclass_id">Select subclass <span class="text-danger">*</span></label>
+                                        <select class="form-control subclass-select" id="test_subclass_id" name="test_subclass_id">
+                                            <option value="">Select subclass</option>
+                                            @foreach($subclasses ?? [] as $subclass)
+                                                <option value="{{ $subclass->subclassID }}">
+                                                    {{ $subclass->class->class_name ?? '' }} {{ $subclass->subclass_name }}
+                                                </option>
+                                            @endforeach
+                                        </select>
                                     </div>
-                                <div class="col-md-6">
-                                    <div class="form-group">
-                                        <label for="exam_end_date">Exam End Date <span class="text-danger">*</span></label>
-                                        <input type="date" class="form-control" id="exam_end_date" name="exam_end_date">
-                                        <small class="text-muted">Last day of exams</small>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Weekend Inclusion -->
-                            <div class="form-group mb-3">
-                                <div class="custom-control custom-checkbox">
-                                    <input type="checkbox" class="custom-control-input" id="include_weekends_exam" name="include_weekends">
-                                    <label class="custom-control-label font-weight-bold" for="include_weekends_exam">Include Weekends</label>
-                                </div>
-                                <div id="weekend_days_selection" class="mt-2 ml-4" style="display: none;">
-                                    <div class="custom-control custom-checkbox custom-control-inline">
-                                        <input type="checkbox" class="custom-control-input weekend-day-check" id="check_saturday" name="weekend_days[]" value="6">
-                                        <label class="custom-control-label" for="check_saturday">Saturday</label>
-                                    </div>
-                                    <div class="custom-control custom-checkbox custom-control-inline">
-                                        <input type="checkbox" class="custom-control-input weekend-day-check" id="check_sunday" name="weekend_days[]" value="0">
-                                        <label class="custom-control-label" for="check_sunday">Sunday</label>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Custom Timetable - Manual Entry -->
-                            <div id="custom_timetable_section" style="display: none;">
-                                <div class="card mb-3">
-                                    <div class="card-header bg-primary-custom text-white">
-                                        <h6 class="mb-0"><i class="bi bi-calendar-week"></i> Exam Schedule by Day (Manual Entry)</h6>
-                                    </div>
-                                    <div class="card-body">
-                                        <div id="days_timetable">
-                                            <!-- Days will be added dynamically based on date range -->
-                                        </div>
-                                        <div class="alert alert-warning mt-3" id="days_info" style="display: none;">
-                                            <i class="bi bi-info-circle"></i> Please select exam dates above to see available days.
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Automatic Timetable - Configuration -->
-                            <div id="automatic_timetable_section" style="display: none;">
-                                <div class="card mb-3">
-                                    <div class="card-header bg-success text-white">
-                                        <h6 class="mb-0"><i class="bi bi-gear"></i> Automatic Generation Settings</h6>
-                                    </div>
-                                    <div class="card-body">
-                                        <!-- Exam Duration -->
-                                        <div class="form-group">
-                                            <label for="exam_duration">Exam Duration (minutes) <span class="text-danger">*</span></label>
-                                            <input type="number" class="form-control" id="exam_duration" name="exam_duration" 
-                                                   value="120" min="30" max="300" step="15">
-                                            <small class="text-muted">Duration for each exam (default: 120 minutes = 2 hours)</small>
-                                        </div>
-
-                                        <!-- Daily Start/End Time -->
-                                        <div class="row">
-                                            <div class="col-md-6">
-                                                <div class="form-group">
-                                                    <label for="daily_start_time">Daily Start Time <span class="text-danger">*</span></label>
-                                                    <input type="time" class="form-control" id="daily_start_time" name="daily_start_time" value="08:00">
-                                                </div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <div class="form-group">
-                                                    <label for="daily_end_time">Daily End Time <span class="text-danger">*</span></label>
-                                                    <input type="time" class="form-control" id="daily_end_time" name="daily_end_time" value="12:00">
-                                                </div>
+                                    <div class="form-row-2">
+                                        <div class="form-group mb-0">
+                                            <label for="test_duration">Time per exam (minutes) <span class="text-danger">*</span></label>
+                                            <div class="input-group">
+                                                <input type="number" class="form-control" id="test_duration" name="test_duration" min="15" max="300" value="60">
+                                                <span class="input-group-text" style="border-radius:0;">min</span>
                                             </div>
                                         </div>
-
-                                        <!-- Break Time -->
-                                        <div class="row">
-                                            <div class="col-md-6">
-                                                <div class="form-group">
-                                                    <label for="break_start_time">Break Start Time (Optional)</label>
-                                                    <input type="time" class="form-control" id="break_start_time" name="break_start_time">
-                                                    <small class="text-muted">Leave empty for no break</small>
-                                                </div>
-                                            </div>
-                                            <div class="col-md-6">
-                                                <div class="form-group">
-                                                    <label for="break_duration">Break Duration (minutes)</label>
-                                                    <input type="number" class="form-control" id="break_duration" name="break_duration" 
-                                                           value="15" min="5" max="60" step="5">
-                                                </div>
-                                            </div>
-                                        </div>
-
-                                        <!-- Max Exams Per Day -->
-                                        <div class="form-group">
-                                            <label for="max_exams_per_day">Maximum Exams Per Day <span class="text-danger">*</span></label>
-                                            <input type="number" class="form-control" id="max_exams_per_day" name="max_exams_per_day" 
-                                                   value="2" min="1" max="6">
-                                            <small class="text-muted">How many exams can be scheduled per day</small>
-                                        </div>
-
-                                        <div id="automaticPreviewInfo">
-                                            <!-- Success/Warning messages will appear here -->
-                                        </div>
-
-                                        <div class="alert alert-info">
-                                            <i class="bi bi-info-circle"></i> <strong>Live Preview Mode:</strong> Changes you make above will automatically update the schedule in the manual entry cards below.
+                                        <div class="form-group mb-0">
+                                            <label for="exams_per_week_limit" id="limit_label">Max exams per cycle <span class="text-danger">*</span></label>
+                                            <input type="number" class="form-control" id="exams_per_week_limit" name="exams_per_week_limit" min="1" max="20" placeholder="e.g. 2">
+                                            <small class="d-none" id="limit_help">How many exams allowed in one cycle.</small>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
 
-                            <!-- Hall Supervisor Assignment Method -->
-                            <div class="form-group">
-                                <label for="supervisor_assignment_method">Hall Supervisor Assignment <span class="text-danger">*</span></label>
-                                <select class="form-control" id="supervisor_assignment_method" name="supervisor_assignment_method" required>
-                                    <option value="automatic">Automatic - System assigns supervisors randomly</option>
-                                    <option value="custom">Custom - I will assign supervisors manually later</option>
-                                </select>
-                                <small class="text-muted">Choose how to assign hall supervisors for this exam</small>
-                            </div>
-
-                            <div class="alert alert-info" id="supervisor_info_automatic">
-                                <i class="bi bi-info-circle"></i> System will automatically assign teachers with "supervise_exams" permission to exam halls. SMS notifications will be sent.
-                            </div>
-                            <div class="alert alert-warning" id="supervisor_info_custom" style="display:none;">
-                                <i class="bi bi-exclamation-triangle"></i> You will need to manually assign supervisors after creating the timetable.
-                            </div>
-                        </div>
-
-                            <!-- Notes -->
-                            <div class="form-group">
-                                <label for="notes">Notes (Optional)</label>
-                                <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Additional notes..."></textarea>
-                            </div>
-                        </div> <!-- End standard_exam_additional_fields -->
-                    </div>
-
-                    <!-- Class Session Timetable Form -->
-                    <div id="classSessionTimetableForm" style="display: none;">
-                        <!-- Existing Definition Display -->
-                        <div id="existingDefinitionDisplay" style="display: none;">
-                            <h5 class="mb-3"><i class="bi bi-calendar-check"></i> Existing Timetable Definition</h5>
-                            <div class="card mb-3">
-                                <div class="card-body">
-                                    <div id="definitionTableContainer"></div>
-                                    <div class="mt-3">
-                                        <button type="button" class="btn btn-primary-custom" id="editDefinitionBtn">
-                                            <i class="bi bi-pencil"></i> Edit Definition
-                                        </button>
-                                        <button type="button" class="btn btn-success" id="continueWithDefinitionBtn">
-                                            <i class="bi bi-arrow-right"></i> Continue to Add Class Sessions
-                                        </button>
-                                    </div>
+                                <div id="test_slots_config_section" class="sx-tt-section" style="display: none;">
+                                    <div class="sx-tt-section-title"><i class="bi bi-clock-history"></i> Default start times</div>
+                                    <div id="test_slots_container" class="row gx-2 gy-2"></div>
                                 </div>
-                            </div>
-                        </div>
 
-                        <!-- Step 1: Timetable Definition -->
-                        <div id="sessionDefinitionStep">
-                            <h5 class="mb-3"><i class="bi bi-gear"></i> Step 1: Define Timetable Settings</h5>
-                            
-                            <!-- Session Start & End Time -->
-                            <div class="row">
-                                <div class="col-md-6">
-                                    <div class="form-group">
-                                        <label for="session_start_time">Session Start Time <span class="text-danger">*</span></label>
-                                        <input type="time" class="form-control" id="session_start_time" name="session_start_time" required>
-                                        <small class="text-muted">When daily sessions start</small>
-                                    </div>
-                                </div>
-                                <div class="col-md-6">
-                                    <div class="form-group">
-                                        <label for="session_end_time">Session End Time <span class="text-danger">*</span></label>
-                                        <input type="time" class="form-control" id="session_end_time" name="session_end_time" required>
-                                        <small class="text-muted">When daily sessions end</small>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Prepo (Optional) -->
-                            <div class="form-group">
-                                <div class="form-check mb-2">
-                                    <input class="form-check-input" type="checkbox" id="has_prepo" name="has_prepo">
-                                    <label class="form-check-label" for="has_prepo">
-                                        Has Prepo Session
-                                    </label>
-                                </div>
-                                <div id="prepoTimeSection" style="display: none;">
-                                    <div class="row">
-                                        <div class="col-md-6">
-                                            <label for="prepo_start_time">Prepo Start Time <span class="text-danger">*</span></label>
-                                            <input type="time" class="form-control" id="prepo_start_time" name="prepo_start_time">
-                                        </div>
-                                        <div class="col-md-6">
-                                            <label for="prepo_end_time">Prepo End Time <span class="text-danger">*</span></label>
-                                            <input type="time" class="form-control" id="prepo_end_time" name="prepo_end_time">
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Break Time Count -->
-                            <div class="form-group">
-                                <label for="break_time_count">How many break times per day? <span class="text-danger">*</span></label>
-                                <input type="number" class="form-control" id="break_time_count" name="break_time_count" 
-                                       min="0" max="5" value="0" required>
-                                <small class="text-muted">Number of break times throughout the day</small>
-                            </div>
-
-                            <!-- Dynamic Break Times -->
-                            <div id="breakTimesContainer"></div>
-
-                            <!-- Session Types -->
-                            <div class="form-group">
-                                <label>Session Types <span class="text-danger">*</span></label>
-                                <div class="mb-2">
-                                    <button type="button" class="btn btn-sm btn-primary-custom" id="addSessionTypeBtn">
-                                        <i class="bi bi-plus"></i> Add Session Type
+                                <div class="sx-tt-section">
+                                    <div class="sx-tt-section-title">Cycles</div>
+                                    <div id="weeks_container"></div>
+                                    <button type="button" class="btn dashed-border w-100 mt-3" id="add_week_btn">
+                                        <i class="bi bi-plus-lg"></i> Add another cycle
                                     </button>
                                 </div>
-                                <div id="sessionTypesContainer">
-                                    <!-- Session types will be added dynamically -->
-                                </div>
-                                <small class="text-muted">Define different session durations (e.g., Single 60min, Double 120min)</small>
-                            </div>
-
-                            <!-- Save Definition Button -->
-                            <div class="form-group">
-                                <button type="button" class="btn btn-primary-custom" id="saveDefinitionBtn">
-                                    <i class="bi bi-save"></i> Save Timetable Definition
-                                </button>
                             </div>
                         </div>
 
-                        <!-- Step 2: Create Timetable for Classes -->
+                        <div id="standard_exam_additional_fields">
+                            <div class="sx-tt-section">
+                                <div class="sx-tt-section-title">Exam timetable options</div>
+                                <div class="form-row-2">
+                                    <div class="form-group mb-0">
+                                        <label for="timetable_type">Timetable type <span class="text-danger">*</span></label>
+                                        <select class="form-control" id="timetable_type" name="timetable_type" required>
+                                            <option value="class_specific">Class specific</option>
+                                            <option value="school_wide">School wide</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group mb-0" id="creation_method_group" style="display: none;">
+                                        <label for="creation_method">Creation method <span class="text-danger">*</span></label>
+                                        <select class="form-control" id="creation_method" name="creation_method">
+                                            <option value="custom">Custom, enter schedule manually</option>
+                                            <option value="automatic">Automatic, system generates schedule</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <div class="alert alert-info mt-3 mb-0" id="method_info_custom" style="display:none;">
+                                    <i class="bi bi-pencil"></i> <strong>Custom mode:</strong> Enter subjects, dates and times for each exam day.
+                                </div>
+                                <div class="alert alert-success mt-3 mb-0" id="method_info_automatic" style="display:none;">
+                                    <i class="bi bi-magic"></i> <strong>Automatic mode:</strong> Schedule is generated from subjects, duration, breaks and date range.
+                                </div>
+                            </div>
+
+                            <div id="class_specific_fields">
+                                <div class="sx-tt-section">
+                                    <div class="sx-tt-section-title">Class specific entry</div>
+                                    <div class="form-row-2">
+                                        <div class="form-group">
+                                            <label for="subclassID">Class <span class="text-danger">*</span></label>
+                                            <select class="form-control" id="subclassID" name="subclassID">
+                                                <option value="">Select class</option>
+                                                @foreach($subclasses ?? [] as $subclass)
+                                                    @php
+                                                        $className = $subclass->class->class_name ?? $subclass->class_name ?? '';
+                                                        $subclassName = trim($subclass->subclass_name ?? '');
+                                                        $displayName = $subclassName ? $className . ' ' . $subclassName : $className;
+                                                    @endphp
+                                                    <option value="{{ $subclass->subclassID }}">
+                                                        {{ $displayName }}
+                                                        @if($subclass->stream_code)
+                                                            ({{ $subclass->stream_code }})
+                                                        @endif
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                        <div class="form-group">
+                                            <label for="class_subjectID">Subject <span class="text-danger">*</span></label>
+                                            <select class="form-control" id="class_subjectID" name="class_subjectID">
+                                                <option value="">Select class first</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="form-group">
+                                        <label for="exam_date">Exam date <span class="text-danger">*</span></label>
+                                        <input type="date" class="form-control" id="exam_date" name="exam_date">
+                                    </div>
+                                    <div class="form-row-2">
+                                        <div class="form-group mb-0">
+                                            <label for="start_time">Start time <span class="text-danger">*</span></label>
+                                            <input type="time" class="form-control" id="start_time" name="start_time">
+                                        </div>
+                                        <div class="form-group mb-0">
+                                            <label for="end_time">End time <span class="text-danger">*</span></label>
+                                            <input type="time" class="form-control" id="end_time" name="end_time" max="12:00">
+                                        </div>
+                                    </div>
+                                    <div class="form-group mb-0 mt-3">
+                                        <label for="teacherID">Supervising teacher <span class="text-danger">*</span></label>
+                                        <select class="form-control" id="teacherID" name="teacherID">
+                                            <option value="">Select teacher</option>
+                                            @foreach($teachers ?? [] as $teacher)
+                                                <option value="{{ $teacher->id }}">
+                                                    {{ $teacher->first_name }} {{ $teacher->last_name }}
+                                                    @if($teacher->employee_number)
+                                                        ({{ $teacher->employee_number }})
+                                                    @endif
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="school_wide_fields" style="display: none;">
+                                <div class="sx-tt-section">
+                                    <div class="sx-tt-section-title">School-wide exam window</div>
+                                    <div class="alert alert-info">
+                                        <i class="bi bi-info-circle"></i> School-wide timetable applies across classes.
+                                    </div>
+                                    <div class="form-row-2">
+                                        <div class="form-group mb-0">
+                                            <label for="exam_start_date">Exam start date <span class="text-danger">*</span></label>
+                                            <input type="date" class="form-control" id="exam_start_date" name="exam_start_date">
+                                        </div>
+                                        <div class="form-group mb-0">
+                                            <label for="exam_end_date">Exam end date <span class="text-danger">*</span></label>
+                                            <input type="date" class="form-control" id="exam_end_date" name="exam_end_date">
+                                        </div>
+                                    </div>
+                                    <div class="form-group mb-0 mt-3">
+                                        <div class="custom-control custom-checkbox">
+                                            <input type="checkbox" class="custom-control-input" id="include_weekends_exam" name="include_weekends">
+                                            <label class="custom-control-label font-weight-bold" for="include_weekends_exam">Include weekends</label>
+                                        </div>
+                                        <div id="weekend_days_selection" class="mt-2 ml-4" style="display: none;">
+                                            <div class="custom-control custom-checkbox custom-control-inline">
+                                                <input type="checkbox" class="custom-control-input weekend-day-check" id="check_saturday" name="weekend_days[]" value="6">
+                                                <label class="custom-control-label" for="check_saturday">Saturday</label>
+                                            </div>
+                                            <div class="custom-control custom-checkbox custom-control-inline">
+                                                <input type="checkbox" class="custom-control-input weekend-day-check" id="check_sunday" name="weekend_days[]" value="0">
+                                                <label class="custom-control-label" for="check_sunday">Sunday</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="custom_timetable_section" style="display: none;">
+                                    <div class="sx-tt-section">
+                                        <div class="sx-tt-section-title"><i class="bi bi-calendar-week"></i> Exam schedule by day</div>
+                                        <div id="days_timetable"></div>
+                                        <div class="alert alert-warning mt-3 mb-0" id="days_info" style="display: none;">
+                                            <i class="bi bi-info-circle"></i> Select exam dates above to see available days.
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div id="automatic_timetable_section" style="display: none;">
+                                    <div class="sx-tt-section">
+                                        <div class="sx-tt-section-title"><i class="bi bi-gear"></i> Automatic generation</div>
+                                        <div class="form-group">
+                                            <label for="exam_duration">Exam duration (minutes) <span class="text-danger">*</span></label>
+                                            <input type="number" class="form-control" id="exam_duration" name="exam_duration" value="120" min="30" max="300" step="15">
+                                        </div>
+                                        <div class="form-row-2">
+                                            <div class="form-group mb-0">
+                                                <label for="daily_start_time">Daily start time <span class="text-danger">*</span></label>
+                                                <input type="time" class="form-control" id="daily_start_time" name="daily_start_time" value="08:00">
+                                            </div>
+                                            <div class="form-group mb-0">
+                                                <label for="daily_end_time">Daily end time <span class="text-danger">*</span></label>
+                                                <input type="time" class="form-control" id="daily_end_time" name="daily_end_time" value="12:00">
+                                            </div>
+                                        </div>
+                                        <div class="form-row-2 mt-3">
+                                            <div class="form-group mb-0">
+                                                <label for="break_start_time">Break start time</label>
+                                                <input type="time" class="form-control" id="break_start_time" name="break_start_time">
+                                            </div>
+                                            <div class="form-group mb-0">
+                                                <label for="break_duration">Break duration (minutes)</label>
+                                                <input type="number" class="form-control" id="break_duration" name="break_duration" value="15" min="5" max="60" step="5">
+                                            </div>
+                                        </div>
+                                        <div class="form-group mt-3 mb-0">
+                                            <label for="max_exams_per_day">Maximum exams per day <span class="text-danger">*</span></label>
+                                            <input type="number" class="form-control" id="max_exams_per_day" name="max_exams_per_day" value="2" min="1" max="6">
+                                        </div>
+                                        <div id="automaticPreviewInfo" class="mt-3"></div>
+                                    </div>
+                                </div>
+
+                                <div class="sx-tt-section">
+                                    <div class="sx-tt-section-title">Hall supervisors</div>
+                                    <div class="form-group mb-0">
+                                        <label for="supervisor_assignment_method">Assignment method <span class="text-danger">*</span></label>
+                                        <select class="form-control" id="supervisor_assignment_method" name="supervisor_assignment_method" required>
+                                            <option value="automatic">Automatic, assign randomly</option>
+                                            <option value="custom">Custom, assign later</option>
+                                        </select>
+                                    </div>
+                                    <div class="alert alert-info mt-3 mb-0" id="supervisor_info_automatic">
+                                        <i class="bi bi-info-circle"></i> Teachers with supervise permission will be assigned automatically.
+                                    </div>
+                                    <div class="alert alert-warning mt-3 mb-0" id="supervisor_info_custom" style="display:none;">
+                                        <i class="bi bi-exclamation-triangle"></i> You will assign supervisors after creating the timetable.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="sx-tt-section">
+                                <div class="sx-tt-section-title">Notes</div>
+                                <div class="form-group mb-0">
+                                    <label for="notes">Notes</label>
+                                    <textarea class="form-control" id="notes" name="notes" rows="3" placeholder="Additional notes..."></textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="classSessionTimetableForm" style="display: none;">
+                        <div id="existingDefinitionDisplay" style="display: none;">
+                            <div class="sx-tt-section">
+                                <div class="sx-tt-step-title"><i class="bi bi-calendar-check"></i> Existing timetable definition</div>
+                                <div id="definitionTableContainer"></div>
+                                <div class="mt-3 d-flex flex-wrap gap-2">
+                                    <button type="button" class="btn btn-primary-custom" id="editDefinitionBtn">
+                                        <i class="bi bi-pencil"></i> Edit definition
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" id="continueWithDefinitionBtn">
+                                        <i class="bi bi-arrow-right"></i> Continue to class sessions
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div id="sessionDefinitionStep">
+                            <div class="sx-tt-section">
+                                <div class="sx-tt-step-title"><i class="bi bi-1-circle"></i> Step 1, define settings</div>
+                                <div class="form-row-2">
+                                    <div class="form-group mb-0">
+                                        <label for="session_start_time">Session start time <span class="text-danger">*</span></label>
+                                        <input type="time" class="form-control" id="session_start_time" name="session_start_time" required>
+                                    </div>
+                                    <div class="form-group mb-0">
+                                        <label for="session_end_time">Session end time <span class="text-danger">*</span></label>
+                                        <input type="time" class="form-control" id="session_end_time" name="session_end_time" required>
+                                    </div>
+                                </div>
+
+                                <div class="form-group mt-3">
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="has_prepo" name="has_prepo">
+                                        <label class="form-check-label" for="has_prepo">Has prepo session</label>
+                                    </div>
+                                    <div id="prepoTimeSection" style="display: none;">
+                                        <div class="form-row-2">
+                                            <div class="form-group mb-0">
+                                                <label for="prepo_start_time">Prepo start time <span class="text-danger">*</span></label>
+                                                <input type="time" class="form-control" id="prepo_start_time" name="prepo_start_time">
+                                            </div>
+                                            <div class="form-group mb-0">
+                                                <label for="prepo_end_time">Prepo end time <span class="text-danger">*</span></label>
+                                                <input type="time" class="form-control" id="prepo_end_time" name="prepo_end_time">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-group">
+                                    <label for="break_time_count">Break times per day <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" id="break_time_count" name="break_time_count" min="0" max="5" value="0" required>
+                                </div>
+                                <div id="breakTimesContainer"></div>
+
+                                <div class="form-group mb-0">
+                                    <label>Session types <span class="text-danger">*</span></label>
+                                    <div class="mb-2">
+                                        <button type="button" class="btn btn-sm btn-primary-custom" id="addSessionTypeBtn">
+                                            <i class="bi bi-plus"></i> Add session type
+                                        </button>
+                                    </div>
+                                    <div id="sessionTypesContainer"></div>
+                                </div>
+                                <div class="mt-3">
+                                    <button type="button" class="btn btn-primary-custom" id="saveDefinitionBtn">
+                                        <i class="bi bi-save"></i> Save timetable definition
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
                         <div id="sessionTimetableStep" style="display: none;">
-                            <h5 class="mb-3"><i class="bi bi-calendar-week"></i> Step 2: Create Timetable for Classes</h5>
-                            <div class="form-group mb-3">
-                                <label for="session_create_scope"><strong>Create for</strong> <span class="text-danger">*</span></label>
-                                <select class="form-control" id="session_create_scope" name="session_create_scope">
-                                    <option value="subclass" selected>Subclass (stream)</option>
-                                    <option value="main_class">Main class</option>
-                                </select>
-                                <small class="text-muted">
-                                    Subclass: one stream, same as now.
-                                    Main class: whole class (e.g. Form Six). One period can have different subjects per stream (PCM Physics, PCB Biology, PGM Maths) without clashing on the teacher’s My Sessions.
-                                </small>
+                            <div class="sx-tt-section">
+                                <div class="sx-tt-step-title"><i class="bi bi-2-circle"></i> Step 2, create for classes</div>
+                                <div class="form-group">
+                                    <label for="session_create_scope">Create for <span class="text-danger">*</span></label>
+                                    <select class="form-control" id="session_create_scope" name="session_create_scope">
+                                        <option value="subclass" selected>Subclass (stream)</option>
+                                        <option value="main_class">Main class</option>
+                                    </select>
+                                </div>
+                                <div id="classTimetableForms"></div>
+                                <div class="d-flex flex-wrap gap-2 mt-3">
+                                    <button type="button" class="btn btn-primary-custom" id="addNewClassBtn">
+                                        <i class="bi bi-plus"></i> Add new class
+                                    </button>
+                                    <button type="button" class="btn btn-secondary" id="saveAllTimetablesBtn" style="display: none;">
+                                        <i class="bi bi-save"></i> Save all timetables
+                                    </button>
+                                </div>
                             </div>
-                            <div id="classTimetableForms">
-                                <!-- Class timetable forms will be added here -->
-                            </div>
-                            <button type="button" class="btn btn-primary-custom mt-3" id="addNewClassBtn">
-                                <i class="bi bi-plus"></i> Add New Class
-                            </button>
-                            <button type="button" class="btn btn-success mt-3" id="saveAllTimetablesBtn" style="display: none;">
-                                <i class="bi bi-save"></i> Save All Timetables
-                            </button>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
                     <button type="submit" class="btn btn-primary-custom">
-                        <i class="bi bi-check-circle"></i> Create Timetable
+                        <i class="bi bi-check-circle"></i> Create timetable
                     </button>
                 </div>
             </form>
@@ -1058,6 +1234,40 @@
     </div>
 </div>
 
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.31/jspdf.plugin.autotable.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script>
+(function(){
+    var $sx = window.jQuery || window.$;
+    if (!$sx) return;
+    if (typeof $sx.fn.modal !== 'function') {
+        $sx.fn.modal = function(action){
+            return this.each(function(){
+                var el = this;
+                if (!(window.bootstrap && bootstrap.Modal)) return;
+                var opts = {};
+                if (el.getAttribute('data-backdrop') === 'static' || el.getAttribute('data-bs-backdrop') === 'static') {
+                    opts.backdrop = 'static';
+                    opts.keyboard = false;
+                }
+                var inst = bootstrap.Modal.getInstance(el) || new bootstrap.Modal(el, opts);
+                if (action === 'hide' || action === 'dispose') inst.hide();
+                else inst.show();
+            });
+        };
+        $sx.fn.modal._sxBs5 = true;
+    }
+    document.querySelectorAll('.sx-tt-modal').forEach(function(m){
+        if (m.parentElement !== document.body) document.body.appendChild(m);
+    });
+})();
+</script>
 <script>
 (function($) {
 // Store subclasses with timetables globally
@@ -1370,7 +1580,13 @@ $(function() {
         });
     });
 
-    $('a[data-toggle="tab"][href="#class-timetable"]').on('shown.bs.tab', function() {
+    
+    $('#timetableTabs [data-toggle="tab"], #timetableTabs [data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
+        $('#timetableTabs .sx-tt-tab').removeClass('active');
+        $(e.target).addClass('active');
+    });
+
+    $('#class-timetable-tab').on('shown.bs.tab', function() {
         loadTeacherSessionConflicts();
     });
     
@@ -2960,7 +3176,7 @@ $(function() {
         });
     });
 
-    $('a[href="#school-timetable"]').on('shown.bs.tab', function() {
+    $('#school-timetable-tab').on('shown.bs.tab', function() {
         if (!$('#schoolTimetableDisplay').is(':visible')) {
             $('#loadSchoolTimetableBtn').trigger('click');
         }
@@ -6894,7 +7110,7 @@ $(function() {
     });
 
     // Trigger on tab switch if on school-wide
-    $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
+    $('[data-toggle="tab"], [data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
         if (e.target.id === 'automatic-tab' && $('#timetable_type').val() === 'school_wide') {
             triggerAutomaticPreview();
         }
@@ -8164,14 +8380,14 @@ $(function() {
                 if (response.success && response.supervisors && response.supervisors.length > 0) {
                     // Display in modal
                     let html = `
-                        <div class="modal fade" id="subjectSupervisorModal" tabindex="-1" role="dialog" aria-hidden="true">
+                        <div class="modal fade sx-tt-modal" id="subjectSupervisorModal" tabindex="-1" role="dialog" aria-hidden="true">
                             <div class="modal-dialog modal-xl" role="document" style="max-width: 95%;">
                                 <div class="modal-content">
                                     <div class="modal-header bg-info text-white">
                                         <h5 class="modal-title">
                                             <i class="bi bi-people"></i> Hall Supervisors
                                         </h5>
-                                        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                                        <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
                                             <span aria-hidden="true">&times;</span>
                                         </button>
                                     </div>
@@ -8241,7 +8457,7 @@ $(function() {
                                         </div>
                                     </div>
                                     <div class="modal-footer">
-                                        <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                        <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Close</button>
                                     </div>
                                 </div>
                             </div>
@@ -8770,5 +8986,4 @@ $(function() {
     });
 })(window.jQuery);
 </script>
-
-@include('includes.footer')
+@endpush

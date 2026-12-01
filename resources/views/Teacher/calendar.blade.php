@@ -584,7 +584,7 @@
         </div>
         <div class="sx-holidays-body">
             <div class="sx-hol-col">
-                <p class="col-title"><i class="fa fa-flag"></i> {{ __('teacher.cal.public_holidays') }}</p>
+                <p class="col-title"><i class="fa fa-flag"></i> {{ __('teacher.cal.public_holidays') }} <span class="text-muted fw-normal">({{ $holidayCountryName ?? 'Tanzania' }})</span></p>
                 <div class="sx-scroll">
                     <table class="sx-table">
                         <thead>
@@ -701,7 +701,7 @@
                         </div>
 
                         <div class="m-block">
-                            <p class="m-label">{{ __('teacher.cal.public_holidays') }}</p>
+                            <p class="m-label">{{ __('teacher.cal.public_holidays') }} ({{ $holidayCountryName ?? 'Tanzania' }})</p>
                             @if($monthAutoHolidays->count() > 0)
                                 <ul class="m-list">
                                     @foreach($monthAutoHolidays as $autoHoliday)

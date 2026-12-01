@@ -1,0 +1,358 @@
+/* ============================================================
+   Admin dark FINAL overrides
+   Loaded AFTER page content styles so white shells + black text
+   from page <style> blocks cannot leave light text on white cards.
+   ============================================================ */
+
+html[data-sx-theme="dark"] .sx-sa-content-wrap,
+html[data-bs-theme="dark"] .sx-sa-content-wrap {
+  color: #f3e9eb;
+}
+
+/* Force common page shells (summary strips, toolbars, panels, cards, pages, stats) */
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-page"],
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-page"],
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-toolbar"],
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-toolbar"],
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-panel"],
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-panel"],
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-summary"],
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-summary"],
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-card"],
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-card"],
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-box"],
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-box"],
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-wrap"]:not(.dataTables_wrapper),
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-wrap"]:not(.dataTables_wrapper),
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-filter"],
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-filter"],
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-hero"],
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-hero"],
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-band"],
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-band"],
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-stat"],
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-stat"],
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-grid"],
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"][class*="-grid"],
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="stat-card"],
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="stat-card"],
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="student-stat"],
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="student-stat"],
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="-widget"],
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="-widget"],
+html[data-sx-theme="dark"] .sx-sa-content-wrap .card,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .card,
+html[data-sx-theme="dark"] .sx-sa-content-wrap .card-body,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .card-body,
+html[data-sx-theme="dark"] .sx-sa-content-wrap .card-header,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .card-header,
+html[data-sx-theme="dark"] .sx-sa-content-wrap .card-footer,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .card-footer,
+html[data-sx-theme="dark"] .sx-sa-content-wrap .bg-white,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .bg-white,
+html[data-sx-theme="dark"] .sx-sa-content-wrap .bg-light,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .bg-light,
+html[data-sx-theme="dark"] .sx-sa-content-wrap .alert-light,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .alert-light {
+  background: #24181c !important;
+  background-color: #24181c !important;
+  background-image: none !important;
+  border-color: rgba(255, 180, 180, 0.16) !important;
+  color: #f3e9eb !important;
+  -webkit-text-fill-color: #f3e9eb !important;
+}
+
+/* Stat labels/values used outside sx-* naming */
+html[data-sx-theme="dark"] .sx-sa-content-wrap :is(.stat-label, .stat-value, .student-stat-card h4, .student-stat-card small),
+html[data-bs-theme="dark"] .sx-sa-content-wrap :is(.stat-label, .stat-value, .student-stat-card h4, .student-stat-card small) {
+  color: #f3e9eb !important;
+  -webkit-text-fill-color: #f3e9eb !important;
+}
+html[data-sx-theme="dark"] .sx-sa-content-wrap .student-stat-card :is(.stat-value, h4),
+html[data-bs-theme="dark"] .sx-sa-content-wrap .student-stat-card :is(.stat-value, h4) {
+  color: #ffb4b4 !important;
+  -webkit-text-fill-color: #ffb4b4 !important;
+}
+
+/* Nested items / labels / values inside shells */
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"] [class*="-item"],
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"] [class*="-item"],
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"] [class*="-head"],
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"] [class*="-head"],
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"] .lbl,
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"] .lbl,
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"] .val,
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"] .val,
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"] .section-title,
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"] .section-title,
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"] .section-hint,
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"] .section-hint {
+  color: #f3e9eb !important;
+  -webkit-text-fill-color: #f3e9eb !important;
+  border-color: rgba(255, 180, 180, 0.14) !important;
+}
+
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"] .val.is-accent,
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"] .val.is-accent,
+html[data-sx-theme="dark"] .sx-sa-content-wrap [class*="sx-"] .text-primary-custom,
+html[data-bs-theme="dark"] .sx-sa-content-wrap [class*="sx-"] .text-primary-custom {
+  color: #ffb4b4 !important;
+  -webkit-text-fill-color: #ffb4b4 !important;
+}
+
+/* Generic readable text (beats page color:#000 !important when this file loads later) */
+html[data-sx-theme="dark"] .sx-sa-content-wrap :is(
+  p, span, small, strong, em, label, li, td, th, dt, dd,
+  h1, h2, h3, h4, h5, h6, div, a:not(.btn):not(.badge)
+):not(.badge):not(.btn):not(.btn *):not(.status-badge):not([class*="status-"]):not([class*="sx-tag"]):not(.sx-chip),
+html[data-bs-theme="dark"] .sx-sa-content-wrap :is(
+  p, span, small, strong, em, label, li, td, th, dt, dd,
+  h1, h2, h3, h4, h5, h6, div, a:not(.btn):not(.badge)
+):not(.badge):not(.btn):not(.btn *):not(.status-badge):not([class*="status-"]):not([class*="sx-tag"]):not(.sx-chip) {
+  color: #f3e9eb !important;
+  -webkit-text-fill-color: #f3e9eb !important;
+}
+
+html[data-sx-theme="dark"] .sx-sa-content-wrap :is(.text-muted, .form-text, .section-hint, small),
+html[data-bs-theme="dark"] .sx-sa-content-wrap :is(.text-muted, .form-text, .section-hint, small) {
+  color: #d7c4c8 !important;
+  -webkit-text-fill-color: #d7c4c8 !important;
+}
+
+/* Forms / filled fields */
+html[data-sx-theme="dark"] .sx-sa-content-wrap :is(.form-control, .form-select, .custom-select, .kbd-textarea),
+html[data-bs-theme="dark"] .sx-sa-content-wrap :is(.form-control, .form-select, .custom-select, .kbd-textarea),
+html[data-sx-theme="dark"] .sx-sa-content-wrap input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="file"]):not([type="hidden"]):not([type="image"]):not([type="range"]):not([type="color"]),
+html[data-bs-theme="dark"] .sx-sa-content-wrap input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="file"]):not([type="hidden"]):not([type="image"]):not([type="range"]):not([type="color"]),
+html[data-sx-theme="dark"] .sx-sa-content-wrap textarea,
+html[data-bs-theme="dark"] .sx-sa-content-wrap textarea,
+html[data-sx-theme="dark"] .sx-sa-content-wrap select,
+html[data-bs-theme="dark"] .sx-sa-content-wrap select,
+html[data-sx-theme="dark"] .modal :is(.form-control, .form-select, .custom-select),
+html[data-bs-theme="dark"] .modal :is(.form-control, .form-select, .custom-select),
+html[data-sx-theme="dark"] .modal input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="file"]):not([type="hidden"]),
+html[data-bs-theme="dark"] .modal input:not([type="checkbox"]):not([type="radio"]):not([type="submit"]):not([type="button"]):not([type="reset"]):not([type="file"]):not([type="hidden"]),
+html[data-sx-theme="dark"] .modal textarea,
+html[data-bs-theme="dark"] .modal textarea,
+html[data-sx-theme="dark"] .modal select,
+html[data-bs-theme="dark"] .modal select {
+  background-color: #1c1417 !important;
+  border-color: rgba(255, 180, 180, 0.22) !important;
+  color: #f3e9eb !important;
+  -webkit-text-fill-color: #f3e9eb !important;
+  caret-color: #ffb4b4;
+}
+
+html[data-sx-theme="dark"] .sx-sa-content-wrap .form-select,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .form-select,
+html[data-sx-theme="dark"] .modal .form-select,
+html[data-bs-theme="dark"] .modal .form-select {
+  background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23d7c4c8' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e") !important;
+  background-repeat: no-repeat !important;
+  background-position: right 0.75rem center !important;
+  background-size: 16px 12px !important;
+}
+
+html[data-sx-theme="dark"] .sx-sa-content-wrap :is(.form-control, input, textarea)::placeholder,
+html[data-bs-theme="dark"] .sx-sa-content-wrap :is(.form-control, input, textarea)::placeholder,
+html[data-sx-theme="dark"] .modal :is(.form-control, input, textarea)::placeholder,
+html[data-bs-theme="dark"] .modal :is(.form-control, input, textarea)::placeholder {
+  color: #a99599 !important;
+  -webkit-text-fill-color: #a99599 !important;
+  opacity: 1;
+}
+
+html[data-sx-theme="dark"] .sx-sa-content-wrap .input-group-text,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .input-group-text,
+html[data-sx-theme="dark"] .modal .input-group-text,
+html[data-bs-theme="dark"] .modal .input-group-text {
+  background: #1c1417 !important;
+  border-color: rgba(255, 180, 180, 0.22) !important;
+  color: #d7c4c8 !important;
+  -webkit-text-fill-color: #d7c4c8 !important;
+}
+
+/* Tables — force dark cells (pages often set td { background:#fff !important }) */
+html[data-sx-theme="dark"] .sx-sa-content-wrap .table,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .table,
+html[data-sx-theme="dark"] .sx-sa-content-wrap table.table,
+html[data-bs-theme="dark"] .sx-sa-content-wrap table.table,
+html[data-sx-theme="dark"] .sx-sa-content-wrap .dataTables_wrapper,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .dataTables_wrapper,
+html[data-sx-theme="dark"] .sx-sa-content-wrap .table-responsive,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .table-responsive {
+  color: #f3e9eb !important;
+  background-color: #24181c !important;
+  --bs-table-bg: #24181c !important;
+  --bs-table-color: #f3e9eb !important;
+  --bs-table-striped-bg: #1c1417 !important;
+  --bs-table-hover-bg: rgba(148, 0, 0, 0.18) !important;
+  --bs-table-border-color: rgba(255, 180, 180, 0.12) !important;
+}
+html[data-sx-theme="dark"] .sx-sa-content-wrap .table :is(th, td),
+html[data-bs-theme="dark"] .sx-sa-content-wrap .table :is(th, td),
+html[data-sx-theme="dark"] .sx-sa-content-wrap table :is(th, td),
+html[data-bs-theme="dark"] .sx-sa-content-wrap table :is(th, td),
+html[data-sx-theme="dark"] .sx-sa-content-wrap .table tbody tr td,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .table tbody tr td,
+html[data-sx-theme="dark"] .sx-sa-content-wrap .table tbody tr th,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .table tbody tr th {
+  color: #f3e9eb !important;
+  -webkit-text-fill-color: #f3e9eb !important;
+  border-color: rgba(255, 180, 180, 0.12) !important;
+  background: #24181c !important;
+  background-color: #24181c !important;
+}
+html[data-sx-theme="dark"] .sx-sa-content-wrap .table thead th,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .table thead th,
+html[data-sx-theme="dark"] .sx-sa-content-wrap .table thead td,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .table thead td,
+html[data-sx-theme="dark"] .sx-sa-content-wrap .card-header-gradient,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .card-header-gradient {
+  background: #1c1417 !important;
+  background-color: #1c1417 !important;
+  color: #ffb4b4 !important;
+  -webkit-text-fill-color: #ffb4b4 !important;
+  border-color: rgba(255, 180, 180, 0.14) !important;
+}
+html[data-sx-theme="dark"] .sx-sa-content-wrap .table tbody tr:hover > :is(th, td),
+html[data-bs-theme="dark"] .sx-sa-content-wrap .table tbody tr:hover > :is(th, td) {
+  background: rgba(148, 0, 0, 0.18) !important;
+  background-color: rgba(148, 0, 0, 0.18) !important;
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+/* High-specificity table IDs used across Admin */
+html[data-sx-theme="dark"] .sx-sa-content-wrap #studentsTable.students-table tbody td,
+html[data-bs-theme="dark"] .sx-sa-content-wrap #studentsTable.students-table tbody td,
+html[data-sx-theme="dark"] .sx-sa-content-wrap #studentsTable.students-table thead th,
+html[data-bs-theme="dark"] .sx-sa-content-wrap #studentsTable.students-table thead th {
+  background: #24181c !important;
+  background-color: #24181c !important;
+  color: #f3e9eb !important;
+  -webkit-text-fill-color: #f3e9eb !important;
+}
+html[data-sx-theme="dark"] .sx-sa-content-wrap #studentsTable.students-table thead th,
+html[data-bs-theme="dark"] .sx-sa-content-wrap #studentsTable.students-table thead th {
+  background: #1c1417 !important;
+  background-color: #1c1417 !important;
+  color: #ffb4b4 !important;
+  -webkit-text-fill-color: #ffb4b4 !important;
+}
+
+/* Fingerprint / outline badges + row action toggles */
+html[data-sx-theme="dark"] .sx-sa-content-wrap #studentsTable .badge,
+html[data-bs-theme="dark"] .sx-sa-content-wrap #studentsTable .badge,
+html[data-sx-theme="dark"] .sx-sa-content-wrap .student-list-view .badge,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .student-list-view .badge,
+html[data-sx-theme="dark"] .sx-sa-content-wrap .student-widget-body .badge,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .student-widget-body .badge {
+  background: #1c1417 !important;
+  background-color: #1c1417 !important;
+  border: 1px solid rgba(255, 180, 180, 0.45) !important;
+  color: #ffb4b4 !important;
+  -webkit-text-fill-color: #ffb4b4 !important;
+}
+html[data-sx-theme="dark"] .sx-sa-content-wrap #studentsTable .badge i,
+html[data-bs-theme="dark"] .sx-sa-content-wrap #studentsTable .badge i,
+html[data-sx-theme="dark"] .sx-sa-content-wrap .student-list-view .badge *,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .student-list-view .badge * {
+  color: #ffb4b4 !important;
+  -webkit-text-fill-color: #ffb4b4 !important;
+}
+html[data-sx-theme="dark"] .sx-sa-content-wrap :is(.student-action-toggle, .student-page-actions-toggle),
+html[data-bs-theme="dark"] .sx-sa-content-wrap :is(.student-action-toggle, .student-page-actions-toggle) {
+  background: #1c1417 !important;
+  background-color: #1c1417 !important;
+  border-color: rgba(255, 180, 180, 0.35) !important;
+  color: #ffb4b4 !important;
+  -webkit-text-fill-color: #ffb4b4 !important;
+}
+html[data-sx-theme="dark"] .sx-sa-content-wrap :is(.student-action-toggle, .student-page-actions-toggle) i,
+html[data-bs-theme="dark"] .sx-sa-content-wrap :is(.student-action-toggle, .student-page-actions-toggle) i {
+  color: #ffb4b4 !important;
+  -webkit-text-fill-color: #ffb4b4 !important;
+}
+html[data-sx-theme="dark"] .sx-sa-content-wrap .enrollment-status-pill,
+html[data-bs-theme="dark"] .sx-sa-content-wrap .enrollment-status-pill {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+
+/* Buttons: keep primary white-on-red; outlines readable */
+html[data-sx-theme="dark"] .sx-sa-content-wrap :is(.btn-primary, .btn-primary-custom, .bg-primary-custom, a.btn-primary, a.btn-primary-custom),
+html[data-bs-theme="dark"] .sx-sa-content-wrap :is(.btn-primary, .btn-primary-custom, .bg-primary-custom, a.btn-primary, a.btn-primary-custom),
+html[data-sx-theme="dark"] .sx-sa-content-wrap :is(.btn-primary, .btn-primary-custom) *,
+html[data-bs-theme="dark"] .sx-sa-content-wrap :is(.btn-primary, .btn-primary-custom) * {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important;
+}
+html[data-sx-theme="dark"] .sx-sa-content-wrap :is(.btn-outline-dark, .btn-outline-secondary, .btn-light, a.btn-outline-dark),
+html[data-bs-theme="dark"] .sx-sa-content-wrap :is(.btn-outline-dark, .btn-outline-secondary, .btn-light, a.btn-outline-dark) {
+  background: transparent !important;
+  border-color: rgba(255, 180, 180, 0.35) !important;
+  color: #ffb4b4 !important;
+  -webkit-text-fill-color: #ffb4b4 !important;
+}
+
+/* Payments / more menus / loaders that stay white in page CSS */
+html[data-sx-theme="dark"] .sx-sa-content-wrap :is(
+  [class*="-more-menu"], [class*="-more-toggle"], [class*="-load-box"], [class*="-reqs"]
+),
+html[data-bs-theme="dark"] .sx-sa-content-wrap :is(
+  [class*="-more-menu"], [class*="-more-toggle"], [class*="-load-box"], [class*="-reqs"]
+) {
+  background: #24181c !important;
+  border-color: rgba(255, 180, 180, 0.18) !important;
+  color: #f3e9eb !important;
+  -webkit-text-fill-color: #f3e9eb !important;
+}
+
+/* Modals often escape content wrap */
+html[data-sx-theme="dark"] .modal-content,
+html[data-bs-theme="dark"] .modal-content,
+html[data-sx-theme="dark"] [class*="-modal"] .modal-content,
+html[data-bs-theme="dark"] [class*="-modal"] .modal-content {
+  background: #24181c !important;
+  color: #f3e9eb !important;
+  -webkit-text-fill-color: #f3e9eb !important;
+  border-color: rgba(255, 180, 180, 0.18) !important;
+}
+html[data-sx-theme="dark"] .modal-header,
+html[data-bs-theme="dark"] .modal-header,
+html[data-sx-theme="dark"] .modal-footer,
+html[data-bs-theme="dark"] .modal-footer,
+html[data-sx-theme="dark"] .modal-body,
+html[data-bs-theme="dark"] .modal-body {
+  background: #1c1417 !important;
+  color: #f3e9eb !important;
+  -webkit-text-fill-color: #f3e9eb !important;
+  border-color: rgba(255, 180, 180, 0.14) !important;
+}
+html[data-sx-theme="dark"] .modal-title,
+html[data-bs-theme="dark"] .modal-title {
+  color: #ffb4b4 !important;
+  -webkit-text-fill-color: #ffb4b4 !important;
+}
+
+/* Preserve semantic accents */
+html[data-sx-theme="dark"] .sx-sa-content-wrap :is(.text-success, .text-success *),
+html[data-bs-theme="dark"] .sx-sa-content-wrap :is(.text-success, .text-success *) {
+  color: #69db7c !important;
+  -webkit-text-fill-color: #69db7c !important;
+}
+html[data-sx-theme="dark"] .sx-sa-content-wrap :is(.text-danger, .text-danger *, .text-primary, .text-primary *),
+html[data-bs-theme="dark"] .sx-sa-content-wrap :is(.text-danger, .text-danger *, .text-primary, .text-primary *) {
+  color: #ffb4b4 !important;
+  -webkit-text-fill-color: #ffb4b4 !important;
+}
+html[data-sx-theme="dark"] .sx-sa-content-wrap :is(.text-warning, .text-warning *),
+html[data-bs-theme="dark"] .sx-sa-content-wrap :is(.text-warning, .text-warning *) {
+  color: #ffd666 !important;
+  -webkit-text-fill-color: #ffd666 !important;
+}
+html[data-sx-theme="dark"] .sx-sa-content-wrap :is(.text-info, .text-info *),
+html[data-bs-theme="dark"] .sx-sa-content-wrap :is(.text-info, .text-info *) {
+  color: #74c0fc !important;
+  -webkit-text-fill-color: #74c0fc !important;
+}
