@@ -28,13 +28,16 @@ class WatchmanController extends Controller
 
         $schoolID = Session::get('schoolID');
         // Watchman is registered as Other Staff (full staff profile), not a separate menu.
-        app(WatchmanStaffService::class)->ensureWatchmanProfession($schoolID);
+        $watchmanService = app(WatchmanStaffService::class);
+        $watchmanService->ensureWatchmanProfession($schoolID);
+        // Restore legacy watchmen rows into Other Staff so old accounts reappear in Manage Staff.
+        $watchmanService->syncLegacyWatchmenToStaff($schoolID);
 
         return redirect()->route('manageTeachers', [
             'tab' => 'staff',
-            'section' => 'add-staff',
+            'section' => 'view-staff',
             'position' => 'watchman',
-        ]);
+        ])->with('success', 'Watchman accounts are listed under Other Staff (Watchman position).');
     }
 
     public function get($id)

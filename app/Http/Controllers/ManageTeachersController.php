@@ -259,6 +259,12 @@ class ManageTeachersController extends Controller
 
         // If session exists, continue to page
         $schoolID = Session::get('schoolID');
+        // Keep legacy Watchman table accounts visible under Other Staff (Watchman position).
+        try {
+            app(\App\Services\WatchmanStaffService::class)->syncLegacyWatchmenToStaff($schoolID);
+        } catch (\Throwable $e) {
+            // Non-fatal: page should still load even if sync fails.
+        }
         $teachers = Teacher::where('schoolID', $schoolID)->get();
         $school   = School::find($schoolID);
 

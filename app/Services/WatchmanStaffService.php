@@ -7,6 +7,7 @@ use App\Models\StaffPermission;
 use App\Models\StaffProfession;
 use App\Models\User;
 use App\Models\Watchman;
+use Illuminate\Support\Facades\Hash;
 
 /**
  * Keeps Watchman as an Other Staff position and syncs the Watchman system role.
@@ -156,6 +157,41 @@ class WatchmanStaffService
     }
 
     /**
+     * Bring legacy watchmen table rows into Other Staff so they appear in Manage Staff.
+     * (After Watchman registration moved to Other Staff, old accounts looked "missing".)
+     */
+    public function syncLegacyWatchmenToStaff($schoolID): int
+    {
+        if (!$schoolID) {
+            return 0;
+        }
+
+        $profession = $this->ensureWatchmanProfession($schoolID);
+        if (!$profession) {
+            return 0;
+        }
+
+        $synced = 0;
+        $watchmen = Watchman::where('schoolID', $schoolID)->get();
+        foreach ($watchmen as $watchman) {
+            $staff = $this->findStaffForWatchman($watchman);
+            if (!$staff) {
+                $staff = $this->createStaffFromWatchman($watchman, (int) $profession->id);
+                $synced++;
+            } elseif (!$this->isWatchmanProfession($staff->profession_id)) {
+                $staff->profession_id = $profession->id;
+                $staff->position = self::PROFESSION_NAME;
+                $staff->save();
+                $synced++;
+            }
+
+            $this->ensureWatchmanUser($watchman, $staff);
+        }
+
+        return $synced;
+    }
+
+    /**
      * Resolve a Watchman portal identity from login username / user account.
      *
      * @return array{watchman: Watchman, staff: ?OtherStaff}|null
@@ -184,14 +220,15 @@ class WatchmanStaffService
                 $watchman = $this->upsertWatchmanRecord($staff);
             }
         } else {
-            $staff = OtherStaff::where('schoolID', $watchman->schoolID)
-                ->where(function ($q) use ($watchman) {
-                    $q->where('phone_number', $watchman->phone_number);
-                    if ($watchman->email) {
-                        $q->orWhere('email', $watchman->email);
-                    }
-                })
-                ->first();
+            $staff = $this->findStaffForWatchman($watchman);
+            // Legacy watchman row without Other Staff profile — recreate staff link.
+            if (!$staff) {
+                $profession = $this->ensureWatchmanProfession($watchman->schoolID);
+                if ($profession) {
+                    $staff = $this->createStaffFromWatchman($watchman, (int) $profession->id);
+                }
+            }
+            $this->ensureWatchmanUser($watchman, $staff);
         }
 
         if (!$watchman) {
@@ -202,6 +239,98 @@ class WatchmanStaffService
             'watchman' => $watchman,
             'staff' => $staff,
         ];
+    }
+
+    private function findStaffForWatchman(Watchman $watchman): ?OtherStaff
+    {
+        return OtherStaff::where('schoolID', $watchman->schoolID)
+            ->where(function ($q) use ($watchman) {
+                $q->where('phone_number', $watchman->phone_number);
+                if ($watchman->email) {
+                    $q->orWhere('email', $watchman->email);
+                }
+            })
+            ->first();
+    }
+
+    private function createStaffFromWatchman(Watchman $watchman, int $professionId): OtherStaff
+    {
+        do {
+            $fingerprintId = (string) random_int(1000, 9999);
+        } while (
+            User::where('fingerprint_id', $fingerprintId)->exists()
+            || OtherStaff::where('fingerprint_id', $fingerprintId)->exists()
+            || OtherStaff::where('id', (int) $fingerprintId)->exists()
+        );
+
+        $email = $watchman->email ?: null;
+        if ($email && str_ends_with(strtolower($email), '@watchman.local')) {
+            $email = null;
+        }
+
+        return OtherStaff::create([
+            'id' => (int) $fingerprintId,
+            'schoolID' => $watchman->schoolID,
+            'profession_id' => $professionId,
+            'first_name' => $watchman->first_name,
+            'last_name' => $watchman->last_name,
+            'phone_number' => $watchman->phone_number,
+            'email' => $email,
+            'position' => self::PROFESSION_NAME,
+            'status' => $watchman->status ?: 'Active',
+            'gender' => 'Male',
+            'fingerprint_id' => $fingerprintId,
+        ]);
+    }
+
+    private function ensureWatchmanUser(Watchman $watchman, ?OtherStaff $staff = null): void
+    {
+        $phone = (string) $watchman->phone_number;
+        $email = $watchman->email ?: ($phone . '@watchman.local');
+
+        $user = User::where('user_type', 'Watchman')
+            ->where(function ($q) use ($phone, $email, $watchman) {
+                $q->where('name', $phone);
+                if ($watchman->email) {
+                    $q->orWhere('email', $watchman->email);
+                }
+                $q->orWhere('email', $email);
+            })
+            ->first();
+
+        if (!$user && $staff) {
+            $user = User::where(function ($q) use ($staff, $phone) {
+                $q->where('name', $phone);
+                if ($staff->employee_number) {
+                    $q->orWhere('name', $staff->employee_number);
+                }
+                if ($staff->email) {
+                    $q->orWhere('email', $staff->email);
+                }
+                $q->orWhere('email', $phone . '@staff.local');
+            })->first();
+        }
+
+        if ($user) {
+            $user->user_type = 'Watchman';
+            $user->name = $staff && $staff->employee_number ? $staff->employee_number : $phone;
+            if (!$user->email) {
+                $user->email = $email;
+            }
+            if ($staff && $staff->fingerprint_id && !$user->fingerprint_id) {
+                $user->fingerprint_id = $staff->fingerprint_id;
+            }
+            $user->save();
+            return;
+        }
+
+        User::create([
+            'name' => $phone,
+            'email' => $email,
+            'password' => Hash::make((string) $watchman->first_name),
+            'user_type' => 'Watchman',
+            'fingerprint_id' => $staff?->fingerprint_id,
+        ]);
     }
 
     private function permissionCategory(string $permissionName): string
