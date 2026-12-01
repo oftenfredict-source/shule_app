@@ -313,6 +313,44 @@ Route::get("/favicon.ico", function () {
     abort(404);
 });
 
+/**
+ * Serve selected marketing images through Laravel.
+ * Needed on cPanel where document root is public_html, while git lives in
+ * repositories/ShuleXpert — so new public/images/* files 404 until copied.
+ */
+Route::get("/site-media/{file}", function (string $file) {
+    $allowed = [
+        "customercare.jpg" => "image/jpeg",
+        "customercare.png" => "image/png",
+    ];
+    if (!isset($allowed[$file])) {
+        abort(404);
+    }
+
+    $path = public_path("images/" . $file);
+    if (!is_file($path)) {
+        abort(404);
+    }
+
+    // Best-effort mirror into sibling public_html/images for future static hits.
+    $publicHtmlRoot = dirname(base_path()) . DIRECTORY_SEPARATOR . "public_html";
+    $publicHtmlImages = $publicHtmlRoot . DIRECTORY_SEPARATOR . "images";
+    if (is_dir($publicHtmlRoot)) {
+        if (!is_dir($publicHtmlImages)) {
+            @mkdir($publicHtmlImages, 0755, true);
+        }
+        $dest = $publicHtmlImages . DIRECTORY_SEPARATOR . $file;
+        if (is_dir($publicHtmlImages) && (!is_file($dest) || filesize($dest) !== filesize($path))) {
+            @copy($path, $dest);
+        }
+    }
+
+    return response()->file($path, [
+        "Content-Type" => $allowed[$file],
+        "Cache-Control" => "public, max-age=604800",
+    ]);
+})->where("file", "[A-Za-z0-9._-]+")->name("site.media");
+
 Route::get("/shulexpert-map.xml", [SitemapController::class, "index"])->name("site.map");
 
 // Online Application Routes
