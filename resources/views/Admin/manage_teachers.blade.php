@@ -2456,7 +2456,7 @@
                             </div>
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold">National ID <span class="text-danger">*</span></label>
+                            <label class="form-label fw-bold">National ID <span class="text-muted">(optional)</span></label>
                             <input type="text" name="national_id" id="edit_staff_national_id" class="form-control" placeholder="NIDA (optional)">
                         </div>
                         <div class="col-md-4">
@@ -2647,7 +2647,7 @@
                             <input type="text" name="bank_account_number" id="edit_bank_account_number" class="form-control" placeholder="e.g., 1234567890">
                         </div>
                         <div class="col-md-4">
-                            <label class="form-label fw-bold">National ID <span class="text-danger">*</span></label>
+                            <label class="form-label fw-bold">National ID <span class="text-muted">(optional)</span></label>
                             <input type="text" name="national_id" id="edit_national_id" class="form-control" placeholder="NIDA (optional)">
                         </div>
 
