@@ -10,10 +10,12 @@ use App\Models\School;
 use App\Models\Student;
 use App\Models\Subclass;
 use App\Models\User;
+use App\Services\SmsService;
 use App\Services\StudentEnrollmentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
 use PhpOffice\PhpSpreadsheet\IOFactory;
 use PhpOffice\PhpSpreadsheet\Spreadsheet;
@@ -784,15 +786,94 @@ class PendingStudentRegistrationController extends Controller
 
             DB::commit();
 
+            $smsStatus = $this->notifyParentOfEnrollment(
+                $schoolID,
+                $pending,
+                $student,
+                $subclass,
+                $admissionNumber
+            );
+
+            $message = 'Student enrolled successfully.';
+            if ($smsStatus) {
+                $message .= ' ' . $smsStatus;
+            }
+
             return [
                 'success' => true,
-                'message' => 'Student enrolled successfully.',
+                'message' => $message,
                 'admission_number' => $admissionNumber,
                 'studentID' => $student->studentID,
             ];
         } catch (\Throwable $e) {
             DB::rollBack();
             return ['success' => false, 'message' => $e->getMessage()];
+        }
+    }
+
+    /**
+     * Send a warm enrollment confirmation SMS to the parent.
+     */
+    private function notifyParentOfEnrollment(
+        int $schoolID,
+        PendingStudentRegistration $pending,
+        Student $student,
+        Subclass $subclass,
+        string $admissionNumber
+    ): ?string {
+        $parentPhone = trim((string) ($pending->parent_phone ?? ''));
+        if ($parentPhone === '') {
+            return 'SMS haikutumwa: namba ya simu ya mzazi haipo.';
+        }
+
+        try {
+            $school = School::find($schoolID);
+            $schoolName = trim((string) ($school->school_name ?? 'Shule'));
+            $studentName = trim(implode(' ', array_filter([
+                $student->first_name,
+                $student->middle_name,
+                $student->last_name,
+            ])));
+            $classLabel = trim(
+                trim((string) ($subclass->class->class_name ?? ''))
+                . ' '
+                . trim((string) ($subclass->subclass_name ?? ''))
+            );
+            if ($classLabel === '') {
+                $classLabel = 'darasa lililoteuliwa';
+            }
+
+            $parentTitle = 'Mzazi/Mlezi';
+            $parentFirst = trim((string) ($pending->parent_first_name ?? ''));
+            if ($parentFirst !== '') {
+                $parentTitle = 'Ndugu ' . $parentFirst;
+            }
+
+            $body = "{$parentTitle}, tunafuraha kukutaarifu kuwa {$studentName} "
+                . "amefanikiwa kuandikishwa {$schoolName}, darasa: {$classLabel}. "
+                . "Namba ya usajili: {$admissionNumber}. "
+                . 'Karibu katika familia yetu ya shule. Asante kwa kututumaini.';
+
+            $smsService = new SmsService();
+            $message = $smsService->formatMessage($body, $schoolName);
+            $result = $smsService->sendSms($parentPhone, $message, null, $schoolID);
+
+            if (!empty($result['success'])) {
+                return 'SMS imetumwa kwa mzazi (' . $parentPhone . ').';
+            }
+
+            Log::warning('Parent enrollment SMS failed', [
+                'pendingID' => $pending->pendingID,
+                'phone' => $parentPhone,
+                'error' => $result['message'] ?? 'unknown',
+            ]);
+
+            return 'SMS haikutumwa kwa mzazi: ' . ($result['message'] ?? 'hitilafu');
+        } catch (\Throwable $e) {
+            Log::error('Parent enrollment SMS error: ' . $e->getMessage(), [
+                'pendingID' => $pending->pendingID,
+            ]);
+            return 'SMS haikutumwa kwa mzazi kutokana na hitilafu ya mfumo.';
         }
     }
 
