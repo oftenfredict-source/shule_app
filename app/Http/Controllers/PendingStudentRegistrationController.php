@@ -76,7 +76,7 @@ class PendingStudentRegistrationController extends Controller
 
         $pending = PendingStudentRegistration::with(['intendedClass', 'intendedSubclass', 'intendedAcademicYear'])
             ->where('schoolID', $schoolID)
-            ->orderByRaw("CASE status WHEN 'Pending' THEN 1 WHEN 'Paid' THEN 2 WHEN 'Confirmed' THEN 3 ELSE 4 END")
+            ->orderByRaw("CASE status WHEN 'Pending' THEN 1 WHEN 'PayLater' THEN 2 WHEN 'Paid' THEN 3 WHEN 'Confirmed' THEN 4 ELSE 5 END")
             ->orderByDesc('pendingID')
             ->get();
 
@@ -98,6 +98,7 @@ class PendingStudentRegistrationController extends Controller
             'years' => $years,
             'pendingCount' => $pending->where('status', 'Pending')->count(),
             'paidCount' => $pending->where('status', 'Paid')->count(),
+            'payLaterCount' => $pending->where('status', 'PayLater')->count(),
             'confirmedCount' => $pending->where('status', 'Confirmed')->count(),
         ]);
     }
@@ -201,8 +202,8 @@ class PendingStudentRegistrationController extends Controller
                 ->where('pendingID', $validated['pendingID'])
                 ->firstOrFail();
 
-            if (!in_array($row->status, ['Pending', 'Paid'], true)) {
-                return response()->json(['success' => false, 'message' => 'Only pending/paid records can be edited.'], 422);
+            if (!in_array($row->status, ['Pending', 'Paid', 'PayLater'], true)) {
+                return response()->json(['success' => false, 'message' => 'Only pending/paid/pay-later records can be edited.'], 422);
             }
 
             if (!$this->ownsClassSubclassYear($schoolID, $validated)) {
@@ -517,38 +518,62 @@ class PendingStudentRegistrationController extends Controller
         }
 
         try {
-            $validated = validator($this->normalizePayload($request), [
+            $payload = $this->normalizePayload($request);
+            $payLater = filter_var($payload['pay_later'] ?? false, FILTER_VALIDATE_BOOLEAN);
+
+            $rules = [
                 'pendingID' => 'required|integer',
-                'pay_amount' => 'required|numeric|min:0.01',
                 'payment_reference' => 'nullable|string|max:120',
                 'payment_method' => 'nullable|string|max:40',
-            ])->validate();
+            ];
+            if ($payLater) {
+                $rules['pay_amount'] = 'nullable|numeric|min:0';
+            } else {
+                $rules['pay_amount'] = 'required|numeric|min:0.01';
+            }
+
+            $validated = validator($payload, $rules)->validate();
 
             $row = PendingStudentRegistration::where('schoolID', $schoolID)
                 ->where('pendingID', $validated['pendingID'])
                 ->firstOrFail();
 
-            if (!in_array($row->status, ['Pending', 'Paid'], true)) {
+            if (!in_array($row->status, ['Pending', 'Paid', 'PayLater'], true)) {
                 return response()->json([
                     'success' => false,
                     'message' => 'Payment can only be recorded before enrollment.',
                 ], 422);
             }
 
-            $payment = $this->applyPaymentFields([
-                'pay_amount' => $validated['pay_amount'],
-                'payment_reference' => $validated['payment_reference'] ?? null,
-                'payment_method' => $validated['payment_method'] ?? null,
-            ]);
+            if ($payLater) {
+                $payment = [
+                    'pay_amount' => null,
+                    'payment_method' => 'Pay Later',
+                    'payment_reference' => isset($validated['payment_reference']) && trim((string) $validated['payment_reference']) !== ''
+                        ? trim((string) $validated['payment_reference'])
+                        : 'Parent confirmed admission — payment deferred',
+                    'payment_recorded_at' => now(),
+                ];
+                $status = 'PayLater';
+                $message = 'Marked as Pay Later. Parent confirmed admission; student can be enrolled without payment now.';
+            } else {
+                $payment = $this->applyPaymentFields([
+                    'pay_amount' => $validated['pay_amount'],
+                    'payment_reference' => $validated['payment_reference'] ?? null,
+                    'payment_method' => $validated['payment_method'] ?? null,
+                ]);
+                $status = 'Paid';
+                $message = 'Payment recorded. Student is marked Paid but not enrolled yet.';
+            }
 
             $row->update(array_merge($payment, [
-                'status' => 'Paid',
+                'status' => $status,
             ]));
 
             return response()->json([
                 'success' => true,
-                'message' => 'Payment recorded. Student is marked Paid but not enrolled yet.',
-                'status' => 'Paid',
+                'message' => $message,
+                'status' => $status,
             ]);
         } catch (\Illuminate\Validation\ValidationException $e) {
             throw $e;
@@ -650,7 +675,7 @@ class PendingStudentRegistrationController extends Controller
             return ['success' => false, 'message' => 'Pending record not found.'];
         }
 
-        if (!in_array($pending->status, ['Pending', 'Paid'], true)) {
+        if (!in_array($pending->status, ['Pending', 'Paid', 'PayLater'], true)) {
             return ['success' => false, 'message' => 'This record is already enrolled or cannot be enrolled.'];
         }
 
@@ -791,6 +816,14 @@ class PendingStudentRegistrationController extends Controller
 
     private function formatPaymentNote(PendingStudentRegistration $pending): string
     {
+        if ($pending->status === 'PayLater' || strcasecmp((string) $pending->payment_method, 'Pay Later') === 0) {
+            $parts = ['Pre-admission payment deferred (Pay Later)'];
+            if ($pending->payment_reference) {
+                $parts[] = 'note: ' . $pending->payment_reference;
+            }
+            return implode(' | ', $parts);
+        }
+
         if ($pending->pay_amount === null && !$pending->payment_reference && !$pending->payment_method) {
             return '';
         }

@@ -286,6 +286,42 @@
         color: #fff !important;
         -webkit-text-fill-color: #fff !important;
     }
+    .sx-ps-page .sx-ps-badge-paylater,
+    .sx-sa-content-wrap .sx-ps-page .sx-ps-badge-paylater {
+        background: #c47a00 !important;
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    .sx-pay-mode {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+    }
+    .sx-pay-mode-btn {
+        border: 1px solid #e8d5d5;
+        background: #fff;
+        color: #444;
+        font-weight: 700;
+        font-size: 0.85rem;
+        padding: 0.65rem 0.5rem;
+        cursor: pointer;
+        font-family: inherit;
+        line-height: 1.25;
+        text-align: center;
+    }
+    .sx-pay-mode-btn.is-active {
+        background: #940000;
+        border-color: #940000;
+        color: #fff;
+    }
+    .sx-pay-mode-btn small {
+        display: block;
+        font-weight: 500;
+        opacity: 0.85;
+        margin-top: 0.15rem;
+        font-size: 0.72rem;
+    }
     .sx-ps-page .sx-ps-badge-enrolled,
     .sx-sa-content-wrap .sx-ps-page .sx-ps-badge-enrolled {
         background: #198754 !important;
@@ -552,7 +588,7 @@
         <div class="card-body d-flex flex-wrap justify-content-between align-items-center gap-2">
             <div>
                 <div class="section-title mb-1"><i class="bi bi-person-plus-fill me-1"></i> Pending Student Registrations</div>
-                <div class="small">Pre-register students, record payment when paid, then Enroll as the final step.</div>
+                <div class="small">Pre-register students, record payment or mark Pay Later, then Enroll as the final step.</div>
             </div>
             <div class="d-flex flex-wrap gap-2">
                 <a href="{{ route('admin.pending_students.template') }}" class="btn btn-outline-secondary btn-sm">
@@ -574,31 +610,37 @@
     <div class="sx-ps-info mb-3">
         <strong><i class="bi bi-info-circle"></i> Workflow:</strong>
         <strong>1. Pending</strong> → register student &nbsp;|&nbsp;
-        <strong>2. Paid</strong> → record payment (still not in class) &nbsp;|&nbsp;
+        <strong>2. Payment</strong> → Paid now <em>or</em> Pay Later (parent confirmed) &nbsp;|&nbsp;
         <strong>3. Enroll</strong> → final step into the class/stream.
-        Pending/Paid records are <strong>not enrolled students</strong>.
+        Pending / Paid / Pay Later are <strong>not enrolled</strong> until you Enroll.
     </div>
 
     <div class="row g-3 mb-3">
-        <div class="col-6 col-md-3">
+        <div class="col-6 col-md-3 col-xl">
             <div class="student-stat-card">
                 <span class="stat-label">Pending</span>
                 <h4 class="stat-value">{{ $pendingCount }}</h4>
             </div>
         </div>
-        <div class="col-6 col-md-3">
+        <div class="col-6 col-md-3 col-xl">
+            <div class="student-stat-card">
+                <span class="stat-label">Pay Later</span>
+                <h4 class="stat-value">{{ $payLaterCount ?? 0 }}</h4>
+            </div>
+        </div>
+        <div class="col-6 col-md-3 col-xl">
             <div class="student-stat-card">
                 <span class="stat-label">Paid</span>
                 <h4 class="stat-value">{{ $paidCount ?? 0 }}</h4>
             </div>
         </div>
-        <div class="col-6 col-md-3">
+        <div class="col-6 col-md-3 col-xl">
             <div class="student-stat-card">
                 <span class="stat-label">Enrolled</span>
                 <h4 class="stat-value">{{ $confirmedCount }}</h4>
             </div>
         </div>
-        <div class="col-6 col-md-3">
+        <div class="col-6 col-md-3 col-xl">
             <div class="student-stat-card">
                 <span class="stat-label">Total Listed</span>
                 <h4 class="stat-value">{{ $pending->count() }}</h4>
@@ -637,7 +679,7 @@
                             @endphp
                             <tr>
                                 <td>
-                                    @if(in_array($row->status, ['Pending', 'Paid'], true))
+                                    @if(in_array($row->status, ['Pending', 'Paid', 'PayLater'], true))
                                         <input type="checkbox" class="pending-check" value="{{ $row->pendingID }}">
                                     @endif
                                 </td>
@@ -667,7 +709,12 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if($row->pay_amount !== null)
+                                    @if($row->status === 'PayLater' || strcasecmp((string) $row->payment_method, 'Pay Later') === 0)
+                                        <div class="sx-ps-pay">Pay Later</div>
+                                        @if($row->payment_reference)
+                                            <div class="sx-ps-pay-meta">{{ $row->payment_reference }}</div>
+                                        @endif
+                                    @elseif($row->pay_amount !== null)
                                         <div class="sx-ps-pay">{{ number_format((float) $row->pay_amount, 0) }}</div>
                                         @if($row->payment_method)
                                             <div class="sx-ps-pay-meta">{{ $row->payment_method }}</div>
@@ -682,6 +729,8 @@
                                 <td>
                                     @if($row->status === 'Pending')
                                         <span class="badge sx-ps-badge sx-ps-badge-pending">Pending</span>
+                                    @elseif($row->status === 'PayLater')
+                                        <span class="badge sx-ps-badge sx-ps-badge-paylater">Pay Later</span>
                                     @elseif($row->status === 'Paid')
                                         <span class="badge sx-ps-badge sx-ps-badge-paid">Paid</span>
                                     @elseif($row->status === 'Confirmed')
@@ -691,7 +740,7 @@
                                     @endif
                                 </td>
                                 <td>
-                                    @if(in_array($row->status, ['Pending', 'Paid'], true))
+                                    @if(in_array($row->status, ['Pending', 'Paid', 'PayLater'], true))
                                         <div class="sx-ps-action-dropdown">
                                             <button type="button" class="sx-ps-action-toggle" title="Actions" aria-haspopup="true" aria-expanded="false">
                                                 <i class="bi bi-three-dots-vertical"></i>
@@ -702,8 +751,9 @@
                                                     data-name="{{ $row->full_name }}"
                                                     data-pay="{{ $row->pay_amount !== null ? $row->pay_amount : '' }}"
                                                     data-pref="{{ $row->payment_reference }}"
-                                                    data-pmethod="{{ $row->payment_method }}">
-                                                    <i class="bi bi-cash-coin"></i> Record Payment
+                                                    data-pmethod="{{ $row->payment_method }}"
+                                                    data-status="{{ $row->status }}">
+                                                    <i class="bi bi-cash-coin"></i> Payment / Pay Later
                                                 </button>
                                                 <button type="button" class="dropdown-item confirm-one-btn" role="menuitem"
                                                     data-id="{{ $row->pendingID }}"
@@ -942,40 +992,60 @@
             <div class="modal-header">
                 <div>
                     <div class="sx-reg-kicker">Pending Students</div>
-                    <h5 class="modal-title"><i class="bi bi-cash-coin"></i> Record Payment</h5>
+                    <h5 class="modal-title"><i class="bi bi-cash-coin"></i> Payment</h5>
                 </div>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="paymentForm">
                 @csrf
                 <input type="hidden" id="paymentPendingID">
+                <input type="hidden" id="pay_later" value="0">
                 <div class="modal-body">
                     <p id="paymentText" class="mb-3"></p>
-                    <div class="alert mb-3">
-                        Recording payment marks status as <strong>Paid</strong>. Student stays off class until you use <strong>Enroll</strong>.
+                    <div class="sx-pay-mode" role="group" aria-label="Payment mode">
+                        <button type="button" class="sx-pay-mode-btn is-active" data-pay-mode="now" id="payModeNowBtn">
+                            Pay Now
+                            <small>Parent pays today</small>
+                        </button>
+                        <button type="button" class="sx-pay-mode-btn" data-pay-mode="later" id="payModeLaterBtn">
+                            Pay Later
+                            <small>Confirmed — pay after</small>
+                        </button>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Pay Amount <span class="text-danger">*</span></label>
-                        <input type="number" min="0.01" step="0.01" class="form-control" id="pay_amount" required placeholder="0">
+                    <div class="alert mb-3" id="paymentModeHint">
+                        Marks status as <strong>Paid</strong>. Student stays off class until you use <strong>Enroll</strong>.
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label">Payment Method</label>
-                        <select class="form-select" id="payment_method">
-                            <option value="">-</option>
-                            <option value="Cash">Cash</option>
-                            <option value="Bank">Bank</option>
-                            <option value="Mobile Money">Mobile Money</option>
-                            <option value="Other">Other</option>
-                        </select>
+                    <div id="payNowFields">
+                        <div class="mb-3">
+                            <label class="form-label">Pay Amount <span class="text-danger">*</span></label>
+                            <input type="number" min="0.01" step="0.01" class="form-control" id="pay_amount" placeholder="0">
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label">Payment Method</label>
+                            <select class="form-select" id="payment_method">
+                                <option value="">-</option>
+                                <option value="Cash">Cash</option>
+                                <option value="Bank">Bank</option>
+                                <option value="Mobile Money">Mobile Money</option>
+                                <option value="Other">Other</option>
+                            </select>
+                        </div>
+                        <div class="mb-0">
+                            <label class="form-label">Payment Reference</label>
+                            <input type="text" class="form-control" id="payment_reference" placeholder="Receipt / control no.">
+                        </div>
                     </div>
-                    <div class="mb-0">
-                        <label class="form-label">Payment Reference</label>
-                        <input type="text" class="form-control" id="payment_reference" placeholder="Receipt / control no.">
+                    <div id="payLaterFields" class="d-none">
+                        <div class="mb-0">
+                            <label class="form-label">Note (optional)</label>
+                            <input type="text" class="form-control" id="pay_later_note" placeholder="e.g. Parent confirmed — will pay next week">
+                        </div>
+                        <p class="small mt-2 mb-0">No amount needed. Student can be enrolled now; payment can be recorded later.</p>
                     </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary-custom">Save Payment</button>
+                    <button type="submit" class="btn btn-primary-custom" id="paymentSubmitBtn">Save Payment</button>
                 </div>
             </form>
         </div>
@@ -1010,7 +1080,7 @@
                             @endforeach
                         @endforeach
                     </select>
-                    <p class="small mt-2 mb-0">Final step: creates a real student record and Active enrollment.</p>
+                    <p class="small mt-2 mb-0">Final step: creates a real student record and Active enrollment. Works for Pending, Paid, and Pay Later.</p>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
@@ -1304,30 +1374,58 @@
         .catch(() => Swal.fire('Error', 'Network error', 'error'));
     });
 
+    function setPayMode(mode) {
+        const later = mode === 'later';
+        document.getElementById('pay_later').value = later ? '1' : '0';
+        document.getElementById('payModeNowBtn').classList.toggle('is-active', !later);
+        document.getElementById('payModeLaterBtn').classList.toggle('is-active', later);
+        document.getElementById('payNowFields').classList.toggle('d-none', later);
+        document.getElementById('payLaterFields').classList.toggle('d-none', !later);
+        document.getElementById('paymentModeHint').innerHTML = later
+            ? 'Marks status as <strong>Pay Later</strong>. Parent confirmed admission; you can <strong>Enroll</strong> without payment now.'
+            : 'Marks status as <strong>Paid</strong>. Student stays off class until you use <strong>Enroll</strong>.';
+        document.getElementById('paymentSubmitBtn').textContent = later ? 'Save Pay Later' : 'Save Payment';
+        document.getElementById('pay_amount').required = !later;
+    }
+
+    document.getElementById('payModeNowBtn').addEventListener('click', function () { setPayMode('now'); });
+    document.getElementById('payModeLaterBtn').addEventListener('click', function () { setPayMode('later'); });
+
     document.querySelectorAll('.record-pay-btn').forEach(function (btn) {
         btn.addEventListener('click', function () {
             document.getElementById('paymentPendingID').value = btn.dataset.id || '';
-            document.getElementById('paymentText').textContent = 'Record payment for: ' + (btn.dataset.name || 'student');
-            document.getElementById('pay_amount').value = btn.dataset.pay || '';
-            document.getElementById('payment_method').value = btn.dataset.pmethod || '';
-            document.getElementById('payment_reference').value = btn.dataset.pref || '';
+            document.getElementById('paymentText').textContent = 'Payment for: ' + (btn.dataset.name || 'student');
+            const isLater = (btn.dataset.status || '') === 'PayLater' || (btn.dataset.pmethod || '') === 'Pay Later';
+            document.getElementById('pay_amount').value = isLater ? '' : (btn.dataset.pay || '');
+            document.getElementById('payment_method').value = isLater ? '' : (btn.dataset.pmethod || '');
+            document.getElementById('payment_reference').value = isLater ? '' : (btn.dataset.pref || '');
+            document.getElementById('pay_later_note').value = isLater ? (btn.dataset.pref || '') : '';
+            setPayMode(isLater ? 'later' : 'now');
             openModal(document.getElementById('paymentModal'));
         });
     });
 
     document.getElementById('paymentForm').addEventListener('submit', function (e) {
         e.preventDefault();
+        const payLater = document.getElementById('pay_later').value === '1';
         const amount = document.getElementById('pay_amount').value;
-        if (!amount || Number(amount) <= 0) {
-            Swal.fire('Required', 'Enter a valid pay amount.', 'warning');
+        if (!payLater && (!amount || Number(amount) <= 0)) {
+            Swal.fire('Required', 'Enter a valid pay amount, or choose Pay Later.', 'warning');
             return;
         }
         const fd = new FormData();
         fd.append('_token', csrf);
         fd.append('pendingID', document.getElementById('paymentPendingID').value);
-        fd.append('pay_amount', amount);
-        fd.append('payment_method', document.getElementById('payment_method').value || '');
-        fd.append('payment_reference', document.getElementById('payment_reference').value || '');
+        fd.append('pay_later', payLater ? '1' : '0');
+        if (payLater) {
+            fd.append('payment_method', 'Pay Later');
+            fd.append('payment_reference', document.getElementById('pay_later_note').value || '');
+            fd.append('pay_amount', '');
+        } else {
+            fd.append('pay_amount', amount);
+            fd.append('payment_method', document.getElementById('payment_method').value || '');
+            fd.append('payment_reference', document.getElementById('payment_reference').value || '');
+        }
         fetch(@json(route('admin.pending_students.record_payment')), {
             method: 'POST', headers: headers(), body: fd, credentials: 'same-origin'
         })
@@ -1338,7 +1436,7 @@
                 return;
             }
             closeModal(document.getElementById('paymentModal'));
-            Swal.fire({ icon: 'success', title: res.data.message, timer: 1600, showConfirmButton: false })
+            Swal.fire({ icon: 'success', title: res.data.message, timer: 1800, showConfirmButton: false })
                 .then(() => location.reload());
         })
         .catch(() => Swal.fire('Error', 'Network error', 'error'));
@@ -1363,7 +1461,7 @@
     document.getElementById('openBatchConfirmBtn').addEventListener('click', function () {
         const ids = Array.from(document.querySelectorAll('.pending-check:checked')).map(cb => cb.value);
         if (!ids.length) {
-            Swal.fire('Select students', 'Tick one or more Pending/Paid students first.', 'info');
+            Swal.fire('Select students', 'Tick one or more Pending / Paid / Pay Later students first.', 'info');
             return;
         }
         openConfirm('batch', ids.join(','), null, null);
