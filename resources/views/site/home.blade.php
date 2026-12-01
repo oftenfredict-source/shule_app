@@ -147,9 +147,10 @@
                 $emcaPhoneDisplay = config('shulexpert.phone_display', '+255 749 719 998');
                 $emcaPhoneTel = preg_replace('/\s+/', '', (string) config('shulexpert.phone_e164', '+255749719998'));
                 $emcaCompany = config('shulexpert.company_name', 'EmCa Techonologies');
+                $emcaCareImage = asset('images') . '/' . rawurlencode('customercare (2).png');
               @endphp
               <aside class="sx-contact-card sx-contact-cta"
-                     style="background-image:url('{{ route('site.media', ['file' => 'customercare.jpg']) }}');"
+                     style="background-image:url('{{ $emcaCareImage }}');"
                      aria-label="{{ __('site.contact_us') }}">
                 <div class="sx-contact-cta__shade" aria-hidden="true"></div>
                 <div class="sx-contact-cta__content">

@@ -187,6 +187,7 @@
                     $emcaPhoneTel = preg_replace('/\s+/', '', (string) config('shulexpert.phone_e164', '+255749719998'));
                     $emcaCompany = config('shulexpert.company_name', 'EmCa Techonologies');
                     $emcaEmail = config('shulexpert.email', 'emca@emcatech.co.tz');
+                    $emcaCareImage = asset('images') . '/' . rawurlencode('customercare (2).png');
                 @endphp
                 <div class="sx-reg-side-wrap">
                     <div class="sx-reg-side-cta">
@@ -207,7 +208,7 @@
                     </div>
 
                     <aside class="sx-contact-card sx-contact-cta sx-reg-side-banner"
-                           style="background-image:url('{{ route('site.media', ['file' => 'customercare.jpg']) }}');"
+                           style="background-image:url('{{ $emcaCareImage }}');"
                            aria-label="{{ __('site.contact_us') }}">
                         <div class="sx-contact-cta__shade" aria-hidden="true"></div>
                         <div class="sx-contact-cta__content">
