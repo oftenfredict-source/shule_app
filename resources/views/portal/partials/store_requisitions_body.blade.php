@@ -463,55 +463,26 @@
                                 </select>
                                 <span class="form-hint">{{ __('teacher.req.stock_hint') }}</span>
                             </div>
-                            <div id="issueStockInfo" class="sx-req-stock-info" style="display:none;">
-                                <div><span class="sx-req-meta-label">{{ __('teacher.req.package_unit') }}</span> <span id="issuePackageUnit">-</span></div>
-                                <div><span class="sx-req-meta-label">{{ __('teacher.req.available') }}</span> <span id="issueAvailableCount">0</span> {{ __('teacher.req.units') }}</div>
+                            <div class="mt-3 mb-0" id="issueUnitWrap">
+                                <label class="form-label" for="issueUnitSelect">{{ __('teacher.req.request_method') }} <span class="text-danger">*</span></label>
+                                <select class="form-control" id="issueUnitSelect" disabled><option value="">{{ __('teacher.req.pick_item_first') }}</option></select>
                             </div>
-                        </div>
-
-                        <div class="sx-req-section" id="issueLabelsSection" style="display:none;">
-                            <h6 class="sx-req-section-title"><span class="sx-req-step">3</span> {{ __('teacher.req.step_labels') }}</h6>
-                            <label class="form-label">{{ __('teacher.req.select_labels') }} <span class="text-danger">*</span></label>
-                            <div class="store-checkbox-toolbar">
-                                <button type="button" class="btn btn-sm btn-outline-secondary store-check-all-btn" data-target="#issueLabelsList">{{ __('teacher.req.select_all') }}</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary store-check-none-btn" data-target="#issueLabelsList">{{ __('teacher.req.deselect_all') }}</button>
+                            <div class="mt-3 mb-0">
+                                <label class="form-label" for="issueSimpleQty" id="issueSimpleQtyLabel">{{ __('teacher.req.quantity') }} <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="issueSimpleQty" min="1" step="1" value="" disabled>
+                                <small class="form-hint" id="issueSimpleQtyHint">{{ __('teacher.req.pick_item_first') }}</small>
+                                <div class="text-danger small mt-1" id="issueSimpleQtyError" style="display:none;"></div>
                             </div>
-                            <div id="issueLabelsList" class="sx-req-check-list"></div>
-                        </div>
-
-                        <div class="sx-req-section" id="issueTakeSection" style="display:none;">
-                            <h6 class="sx-req-section-title"><span class="sx-req-step">3</span> {{ __('teacher.req.step_method') }}</h6>
-                            <div id="issueTakeChainInfo" class="sx-req-stock-info mb-2" style="display:none;"></div>
-                            <div class="mb-3" id="issueTakeMethodWrap">
-                                <label class="form-label" for="issueTakeMethod">{{ __('teacher.req.request_method') }} <span class="text-danger">*</span></label>
-                                <select class="form-control" id="issueTakeMethod"><option value="">{{ __('teacher.req.choose_method') }}</option></select>
-                            </div>
-                            <div class="mb-3" id="issueTakeTargetWrap" style="display:none;">
-                                <label class="form-label" id="issueTakeTargetLabel" for="issueTakeTarget">{{ __('teacher.req.package_unit') }} <span class="text-danger">*</span></label>
-                                <select class="form-control" id="issueTakeTarget" style="display:none;"></select>
-                                <div class="store-checkbox-toolbar" id="issueTakeTargetToolbar" style="display:none;">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary store-check-all-btn" data-target="#issueTakeTargetList">{{ __('teacher.req.select_all') }}</button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary store-check-none-btn" data-target="#issueTakeTargetList">{{ __('teacher.req.deselect_all') }}</button>
-                                </div>
-                                <div id="issueTakeTargetList" class="issue-take-target-list sx-req-check-list" style="display:none;"></div>
-                                <small class="form-hint d-block" id="issueTakeTargetDetail"></small>
-                            </div>
-                            <div class="mb-0" id="issueTakeQtyWrap">
-                                <label class="form-label" for="issueTakeQty">{{ __('teacher.req.quantity') }} <span class="text-danger">*</span></label>
-                                <input type="number" class="form-control" id="issueTakeQty" min="1" step="1" value="1">
-                                <small class="form-hint" id="issueTakeQtyHint"></small>
-                            </div>
-                            <div id="issueTakeLivePreview" class="sx-req-preview" style="display:none;"></div>
                         </div>
 
                         <div class="sx-req-section" id="issueExpectedReturnSection" style="display:none;">
-                            <h6 class="sx-req-section-title"><span class="sx-req-step">4</span> {{ __('teacher.req.step_return') }}</h6>
+                            <h6 class="sx-req-section-title"><span class="sx-req-step">3</span> {{ __('teacher.req.step_return') }}</h6>
                             <label class="form-label" for="issueExpectedReturnDate">{{ __('teacher.req.expected_return_date') }} <span class="text-danger">*</span></label>
                             <input type="date" class="form-control" id="issueExpectedReturnDate" min="{{ date('Y-m-d') }}">
                         </div>
 
                         <div class="sx-req-section">
-                            <h6 class="sx-req-section-title"><span class="sx-req-step">5</span> {{ __('teacher.req.step_notes') }}</h6>
+                            <h6 class="sx-req-section-title"><span class="sx-req-step">4</span> {{ __('teacher.req.step_notes') }}</h6>
                             <label class="form-label" for="issueNotes">{{ __('teacher.req.optional_notes') }}</label>
                             <textarea class="form-control" id="issueNotes" rows="3" placeholder="{{ __('teacher.req.notes_ph') }}"></textarea>
                         </div>
@@ -539,42 +510,15 @@
                                 <option value="">{{ __('teacher.req.select_item_ph') }}</option>
                             </select>
                         </div>
-                        <div id="issueStockInfo" class="alert alert-light border small py-2" style="display:none;">
-                            <strong>{{ __('teacher.req.package_unit') }}:</strong> <span id="issuePackageUnit">-</span>
-                            &nbsp;|&nbsp;
-                            <strong>{{ __('teacher.req.available') }}:</strong> <span id="issueAvailableCount">0</span> {{ __('teacher.req.units') }}
+                        <div class="form-group" id="issueUnitWrap">
+                            <label class="font-weight-bold" for="issueUnitSelect">{{ __('teacher.req.request_method') }} <span class="text-danger">*</span></label>
+                            <select class="form-control" id="issueUnitSelect" disabled><option value="">{{ __('teacher.req.pick_item_first') }}</option></select>
                         </div>
-                        <div id="issueLabelsSection" style="display:none;">
-                            <label class="font-weight-bold">{{ __('teacher.req.select_labels') }} <span class="text-danger">*</span></label>
-                            <div class="store-checkbox-toolbar">
-                                <button type="button" class="btn btn-sm btn-outline-secondary store-check-all-btn" data-target="#issueLabelsList">{{ __('teacher.req.select_all') }}</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary store-check-none-btn" data-target="#issueLabelsList">{{ __('teacher.req.deselect_all') }}</button>
-                            </div>
-                            <div id="issueLabelsList" class="border p-3" style="max-height:220px;overflow-y:auto;background:#fafafa;"></div>
-                        </div>
-                        <div id="issueTakeSection" style="display:none;">
-                            <label class="font-weight-bold">{{ __('teacher.req.step_method') }}</label>
-                            <div id="issueTakeChainInfo" class="alert alert-light border small py-2 mb-2" style="display:none;"></div>
-                            <div class="form-group mb-2" id="issueTakeMethodWrap">
-                                <label class="font-weight-bold">{{ __('teacher.req.request_method') }} <span class="text-danger">*</span></label>
-                                <select class="form-control" id="issueTakeMethod"><option value="">{{ __('teacher.req.choose_method') }}</option></select>
-                            </div>
-                            <div class="form-group mb-2" id="issueTakeTargetWrap" style="display:none;">
-                                <label class="font-weight-bold" id="issueTakeTargetLabel">{{ __('teacher.req.package_unit') }} <span class="text-danger">*</span></label>
-                                <select class="form-control" id="issueTakeTarget" style="display:none;"></select>
-                                <div class="store-checkbox-toolbar" id="issueTakeTargetToolbar" style="display:none;">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary store-check-all-btn" data-target="#issueTakeTargetList">{{ __('teacher.req.select_all') }}</button>
-                                    <button type="button" class="btn btn-sm btn-outline-secondary store-check-none-btn" data-target="#issueTakeTargetList">{{ __('teacher.req.deselect_all') }}</button>
-                                </div>
-                                <div id="issueTakeTargetList" class="issue-take-target-list border p-3" style="display:none;"></div>
-                                <small class="text-muted d-block mt-1" id="issueTakeTargetDetail"></small>
-                            </div>
-                            <div class="form-group mb-0" id="issueTakeQtyWrap">
-                                <label class="font-weight-bold">{{ __('teacher.req.quantity') }} <span class="text-danger">*</span></label>
-                                <input type="number" class="form-control" id="issueTakeQty" min="1" step="1" value="1">
-                                <small class="text-muted" id="issueTakeQtyHint"></small>
-                            </div>
-                            <div id="issueTakeLivePreview" class="alert alert-info border small py-2 mt-3 mb-0" style="display:none;"></div>
+                        <div class="form-group mb-0">
+                            <label class="font-weight-bold" for="issueSimpleQty" id="issueSimpleQtyLabel">{{ __('teacher.req.quantity') }} <span class="text-danger">*</span></label>
+                            <input type="number" class="form-control" id="issueSimpleQty" min="1" step="1" value="" disabled>
+                            <small class="text-muted" id="issueSimpleQtyHint">{{ __('teacher.req.pick_item_first') }}</small>
+                            <div class="text-danger small mt-1" id="issueSimpleQtyError" style="display:none;"></div>
                         </div>
                         <div id="issueExpectedReturnSection" class="form-group" style="display:none;">
                             <label class="font-weight-bold">{{ __('teacher.req.expected_return_date') }} <span class="text-danger">*</span></label>

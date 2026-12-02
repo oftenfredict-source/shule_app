@@ -4,113 +4,79 @@ namespace App\Services;
 
 use App\Models\StoreMeasurementType;
 use App\Models\StoreUnitOfMeasure;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 class StoreDefaultsService
 {
-    public static function defaults(): array
-    {
-        return [
-            'Quantity' => [
-                'Piece (Pc)', 'Unit', 'Item', 'Pair', 'Set', 'Pack', 'Packet',
-                'Bundle', 'Roll', 'Ream', 'Box', 'Carton', 'Case', 'Dozen', 'Score', 'Gross', 'Lot',
-            ],
-            'Weight' => [
-                'Milligram (mg)', 'Gram (g)', 'Kilogram (kg)', 'Tonne (t)', 'Ounce (oz)', 'Pound (lb)',
-            ],
-            'Length' => [
-                'Millimetre (mm)', 'Centimetre (cm)', 'Metre (m)', 'Kilometre (km)', 'Inch (in)', 'Foot (ft)', 'Yard (yd)',
-            ],
-            'Height' => [
-                'Millimetre (mm)', 'Centimetre (cm)', 'Metre (m)', 'Foot (ft)', 'Inch (in)',
-            ],
-            'Width' => [
-                'Millimetre (mm)', 'Centimetre (cm)', 'Metre (m)', 'Inch (in)', 'Foot (ft)',
-            ],
-            'Depth' => [
-                'Millimetre (mm)', 'Centimetre (cm)', 'Metre (m)',
-            ],
-            'Thickness' => [
-                'Millimetre (mm)', 'Centimetre (cm)', 'Micrometre (µm)',
-            ],
-            'Area' => [
-                'Square Metre (m²)', 'Square Centimetre (cm²)', 'Square Foot (ft²)', 'Square Inch (in²)', 'Acre', 'Hectare',
-            ],
-            'Volume' => [
-                'Millilitre (ml)', 'Litre (L)', 'Cubic Centimetre (cm³)', 'Cubic Metre (m³)', 'Gallon',
-            ],
-            'Capacity' => [
-                'Millilitre (ml)', 'Litre (L)', 'Gallon', 'Barrel', 'Tank',
-            ],
-            'Count' => [
-                'Unit', 'Piece (Pc)', 'Each', 'Head', 'Batch',
-            ],
-            'Percentage' => [
-                'Percent (%)', 'Ratio', 'Fraction',
-            ],
-            'Time' => [
-                'Second', 'Minute', 'Hour', 'Day', 'Week', 'Month', 'Year',
-            ],
-            'Temperature' => [
-                'Celsius (°C)', 'Fahrenheit (°F)', 'Kelvin (K)',
-            ],
-            'Power' => [
-                'Watt (W)', 'Kilowatt (kW)', 'Horsepower (HP)',
-            ],
-            'Energy' => [
-                'Joule (J)', 'Kilojoule (kJ)', 'Kilowatt Hour (kWh)',
-            ],
-            'Pressure' => [
-                'Pascal (Pa)', 'Bar', 'PSI',
-            ],
-            'Density' => [
-                'Kilogram per Cubic Metre (kg/m³)', 'Gram per Cubic Centimetre (g/cm³)',
-            ],
-            'Speed' => [
-                'Metre per Second (m/s)', 'Kilometre per Hour (km/h)', 'Mile per Hour (mph)',
-            ],
-            'Voltage' => [
-                'Volt (V)', 'Millivolt (mV)', 'Kilovolt (kV)',
-            ],
-            'Current' => [
-                'Ampere (A)', 'Milliampere (mA)',
-            ],
-            'Frequency' => [
-                'Hertz (Hz)', 'Kilohertz (kHz)', 'Megahertz (MHz)',
-            ],
-            'Data Size' => [
-                'Byte (B)', 'Kilobyte (KB)', 'Megabyte (MB)', 'Gigabyte (GB)', 'Terabyte (TB)',
-            ],
-            'Package' => [
-                'Box', 'Carton', 'Pallet', 'Crate', 'Bag', 'Sack',
-            ],
-            'Custom' => [],
-        ];
-    }
-
+    /**
+     * Default measurement types are no longer created.
+     * Opening the store removes unused system defaults that were seeded earlier.
+     */
     public static function seedForSchool(int $schoolID): void
     {
-        $exists = StoreMeasurementType::where('schoolID', $schoolID)->exists();
-        if ($exists) {
+        self::removeUnusedSystemDefaults($schoolID);
+    }
+
+    public static function removeUnusedSystemDefaults(int $schoolID): void
+    {
+        $typeIds = StoreMeasurementType::where('schoolID', $schoolID)
+            ->where('is_system', true)
+            ->pluck('measurement_typeID');
+
+        if ($typeIds->isEmpty()) {
             return;
         }
 
-        foreach (self::defaults() as $typeName => $units) {
-            $type = StoreMeasurementType::create([
-                'schoolID' => $schoolID,
-                'type_name' => $typeName,
-                'is_system' => true,
-                'status' => 'Active',
-            ]);
+        $unitIds = StoreUnitOfMeasure::whereIn('measurement_typeID', $typeIds)->pluck('unitID');
+        $usedUnitIds = self::referencedIds($unitIds, [
+            ['store_items', 'unitID'],
+            ['store_item_units', 'unitID'],
+            ['store_item_package_specs', 'unitID'],
+            ['store_stock_units', 'unitID'],
+            ['store_item_incidents', 'unitID'],
+            ['store_requisition_items', 'unitID'],
+        ]);
+        $usedTypeIds = self::referencedIds($typeIds, [
+            ['store_items', 'measurement_typeID'],
+        ]);
 
-            foreach ($units as $unitName) {
-                StoreUnitOfMeasure::create([
-                    'measurement_typeID' => $type->measurement_typeID,
-                    'unit_name' => $unitName,
-                    'abbreviation' => null,
-                    'is_system' => true,
-                    'status' => 'Active',
-                ]);
-            }
+        $deletableUnitIds = $unitIds->diff($usedUnitIds)->values();
+        if ($deletableUnitIds->isNotEmpty()) {
+            StoreUnitOfMeasure::whereIn('unitID', $deletableUnitIds)->delete();
         }
+
+        $typesStillHavingUnits = StoreUnitOfMeasure::whereIn('measurement_typeID', $typeIds)
+            ->pluck('measurement_typeID');
+
+        $deletableTypeIds = $typeIds->diff($usedTypeIds)->diff($typesStillHavingUnits)->values();
+        if ($deletableTypeIds->isNotEmpty()) {
+            StoreMeasurementType::whereIn('measurement_typeID', $deletableTypeIds)->delete();
+        }
+    }
+
+    /**
+     * @param  Collection<int, int|string>  $ids
+     * @param  array<int, array{0: string, 1: string}>  $tables
+     * @return Collection<int, int|string>
+     */
+    private static function referencedIds(Collection $ids, array $tables): Collection
+    {
+        if ($ids->isEmpty()) {
+            return collect();
+        }
+
+        $used = collect();
+        foreach ($tables as [$table, $column]) {
+            if (!Schema::hasTable($table) || !Schema::hasColumn($table, $column)) {
+                continue;
+            }
+            $used = $used->merge(
+                DB::table($table)->whereIn($column, $ids)->pluck($column)
+            );
+        }
+
+        return $used->unique()->values();
     }
 }

@@ -583,6 +583,102 @@
         margin-bottom: 0.5rem;
         pointer-events: auto;
     }
+    /* Add Item in Stock: clean numbered steps */
+    #addItemStockModal .stock-step {
+        background: #fff;
+        border: 1px solid #ecdede;
+        padding: 14px 16px;
+        margin-bottom: 14px;
+    }
+    #addItemStockModal .stock-step-head {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        font-weight: 700;
+        color: #222;
+        margin-bottom: 10px;
+    }
+    #addItemStockModal .stock-step-no {
+        width: 24px;
+        height: 24px;
+        flex: 0 0 24px;
+        border-radius: 50%;
+        background: #940000;
+        color: #fff;
+        font-size: 0.8rem;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+    #addItemStockModal .stock-item-card {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        margin-top: 10px;
+    }
+    #addItemStockModal .stock-item-chip {
+        display: flex;
+        flex-direction: column;
+        background: #faf4f4;
+        border: 1px solid #ecd6d6;
+        padding: 6px 12px;
+        font-size: 0.86rem;
+        min-width: 130px;
+    }
+    #addItemStockModal .stock-item-chip span {
+        color: #777;
+        font-size: 0.7rem;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    #addItemStockModal .stock-received-as {
+        background: #faf4f4;
+        border: 1px solid #ecd6d6;
+        padding: 8px 12px;
+        font-size: 0.92rem;
+    }
+    #addItemStockModal .stock-labels-grid,
+    #addItemStockModal .stock-batch-labels {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+        column-gap: 12px;
+        max-height: 320px;
+        overflow-y: auto;
+    }
+    #addItemStockModal .stock-req-cards {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 10px;
+    }
+    @media (max-width: 575.98px) {
+        #addItemStockModal .stock-req-cards { grid-template-columns: 1fr; }
+    }
+    #addItemStockModal .stock-req-card {
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        text-align: left;
+        background: #fff;
+        border: 2px solid #e3e3e3;
+        padding: 12px 14px;
+        color: #222;
+        cursor: pointer;
+    }
+    #addItemStockModal .stock-req-card small {
+        color: #777;
+        font-size: 0.8rem;
+        line-height: 1.3;
+    }
+    #addItemStockModal .stock-req-card:hover {
+        border-color: #cfa0a0;
+    }
+    #addItemStockModal .stock-req-card.active {
+        border-color: #940000;
+        background: #fff7f7;
+    }
+    #addItemStockModal .stock-req-card.active strong {
+        color: #940000;
+    }
     #addItemStockModal .modal-footer {
         position: relative;
         z-index: 10;
@@ -1797,11 +1893,63 @@
         max-width: min(720px, 96vw) !important;
         width: min(720px, 96vw) !important;
     }
-    #addItemModal .modal-dialog {
-        max-width: min(680px, 96vw) !important;
-        width: min(680px, 96vw) !important;
+    #addItemModal .modal-dialog,
+    #issueItemModal .modal-dialog {
+        max-width: min(1100px, 96vw) !important;
+        width: min(1100px, 96vw) !important;
     }
-    #addItemModal .modal-body {
+    .unit-pack-panel .unit-pack-title {
+        font-size: 1.05rem;
+        font-weight: 800;
+        color: #111 !important;
+        margin-bottom: 0.75rem;
+    }
+    .unit-pack-panel .unit-pack-title i {
+        color: #940000;
+        margin-right: 0.3rem;
+    }
+    .unit-pack-panel .unit-pack-label {
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: #333 !important;
+        margin-bottom: 0.25rem;
+    }
+    .unit-pack-panel .unit-pack-section {
+        font-size: 0.9rem;
+        font-weight: 700;
+        color: #222 !important;
+        margin: 0.6rem 0 0.4rem;
+    }
+    .unit-pack-panel .unit-pack-hint {
+        display: block;
+        font-size: 0.72rem;
+        color: #777 !important;
+        margin-top: 0.25rem;
+    }
+    .unit-pack-panel .unit-pack-hint a {
+        color: #940000 !important;
+        font-weight: 600;
+    }
+    .unit-pack-panel .unit-pack-required:focus,
+    .unit-pack-panel select.unit-pack-required:invalid {
+        border-color: #940000;
+    }
+    .unit-pack-panel .unit-pack-box {
+        background: #fff;
+        border: 1px solid #e8e8e8;
+        border-left: 4px solid #940000;
+        padding: 0.7rem 0.85rem;
+    }
+    .unit-pack-panel .unit-pack-issue-head {
+        margin-bottom: 0.15rem;
+    }
+    .unit-pack-panel .issue-row .issue-row-qty {
+        font-size: 0.85rem;
+        font-weight: 600;
+        color: #333 !important;
+    }
+    #addItemModal .modal-body,
+    #issueItemModal .modal-body {
         background: #f5f5f5 !important;
     }
     #addItemModal .add-item-progress {
@@ -1917,7 +2065,8 @@
         font-size: 0.86rem;
         color: #333 !important;
     }
-    #addItemModal .store-form-step {
+    #addItemModal .store-form-step,
+    #issueItemModal .store-form-step {
         box-shadow: 0 1px 2px rgba(0,0,0,0.03);
     }
     #addItemModal .pkg-chain-card {
@@ -1925,7 +2074,9 @@
         border-color: #f0d0d0;
     }
     #addItemModal .select2-container--bootstrap-5 .select2-selection,
-    #addItemModal .form-control {
+    #addItemModal .form-control,
+    #issueItemModal .select2-container--bootstrap-5 .select2-selection,
+    #issueItemModal .form-control {
         min-height: 44px !important;
         font-size: 0.95rem !important;
     }
@@ -2055,7 +2206,8 @@
                         <a class="list-group-item flex-fill text-center" data-section="section-measurements" @if(empty($storePriv['manage_units'])) style="display:none;" @endif>
                             <i class="fa fa-balance-scale"></i> Units
                         </a>
-                        <a class="list-group-item flex-fill text-center" data-section="section-packages" @if(empty($storePriv['manage_packages'])) style="display:none;" @endif>
+                        {{-- Packages tab hidden: packages are now created automatically from units (Box, Dozen...). --}}
+                        <a class="list-group-item flex-fill text-center d-none" data-section="section-packages" style="display:none !important;">
                             <i class="fa fa-gift"></i> Packages
                         </a>
                         <a class="list-group-item flex-fill text-center" data-section="section-report" @if(empty($storePriv['view_reports'])) style="display:none;" @endif>
@@ -2218,6 +2370,8 @@
                                         ['label' => 'Category', 'value' => $item->category->category_name ?? '-'],
                                         ['label' => 'Measurement Type', 'value' => $item->measurementType->type_name ?? '-'],
                                         ['label' => 'Units of Measure', 'value' => $itemUnits, 'type' => 'tags'],
+                                        ['label' => 'Receiving Unit', 'value' => $item->receivingIssueLabels()['receiving']],
+                                        ['label' => 'Issue Unit', 'value' => $item->receivingIssueLabels()['issue']],
                                         ['label' => 'Has Packages', 'value' => $item->has_packages ? 'Yes' : 'No'],
                                         ['label' => 'Package Details', 'value' => $itemPackages, 'type' => 'tags'],
                                     ],
@@ -2239,6 +2393,8 @@
                                                 data-category="{{ $item->categoryID }}"
                                                 data-type="{{ $item->measurement_typeID }}"
                                                 data-units="{{ $item->units->pluck('unitID')->implode(',') }}"
+                                                data-receiving-unit="{{ $item->receiving_unitID }}"
+                                                data-issue-mode="{{ implode(',', $item->issueTokens()) }}"
                                                 data-has-packages="{{ $item->has_packages ? '1' : '0' }}"><i class="fa fa-edit text-primary"></i> Edit</button>
                                             <button type="button" class="dropdown-item text-danger btn-delete-item" data-id="{{ $item->itemID }}"><i class="fa fa-trash"></i> Delete</button>
                                         </div>
@@ -2282,23 +2438,22 @@
                         <form id="addItemStockForm" novalidate>
                             <div class="modal-body">
                                 <div class="stock-modal-scroll" id="addItemStockScroll">
-                                    <div class="form-group">
-                                        <label class="font-weight-bold">Select Item <span class="text-danger">*</span></label>
+                                    {{-- Step 1: item --}}
+                                    <div class="stock-step">
+                                        <div class="stock-step-head"><span class="stock-step-no">1</span> Choose the item</div>
                                         <select class="form-control stock-form-select" id="stockItemSelect" required>
                                             <option value="">Search or select item...</option>
                                             @foreach($items as $item)
                                                 <option value="{{ $item->itemID }}">{{ $item->item_name }}</option>
                                             @endforeach
                                         </select>
-                                    </div>
-
-                                    <div id="stockItemInfo" class="alert alert-light border small py-2" style="display:none;">
-                                        <strong>Measurement Type:</strong> <span id="stockMeasurementType">-</span>
-                                    </div>
-
-                                    <div class="form-group">
-                                        <label class="font-weight-bold">Store Method <span class="text-danger">*</span></label>
-                                        <select class="form-control" id="stockStoreMethod" required>
+                                        <div id="stockItemInfo" class="stock-item-card" style="display:none;">
+                                            <div class="stock-item-chip"><span>Measurement</span><strong id="stockMeasurementType">-</strong></div>
+                                            <div class="stock-item-chip"><span>Received as</span><strong id="stockReceivingLabel">-</strong></div>
+                                            <div class="stock-item-chip"><span>Issued as</span><strong id="stockIssueLabel">-</strong></div>
+                                        </div>
+                                        {{-- Chosen automatically from how the item was registered --}}
+                                        <select class="d-none" id="stockStoreMethod" required>
                                             <option value="">Select store method...</option>
                                             <option value="package">Package</option>
                                             <option value="unit">Unit Measure</option>
@@ -2307,65 +2462,71 @@
 
                                     <div id="stockPackageError" class="alert alert-danger py-2 small" style="display:none;"></div>
 
-                                    <div id="stockPackageSection" style="display:none;">
-                                        <div class="d-flex justify-content-between align-items-center mb-2">
-                                            <label class="font-weight-bold mb-0">Package Receipts <span class="text-danger">*</span></label>
-                                        </div>
-                                        <p class="text-muted small mb-2">Add each package type received (e.g. 50 Sets and 60 Pieces). Total items are calculated automatically from each package chain.</p>
+                                    {{-- Step 2 (packages): what was received --}}
+                                    <div id="stockPackageSection" class="stock-step" style="display:none;">
+                                        <div class="stock-step-head"><span class="stock-step-no">2</span> How much did you receive?</div>
                                         <div id="stockPackageBatches"></div>
                                         <div id="stockTotalItemsDashboard" class="stock-total-items-dashboard border p-3 mb-3" style="display:none;">
-                                            <div class="stock-hierarchy-title"><i class="fa fa-calculator"></i> Total Items Summary</div>
+                                            <div class="stock-hierarchy-title"><i class="fa fa-calculator"></i> Total received</div>
                                             <div id="stockTotalItemsBody"></div>
                                         </div>
-                                        <div class="stock-sticky-actions">
-                                            <button type="button" class="btn btn-sm btn-primary-custom" id="btnAddStockPackageBatch">
-                                                <i class="fa fa-plus"></i> Add Another Package
-                                            </button>
-                                        </div>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnAddStockPackageBatch" style="display:none;">
+                                            <i class="fa fa-plus"></i> Add another package type
+                                        </button>
                                     </div>
 
-                                    <div id="stockUnitSection" style="display:none;">
-                                        <div class="form-group">
-                                            <label class="font-weight-bold">Unit of Measure <span class="text-danger">*</span></label>
+                                    {{-- Step 2 (single units): what was received --}}
+                                    <div id="stockUnitSection" class="stock-step" style="display:none;">
+                                        <div class="stock-step-head"><span class="stock-step-no">2</span> How much did you receive?</div>
+                                        <div id="stockUnitStatic" class="stock-received-as" style="display:none;"></div>
+                                        <div class="form-group mb-0" id="stockUnitPickWrap">
+                                            <label class="font-weight-bold">Unit <span class="text-danger">*</span></label>
                                             <select class="form-control stock-form-select" id="stockUnitSelect">
                                                 <option value="">Select unit...</option>
                                             </select>
                                         </div>
-                                    </div>
-
-                                    <div id="stockQuantitySection" style="display:none;">
-                                        <div class="form-group">
+                                        <div id="stockQuantitySection" class="mt-3" style="display:none;">
                                             <label class="font-weight-bold" id="stockQuantityLabel">Quantity <span class="text-danger">*</span></label>
                                             <input type="number" class="form-control" id="stockQuantity" min="1" max="500" placeholder="How many?">
                                             <small class="text-muted" id="stockQuantityHint"></small>
                                         </div>
                                     </div>
 
-                                    <div id="stockLabelsSection" style="display:none;">
-                                        <div class="d-flex justify-content-between align-items-center">
-                                            <label class="font-weight-bold mb-0">Labels <span class="text-danger">*</span></label>
+                                    {{-- Step 3: labels --}}
+                                    <div id="stockLabelsSection" class="stock-step" style="display:none;">
+                                        <div class="d-flex justify-content-between align-items-center flex-wrap" style="gap:8px;">
+                                            <div class="stock-step-head mb-0"><span class="stock-step-no">3</span> Name each one (labels)</div>
                                             <label class="mb-0 small d-flex align-items-center" style="gap:8px;">
                                                 <input type="checkbox" id="stockAutoLabels" checked>
-                                                Auto label
+                                                Fill labels automatically
                                             </label>
                                         </div>
-                                        <p class="text-muted small mb-2">Labels zimejazwa automatically (kwa idadi). Uki-hitaji kubadilisha jina, edit tu input husika.</p>
-                                        <div id="stockLabelsContainer"></div>
+                                        <p class="text-muted small mt-2 mb-2">Every item gets its own label so it can be tracked. Edit a label only if you want a different name.</p>
+                                        <div id="stockLabelsContainer" class="stock-labels-grid"></div>
                                     </div>
 
-                                    <div id="stockRequisitionSection" style="display:none;">
-                                        <div class="form-group mb-0">
-                                            <label class="font-weight-bold">Requisition Status <span class="text-danger">*</span></label>
-                                            <select class="form-control" id="stockRequisitionStatus">
-                                                <option value="">Select...</option>
-                                                <option value="can_return">Can Return, item can be returned after use (e.g. books, laptops)</option>
-                                                <option value="cant_return">Can't Return, item is consumed on use (e.g. chalk box, supplies)</option>
-                                            </select>
+                                    {{-- Step 4: requisition policy --}}
+                                    <div id="stockRequisitionSection" class="stock-step" style="display:none;">
+                                        <div class="stock-step-head"><span class="stock-step-no">4</span> After it is used <span class="text-danger ml-1">*</span></div>
+                                        <div class="stock-req-cards">
+                                            <button type="button" class="stock-req-card" data-value="can_return">
+                                                <strong><i class="fa fa-undo"></i> Can be returned</strong>
+                                                <small>Taken for use, then brought back (books, laptops, tools).</small>
+                                            </button>
+                                            <button type="button" class="stock-req-card" data-value="cant_return">
+                                                <strong><i class="fa fa-ban"></i> Used up</strong>
+                                                <small>Consumed when used, not returned (chalk, paper, cleaning supplies).</small>
+                                            </button>
                                         </div>
+                                        <select class="d-none" id="stockRequisitionStatus">
+                                            <option value="">Select...</option>
+                                            <option value="can_return">Can Return</option>
+                                            <option value="cant_return">Can't Return</option>
+                                        </select>
                                     </div>
                                 </div>
                             </div>
-                            <div class="modal-footer">
+                                                        <div class="modal-footer">
                                 <button type="button" class="btn btn-secondary" data-toggle="collapse" data-bs-toggle="collapse" data-target="#addItemStockModal" data-bs-target="#addItemStockModal">Cancel</button>
                                 <button type="submit" class="btn btn-primary-custom" id="btnSaveStock" disabled>
                                     <i class="fa fa-save"></i> Save Stock
@@ -2819,24 +2980,27 @@
                 </div>
             </div>
 
-            {{-- Measurement Types --}}
+            {{-- Units of Measure (a unit is its own measurement: Piece, Box, Dozen, Kilogram...) --}}
             <div id="section-measurements" class="store-section">
                 <div class="store-section-toolbar">
-                    <div class="section-title">Measurement Types & Units of Measure</div>
+                    <div>
+                        <div class="section-title">Units of Measure</div>
+                        <p class="text-muted small mb-0">Piece, Box, Dozen, Kilogram, Paper... Add each unit once and use it when registering items.</p>
+                    </div>
                     <div class="d-flex flex-column flex-sm-row align-items-stretch align-items-sm-center" style="gap:8px;">
                         {!! $storePdfBtn('units') !!}
                         {!! $storeViewToggle('measurementTypesTable') !!}
-                        <button type="button" class="btn btn-sm btn-primary-custom" data-toggle="modal" data-bs-toggle="modal" data-target="#addMeasurementTypeModal" data-bs-target="#addMeasurementTypeModal">
-                            <i class="fa fa-plus"></i> Add Measurement Type
+                        <button type="button" class="btn btn-sm btn-primary-custom" data-toggle="modal" data-bs-toggle="modal" data-target="#addUnitModal" data-bs-target="#addUnitModal">
+                            <i class="fa fa-plus"></i> Add Unit
                         </button>
                     </div>
                 </div>
 
                 <div class="units-search-bar">
-                    <label class="font-weight-bold small mb-2 d-block">Search Measurement Types</label>
+                    <label class="font-weight-bold small mb-2 d-block">Search Units</label>
                     <div class="search-icon-wrap">
                         <i class="fa fa-search"></i>
-                        <input type="text" id="unitMeasureSearch" class="form-control" placeholder="Type to search measurement type...">
+                        <input type="text" id="unitMeasureSearch" class="form-control" placeholder="Type to search unit...">
                     </div>
                     <div id="unitMeasureSearchCount"></div>
                 </div>
@@ -2848,50 +3012,30 @@
                         <thead class="bg-light">
                             <tr>
                                 <th width="50">#</th>
-                                <th>Type Name</th>
-                                <th>Units</th>
+                                <th>Unit</th>
+                                <th>Abbreviation</th>
                                 <th class="store-actions-cell">Actions</th>
                             </tr>
                         </thead>
                         <tbody>
-                            @foreach($measurementTypes as $index => $type)
                             @php
-                                $typeUnitNames = $type->units->pluck('unit_name')->all();
-                                $typeViewMore = [
-                                    'title' => $type->type_name,
-                                    'fields' => [
-                                        ['label' => 'Type Name', 'value' => $type->type_name],
-                                        ['label' => 'Type', 'value' => $type->is_system ? 'Default (System)' : 'Custom'],
-                                        ['label' => 'Units of Measure (' . count($typeUnitNames) . ')', 'value' => $typeUnitNames, 'type' => 'tags'],
-                                    ],
-                                    'units' => $type->units->map(fn ($u) => [
-                                        'unitID' => $u->unitID,
-                                        'unit_name' => $u->unit_name,
-                                        'abbreviation' => $u->abbreviation,
-                                    ])->values(),
-                                ];
+                                $flatUnits = $measurementTypes
+                                    ->flatMap(fn ($t) => $t->units->map(fn ($u) => (object) ['unit' => $u, 'typeID' => $t->measurement_typeID]))
+                                    ->sortBy(fn ($r) => mb_strtolower($r->unit->unit_name))
+                                    ->values();
                             @endphp
-                            <tr class="measurement-type-row" data-type-id="{{ $type->measurement_typeID }}"
-                                data-type-name="{{ strtolower($type->type_name) }}"
-                                data-view-more='@json($typeViewMore)'>
+                            @foreach($flatUnits as $index => $row)
+                            <tr class="measurement-type-row" data-unit-id="{{ $row->unit->unitID }}" data-type-id="{{ $row->typeID }}"
+                                data-type-name="{{ mb_strtolower($row->unit->unit_name) }}">
                                 <td>{{ $index + 1 }}</td>
-                                <td>
-                                    <span class="type-name font-weight-bold">{{ $type->type_name }}</span>
-                                    @if($type->is_system)
-                                        <span class="store-badge-pill store-badge-unit ml-1" style="font-size:10px;">Default</span>
-                                    @else
-                                        <span class="store-badge-pill store-badge-package ml-1" style="font-size:10px;">Custom</span>
-                                    @endif
-                                </td>
-                                <td><span class="text-muted">{{ $type->units->count() }} unit(s)</span></td>
+                                <td><span class="type-name font-weight-bold">{{ $row->unit->unit_name }}</span></td>
+                                <td>{{ $row->unit->abbreviation ?: '-' }}</td>
                                 <td class="store-actions-cell">
                                     <div class="dropdown store-action-dropdown">
                                         <button class="btn btn-sm store-action-toggle" type="button" data-toggle="dropdown" data-bs-toggle="dropdown"><i class="fa fa-ellipsis-v"></i></button>
                                         <div class="dropdown-menu dropdown-menu-right shadow-sm">
-                                            <button type="button" class="dropdown-item store-view-more-trigger"><i class="fa fa-eye text-muted"></i> View More</button>
-                                            <button type="button" class="dropdown-item btn-add-unit" data-type-id="{{ $type->measurement_typeID }}" data-type-name="{{ $type->type_name }}"><i class="fa fa-plus text-success"></i> Add Unit</button>
-                                            <button type="button" class="dropdown-item btn-edit-type" data-id="{{ $type->measurement_typeID }}" data-name="{{ $type->type_name }}"><i class="fa fa-edit text-primary"></i> Edit</button>
-                                            <button type="button" class="dropdown-item text-danger btn-delete-type" data-id="{{ $type->measurement_typeID }}"><i class="fa fa-trash"></i> Delete</button>
+                                            <button type="button" class="dropdown-item btn-edit-unit" data-id="{{ $row->unit->unitID }}" data-name="{{ $row->unit->unit_name }}" data-abbr="{{ $row->unit->abbreviation }}"><i class="fa fa-edit text-primary"></i> Edit</button>
+                                            <button type="button" class="dropdown-item text-danger btn-delete-unit" data-id="{{ $row->unit->unitID }}"><i class="fa fa-trash"></i> Delete</button>
                                         </div>
                                     </div>
                                 </td>
@@ -3253,41 +3397,30 @@
 
 {{-- Add Item Modal --}}
 <div class="modal fade store-modal" id="addItemModal" tabindex="-1">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content border-0 shadow">
             <div class="modal-header">
                 <div>
                     <div class="sx-reg-kicker">Store</div>
                     <h5 class="modal-title" id="addItemModalLabel"><i class="fa fa-plus" aria-hidden="true"></i> Add Store Item</h5>
-                    <p class="mb-0 mt-1 small text-muted" style="color:#666 !important;">Fill step 1 and 2, then Save. Step 3 is optional.</p>
+                    <p class="mb-0 mt-1 small text-muted" style="color:#666 !important;">Fill the item details on the left and the unit &amp; packaging setup on the right, then Save.</p>
                 </div>
                 <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="addItemForm">
                 <div class="modal-body">
-                    <div class="add-item-progress" aria-hidden="true">
-                        <div class="add-item-progress-item is-active"><span>1</span> Basics</div>
-                        <div class="add-item-progress-item"><span>2</span> Units</div>
-                        <div class="add-item-progress-item"><span>3</span> Packages (skip OK)</div>
-                    </div>
-
+                    <div class="row">
+                    <div class="col-lg-5 mb-3 mb-lg-0">
                     <div class="store-form-step" id="addItemStepBasics">
-                        <div class="store-form-step-head">
-                            <span class="store-step-num">1</span>
-                            <div>
-                                <p class="store-step-title">Item name &amp; category</p>
-                                <p class="store-step-hint">Required. This is how the item appears in stock and reports.</p>
-                            </div>
-                        </div>
                         <div class="form-group">
                             <label class="font-weight-bold">Item Name <span class="text-danger">*</span></label>
-                            <input type="text" class="form-control" name="item_name" id="addItemName" required placeholder="Example: A4 Paper, Chalk, Desk">
+                            <input type="text" class="form-control" name="item_name" id="addItemName" required placeholder="e.g. A4 Paper, Chalk, Desk">
                         </div>
                         <div class="form-group mb-0">
                             <label class="font-weight-bold">Category <span class="text-danger">*</span></label>
                             <div class="item-select-field">
                                 <select class="form-control item-form-select" name="categoryID" id="itemCategorySelect" required>
-                                    <option value="">Choose category...</option>
+                                    <option value="">Select Category</option>
                                     @foreach($categories as $cat)
                                         <option value="{{ $cat->categoryID }}">{{ $cat->category_name }}</option>
                                     @endforeach
@@ -3297,92 +3430,13 @@
                             <small class="text-muted d-block mt-1">Cannot find it? Choose “+ Add New Category”.</small>
                         </div>
                     </div>
-
-                    <div class="store-form-step" id="addItemStepUnits">
-                        <div class="store-form-step-head">
-                            <span class="store-step-num">2</span>
-                            <div>
-                                <p class="store-step-title">Measurement &amp; units</p>
-                                <p class="store-step-hint">First choose type, then tick every unit this item uses.</p>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="font-weight-bold">Measurement Type <span class="text-danger">*</span></label>
-                            <div class="item-select-field">
-                                <select class="form-control item-form-select" name="measurement_typeID" id="itemMeasurementTypeSelect" required>
-                                    <option value="">Choose measurement type...</option>
-                                    @foreach($measurementTypes as $type)
-                                        <option value="{{ $type->measurement_typeID }}">{{ $type->type_name }}</option>
-                                    @endforeach
-                                    <option value="__add_type__" class="select-add-option">+ Add New Measurement Type</option>
-                                </select>
-                            </div>
-                        </div>
-                        <div class="form-group mb-0" id="unitSelectGroup">
-                            <label class="font-weight-bold">Units of Measure <span class="text-danger">*</span></label>
-                            <div id="unitSelectWaiting" class="add-item-wait-box">
-                                First choose <strong>Measurement Type</strong> above. Units will appear here as checkboxes.
-                            </div>
-                            <div id="unitSelectReady" style="display:none;">
-                                <p class="mb-2 small" style="color:#444 !important;">
-                                    <strong>Tick every unit this item can use.</strong><br>
-                                    Example: if chalk can be counted as Piece and also as Box, tick both.
-                                </p>
-                                <div id="itemUnitChecks" class="add-item-unit-checks"></div>
-                                <select class="d-none" name="unitIDs[]" id="itemUnitSelect" multiple></select>
-                                <div class="mt-2 d-flex flex-wrap align-items-center" style="gap:8px;">
-                                    <button type="button" class="btn btn-sm btn-outline-secondary" id="btnAddUnitFromItem">
-                                        <i class="fa fa-plus"></i> Add new unit
-                                    </button>
-                                    <small class="text-muted mb-0" id="itemUnitSelectedCount">0 selected</small>
-                                </div>
-                            </div>
-                        </div>
                     </div>
-
+                    <div class="col-lg-7">
                     <div class="store-form-step" id="addItemStepPackages">
-                        <div class="store-form-step-head">
-                            <span class="store-step-num">3</span>
-                            <div>
-                                <p class="store-step-title">Packages <span class="badge badge-light border" style="font-weight:700;color:#666;">Optional — skip for most items</span></p>
-                                <p class="store-step-hint">Leave OFF and click Save Item unless packages sit inside other packages.</p>
-                            </div>
-                        </div>
+                        @include('Admin.partials.store_item_receiving_fields', ['px' => 'add'])
 
-                        <div class="add-item-pkg-explain">
-                            <p class="mb-2"><strong>Most items: skip this step.</strong> Leave the box OFF and click <em>Save Item</em>.</p>
-                            <p class="mb-2 text-muted" style="font-size:0.86rem;">Turn ON only when stock comes nested, for example:</p>
-                            <p class="mb-2" style="font-size:0.86rem;"><em>1 Carton → has 10 Boxes → each Box has 12 Pieces</em></p>
-                            <div class="custom-control custom-checkbox mb-0">
-                                <input type="checkbox" class="custom-control-input" id="hasPackagesCheck" name="has_packages" value="1">
-                                <label class="custom-control-label font-weight-bold" for="hasPackagesCheck">Yes — this item has nested packages</label>
-                            </div>
-                        </div>
-
-                        <div id="packageSpecsSection" class="mt-3" style="display:none;">
-                            <div class="add-item-pkg-howto mb-3">
-                                <strong>Example:</strong> Carton → Box → Piece
-                                <ol class="mb-0 pl-3 mt-1">
-                                    <li>Pick outer package: <strong>Carton</strong> → Yes, has package inside.</li>
-                                    <li>Next level: <strong>Box</strong>, quantity <strong>10</strong> (10 boxes in 1 carton) → Yes again, or No if Box is last.</li>
-                                    <li>Last level: choose <strong>No</strong>, pick unit <strong>Piece</strong>, say how many pieces are in that last package.</li>
-                                </ol>
-                            </div>
-                            <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap" style="gap:8px;">
-                                <div>
-                                    <strong style="color:#111;display:block;">Build structure</strong>
-                                    <small class="text-muted">One structure is enough for almost all items.</small>
-                                </div>
-                                <button type="button" class="btn btn-sm btn-outline-secondary" id="btnManagePackagesFromItem">
-                                    <i class="fa fa-cog"></i> Add/edit package names
-                                </button>
-                            </div>
-                            <div id="packageLiveDashboard" class="pkg-live-dashboard mb-3" style="display:none;"></div>
-                            <div id="packageSpecsBody"></div>
-                            <button type="button" class="btn btn-sm btn-link px-0" id="btnAddPackageSpecRow">
-                                <i class="fa fa-plus"></i> Add a second structure (only if this item has two different packagings)
-                            </button>
-                        </div>
+                    </div>
+                    </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -3408,23 +3462,14 @@
             <form id="editItemForm">
                 <input type="hidden" name="itemID" id="editItemId">
                 <div class="modal-body">
-                    <div class="store-form-intro">
-                        Update item details using the same 3 steps: basics → units → optional packages.
-                    </div>
-
+                    <div class="row">
+                    <div class="col-lg-5 mb-3 mb-lg-0">
                     <div class="store-form-step">
-                        <div class="store-form-step-head">
-                            <span class="store-step-num">1</span>
-                            <div>
-                                <p class="store-step-title">Item basics</p>
-                                <p class="store-step-hint">Name and category for this store item.</p>
-                            </div>
-                        </div>
                         <div class="form-group">
                             <label class="font-weight-bold">Item Name <span class="text-danger">*</span></label>
                             <input type="text" class="form-control" name="item_name" id="editItemName" required>
                         </div>
-                        <div class="form-group mb-0">
+                        <div class="form-group">
                             <label class="font-weight-bold">Category <span class="text-danger">*</span></label>
                             <div class="item-select-field">
                             <select class="form-control item-form-select" name="categoryID" id="editItemCategory" required>
@@ -3434,60 +3479,18 @@
                             </select>
                             </div>
                         </div>
-                    </div>
-
-                    <div class="store-form-step">
-                        <div class="store-form-step-head">
-                            <span class="store-step-num">2</span>
-                            <div>
-                                <p class="store-step-title">How is it measured?</p>
-                                <p class="store-step-hint">Measurement type and units used by this item.</p>
-                            </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="font-weight-bold">Measurement Type <span class="text-danger">*</span></label>
-                            <div class="item-select-field">
-                            <select class="form-control item-form-select" name="measurement_typeID" id="editItemType" required>
-                                @foreach($measurementTypes as $type)
-                                    <option value="{{ $type->measurement_typeID }}">{{ $type->type_name }}</option>
-                                @endforeach
-                            </select>
-                            </div>
-                        </div>
-                        <div class="form-group mb-0">
-                            <label class="font-weight-bold">Units of Measure <span class="text-danger">*</span></label>
-                            <small class="text-muted d-block mb-2">Select all units used for this item.</small>
-                            <div class="item-select-field">
-                            <select class="form-control item-unit-select" name="unitIDs[]" id="editItemUnit" multiple>
-                            </select>
-                            </div>
+                        {{-- Kept (hidden) so legacy multi-unit items keep their units; stock unit chosen in the panel. --}}
+                        <div class="d-none">
+                            <select class="form-control item-unit-select" name="unitIDs[]" id="editItemUnit" multiple></select>
                         </div>
                     </div>
-
+                    </div>
+                    <div class="col-lg-7">
                     <div class="store-form-step">
-                        <div class="store-form-step-head">
-                            <span class="store-step-num">3</span>
-                            <div>
-                                <p class="store-step-title">Packages (optional)</p>
-                                <p class="store-step-hint">Enable only if packaging chains apply.</p>
-                            </div>
-                        </div>
-                        <div class="form-group mb-0">
-                            <div class="custom-control custom-checkbox">
-                                <input type="checkbox" class="custom-control-input" id="editHasPackagesCheck" name="has_packages" value="1">
-                                <label class="custom-control-label font-weight-bold" for="editHasPackagesCheck">This item has packages inside</label>
-                            </div>
-                        </div>
+                        @include('Admin.partials.store_item_receiving_fields', ['px' => 'edit'])
 
-                        <div id="editPackageSpecsSection" class="mt-3" style="display:none;">
-                            <label class="font-weight-bold d-block mb-2">Build structure</label>
-                            <p class="text-muted small mb-2">Outer package → inner package → unit. One structure is enough for most items.</p>
-                            <div id="editPackageLiveDashboard" class="pkg-live-dashboard mb-3" style="display:none;"></div>
-                            <div id="editPackageSpecsBody"></div>
-                            <button type="button" class="btn btn-sm btn-link px-0" id="btnEditAddPackageSpecRow">
-                                <i class="fa fa-plus"></i> Add a second structure (rare)
-                            </button>
-                        </div>
+                    </div>
+                    </div>
                     </div>
                 </div>
                 <div class="modal-footer">
@@ -3554,62 +3557,6 @@
     </div>
 </div>
 
-{{-- Add Measurement Type Modal --}}
-<div class="modal fade store-modal" id="addMeasurementTypeModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-                <div>
-                    <div class="sx-reg-kicker">Store</div>
-                    <h5 class="modal-title">Add Measurement Type</h5>
-                </div>
-                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form id="addMeasurementTypeForm">
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label class="font-weight-bold">Type Name <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" name="type_name" required placeholder="e.g. Custom Packaging">
-                    </div>
-                    <p class="small text-muted mb-0">After saving, add units of measure for this type.</p>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary-custom">Save Type</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-{{-- Edit Measurement Type Modal --}}
-<div class="modal fade store-modal" id="editMeasurementTypeModal" tabindex="-1">
-    <div class="modal-dialog">
-        <div class="modal-content border-0 shadow">
-            <div class="modal-header">
-                <div>
-                    <div class="sx-reg-kicker">Store</div>
-                    <h5 class="modal-title">Edit Measurement Type</h5>
-                </div>
-                <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
-            </div>
-            <form id="editMeasurementTypeForm">
-                <input type="hidden" id="editTypeId">
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label class="font-weight-bold">Type Name</label>
-                        <input type="text" class="form-control" id="editTypeName" required>
-                    </div>
-                </div>
-                <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-primary-custom">Update</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
 {{-- Add Unit Modal --}}
 <div class="modal fade store-modal" id="addUnitModal" tabindex="-1">
     <div class="modal-dialog">
@@ -3617,19 +3564,17 @@
             <div class="modal-header">
                 <div>
                     <div class="sx-reg-kicker">Store</div>
-                    <h5 class="modal-title">Add Unit of Measure</h5>
+                    <h5 class="modal-title">Add Unit</h5>
                 </div>
                 <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="addUnitForm">
-                <input type="hidden" name="measurement_typeID" id="addUnitTypeId">
                 <div class="modal-body">
-                    <p class="small text-muted">For type: <strong id="addUnitTypeName"></strong></p>
                     <div class="form-group">
                         <label class="font-weight-bold">Unit Name <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control" name="unit_name" required placeholder="e.g. Kilogram (kg)">
+                        <input type="text" class="form-control" name="unit_name" required placeholder="e.g. Piece, Box, Dozen, Kilogram">
                     </div>
-                    <div class="form-group">
+                    <div class="form-group mb-0">
                         <label class="font-weight-bold">Abbreviation (optional)</label>
                         <input type="text" class="form-control" name="abbreviation" placeholder="e.g. kg">
                     </div>
@@ -3650,7 +3595,7 @@
             <div class="modal-header">
                 <div>
                     <div class="sx-reg-kicker">Store</div>
-                    <h5 class="modal-title">Edit Unit of Measure</h5>
+                    <h5 class="modal-title">Edit Unit</h5>
                 </div>
                 <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -3661,7 +3606,7 @@
                         <label class="font-weight-bold">Unit Name</label>
                         <input type="text" class="form-control" id="editUnitName" required>
                     </div>
-                    <div class="form-group">
+                    <div class="form-group mb-0">
                         <label class="font-weight-bold">Abbreviation</label>
                         <input type="text" class="form-control" id="editUnitAbbr">
                     </div>
@@ -3742,35 +3687,26 @@
 
 {{-- Add Item in Stock Modal removed: now inline collapse inside section-stock --}}
 
-{{-- Issue Item (Requisition) Modal --}}
+{{-- Issue Item (Requisition) Modal: same layout as Add Store Item --}}
 <div class="modal fade store-modal" id="issueItemModal" tabindex="-1">
-    <div class="modal-dialog modal-lg">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content border-0 shadow">
             <div class="modal-header">
                 <div>
                     <div class="sx-reg-kicker">Store</div>
-                    <h5 class="modal-title"><i class="fa fa-hand-o-right"></i> Issue Item to Requester</h5>
+                    <h5 class="modal-title"><i class="fa fa-hand-o-right" aria-hidden="true"></i> Issue Item to Requester</h5>
+                    <p class="mb-0 mt-1 small text-muted" style="color:#666 !important;">Who receives the item on the left, what and how much on the right, then Issue.</p>
                 </div>
                 <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="issueItemForm">
                 <div class="modal-body">
-                    <div class="store-form-intro">
-                        Follow the steps below: who receives → which item → how much / which package → confirm.
-                    </div>
-
-                    <div class="store-form-step">
-                        <div class="store-form-step-head">
-                            <span class="store-step-num">1</span>
-                            <div>
-                                <p class="store-step-title">Who is receiving?</p>
-                                <p class="store-step-hint">Choose person type, then search and select the person.</p>
-                            </div>
-                        </div>
-                        <div class="row">
-                            <div class="col-md-6">
+                    <div class="row">
+                        <div class="col-lg-5 mb-3 mb-lg-0">
+                            <div class="store-form-step">
+                                <div class="unit-pack-title"><i class="fa fa-user" aria-hidden="true"></i> Who is receiving?</div>
                                 <div class="form-group">
-                                    <label class="font-weight-bold">Recipient Type <span class="text-danger">*</span></label>
+                                    <label class="unit-pack-label">Recipient Type <span class="text-danger">*</span></label>
                                     <select class="form-control" id="issueRecipientType" required>
                                         <option value="">Select type...</option>
                                         <option value="teacher">Teacher</option>
@@ -3778,116 +3714,96 @@
                                         <option value="student">Student</option>
                                     </select>
                                 </div>
-                            </div>
-                            <div class="col-md-6">
                                 <div class="form-group mb-0">
-                                    <label class="font-weight-bold">Select Person <span class="text-danger">*</span></label>
-                                    <select class="form-control issue-form-select" id="issueRecipientSelect" required disabled>
-                                        <option value="">Select recipient type first...</option>
+                                    <label class="unit-pack-label">Select Person <span class="text-danger">*</span></label>
+                                    <div class="item-select-field">
+                                        <select class="form-control issue-form-select" id="issueRecipientSelect" required disabled>
+                                            <option value="">Select recipient type first...</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="store-form-step">
+                                <div class="unit-pack-title"><i class="fa fa-cube" aria-hidden="true"></i> Which item?</div>
+                                <div class="form-group">
+                                    <label class="unit-pack-label">Item Category</label>
+                                    <select class="form-control" id="issueCategoryFilter">
+                                        <option value="" selected>All Categories</option>
+                                        @foreach($categories as $cat)
+                                            <option value="{{ $cat->categoryID }}">{{ $cat->category_name }}</option>
+                                        @endforeach
                                     </select>
+                                    <small class="unit-pack-hint">Optional. Narrows the item list.</small>
+                                </div>
+                                <div class="form-group mb-0">
+                                    <label class="unit-pack-label">Select Item <span class="text-danger">*</span></label>
+                                    <div class="item-select-field">
+                                        <select class="form-control issue-form-select" id="issueItemSelect" required>
+                                            <option value="">Search or select item in stock...</option>
+                                        </select>
+                                    </div>
+                                    <small class="unit-pack-hint">Only items with available stock are listed.</small>
+                                </div>
+                                <div id="issueStockInfo" class="unit-pack-box mt-3 mb-0 small" style="display:none;">
+                                    <div><strong>Received as:</strong> <span id="issuePackageUnit">-</span></div>
+                                    <div><strong>Available:</strong> <span id="issueAvailableCount">0</span> unit(s)</div>
                                 </div>
                             </div>
                         </div>
-                    </div>
 
-                    <div class="store-form-step">
-                        <div class="store-form-step-head">
-                            <span class="store-step-num">2</span>
-                            <div>
-                                <p class="store-step-title">Which item?</p>
-                                <p class="store-step-hint">Filter by category (optional), then pick an item that has stock.</p>
+                        <div class="col-lg-7">
+                            <div class="store-form-step" id="issueLabelsSection" style="display:none;">
+                                <div class="unit-pack-title"><i class="fa fa-tags" aria-hidden="true"></i> Select labels</div>
+                                <p class="unit-pack-hint mb-2">Pick the labels of the stock being issued.</p>
+                                <div class="store-checkbox-toolbar">
+                                    <button type="button" class="btn btn-sm btn-outline-secondary store-check-all-btn" data-target="#issueLabelsList" data-bs-target="#issueLabelsList">Select All</button>
+                                    <button type="button" class="btn btn-sm btn-outline-secondary store-check-none-btn" data-target="#issueLabelsList" data-bs-target="#issueLabelsList">Deselect All</button>
+                                </div>
+                                <div id="issueLabelsList" class="store-form-check-panel"></div>
                             </div>
-                        </div>
-                        <div class="form-group">
-                            <label class="font-weight-bold">Item Category</label>
-                            <select class="form-control" id="issueCategoryFilter">
-                                <option value="" selected>All Categories</option>
-                                @foreach($categories as $cat)
-                                    <option value="{{ $cat->categoryID }}">{{ $cat->category_name }}</option>
-                                @endforeach
-                            </select>
-                            <small class="text-muted">Optional filter to shorten the item list.</small>
-                        </div>
-                        <div class="form-group mb-0">
-                            <label class="font-weight-bold">Select Item <span class="text-danger">*</span></label>
-                            <select class="form-control issue-form-select" id="issueItemSelect" required>
-                                <option value="">Search or select item in stock...</option>
-                            </select>
-                            <small class="text-muted">Only items with available stock are listed.</small>
-                        </div>
-                        <div id="issueStockInfo" class="alert alert-light border small py-2 mt-3 mb-0" style="display:none;">
-                            <strong>Package / Unit:</strong> <span id="issuePackageUnit">-</span>
-                            &nbsp;|&nbsp;
-                            <strong>Available:</strong> <span id="issueAvailableCount">0</span> unit(s)
-                        </div>
-                    </div>
 
-                    <div class="store-form-step" id="issueLabelsSection" style="display:none;">
-                        <div class="store-form-step-head">
-                            <span class="store-step-num">3</span>
-                            <div>
-                                <p class="store-step-title">Select stock label(s)</p>
-                                <p class="store-step-hint">Pick one or more labels from available stock units.</p>
+                            <div class="store-form-step" id="issueTakeSection" style="display:none;">
+                                <div class="unit-pack-title"><i class="fa fa-balance-scale" aria-hidden="true"></i> What is being issued?</div>
+                                <div id="issueTakeChainInfo" class="unit-pack-box mb-3 small" style="display:none;"></div>
+                                <div class="form-group" id="issueTakeMethodWrap">
+                                    <label class="unit-pack-label">Issue as <span class="text-danger">*</span></label>
+                                    <select class="form-control" id="issueTakeMethod">
+                                        <option value="">Choose...</option>
+                                    </select>
+                                </div>
+                                <div class="form-group" id="issueTakeTargetWrap" style="display:none;">
+                                    <label class="unit-pack-label" id="issueTakeTargetLabel">Package / Unit <span class="text-danger">*</span></label>
+                                    <select class="form-control" id="issueTakeTarget" style="display:none;">
+                                        <option value="">Choose...</option>
+                                    </select>
+                                    <div class="store-checkbox-toolbar" id="issueTakeTargetToolbar" style="display:none;">
+                                        <button type="button" class="btn btn-sm btn-outline-secondary store-check-all-btn" data-target="#issueTakeTargetList" data-bs-target="#issueTakeTargetList">Select All</button>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary store-check-none-btn" data-target="#issueTakeTargetList" data-bs-target="#issueTakeTargetList">Deselect All</button>
+                                    </div>
+                                    <div id="issueTakeTargetList" class="issue-take-target-list store-form-check-panel" style="display:none;"></div>
+                                    <small class="unit-pack-hint d-block" id="issueTakeTargetDetail"></small>
+                                </div>
+                                <div class="form-group mb-0" id="issueTakeQtyWrap">
+                                    <label class="unit-pack-label">Quantity <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" id="issueTakeQty" min="1" step="1" value="1">
+                                    <small class="unit-pack-hint" id="issueTakeQtyHint"></small>
+                                    <div class="text-danger small store-qty-error mt-1" style="display:none;"></div>
+                                </div>
+                                <div id="issueTakeLivePreview" class="unit-pack-box mt-3 mb-0 small" style="display:none;"></div>
                             </div>
-                        </div>
-                        <div class="store-checkbox-toolbar">
-                            <button type="button" class="btn btn-sm btn-outline-secondary store-check-all-btn" data-target="#issueLabelsList" data-bs-target="#issueLabelsList">Select All</button>
-                            <button type="button" class="btn btn-sm btn-outline-secondary store-check-none-btn" data-target="#issueLabelsList" data-bs-target="#issueLabelsList">Deselect All</button>
-                        </div>
-                        <div id="issueLabelsList" class="store-form-check-panel"></div>
-                    </div>
 
-                    <div class="store-form-step" id="issueTakeSection" style="display:none;">
-                        <div class="store-form-step-head">
-                            <span class="store-step-num">4</span>
-                            <div>
-                                <p class="store-step-title">What are they taking?</p>
-                                <p class="store-step-hint">Choose method, package/unit, and quantity.</p>
+                            <div class="store-form-step">
+                                <div class="unit-pack-title"><i class="fa fa-calendar" aria-hidden="true"></i> Finish</div>
+                                <div id="issueExpectedReturnSection" class="form-group" style="display:none;">
+                                    <label class="unit-pack-label">Expected Return Date <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" id="issueExpectedReturnDate" min="{{ date('Y-m-d') }}">
+                                </div>
+                                <div class="form-group mb-0">
+                                    <label class="unit-pack-label">Notes</label>
+                                    <textarea class="form-control" id="issueNotes" rows="2" placeholder="Optional"></textarea>
+                                </div>
                             </div>
-                        </div>
-                        <div id="issueTakeChainInfo" class="alert alert-light border small py-2 mb-2" style="display:none;"></div>
-                        <div class="form-group mb-2" id="issueTakeMethodWrap">
-                            <label class="font-weight-bold">Request Method <span class="text-danger">*</span></label>
-                            <select class="form-control" id="issueTakeMethod">
-                                <option value="">Choose request method...</option>
-                            </select>
-                        </div>
-                        <div class="form-group mb-2" id="issueTakeTargetWrap" style="display:none;">
-                            <label class="font-weight-bold" id="issueTakeTargetLabel">Package / Unit <span class="text-danger">*</span></label>
-                            <select class="form-control" id="issueTakeTarget" style="display:none;">
-                                <option value="">Choose...</option>
-                            </select>
-                            <div class="store-checkbox-toolbar" id="issueTakeTargetToolbar" style="display:none;">
-                                <button type="button" class="btn btn-sm btn-outline-secondary store-check-all-btn" data-target="#issueTakeTargetList" data-bs-target="#issueTakeTargetList">Select All</button>
-                                <button type="button" class="btn btn-sm btn-outline-secondary store-check-none-btn" data-target="#issueTakeTargetList" data-bs-target="#issueTakeTargetList">Deselect All</button>
-                            </div>
-                            <div id="issueTakeTargetList" class="issue-take-target-list store-form-check-panel" style="display:none;"></div>
-                            <small class="text-muted d-block mt-1" id="issueTakeTargetDetail"></small>
-                        </div>
-                        <div class="form-group mb-0" id="issueTakeQtyWrap">
-                            <label class="font-weight-bold">Quantity <span class="text-danger">*</span></label>
-                            <input type="number" class="form-control" id="issueTakeQty" min="1" step="1" value="1">
-                            <small class="text-muted" id="issueTakeQtyHint"></small>
-                            <div class="text-danger small store-qty-error mt-1" style="display:none;"></div>
-                        </div>
-                        <div id="issueTakeLivePreview" class="alert alert-info border small py-2 mt-3 mb-0" style="display:none;"></div>
-                    </div>
-
-                    <div class="store-form-step">
-                        <div class="store-form-step-head">
-                            <span class="store-step-num">5</span>
-                            <div>
-                                <p class="store-step-title">Finish</p>
-                                <p class="store-step-hint">Return date (if needed) and optional notes.</p>
-                            </div>
-                        </div>
-                        <div id="issueExpectedReturnSection" class="form-group" style="display:none;">
-                            <label class="font-weight-bold">Expected Return Date <span class="text-danger">*</span></label>
-                            <input type="date" class="form-control" id="issueExpectedReturnDate" min="{{ date('Y-m-d') }}">
-                        </div>
-                        <div class="form-group mb-0">
-                            <label class="font-weight-bold">Notes</label>
-                            <textarea class="form-control" id="issueNotes" rows="2" placeholder="Optional notes about this requisition..."></textarea>
                         </div>
                     </div>
                 </div>
@@ -4695,7 +4611,7 @@
             $count.text('');
             return;
         }
-        $count.text(visibleTypes + ' measurement type(s) found');
+        $count.text(visibleTypes + ' unit(s) found');
         refreshStoreGridIfActive('measurementTypesTable');
     }
 
@@ -4718,25 +4634,20 @@
         ['#itemMeasurementTypeSelect', '#editItemType'].forEach(sel => {
             const $s = $(sel);
             if (!$s.find(`option[value="${type.measurement_typeID}"]`).length) {
-                $s.find(`option[value="${ADD_TYPE_OPT}"]`).before(
-                    new Option(type.type_name, type.measurement_typeID, false, false)
-                );
+                $s.append(new Option(type.type_name, type.measurement_typeID, false, false));
             }
-            ensureAddOptionLast($s, ADD_TYPE_OPT, '+ Add New Measurement Type');
         });
-        initItemFormSelect2($('#itemMeasurementTypeSelect, #editItemType'));
+        // Hidden selects: the type follows the chosen unit, nothing to initialise.
     }
 
+    /** Clear the add form's unit state (units are chosen in "Receiving Unit"; the type follows the unit). */
     function setAddItemUnitsWaiting(isWaiting) {
         if (isWaiting) {
-            $('#unitSelectWaiting').show();
-            $('#unitSelectReady').hide();
             $('#itemUnitChecks').empty();
             $('#itemUnitSelect').empty();
             $('#itemUnitSelectedCount').text('0 selected');
-        } else {
-            $('#unitSelectWaiting').hide();
-            $('#unitSelectReady').show();
+            $('#itemMeasurementTypeSelect').val('');
+            resetReceivingSelects('add');
         }
     }
 
@@ -4756,9 +4667,7 @@
     }
 
     function getAddItemSelectedUnitIds() {
-        return $('#itemUnitChecks .add-item-unit-check:checked').map(function () {
-            return String($(this).val());
-        }).get();
+        return ($('#itemUnitSelect').val() || []).map(String).filter(id => id && !isAddOption(id));
     }
 
     function renderAddItemUnitChecks(units, selectedUnitIds) {
@@ -4768,6 +4677,7 @@
         if (!units || !units.length) {
             $box.html('<div class="text-muted small py-2">No units found for this measurement type. Click “Add new unit”.</div>');
             $('#itemUnitSelectedCount').text('0 selected');
+            refreshReceivingOptions(RECV_CFG.add, { recv: '', issueRows: [] });
             return;
         }
         units.forEach(function (u) {
@@ -4787,6 +4697,7 @@
             }
         });
         $('#itemUnitSelectedCount').text(getAddItemSelectedUnitIds().length + ' selected');
+        refreshReceivingOptions(RECV_CFG.add, { recv: '', issueRows: [] });
     }
 
     async function loadUnits(typeId, $unitSelect, selectedUnitIds, includeAddOption) {
@@ -4828,34 +4739,504 @@
     }
 
     function collectItemFormData(form) {
+        applyBaseUnit(RECV_CFG.add); // sets the measurement type from the chosen unit, so do it before reading the form
         const formData = new FormData(form);
         const unitIDs = getAddItemSelectedUnitIds();
-        const hasPackages = $('#hasPackagesCheck').is(':checked');
-        const pkgResult = hasPackages ? collectPackageSpecs('packageSpecsBody') : { specs: [] };
+        const recv = collectReceivingIssue(RECV_CFG.add);
         return {
             item_name: formData.get('item_name'),
             categoryID: formData.get('categoryID'),
             measurement_typeID: formData.get('measurement_typeID'),
             unitIDs: unitIDs,
-            has_packages: hasPackages,
-            package_specs: pkgResult.specs || [],
-            package_specs_error: pkgResult.error || null,
+            has_packages: !!recv.has_packages,
+            package_specs: recv.package_specs || [],
+            package_specs_error: null,
+            receiving_unitID: recv.receiving_unitID || null,
+            issue_mode: recv.issue_mode || null,
+            receiving_error: recv.error || null,
         };
     }
 
     function collectEditItemFormData() {
+        applyBaseUnit(RECV_CFG.edit);
         const unitIDs = ($('#editItemUnit').val() || []).filter(id => !isAddOption(id));
-        const hasPackages = $('#editHasPackagesCheck').is(':checked');
-        const pkgResult = hasPackages ? collectPackageSpecs('editPackageSpecsBody') : { specs: [] };
+        const recv = collectReceivingIssue(RECV_CFG.edit);
         return {
             item_name: $('#editItemName').val(),
             categoryID: $('#editItemCategory').val(),
             measurement_typeID: $('#editItemType').val(),
             unitIDs: unitIDs,
-            has_packages: hasPackages,
-            package_specs: pkgResult.specs || [],
-            package_specs_error: pkgResult.error || null,
+            has_packages: !!recv.has_packages,
+            package_specs: recv.package_specs || [],
+            package_specs_error: null,
+            receiving_unitID: recv.receiving_unitID || null,
+            issue_mode: recv.issue_mode || null,
+            receiving_error: recv.error || null,
         };
+    }
+
+    // ---------- Unit & Packaging setup (receiving package, counted-in unit, issuing packages) ----------
+    const RECV_CFG = {
+        add: { px: 'add' },
+        edit: { px: 'edit' },
+    };
+
+    function recvEl(cfg, part) {
+        return $('#' + cfg.px + part);
+    }
+
+    function recvUnitName(label) {
+        return String(label || '').replace(/\s*\([^)]*\)\s*$/, '');
+    }
+
+    function recvPackageName(packageID) {
+        const p = storePackagesList.find(x => String(x.packageID) === String(packageID));
+        return p ? p.package_name : 'Package';
+    }
+
+    function recvFormatQty(n) {
+        const num = parseFloat(n);
+        if (!(num > 0)) return '?';
+        return String(Math.round(num * 10000) / 10000);
+    }
+
+    /** Every registered unit of the school (all measurement types), sorted by name. */
+    function getTypeUnits(cfg) {
+        const list = [];
+        (measurementTypesState || []).forEach(function (t) {
+            (t.units || []).forEach(function (u) {
+                list.push({
+                    id: String(u.unitID),
+                    name: String(u.unit_name || ''),
+                    typeId: String(t.measurement_typeID),
+                });
+            });
+        });
+        list.sort((a, b) => a.name.localeCompare(b.name));
+        return list;
+    }
+
+    function unitTypeId(unitId) {
+        const u = getTypeUnits().find(x => x.id === String(unitId));
+        return u ? u.typeId : '';
+    }
+
+    function recvKind(cfg) {
+        const r = recvEl(cfg, 'RecvSelect').val() || '';
+        if (r.indexOf('u:') === 0) return 'u';
+        if (r.indexOf('p:') === 0) return 'p';
+        return '';
+    }
+
+    function recvRefId(cfg) {
+        const r = recvEl(cfg, 'RecvSelect').val() || '';
+        return r.indexOf(':') > -1 ? r.split(':')[1] : '';
+    }
+
+    /** Name of what is received (unit name like Piece/Dozen, or package name). */
+    function recvName(cfg) {
+        const kind = recvKind(cfg);
+        const id = recvRefId(cfg);
+        if (kind === 'p') return recvPackageName(id);
+        if (kind === 'u') {
+            const u = getTypeUnits(cfg).find(x => x.id === String(id));
+            return u ? recvUnitName(u.name) : '';
+        }
+        return '';
+    }
+
+    function recvCountedIn(cfg) {
+        return recvEl(cfg, 'RecvContentUnit').val() || '';
+    }
+
+    /**
+     * True when one received item holds several of another unit (Dozen = 12 Piece).
+     * A plain unit such as Piece is "itself" = 1.
+     */
+    function isContainer(cfg) {
+        const kind = recvKind(cfg);
+        if (kind === 'p') return true;
+        if (kind === 'u') {
+            const c = recvCountedIn(cfg);
+            return !!c && c !== 'self';
+        }
+        return false;
+    }
+
+    /** Package id when the received item is (or matches by name) a saved package, else ''. */
+    function containerPackageId(cfg) {
+        const kind = recvKind(cfg);
+        if (kind === 'p') return recvRefId(cfg);
+        if (kind === 'u' && isContainer(cfg)) {
+            const n = recvName(cfg).trim().toLowerCase();
+            const p = storePackagesList.find(x => String(x.package_name || '').trim().toLowerCase() === n);
+            return p ? String(p.packageID) : '';
+        }
+        return '';
+    }
+
+    /** Unit stock is counted in: the receiving unit itself, or the "Counted in" unit of a container. */
+    function baseUnitId(cfg) {
+        const kind = recvKind(cfg);
+        if (!kind) return '';
+        if (isContainer(cfg)) return recvCountedIn(cfg);
+        return kind === 'u' ? recvRefId(cfg) : '';
+    }
+
+    /** Rebuild the "Counted in" dropdown (a plain unit gets an "Itself = 1" choice). */
+    function rebuildCountedIn(cfg, wanted) {
+        const kind = recvKind(cfg);
+        const refId = recvRefId(cfg);
+        const $cu = recvEl(cfg, 'RecvContentUnit');
+        const prev = wanted !== undefined ? String(wanted || '') : ($cu.val() || '');
+        let units = getTypeUnits(cfg);
+        let html;
+        if (kind === 'u') {
+            units = units.filter(u => u.id !== String(refId));
+            html = '<option value="self">Itself (smallest unit, = 1)</option>';
+        } else {
+            html = '<option value="">Select Unit</option>';
+        }
+        units.forEach(u => {
+            html += `<option value="${u.id}">${escapeHtml(recvUnitName(u.name))}</option>`;
+        });
+        let val = '';
+        if (kind === 'u') {
+            val = (prev && prev !== 'self' && units.some(u => u.id === prev)) ? prev : 'self';
+        } else if (prev && units.some(u => u.id === prev)) {
+            val = prev;
+        } else if (units.length === 1) {
+            val = units[0].id;
+        }
+        setSelectOptions($cu, html, val);
+    }
+
+    function baseUnitName(cfg) {
+        const id = baseUnitId(cfg);
+        if (!id) return '';
+        const u = getTypeUnits(cfg).find(x => x.id === String(id));
+        return u ? recvUnitName(u.name) : '';
+    }
+
+    /** Keep the unit store holding exactly the base unit (add and edit). */
+    function applyBaseUnit(cfg) {
+        const base = String(baseUnitId(cfg) || '');
+        if (!base) return;
+        const baseUnit = getTypeUnits(cfg).find(x => x.id === base);
+        if (!baseUnit) return;
+
+        // The measurement type simply follows the unit.
+        const $type = cfg.px === 'add' ? $('#itemMeasurementTypeSelect') : $('#editItemType');
+        $type.val(baseUnit.typeId);
+
+        const $sel = cfg.px === 'add' ? $('#itemUnitSelect') : $('#editItemUnit');
+        const cur = ($sel.val() || []).map(String);
+        if (cur.length === 1 && cur[0] === base) return;
+        $sel.empty().append(new Option(baseUnit.name, base, true, true));
+        if (cfg.px === 'add') $('#itemUnitSelectedCount').text('1 selected');
+    }
+
+    function resetReceivingSelects(px) {
+        const $els = $('#' + px + 'RecvSelect, #' + px + 'RecvContentUnit');
+        $els.html('<option value="">Select Unit</option>').removeData('sig').val('');
+        initItemFormSelect2($els);
+    }
+
+    /** Set options (rebuilt only when changed) and value; keeps the select2 display in sync. */
+    function setSelectOptions($el, html, value) {
+        const changed = $el.data('sig') !== html;
+        if (changed) {
+            $el.html(html).data('sig', html);
+        }
+        $el.val(value || '');
+        if (changed) {
+            initItemFormSelect2($el);
+        } else if ($el.hasClass('select2-hidden-accessible')) {
+            $el.trigger('change.select2');
+        }
+    }
+
+    /** Rebuild the receiving package and "Counted in" dropdowns. */
+    function refreshReceivingOptions(cfg, keep) {
+        const k = keep || {};
+        const units = getTypeUnits(cfg);
+        const $recv = recvEl(cfg, 'RecvSelect');
+        const $cu = recvEl(cfg, 'RecvContentUnit');
+        let prevRecv = k.recv !== undefined ? k.recv : ($recv.val() || '');
+        const prevCu = k.contentUnit !== undefined ? String(k.contentUnit || '') : ($cu.val() || '');
+
+        // Units and packages are one list: a Piece is a unit, a Dozen is a unit that holds pieces.
+        const unitNames = units.map(u => recvUnitName(u.name).trim().toLowerCase());
+        const extraPackages = storePackagesList.filter(p => unitNames.indexOf(String(p.package_name || '').trim().toLowerCase()) === -1);
+        let recvHtml = '<option value="">Select Unit</option>';
+        units.forEach(u => {
+            recvHtml += `<option value="u:${u.id}">${escapeHtml(recvUnitName(u.name))}</option>`;
+        });
+        extraPackages.forEach(p => {
+            recvHtml += `<option value="p:${p.packageID}">${escapeHtml(p.package_name)}</option>`;
+        });
+
+        // A saved package that has the same name as a unit is shown as that unit.
+        if (prevRecv.indexOf('p:') === 0 && recvHtml.indexOf('value="' + prevRecv + '"') === -1) {
+            const pk = storePackagesList.find(p => 'p:' + p.packageID === prevRecv);
+            const match = pk ? units.find(u => recvUnitName(u.name).trim().toLowerCase() === String(pk.package_name || '').trim().toLowerCase()) : null;
+            if (match) prevRecv = 'u:' + match.id;
+        }
+
+        let recvVal = '';
+        if (prevRecv && recvHtml.indexOf('value="' + prevRecv + '"') > -1) recvVal = prevRecv;
+        else if (!extraPackages.length && units.length === 1) recvVal = 'u:' + units[0].id;
+        setSelectOptions($recv, recvHtml, recvVal);
+
+        rebuildCountedIn(cfg, prevCu);
+
+        applyBaseUnit(cfg);
+        updateReceivingView(cfg, k);
+    }
+
+    function collectIssueRows(cfg) {
+        return recvEl(cfg, 'IssueRows').find('.issue-row').map(function () {
+            return {
+                v: $(this).find('.issue-row-select').val() || '',
+                qty: $(this).find('.issue-row-qty-input').val() || '',
+            };
+        }).get();
+    }
+
+    /** Show/hide blocks and redraw issuing rows. Row values: main (receiving package), item (base unit), q:ID (smaller package). */
+    function updateReceivingView(cfg, keep) {
+        const k = keep || {};
+        const kind = recvKind(cfg);
+        const refId = recvRefId(cfg);
+        const base = baseUnitId(cfg);
+        const baseName = baseUnitName(cfg);
+        const cont = isContainer(cfg);
+        const packName = recvName(cfg);
+        const selfPkgId = containerPackageId(cfg) || refId;
+
+        recvEl(cfg, 'RecvPackWrap').toggle(!!kind);
+        recvEl(cfg, 'RecvPackWrap').find('.recv-pack-name').text(packName || 'Unit');
+        recvEl(cfg, 'RecvQty').closest('.form-group').toggle(cont);
+        recvEl(cfg, 'IssueBlock').toggle(!!base);
+        recvEl(cfg, 'IssueBlock').find('.recv-base-name').text(baseName || 'Stock units');
+
+        const $qty = recvEl(cfg, 'RecvQty');
+        if (k.qty !== undefined && k.qty !== null) $qty.val(k.qty);
+        const total = parseFloat($qty.val());
+        if (cont && total > 0 && baseName) {
+            recvEl(cfg, 'RecvSummary').html('1 <strong>' + escapeHtml(packName) + '</strong> = <strong>'
+                + escapeHtml(recvFormatQty(total)) + '</strong> ' + escapeHtml(baseName));
+        } else if (kind && !cont && baseName) {
+            recvEl(cfg, 'RecvSummary').html('1 <strong>' + escapeHtml(baseName) + '</strong> = <strong>1</strong> '
+                + escapeHtml(baseName));
+        } else {
+            recvEl(cfg, 'RecvSummary').empty();
+        }
+
+        let rows = k.issueRows !== undefined ? k.issueRows.slice() : collectIssueRows(cfg);
+        if (kind && !cont) {
+            rows = [{ v: 'item', qty: '' }];
+        } else if (cont) {
+            const seen = {};
+            let qSeen = false;
+            rows = rows.filter(function (r) {
+                if (!r.v) return true;
+                if (r.v === 'main' || r.v === 'item') {
+                    if (seen[r.v]) return false;
+                    seen[r.v] = true;
+                    return true;
+                }
+                if (r.v.indexOf('q:') === 0) {
+                    if (qSeen || r.v.split(':')[1] === String(selfPkgId)) return false;
+                    qSeen = true;
+                    return true;
+                }
+                return false;
+            });
+            if (!rows.length) rows = [{ v: '', qty: '' }];
+            rows = rows.slice(0, 3);
+        } else {
+            rows = [{ v: '', qty: '' }];
+        }
+
+        const recvLower = String(packName || '').trim().toLowerCase();
+        const baseLower = String(baseName || '').trim().toLowerCase();
+        const otherPackages = storePackagesList.filter(function (p) {
+            const n = String(p.package_name || '').trim().toLowerCase();
+            return String(p.packageID) !== String(selfPkgId) && n !== recvLower && n !== baseLower;
+        });
+        const $box = recvEl(cfg, 'IssueRows').empty();
+        rows.forEach(function (row, idx) {
+            const taken = rows.filter((r, i) => i !== idx && r.v).map(r => r.v);
+            const hasQ = taken.some(t => t.indexOf('q:') === 0);
+            let opts = '<option value="">Select Unit</option>';
+            if (kind && !cont) {
+                opts += '<option value="item">' + escapeHtml(baseName) + '</option>';
+            } else if (cont) {
+                if (taken.indexOf('main') === -1) opts += '<option value="main">' + escapeHtml(packName) + '</option>';
+                if (taken.indexOf('item') === -1) opts += '<option value="item">' + escapeHtml(baseName || 'Stock unit') + '</option>';
+                if (!hasQ) {
+                    otherPackages.forEach(function (p) {
+                        opts += '<option value="q:' + p.packageID + '">' + escapeHtml(p.package_name) + '</option>';
+                    });
+                }
+            }
+
+            let qtyHtml = '';
+            if (row.v === 'main') {
+                qtyHtml = '<span>= ' + escapeHtml(recvFormatQty(total)) + ' ' + escapeHtml(baseName) + '</span>';
+            } else if (row.v === 'item') {
+                qtyHtml = '<span>= 1 ' + escapeHtml(baseName) + '</span>';
+            } else if (row.v.indexOf('q:') === 0) {
+                qtyHtml = '<div class="input-group"><input type="number" class="form-control issue-row-qty-input" min="0.0001" step="any" placeholder="e.g. 12" value="' + escapeHtml(row.qty)
+                    + '"><div class="input-group-append"><span class="input-group-text">' + escapeHtml(baseName) + '</span></div></div>';
+            }
+
+            const $row = $(`
+                <div class="form-row align-items-center issue-row mb-2">
+                    <div class="col-7"><select class="form-control issue-row-select" data-px="${cfg.px}" ${cont ? '' : 'disabled'}>${opts}</select></div>
+                    <div class="col-4 issue-row-qty">${qtyHtml}</div>
+                    <div class="col-1">${rows.length > 1
+                        ? `<button type="button" class="btn btn-sm btn-link text-danger p-0 btn-issue-remove" data-px="${cfg.px}" data-index="${idx}" title="Remove"><i class="fa fa-times"></i></button>`
+                        : ''}</div>
+                </div>`);
+            $row.find('.issue-row-select').val(row.v);
+            $box.append($row);
+        });
+
+        const takenAll = rows.filter(r => r.v).map(r => r.v);
+        const remaining = (takenAll.indexOf('main') === -1 ? 1 : 0)
+            + (takenAll.indexOf('item') === -1 ? 1 : 0)
+            + (!takenAll.some(t => t.indexOf('q:') === 0) && otherPackages.length ? 1 : 0);
+        recvEl(cfg, 'IssueAdd').toggle(cont && rows.length < 3 && rows.every(r => !!r.v) && remaining > 0);
+        recvEl(cfg, 'IssueHint').text(cont
+            ? 'Use + Add to allow more than one (e.g. ' + packName + ' and ' + baseName + '). For a smaller package like Dozen, say how many ' + baseName + ' are in it.'
+            : 'Issued by ' + baseName + '.');
+    }
+
+    function collectReceivingIssue(cfg) {
+        const kind = recvKind(cfg);
+        if (!kind) return { error: 'Choose the receiving unit (e.g. Piece, Box or Dozen).' };
+
+        const base = baseUnitId(cfg);
+        const baseName = baseUnitName(cfg);
+        const cont = isContainer(cfg);
+        if (!base) {
+            return { error: cont ? 'Choose what is counted inside (e.g. Piece).' : 'Choose the receiving unit.' };
+        }
+
+        if (!cont) {
+            return { has_packages: false, package_specs: [], receiving_unitID: parseInt(base, 10), issue_mode: 'item' };
+        }
+
+        const packName = recvName(cfg);
+        const packIdStr = containerPackageId(cfg);
+        const packID = packIdStr ? parseInt(packIdStr, 10) : null;
+        const total = parseFloat(recvEl(cfg, 'RecvQty').val());
+        if (!(total > 0)) return { error: 'Enter how many ' + baseName + ' are in one ' + packName + '.' };
+
+        const rows = collectIssueRows(cfg).filter(r => r.v);
+        if (!rows.length) return { error: 'Choose the issuing package (' + packName + ', ' + baseName + ' or another package).' };
+
+        const tokens = [];
+        let sub = null;
+        for (let i = 0; i < rows.length; i++) {
+            const r = rows[i];
+            if (r.v === 'main') tokens.push('main');
+            else if (r.v === 'item') tokens.push('item');
+            else if (r.v.indexOf('q:') === 0) {
+                const subID = parseInt(r.v.split(':')[1], 10);
+                const subName = recvPackageName(subID);
+                const per = parseFloat(r.qty);
+                if (!(per > 0)) return { error: 'Enter how many ' + baseName + ' are in one ' + subName + '.' };
+                if (per >= total) return { error: 'One ' + subName + ' must hold fewer ' + baseName + ' than one ' + packName + '.' };
+                const count = total / per;
+                if (Math.abs(count - Math.round(count)) > 0.000001) {
+                    return { error: packName + ' (' + recvFormatQty(total) + ') must divide evenly into ' + subName + ' (' + recvFormatQty(per) + ' each).' };
+                }
+                sub = { packageID: subID, per: per, count: Math.round(count) };
+                tokens.push('sub');
+            }
+        }
+        const order = ['main', 'sub', 'item'];
+        const issueMode = order.filter(t => tokens.indexOf(t) > -1).join(',');
+
+        let spec;
+        if (sub) {
+            spec = {
+                packageID: packID,
+                package_name: packName,
+                has_sub_package: true,
+                child: {
+                    packageID: sub.packageID,
+                    has_sub_package: false,
+                    quantity: sub.count,
+                    content_quantity: sub.per,
+                    unitID: parseInt(base, 10),
+                },
+            };
+        } else {
+            spec = { packageID: packID, package_name: packName, has_sub_package: false, quantity: total, unitID: parseInt(base, 10) };
+        }
+
+        return { has_packages: true, package_specs: [spec], receiving_unitID: null, issue_mode: issueMode };
+    }
+
+    /** Convert a saved issue_mode (new "main,sub,item" or older words) into tokens. */
+    function issueTokensFromMode(mode, hasPackages) {
+        const m = String(mode || '');
+        if (!m) return hasPackages ? ['main', 'item'] : ['item'];
+        if (m === 'package') return ['main'];
+        if (m === 'unit') return ['item'];
+        if (m === 'both') return ['main', 'item'];
+        return m.split(',').filter(Boolean);
+    }
+
+    /** Fill the panel from saved item data (edit modal). */
+    function prefillReceivingFromItem(cfg, info) {
+        const root = (info.specs || [])[0];
+        const unitIds = info.unitIds || [];
+
+        if (!info.hasPackages || !root) {
+            const u = info.receivingUnitID || unitIds[0] || '';
+            refreshReceivingOptions(cfg, { recv: u ? 'u:' + u : '', contentUnit: '', issueRows: [] });
+            return;
+        }
+
+        const leafOf = function (node) {
+            while (node && node.has_sub_package && node.child) node = node.child;
+            return node;
+        };
+        const totalInside = function (node) {
+            if (!node) return 0;
+            if (!node.has_sub_package || !node.child) {
+                return parseFloat(node.content_quantity != null ? node.content_quantity : node.quantity) || 0;
+            }
+            const child = node.child;
+            const inner = child.has_sub_package
+                ? totalInside(child)
+                : (parseFloat(child.content_quantity != null ? child.content_quantity : 1) || 0);
+            return (parseFloat(child.quantity) || 1) * inner;
+        };
+
+        const leaf = leafOf(root);
+        const baseId = leaf && leaf.unitID ? String(leaf.unitID) : (unitIds[0] || '');
+        const child = root.has_sub_package ? root.child : null;
+        const twoLevel = !!(child && !child.has_sub_package);
+        const total = root.has_sub_package ? totalInside(root) : root.quantity;
+        const tokens = issueTokensFromMode(info.issueMode, true);
+
+        const rows = [];
+        if (tokens.indexOf('main') > -1) rows.push({ v: 'main', qty: '' });
+        if (twoLevel && tokens.indexOf('sub') > -1) rows.push({ v: 'q:' + child.packageID, qty: child.content_quantity });
+        if (tokens.indexOf('item') > -1) rows.push({ v: 'item', qty: '' });
+
+        refreshReceivingOptions(cfg, {
+            recv: 'p:' + root.packageID,
+            contentUnit: baseId,
+            qty: total,
+            issueRows: rows,
+        });
     }
 
     function getItemUnitsMap(sourceSelectId) {
@@ -5488,6 +5869,15 @@
     function rememberItemPackageSpecs(item) {
         if (!item || !item.itemID) return;
         itemPackageSpecsMap[String(item.itemID)] = item.package_specs_payload || [];
+        // A unit saved as a package (e.g. Dozen) creates a package on the server: keep the local list in sync.
+        const walk = function (node) {
+            if (!node) return;
+            if (node.packageID && !storePackagesList.some(p => String(p.packageID) === String(node.packageID)) && node.package_name) {
+                storePackagesList.push({ packageID: node.packageID, package_name: node.package_name });
+            }
+            walk(node.child);
+        };
+        (item.package_specs_payload || []).forEach(walk);
     }
 
     // Tab navigation
@@ -5720,18 +6110,6 @@
         $('#addCategoryModal').modal('show');
     });
 
-    $('#itemMeasurementTypeSelect').on('change', function () {
-        const val = $(this).val();
-        if (val === ADD_TYPE_OPT) {
-            returnToAddItemAfter = 'type';
-            $(this).val('').trigger('change.select2');
-            $('#addItemModal').modal('hide');
-            $('#addMeasurementTypeModal').modal('show');
-            return;
-        }
-        loadUnits(val, $('#itemUnitSelect'), []);
-    });
-
     $(document).on('change', '#itemUnitChecks .add-item-unit-check', function () {
         syncAddItemUnitSelectFromChecks();
         if ($('#hasPackagesCheck').is(':checked')) {
@@ -5739,7 +6117,8 @@
         }
     });
 
-    $('#btnAddUnitFromItem').on('click', function () {
+    $('#btnAddUnitFromItem').on('click', function (e) {
+        e.preventDefault();
         openAddUnitFromItemForm();
     });
 
@@ -5753,6 +6132,59 @@
         if ($('#editHasPackagesCheck').is(':checked')) {
             refreshPackageSpecRowUnits('editPackageSpecsBody', '#editItemUnit');
         }
+    });
+
+    // Receiving / issue unit fields
+    ['add', 'edit'].forEach(function (key) {
+        const cfg = RECV_CFG[key];
+        $(document).on('change', '#' + cfg.px + 'RecvSelect', function () {
+            rebuildCountedIn(cfg, recvKind(cfg) === 'u' ? 'self' : undefined);
+            applyBaseUnit(cfg);
+            updateReceivingView(cfg, { issueRows: [] });
+        });
+        $(document).on('change', '#' + cfg.px + 'RecvContentUnit', function () {
+            applyBaseUnit(cfg);
+            updateReceivingView(cfg);
+        });
+        $(document).on('change input', '#' + cfg.px + 'RecvQty', function () {
+            updateReceivingView(cfg);
+        });
+    });
+
+    $(document).on('change', '.issue-row-select', function () {
+        const cfg = RECV_CFG[$(this).data('px')];
+        if (cfg) updateReceivingView(cfg);
+    });
+
+    $(document).on('click', '.btn-issue-add', function () {
+        const cfg = RECV_CFG[$(this).data('px')];
+        if (!cfg) return;
+        const rows = collectIssueRows(cfg);
+        rows.push({ v: '', qty: '' });
+        updateReceivingView(cfg, { issueRows: rows });
+    });
+
+    $(document).on('click', '.btn-issue-remove', function () {
+        const cfg = RECV_CFG[$(this).data('px')];
+        if (!cfg) return;
+        const rows = collectIssueRows(cfg);
+        rows.splice(parseInt($(this).data('index'), 10), 1);
+        updateReceivingView(cfg, { issueRows: rows });
+    });
+
+    $(document).on('click', '.btn-recv-manage-packages', function (e) {
+        e.preventDefault();
+        const px = $(this).data('px');
+        if (px === 'edit') {
+            $('#editItemModal').modal('hide');
+        } else {
+            $('#addItemModal').modal('hide');
+        }
+        document.querySelectorAll('.store-menu .list-group-item').forEach(t => t.classList.remove('active'));
+        document.querySelector('[data-section="section-packages"]').classList.add('active');
+        document.querySelectorAll('.store-section').forEach(s => s.classList.remove('active'));
+        document.getElementById('section-packages').classList.add('active');
+        $('#addPackagesModal').modal('show');
     });
 
     $('#hasPackagesCheck').on('change', function () {
@@ -5806,10 +6238,6 @@
         $('#addPackagesModal').modal('show');
     });
 
-    $('#editItemType').on('change', function () {
-        loadUnits($(this).val(), $('#editItemUnit'), [], false);
-    });
-
     // Add item
     $('#addItemForm').on('submit', async function (e) {
         e.preventDefault();
@@ -5818,8 +6246,12 @@
             showAlert('Please select a valid category and measurement type.', 'danger');
             return;
         }
+        if (data.receiving_error) {
+            showAlert(data.receiving_error, 'danger');
+            return;
+        }
         if (!data.unitIDs.length) {
-            showAlert('Select at least one unit of measure.', 'danger');
+            showAlert('Choose the receiving unit.', 'danger');
             return;
         }
         if (data.has_packages && data.package_specs_error) {
@@ -5833,6 +6265,7 @@
         try {
             const payload = { ...data };
             delete payload.package_specs_error;
+            delete payload.receiving_error;
             const json = await postJson(routes.itemsStore, payload);
             showAlert(json.message, 'success');
             $('#addItemModal').modal('hide');
@@ -5847,6 +6280,7 @@
             $('#hasPackagesCheck').prop('checked', false);
             $('#packageSpecsSection').hide();
             clearPackageSpecs('packageSpecsBody');
+            refreshReceivingOptions(RECV_CFG.add, { recv: '', issueRows: [] });
             upsertStoreTableRow('itemsTable', `tr[data-item-id="${json.item.itemID}"]`, buildItemRow(json.item));
             syncStoreItemsList(json.item);
             rememberItemPackageSpecs(json.item);
@@ -5868,16 +6302,15 @@
         $('#editItemCategory').val(btn.data('category'));
         $('#editItemType').val(btn.data('type'));
         const hasPackages = String(btn.data('has-packages')) === '1';
-        $('#editHasPackagesCheck').prop('checked', hasPackages);
-        initItemFormSelect2($('#editItemCategory, #editItemType'));
-        await loadUnits(btn.data('type'), $('#editItemUnit'), unitIds, false);
-        if (hasPackages) {
-            $('#editPackageSpecsSection').show();
-            loadPackageSpecs('editPackageSpecsBody', '#editItemUnit', packageSpecs);
-        } else {
-            $('#editPackageSpecsSection').hide();
-            clearPackageSpecs('editPackageSpecsBody');
-        }
+        initItemFormSelect2($('#editItemCategory'));
+        $('#editItemUnit').empty();
+        prefillReceivingFromItem(RECV_CFG.edit, {
+            hasPackages: hasPackages,
+            specs: packageSpecs,
+            receivingUnitID: btn.data('receiving-unit') ? String(btn.data('receiving-unit')) : '',
+            issueMode: String(btn.data('issue-mode') || ''),
+            unitIds: unitIds,
+        });
         $('#editItemModal').modal('show');
     });
 
@@ -5885,8 +6318,12 @@
         e.preventDefault();
         const id = $('#editItemId').val();
         const data = collectEditItemFormData();
+        if (data.receiving_error) {
+            showAlert(data.receiving_error, 'danger');
+            return;
+        }
         if (!data.unitIDs.length) {
-            showAlert('Select at least one unit of measure.', 'danger');
+            showAlert('Choose the receiving unit.', 'danger');
             return;
         }
         if (data.has_packages && data.package_specs_error) {
@@ -5900,6 +6337,7 @@
         try {
             const payload = { ...data };
             delete payload.package_specs_error;
+            delete payload.receiving_error;
             const json = await postJson(routes.itemsUpdate(id), payload);
             showAlert(json.message, 'success');
             $('#editItemModal').modal('hide');
@@ -6014,78 +6452,26 @@
         }
     });
 
-    // Measurement types
-    $('#addMeasurementTypeForm').on('submit', async function (e) {
-        e.preventDefault();
-        const data = Object.fromEntries(new FormData(this));
-        try {
-            const json = await postJson(routes.typesStore, data);
-            showAlert(json.message, 'success');
-            $('#addMeasurementTypeModal').modal('hide');
-            this.reset();
-            const type = {
-                measurement_typeID: json.measurement_type.measurement_typeID,
-                type_name: json.measurement_type.type_name,
-                is_system: !!json.measurement_type.is_system,
-                units: [],
-            };
-            measurementTypesState.push(type);
-            upsertStoreTableRow('measurementTypesTable', `tr[data-type-id="${type.measurement_typeID}"]`, buildMeasurementTypeRow(type));
-            refreshTypeSelects(json.measurement_type);
-            if (returnToAddItemAfter === 'type') {
-                returnToAddItemAfter = null;
-                $('#addItemModal').modal('show');
-                $('#itemMeasurementTypeSelect').val(json.measurement_type.measurement_typeID).trigger('change');
-            }
-        } catch (err) {
-            showAlert(err.message, 'danger');
-        }
-    });
+    // Units (a unit is its own measurement; the type behind it is created automatically)
+    function unitRowPayload(type, unit) {
+        return {
+            unitID: unit.unitID,
+            measurement_typeID: type.measurement_typeID,
+            unit_name: unit.unit_name,
+            abbreviation: unit.abbreviation || '',
+        };
+    }
 
-    $(document).on('click', '.btn-edit-type', function () {
-        $('#editTypeId').val($(this).data('id'));
-        $('#editTypeName').val($(this).data('name'));
-        $('#editMeasurementTypeModal').modal('show');
-    });
-
-    $('#editMeasurementTypeForm').on('submit', async function (e) {
-        e.preventDefault();
-        const id = $('#editTypeId').val();
-        try {
-            const json = await postJson(routes.typesUpdate(id), { type_name: $('#editTypeName').val() });
-            showAlert(json.message, 'success');
-            const type = measurementTypesState.find(t => String(t.measurement_typeID) === String(id));
-            if (type) {
-                type.type_name = json.measurement_type.type_name;
-                refreshMeasurementTypeRow(id);
-            }
-            $('#editMeasurementTypeModal').modal('hide');
-            refreshTypeSelects(json.measurement_type);
-        } catch (err) {
-            showAlert(err.message, 'danger');
-        }
-    });
-
-    $(document).on('click', '.btn-delete-type', async function () {
-        if (!(await storeConfirm('Delete this measurement type and all its units?', 'Delete measurement type'))) return;
-        const id = $(this).data('id');
-        try {
-            const json = await postJson(routes.typesDelete(id), {});
-            showAlert(json.message, 'success');
-            measurementTypesState = measurementTypesState.filter(t => String(t.measurement_typeID) !== String(id));
-            removeStoreTableRow('measurementTypesTable', `tr[data-type-id="${id}"]`);
-            $(`#itemMeasurementTypeSelect option[value="${id}"], #editItemType option[value="${id}"]`).remove();
-        } catch (err) {
-            showAlert(err.message, 'danger');
-        }
-    });
-
-    // Units
-    $(document).on('click', '.btn-add-unit', function () {
-        $('#addUnitTypeId').val($(this).data('type-id'));
-        $('#addUnitTypeName').text($(this).data('type-name'));
-        $('#addUnitModal').modal('show');
-    });
+    function refreshUnitRow(unitID) {
+        let found = null;
+        measurementTypesState.forEach(function (t) {
+            (t.units || []).forEach(function (u) {
+                if (String(u.unitID) === String(unitID)) found = unitRowPayload(t, u);
+            });
+        });
+        if (!found) return;
+        upsertStoreTableRow('measurementTypesTable', `tr[data-unit-id="${unitID}"]`, buildUnitRow(found));
+    }
 
     $('#addUnitForm').on('submit', async function (e) {
         e.preventDefault();
@@ -6095,24 +6481,27 @@
             showAlert(json.message, 'success');
             $('#addUnitModal').modal('hide');
             this.reset();
-            const typeId = json.unit.measurement_typeID || $('#addUnitTypeId').val();
-            const type = measurementTypesState.find(t => String(t.measurement_typeID) === String(typeId));
-            if (type) {
-                type.units.push({
-                    unitID: json.unit.unitID,
-                    unit_name: json.unit.unit_name,
-                    abbreviation: json.unit.abbreviation || '',
-                });
-                refreshMeasurementTypeRow(typeId);
+            const typeId = json.unit.measurement_typeID;
+            let type = measurementTypesState.find(t => String(t.measurement_typeID) === String(typeId));
+            if (!type) {
+                type = {
+                    measurement_typeID: typeId,
+                    type_name: (json.measurement_type && json.measurement_type.type_name) || json.unit.unit_name,
+                    is_system: false,
+                    units: [],
+                };
+                measurementTypesState.push(type);
+                refreshTypeSelects(type);
             }
+            type.units.push({
+                unitID: json.unit.unitID,
+                unit_name: json.unit.unit_name,
+                abbreviation: json.unit.abbreviation || '',
+            });
+            refreshUnitRow(json.unit.unitID);
             if (returnToAddItemAfter === 'unit') {
-                const previous = typeof getAddItemSelectedUnitIds === 'function'
-                    ? getAddItemSelectedUnitIds()
-                    : (($('#itemUnitSelect').val() || []).filter(id => !isAddOption(id)));
-                const merged = [...new Set([...previous.map(String), String(json.unit.unitID)])];
                 returnToAddItemAfter = null;
                 $('#addItemModal').modal('show');
-                await loadUnits(typeId, $('#itemUnitSelect'), merged);
             }
         } catch (err) {
             showAlert(err.message, 'danger');
@@ -6137,15 +6526,15 @@
             });
             showAlert(json.message, 'success');
             $('#editUnitModal').modal('hide');
-            const type = measurementTypesState.find(t => (t.units || []).some(u => String(u.unitID) === String(id)));
-            if (type) {
-                const unit = type.units.find(u => String(u.unitID) === String(id));
-                if (unit) {
-                    unit.unit_name = json.unit.unit_name;
-                    unit.abbreviation = json.unit.abbreviation || '';
-                }
-                refreshMeasurementTypeRow(type.measurement_typeID);
-            }
+            measurementTypesState.forEach(function (t) {
+                (t.units || []).forEach(function (u) {
+                    if (String(u.unitID) === String(id)) {
+                        u.unit_name = json.unit.unit_name;
+                        u.abbreviation = json.unit.abbreviation || '';
+                    }
+                });
+            });
+            refreshUnitRow(id);
         } catch (err) {
             showAlert(err.message, 'danger');
         }
@@ -6158,12 +6547,11 @@
             const json = await postJson(routes.unitsDelete(unitId), {});
             showAlert(json.message, 'success');
             $('#storeViewMoreModal').modal('hide');
-            const typeId = json.measurement_typeID;
-            const type = measurementTypesState.find(t => String(t.measurement_typeID) === String(typeId));
-            if (type) {
-                type.units = (type.units || []).filter(u => String(u.unitID) !== String(unitId));
-                refreshMeasurementTypeRow(typeId);
-            }
+            measurementTypesState.forEach(function (t) {
+                t.units = (t.units || []).filter(u => String(u.unitID) !== String(unitId));
+            });
+            measurementTypesState = measurementTypesState.filter(t => (t.units || []).length > 0 || String(t.measurement_typeID) !== String(json.measurement_typeID) || !json.type_removed);
+            removeStoreTableRow('measurementTypesTable', `tr[data-unit-id="${unitId}"]`);
         } catch (err) {
             showAlert(err.message, 'danger');
         }
@@ -6353,6 +6741,9 @@
     function updateStockSaveButton() {
         const method = $('#stockStoreMethod').val();
         const reqStatus = $('#stockRequisitionStatus').val();
+        $('#stockRequisitionSection .stock-req-card').each(function () {
+            $(this).toggleClass('active', !!reqStatus && String($(this).data('value')) === String(reqStatus));
+        });
 
         if (!method || !selectedStockItem || !reqStatus) {
             $('#btnSaveStock').prop('disabled', true);
@@ -6539,8 +6930,14 @@
         }
 
         $('#stockMeasurementType').text(selectedStockItem.measurement_type || '-');
+        $('#stockReceivingLabel').text(selectedStockItem.receiving_label || '-');
+        $('#stockIssueLabel').text(selectedStockItem.issue_label || '-');
         $('#stockItemInfo').show();
-        updateStockSaveButton();
+
+        // Receiving unit: pick the store method automatically (box with pieces, or plain unit like Piece).
+        const autoMethod = selectedStockItem.has_packages ? 'package' : 'unit';
+        $('#stockStoreMethod').val(autoMethod);
+        onStockMethodChange();
     }
 
     function buildStockPackageSelectOptions() {
@@ -6554,8 +6951,10 @@
     }
 
     function renumberStockPackageBatches() {
-        collectStockBatchRows().forEach(($card, index) => {
-            $card.find('.stock-batch-card-head .stock-batch-title').text('Package Receipt #' + (index + 1));
+        const allCards = collectStockBatchRows();
+        allCards.forEach(($card, index) => {
+            $card.find('.stock-batch-card-head .stock-batch-title').text('Package type #' + (index + 1));
+            $card.find('.stock-batch-card-head').toggle(allCards.length > 1);
             $card.find('.btn-remove-stock-batch').toggle(index > 0);
         });
     }
@@ -6573,28 +6972,41 @@
                             <i class="fa fa-times"></i> Remove
                         </button>
                     </div>
-                    <div class="form-group mb-2">
-                        <label class="font-weight-bold">Package <span class="text-danger">*</span></label>
+                    <div class="form-group mb-2 stock-batch-package-group">
+                        <label class="font-weight-bold">Package type <span class="text-danger">*</span></label>
                         <select class="form-control stock-batch-package-select" data-batch-id="${batchId}">
                             ${buildStockPackageSelectOptions()}
                         </select>
                     </div>
                     <div class="stock-batch-hierarchy border p-2 mb-2" style="display:none;background:#fff;"></div>
                     <div class="form-group mb-2 stock-batch-qty-wrap" style="display:none;">
-                        <label class="font-weight-bold">Number of Packages <span class="text-danger">*</span></label>
+                        <label class="font-weight-bold stock-batch-qty-label">How many did you receive? <span class="text-danger">*</span></label>
                         <input type="number" class="form-control stock-batch-qty" data-batch-id="${batchId}" min="1" max="500" placeholder="How many?">
-                        <small class="text-muted">Enter how many of this package type you are receiving.</small>
+                        <small class="text-muted">Maximum 500 at a time.</small>
                     </div>
                     <div class="stock-batch-labels-section" style="display:none;">
                         <label class="font-weight-bold d-block">Labels <span class="text-danger">*</span></label>
-                        <p class="text-muted small mb-2">Enter a unique label for each package received.</p>
+                        <p class="text-muted small mb-2">Give each one a unique label.</p>
                         <div class="stock-batch-labels"></div>
                     </div>
                 </div>
             `;
             $('#stockPackageBatches').append(html);
-            initStockBatchPackageSelect($(`#stockPackageBatches .stock-batch-card[data-batch-id="${batchId}"] .stock-batch-package-select`));
+            const $newCard = $(`#stockPackageBatches .stock-batch-card[data-batch-id="${batchId}"]`);
+            const $pkgSelect = $newCard.find('.stock-batch-package-select');
+            initStockBatchPackageSelect($pkgSelect);
             renumberStockPackageBatches();
+
+            // Only one package type: pick it for the user and hide the choice.
+            const stockableCount = getStockablePackages(selectedStockItem).length;
+            $('#btnAddStockPackageBatch').toggle(stockableCount > 1);
+            if (stockableCount === 1) {
+                const only = getStockablePackages(selectedStockItem)[0];
+                $pkgSelect.val(String(only.specID || only.packageID)).trigger('change.select2');
+                $newCard.find('.stock-batch-package-group').hide();
+                onStockBatchPackageChange($newCard);
+                return;
+            }
             updateStockTotalItemsDashboard();
             updateStockSaveButton();
         });
@@ -6627,12 +7039,25 @@
         } else {
             const $unit = $('#stockUnitSelect');
             $unit.empty().append('<option value="">Select unit...</option>');
-            (selectedStockItem.units || []).forEach(u => {
-                $unit.append(new Option(u.unit_name, u.unitID, false, false));
+            const receivingUnitId = selectedStockItem.receiving_unitID ? String(selectedStockItem.receiving_unitID) : '';
+            let stockUnitList = selectedStockItem.units || [];
+            if (receivingUnitId) {
+                const only = stockUnitList.filter(u => String(u.unitID) === receivingUnitId);
+                if (only.length) stockUnitList = only;
+            }
+            stockUnitList.forEach(u => {
+                $unit.append(new Option(u.unit_name, u.unitID, false, stockUnitList.length === 1));
             });
+            if (stockUnitList.length === 1) {
+                $unit.val(String(stockUnitList[0].unitID));
+            }
             $('#stockUnitSection').show();
-            $('#stockQuantityLabel').text('Quantity');
-            $('#stockQuantityHint').text('Enter how many individual units you are receiving (e.g. 5 hoes, 3 laptops).');
+            const singleUnit = stockUnitList.length === 1 ? stockUnitList[0] : null;
+            $('#stockUnitPickWrap').toggle(!singleUnit);
+            $('#stockUnitStatic').toggle(!!singleUnit)
+                .html(singleUnit ? 'Received in: <strong>' + escapeHtml(singleUnit.unit_name) + '</strong>' : '');
+            $('#stockQuantityLabel').html('Quantity' + (singleUnit ? ' (' + escapeHtml(singleUnit.unit_name) + ')' : '') + ' <span class="text-danger">*</span>');
+            $('#stockQuantityHint').text('Enter how many you are receiving (e.g. 5 hoes, 3 laptops).');
             if ($unit.hasClass('select2-hidden-accessible')) {
                 $unit.select2('destroy');
             }
@@ -6644,6 +7069,8 @@
                 minimumResultsForSearch: 0,
                 dropdownParent: $('#addItemStockModal'),
             });
+            // Only one unit: no need to choose it, go straight to the quantity.
+            if (singleUnit) onStockUnitChange();
         }
         updateStockSaveButton();
     }
@@ -6773,6 +7200,7 @@
             renderStockBatchHierarchy($card, spec, 0);
 
             if (spec) {
+                $card.find('.stock-batch-qty-label').html('How many ' + escapeHtml(spec.package_name) + ' did you receive? <span class="text-danger">*</span>');
                 $card.find('.stock-batch-qty-wrap').show();
             }
             updateStockTotalItemsDashboard();
@@ -6959,6 +7387,9 @@
 
     $(document).on('input', '.stock-label-input, .stock-batch-label-input', updateStockSaveButton);
     $('#stockRequisitionStatus').on('change', updateStockSaveButton);
+    $(document).on('click', '#stockRequisitionSection .stock-req-card', function () {
+        $('#stockRequisitionStatus').val(String($(this).data('value'))).trigger('change');
+    });
     $('#stockAutoLabels').on('change', function () {
         // Only auto-fill missing values; never overwrite user's edits.
         withStockModalScrollPreserved(function () {
@@ -6993,7 +7424,7 @@
     $(document).on('click', '#btnSaveStock', function (e) {
         if ($(this).prop('disabled')) {
             e.preventDefault();
-            showAlert('Jaza package/quantity, labels, na Requisition Status kabla ya Save Stock.', 'warning');
+            showAlert('Fill in the quantity, labels and what happens after use before saving.', 'warning');
             return;
         }
         // Ensure form submit handler runs
@@ -7004,7 +7435,7 @@
     $('#addItemStockForm').on('submit', async function (e) {
         e.preventDefault();
         if ($('#btnSaveStock').prop('disabled')) {
-            showAlert('Jaza package/quantity, labels, na Requisition Status kabla ya Save Stock.', 'warning');
+            showAlert('Fill in the quantity, labels and what happens after use before saving.', 'warning');
             return;
         }
         const $btn = $('#btnSaveStock');
@@ -7013,7 +7444,7 @@
         const requisitionStatus = $('#stockRequisitionStatus').val();
 
         if (!selectedStockItem || !method || !requisitionStatus) {
-            showAlert('Chagua item, store method, na return policy.', 'danger');
+            showAlert('Choose the item and what happens after it is used.', 'danger');
             $btn.prop('disabled', false).html('<i class="fa fa-save"></i> Save Stock');
             updateStockSaveButton();
             return;
@@ -7052,25 +7483,25 @@
             }
             for (const batch of batches) {
                 if (!batch.packageID && !batch.package_specID) {
-                    showAlert('Chagua package type kwa kila receipt.', 'danger');
+                    showAlert('Choose the package type.', 'danger');
                     $btn.prop('disabled', false).html('<i class="fa fa-save"></i> Save Stock');
                     updateStockSaveButton();
                     return;
                 }
                 if (!(batch.quantity > 0) || batch.quantity > 500) {
-                    showAlert('Idadi ya package lazima iwe kati ya 1 na 500.', 'danger');
+                    showAlert('The quantity must be between 1 and 500.', 'danger');
                     $btn.prop('disabled', false).html('<i class="fa fa-save"></i> Save Stock');
                     updateStockSaveButton();
                     return;
                 }
                 if ((batch.labels || []).length !== batch.quantity) {
-                    showAlert('Idadi ya labels lazima ilingane na quantity kwa kila package receipt.', 'danger');
+                    showAlert('The number of labels must match the quantity.', 'danger');
                     $btn.prop('disabled', false).html('<i class="fa fa-save"></i> Save Stock');
                     updateStockSaveButton();
                     return;
                 }
                 if ((batch.labels || []).some(l => !l)) {
-                    showAlert('Jaza label zote, hakuna label tupu.', 'danger');
+                    showAlert('Fill in every label. None can be empty.', 'danger');
                     $btn.prop('disabled', false).html('<i class="fa fa-save"></i> Save Stock');
                     updateStockSaveButton();
                     return;
@@ -7078,7 +7509,7 @@
             }
             const allLabels = collectAllStockLabels();
             if (allLabels.length !== new Set(allLabels).size) {
-                showAlert('Labels zinazofanana haziruhusiwi, kila label iwe ya kipekee.', 'danger');
+                showAlert('Labels must be unique. Two items cannot share a label.', 'danger');
                 $btn.prop('disabled', false).html('<i class="fa fa-save"></i> Save Stock');
                 updateStockSaveButton();
                 return;
@@ -7091,31 +7522,31 @@
                 labels.push(($(this).val() || '').trim());
             });
             if (!$('#stockUnitSelect').val()) {
-                showAlert('Chagua unit of measure.', 'danger');
+                showAlert('Choose the unit.', 'danger');
                 $btn.prop('disabled', false).html('<i class="fa fa-save"></i> Save Stock');
                 updateStockSaveButton();
                 return;
             }
             if (!(qty > 0) || qty > 500) {
-                showAlert('Idadi lazima iwe kati ya 1 na 500.', 'danger');
+                showAlert('The quantity must be between 1 and 500.', 'danger');
                 $btn.prop('disabled', false).html('<i class="fa fa-save"></i> Save Stock');
                 updateStockSaveButton();
                 return;
             }
             if (labels.length !== qty) {
-                showAlert('Idadi ya labels lazima ilingane na quantity.', 'danger');
+                showAlert('The number of labels must match the quantity.', 'danger');
                 $btn.prop('disabled', false).html('<i class="fa fa-save"></i> Save Stock');
                 updateStockSaveButton();
                 return;
             }
             if (labels.some(l => !l)) {
-                showAlert('Jaza label zote, hakuna label tupu.', 'danger');
+                showAlert('Fill in every label. None can be empty.', 'danger');
                 $btn.prop('disabled', false).html('<i class="fa fa-save"></i> Save Stock');
                 updateStockSaveButton();
                 return;
             }
             if (labels.length !== new Set(labels).size) {
-                showAlert('Labels zinazofanana haziruhusiwi.', 'danger');
+                showAlert('Labels must be unique. Two items cannot share a label.', 'danger');
                 $btn.prop('disabled', false).html('<i class="fa fa-save"></i> Save Stock');
                 updateStockSaveButton();
                 return;
@@ -9103,7 +9534,7 @@
         specificReqReportTable: 'No issues in this period.',
         specificIncidentReportTable: 'No damaged or lost records in this period.',
         categoriesTable: 'No categories configured. Add your first category.',
-        measurementTypesTable: 'No measurement types configured.',
+        measurementTypesTable: 'No units added yet. Click Add Unit.',
         packagesTable: 'No packages yet. Click Add Packages to add one or more.',
     };
 
@@ -9229,6 +9660,8 @@
                 { label: 'Category', value: item.category_name || '-' },
                 { label: 'Measurement Type', value: item.measurement_type || '-' },
                 { label: 'Units of Measure', value: item.unit_names || [], type: 'tags' },
+                { label: 'Receiving Unit', value: item.receiving_label || '-' },
+                { label: 'Issue Unit', value: item.issue_label || '-' },
                 { label: 'Has Packages', value: item.has_packages ? 'Yes' : 'No' },
                 { label: 'Package Details', value: item.package_lines || [], type: 'tags' },
             ],
@@ -9249,6 +9682,8 @@
                     data-category="${item.categoryID}"
                     data-type="${item.measurement_typeID}"
                     data-units="${(item.unitIDs || []).join(',')}"
+                    data-receiving-unit="${item.receiving_unitID || ''}"
+                    data-issue-mode="${escapeHtml(item.issue_mode || '')}"
                     data-has-packages="${item.has_packages ? '1' : '0'}"><i class="fa fa-edit text-primary"></i> Edit</button>
                 <button type="button" class="dropdown-item text-danger btn-delete-item" data-id="${item.itemID}"><i class="fa fa-trash"></i> Delete</button>
             `)}
@@ -9585,47 +10020,22 @@
         return row;
     }
 
-    function buildMeasurementTypeRow(type) {
-        const units = type.units || [];
-        const unitNames = units.map(u => u.unit_name);
-        const viewMore = {
-            title: type.type_name,
-            fields: [
-                { label: 'Type Name', value: type.type_name },
-                { label: 'Type', value: type.is_system ? 'Default (System)' : 'Custom' },
-                { label: 'Units of Measure (' + units.length + ')', value: unitNames, type: 'tags' },
-            ],
-            units: units,
-        };
-        const badge = type.is_system
-            ? '<span class="store-badge-pill store-badge-unit ml-1" style="font-size:10px;">Default</span>'
-            : '<span class="store-badge-pill store-badge-package ml-1" style="font-size:10px;">Custom</span>';
+    function buildUnitRow(unit) {
         const row = document.createElement('tr');
         row.className = 'measurement-type-row';
-        row.dataset.typeId = type.measurement_typeID;
-        row.dataset.typeName = String(type.type_name || '').toLowerCase();
-        row.dataset.viewMore = JSON.stringify(viewMore);
+        row.dataset.unitId = unit.unitID;
+        row.dataset.typeId = unit.measurement_typeID;
+        row.dataset.typeName = String(unit.unit_name || '').toLowerCase();
         row.innerHTML = `
             <td></td>
-            <td>
-                <span class="type-name font-weight-bold">${escapeHtml(type.type_name)}</span>
-                ${badge}
-            </td>
-            <td><span class="text-muted units-count">${units.length} unit(s)</span></td>
+            <td><span class="type-name font-weight-bold">${escapeHtml(unit.unit_name)}</span></td>
+            <td>${escapeHtml(unit.abbreviation || '-')}</td>
             ${actionsDropdownHtml(`
-                <button type="button" class="dropdown-item store-view-more-trigger"><i class="fa fa-eye text-muted"></i> View More</button>
-                <button type="button" class="dropdown-item btn-add-unit" data-type-id="${type.measurement_typeID}" data-type-name="${escapeHtml(type.type_name)}"><i class="fa fa-plus text-success"></i> Add Unit</button>
-                <button type="button" class="dropdown-item btn-edit-type" data-id="${type.measurement_typeID}" data-name="${escapeHtml(type.type_name)}"><i class="fa fa-edit text-primary"></i> Edit</button>
-                <button type="button" class="dropdown-item text-danger btn-delete-type" data-id="${type.measurement_typeID}"><i class="fa fa-trash"></i> Delete</button>
+                <button type="button" class="dropdown-item btn-edit-unit" data-id="${unit.unitID}" data-name="${escapeHtml(unit.unit_name)}" data-abbr="${escapeHtml(unit.abbreviation || '')}"><i class="fa fa-edit text-primary"></i> Edit</button>
+                <button type="button" class="dropdown-item text-danger btn-delete-unit" data-id="${unit.unitID}"><i class="fa fa-trash"></i> Delete</button>
             `)}
         `;
         return row;
-    }
-
-    function refreshMeasurementTypeRow(typeID) {
-        const type = measurementTypesState.find(t => String(t.measurement_typeID) === String(typeID));
-        if (!type) return;
-        upsertStoreTableRow('measurementTypesTable', `tr[data-type-id="${typeID}"]`, buildMeasurementTypeRow(type));
     }
 
     function destroyReportDataTable(tableId) {
@@ -9677,7 +10087,7 @@
         damagedItemsTable: { titleCol: 2, titleHtml: true, fields: [{ col: 1, label: 'Responsible', html: true }, { col: 3, label: 'Reason' }, { col: 4, label: 'Status', html: true }] },
         lostItemsTable: { titleCol: 2, titleHtml: true, fields: [{ col: 1, label: 'Responsible', html: true }, { col: 3, label: 'Reason' }, { col: 4, label: 'Status', html: true }] },
         categoriesTable: { titleCol: 1, fields: [] },
-        measurementTypesTable: { titleCol: 1, titleHtml: true, fields: [{ col: 2, label: 'Units' }] },
+        measurementTypesTable: { titleCol: 1, titleHtml: true, fields: [{ col: 2, label: 'Abbreviation' }] },
         packagesTable: { titleCol: 1, fields: [] },
     };
 
@@ -10262,7 +10672,7 @@
             damaged: 'Damaged Items',
             lost: 'Lost Items',
             categories: 'Item Categories',
-            units: 'Measurement Types & Units',
+            units: 'Units of Measure',
             packages: 'Packages',
             report: 'Store Report'
         };
@@ -10840,21 +11250,22 @@
                 ? getAddItemSelectedUnitIds()
                 : (($('#itemUnitSelect').val() || []).filter(function (id) { return !isAddOption(id); }))
             ).length > 0;
-            const pkgOn = $('#hasPackagesCheck').is(':checked');
+            const setupOk = !collectReceivingIssue(RECV_CFG.add).error;
             const $items = $('#addItemModal .add-item-progress-item');
             $items.removeClass('is-active is-done');
             if (nameOk && catOk) $items.eq(0).addClass('is-done');
             else $items.eq(0).addClass('is-active');
             if (typeOk && unitsOk) $items.eq(1).addClass('is-done');
             else if (nameOk && catOk) $items.eq(1).addClass('is-active');
-            if (pkgOn) $items.eq(2).addClass('is-active');
-            else if (typeOk && unitsOk) $items.eq(2).addClass('is-done');
+            if (setupOk) $items.eq(2).addClass('is-done');
+            else if (typeOk && unitsOk) $items.eq(2).addClass('is-active');
         }
 
         $('#addItemModal').on('input change select2:select select2:clear', 'input, select', refreshAddItemProgress);
         $(document).on('change', '#itemUnitChecks .add-item-unit-check', refreshAddItemProgress);
         $('#addItemModal').on('shown.bs.modal', function () {
-            setAddItemUnitsWaiting(!$('#itemMeasurementTypeSelect').val() || isAddOption($('#itemMeasurementTypeSelect').val()));
+            // Fill "Receiving Unit" with every registered unit (keeps the choice if the modal is re-shown).
+            refreshReceivingOptions(RECV_CFG.add);
             refreshAddItemProgress();
         });
         $('#addItemModal').on('hidden.bs.modal', function () {

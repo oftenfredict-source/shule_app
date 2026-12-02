@@ -61,6 +61,7 @@ class StoreController extends Controller
             $hasSub = (bool) $spec->has_sub_package;
             $node = [
                 'packageID' => (int) $spec->packageID,
+                'package_name' => $spec->package->package_name ?? null,
                 'quantity' => (float) $spec->quantity,
                 'content_quantity' => $spec->content_quantity !== null ? (float) $spec->content_quantity : null,
                 'has_sub_package' => $hasSub,
@@ -113,6 +114,10 @@ class StoreController extends Controller
             'measurement_typeID' => (int) $item->measurement_typeID,
             'measurement_type' => $item->measurementType->type_name ?? '',
             'has_packages' => (bool) $item->has_packages,
+            'receiving_unitID' => $item->receiving_unitID ? (int) $item->receiving_unitID : null,
+            'issue_mode' => implode(',', $item->issueTokens()),
+            'receiving_label' => $item->receivingIssueLabels()['receiving'],
+            'issue_label' => $item->receivingIssueLabels()['issue'],
             'unitIDs' => $item->units->pluck('unitID')->map(fn ($id) => (int) $id)->values()->all(),
             'unit_names' => $item->units->pluck('unit_name')->values()->all(),
             'package_specs_payload' => $packageSpecsPayload,
@@ -122,12 +127,16 @@ class StoreController extends Controller
                 'item_name' => $item->item_name,
                 'measurement_type' => $item->measurementType->type_name ?? '',
                 'has_packages' => (bool) $item->has_packages,
+                'receiving_label' => $item->receivingIssueLabels()['receiving'],
+                'issue_label' => $item->receivingIssueLabels()['issue'],
+                'receiving_unitID' => $item->receiving_unitID ? (int) $item->receiving_unitID : null,
+                'issue_mode' => implode(',', $item->issueTokens()),
                 'units' => $item->units->map(fn ($u) => [
                     'unitID' => (int) $u->unitID,
                     'unit_name' => $u->unit_name,
                 ])->values()->all(),
                 'package_specs' => $packageTrees,
-                'stockable_packages' => $this->flattenStockablePackages($packageTrees),
+                'stockable_packages' => $this->flattenStockablePackages($packageTrees, !empty($item->issue_mode)),
             ],
         ];
     }
@@ -580,10 +589,10 @@ class StoreController extends Controller
      * Every package level in every chain can be stocked separately
      * (e.g. Set, Carton, Box - or Roboter and its own sub-levels).
      */
-    private function flattenStockablePackages(array $trees): array
+    private function flattenStockablePackages(array $trees, bool $rootOnly = false): array
     {
         $result = [];
-        $walk = function (array $node) use (&$walk, &$result) {
+        $walk = function (array $node) use (&$walk, &$result, $rootOnly) {
             $result[] = [
                 'specID' => $node['specID'],
                 'packageID' => $node['packageID'],
@@ -600,7 +609,7 @@ class StoreController extends Controller
                 'chain_summary' => $node['chain_summary'],
                 'contains_line' => $node['contains_line'],
             ];
-            if (!empty($node['children'][0])) {
+            if (!$rootOnly && !empty($node['children'][0])) {
                 $walk($node['children'][0]);
             }
         };
@@ -681,7 +690,7 @@ class StoreController extends Controller
             $parts[] = 'each = ' . $this->formatQty($itemsEach) . ' ' . ($levelNode['leaf_unit_name'] ?: $leafName);
         }
 
-        return implode(' Â· ', $parts);
+        return implode(' · ', $parts);
     }
 
     private function buildTakeStructureForStockUnit(StoreStockUnit $unit): array
@@ -796,18 +805,32 @@ class StoreController extends Controller
             ];
         }
 
+        // Item issue unit: issue by whole package (box) only, or by single unit (piece) only.
+        $issueTokens = $unit->item->issueTokens();
+        $filteredMain = in_array('main', $issueTokens, true) ? $mainOptions : [];
+        $filteredSub = in_array('sub', $issueTokens, true) ? $subOptions : [];
+        $filteredItem = in_array('item', $issueTokens, true) ? $itemOptions : [];
+        if (!empty($filteredMain) || !empty($filteredSub) || !empty($filteredItem)) {
+            if (empty($filteredSub)) {
+                $subHierarchy = null;
+            }
+            $mainOptions = $filteredMain;
+            $subOptions = $filteredSub;
+            $itemOptions = $filteredItem;
+        }
+
         $methods = [];
         if (!empty($mainOptions)) {
             $methods[] = [
                 'key' => 'main',
-                'label' => 'By Main Package',
+                'label' => $mainOptions[0]['label'] ?? 'Main package',
                 'options' => $mainOptions,
             ];
         }
         if (!empty($subOptions)) {
             $methods[] = [
                 'key' => 'sub',
-                'label' => 'By Sub-Package',
+                'label' => ($subHierarchy['first_sub_name'] ?? null) ?: ($subOptions[0]['label'] ?? 'Smaller package'),
                 'allow_multiple' => true,
                 'hierarchy' => $subHierarchy,
                 'options' => $subOptions,
@@ -816,7 +839,7 @@ class StoreController extends Controller
         if (!empty($itemOptions)) {
             $methods[] = [
                 'key' => 'item',
-                'label' => 'By Item Inside',
+                'label' => $itemOptions[0]['label'] ?? $leafName,
                 'options' => $itemOptions,
             ];
         }
@@ -919,7 +942,7 @@ class StoreController extends Controller
             }
         }
 
-        return implode(' Â· ', $bits);
+        return implode(' · ', $bits);
     }
 
     private function formatSubPackageOptionDetail(
@@ -942,7 +965,7 @@ class StoreController extends Controller
         $parts[] = $this->formatQty($maxQty) . ' ' . $packageName . '(s) available in this label';
         $parts[] = 'each ' . $packageName . ' = ' . $this->formatQty($itemsEach) . ' ' . ($rootNode['leaf_unit_name'] ?: $leafName);
 
-        return implode(' Â· ', $parts);
+        return implode(' · ', $parts);
     }
 
     private function resolveCapacityPerMainPackage(array $node, int $levelIndex): float
@@ -1137,7 +1160,7 @@ class StoreController extends Controller
                     'specID' => $childStockable['specID'],
                     'label' => $firstSubName . ' ' . $i . ' - ' . $childName,
                     'detail' => 'Max ' . $childCapacityInParent . ' ' . $childName . '(s) in this ' . $firstSubName
-                        . ' Â· each = ' . $this->formatQty($itemsPerChild) . ' ' . $leafUnitName,
+                        . ' · each = ' . $this->formatQty($itemsPerChild) . ' ' . $leafUnitName,
                     'items_each' => $itemsPerChild,
                     'max_qty' => $childCapacityInParent,
                 ];
@@ -1188,7 +1211,7 @@ class StoreController extends Controller
                         'specID' => $childStockable['specID'],
                         'label' => $firstSubName . ' ' . $partialIndex . ' (partial) - ' . $childName,
                         'detail' => 'Max ' . $maxChildQty . ' ' . $childName . '(s) available in partial ' . $firstSubName
-                            . ' Â· each = ' . $this->formatQty($itemsPerChild) . ' ' . $leafUnitName,
+                            . ' · each = ' . $this->formatQty($itemsPerChild) . ' ' . $leafUnitName,
                         'items_each' => $itemsPerChild,
                         'max_qty' => $maxChildQty,
                     ];
@@ -1270,7 +1293,7 @@ class StoreController extends Controller
             : (float) ($leaf['quantity'] ?? 0);
         $parts[] = $this->formatQty($leafItems) . ' ' . ($node['leaf_unit_name'] ?: 'item');
 
-        return implode(' â†’ ', $parts);
+        return implode(' ? ', $parts);
     }
 
     private function formatPackageContainsLine(array $node): string
@@ -1288,7 +1311,7 @@ class StoreController extends Controller
                 $bits[] = $level['package_name'] . ' has ' . $this->formatQty($items) . ' ' . ($level['unit_name'] ?: 'item');
             }
         }
-        return implode(' Â· ', $bits);
+        return implode(' · ', $bits);
     }
 
     private function formatPackageTreeLines(array $node, int $depth = 0): array
@@ -1362,17 +1385,22 @@ class StoreController extends Controller
 
         $storeItemsList = $items->map(function ($item) {
             $packageTrees = $this->buildPackageSpecTrees($item->packageSpecs);
+            $labels = $item->receivingIssueLabels();
             return [
                 'itemID' => $item->itemID,
                 'item_name' => $item->item_name,
                 'measurement_type' => $item->measurementType->type_name ?? '',
                 'has_packages' => (bool) $item->has_packages,
+                'receiving_label' => $labels['receiving'],
+                'issue_label' => $labels['issue'],
+                'receiving_unitID' => $item->receiving_unitID ? (int) $item->receiving_unitID : null,
+                'issue_mode' => implode(',', $item->issueTokens()),
                 'units' => $item->units->map(fn ($u) => [
                     'unitID' => $u->unitID,
                     'unit_name' => $u->unit_name,
                 ])->values(),
                 'package_specs' => $packageTrees,
-                'stockable_packages' => $this->flattenStockablePackages($packageTrees),
+                'stockable_packages' => $this->flattenStockablePackages($packageTrees, !empty($item->issue_mode)),
             ];
         })->values();
 
@@ -2035,7 +2063,7 @@ class StoreController extends Controller
             if ($hasPackages) {
                 $itemUi = $this->formatItemUi($item);
                 $lines = $itemUi['package_lines'] ?? [];
-                $packageStructure = !empty($lines) ? implode(' Â· ', $lines) : '-';
+                $packageStructure = !empty($lines) ? implode(' · ', $lines) : '-';
 
                 $roots = $item->packageSpecs->filter(fn ($s) => $s->parent_specID === null);
                 $hasSubPack = $roots->contains(fn ($s) => $s->has_sub_package) ? 'Yes' : 'No';
@@ -2786,6 +2814,10 @@ class StoreController extends Controller
         return response()->json(['success' => true, 'message' => 'Measurement type deleted successfully.']);
     }
 
+    /**
+     * Add a unit (Piece, Box, Dozen, Kilogram...). A unit is its own measurement:
+     * when no measurement type is given, one with the same name is created behind the scenes.
+     */
     public function storeUnit(Request $request)
     {
         $schoolID = $this->authorizeSchool();
@@ -2794,32 +2826,57 @@ class StoreController extends Controller
         }
 
         $request->validate([
-            'measurement_typeID' => 'required|integer',
+            'measurement_typeID' => 'nullable|integer',
             'unit_name' => 'required|string|max:255',
             'abbreviation' => 'nullable|string|max:50',
         ]);
 
-        $type = StoreMeasurementType::where('measurement_typeID', $request->measurement_typeID)
-            ->where('schoolID', $schoolID)
-            ->where('status', 'Active')
-            ->first();
-
-        if (!$type) {
-            return $this->jsonError('Measurement type not found', 404);
+        $name = trim((string) $request->unit_name);
+        if ($name === '') {
+            return $this->jsonError('Enter the unit name.', 422);
         }
 
-        $exists = StoreUnitOfMeasure::where('measurement_typeID', $type->measurement_typeID)
-            ->where('unit_name', $request->unit_name)
+        $schoolTypeIDs = StoreMeasurementType::where('schoolID', $schoolID)
             ->where('status', 'Active')
+            ->pluck('measurement_typeID');
+
+        $exists = StoreUnitOfMeasure::whereIn('measurement_typeID', $schoolTypeIDs)
+            ->where('status', 'Active')
+            ->whereRaw('LOWER(unit_name) = ?', [mb_strtolower($name)])
             ->exists();
 
         if ($exists) {
-            return $this->jsonError('Unit already exists for this measurement type', 422);
+            return $this->jsonError('This unit already exists.', 422);
+        }
+
+        if ($request->filled('measurement_typeID')) {
+            $type = StoreMeasurementType::where('measurement_typeID', $request->measurement_typeID)
+                ->where('schoolID', $schoolID)
+                ->where('status', 'Active')
+                ->first();
+
+            if (!$type) {
+                return $this->jsonError('Measurement type not found', 404);
+            }
+        } else {
+            $type = StoreMeasurementType::where('schoolID', $schoolID)
+                ->where('status', 'Active')
+                ->whereRaw('LOWER(type_name) = ?', [mb_strtolower($name)])
+                ->first();
+
+            if (!$type) {
+                $type = StoreMeasurementType::create([
+                    'schoolID' => $schoolID,
+                    'type_name' => $name,
+                    'is_system' => false,
+                    'status' => 'Active',
+                ]);
+            }
         }
 
         $unit = StoreUnitOfMeasure::create([
             'measurement_typeID' => $type->measurement_typeID,
-            'unit_name' => $request->unit_name,
+            'unit_name' => $name,
             'abbreviation' => $request->abbreviation,
             'is_system' => false,
             'status' => 'Active',
@@ -2827,8 +2884,9 @@ class StoreController extends Controller
 
         return response()->json([
             'success' => true,
-            'message' => 'Unit of measure added successfully.',
+            'message' => 'Unit added successfully.',
             'unit' => $unit,
+            'measurement_type' => $type,
         ]);
     }
 
@@ -2861,8 +2919,11 @@ class StoreController extends Controller
             return $this->jsonError('Unauthorized', 403);
         }
 
-        $duplicate = StoreUnitOfMeasure::where('measurement_typeID', $unit->measurement_typeID)
-            ->where('unit_name', $request->unit_name)
+        $duplicate = StoreUnitOfMeasure::whereIn(
+            'measurement_typeID',
+            StoreMeasurementType::where('schoolID', $schoolID)->where('status', 'Active')->pluck('measurement_typeID')
+        )
+            ->whereRaw('LOWER(unit_name) = ?', [mb_strtolower(trim((string) $request->unit_name))])
             ->where('status', 'Active')
             ->where('unitID', '!=', $unitID)
             ->exists();
@@ -2905,31 +2966,58 @@ class StoreController extends Controller
             return $this->jsonError('Unauthorized', 403);
         }
 
-        $inUse = StoreItem::where('unitID', $unitID)
+        $usedBy = StoreItem::where('unitID', $unitID)
             ->where('status', 'Active')
-            ->exists();
+            ->pluck('item_name')
+            ->merge(
+                DB::table('store_item_units')
+                    ->join('store_items', 'store_item_units.itemID', '=', 'store_items.itemID')
+                    ->where('store_item_units.unitID', $unitID)
+                    ->where('store_items.status', 'Active')
+                    ->pluck('store_items.item_name')
+            )
+            ->merge(
+                DB::table('store_item_package_specs')
+                    ->join('store_items', 'store_item_package_specs.itemID', '=', 'store_items.itemID')
+                    ->where('store_item_package_specs.unitID', $unitID)
+                    ->where('store_items.status', 'Active')
+                    ->pluck('store_items.item_name')
+            )
+            ->unique()
+            ->values();
 
-        if (!$inUse) {
-            $inUse = DB::table('store_item_units')
-                ->join('store_items', 'store_item_units.itemID', '=', 'store_items.itemID')
-                ->where('store_item_units.unitID', $unitID)
-                ->where('store_items.status', 'Active')
-                ->exists();
-        }
+        if ($usedBy->isNotEmpty()) {
+            $shown = $usedBy->take(5)->implode(', ');
+            $more = $usedBy->count() > 5 ? ' and ' . ($usedBy->count() - 5) . ' more' : '';
 
-        if ($inUse) {
-            return $this->jsonError('Cannot delete - unit is used by store items.', 422);
+            return $this->jsonError(
+                "Cannot delete \"{$unit->unit_name}\" - it is used by: {$shown}{$more}. Change the unit of those items first, then delete it.",
+                422
+            );
         }
 
         $typeID = (int) $unit->measurement_typeID;
         $unit->status = 'Deleted';
         $unit->save();
 
+        // A unit is its own measurement: remove the type once it has no unit left.
+        $typeRemoved = false;
+        $hasOtherUnits = StoreUnitOfMeasure::where('measurement_typeID', $typeID)
+            ->where('status', 'Active')
+            ->exists();
+        $typeUsed = StoreItem::where('measurement_typeID', $typeID)->where('status', 'Active')->exists();
+        if (!$hasOtherUnits && !$typeUsed) {
+            $type->status = 'Deleted';
+            $type->save();
+            $typeRemoved = true;
+        }
+
         return response()->json([
             'success' => true,
             'message' => 'Unit deleted successfully.',
             'unitID' => (int) $unitID,
             'measurement_typeID' => $typeID,
+            'type_removed' => $typeRemoved,
         ]);
     }
 
@@ -3118,6 +3206,25 @@ class StoreController extends Controller
     {
         $hasPackages = filter_var($request->input('has_packages', false), FILTER_VALIDATE_BOOLEAN);
         $item->has_packages = $hasPackages;
+
+        // Receiving unit (plain unit such as Piece) and issue unit (whole package vs single unit).
+        // Issue unit tokens: main (whole receiving package), sub (a smaller package such as Dozen), item (single unit).
+        $tokens = array_values(array_intersect(
+            ['main', 'sub', 'item'],
+            array_filter(array_map('trim', explode(',', (string) $request->input('issue_mode', ''))))
+        ));
+        if (!$hasPackages) {
+            $tokens = ['item'];
+        } elseif (empty($tokens)) {
+            $tokens = ['main', 'item'];
+        }
+        $item->issue_mode = implode(',', $tokens);
+
+        $receivingUnitID = (int) $request->input('receiving_unitID', 0);
+        $item->receiving_unitID = (!$hasPackages && $receivingUnitID && in_array($receivingUnitID, $unitIDs, true))
+            ? $receivingUnitID
+            : null;
+
         $item->save();
 
         StoreItemPackageSpec::where('itemID', $item->itemID)->delete();
@@ -3167,6 +3274,24 @@ class StoreController extends Controller
         $unitID = isset($spec['unitID']) && $spec['unitID'] !== '' && $spec['unitID'] !== null
             ? (int) $spec['unitID']
             : null;
+
+        // A unit chosen as the receiving unit (e.g. Dozen) is stored as a package of the same name.
+        if (!$packageID && !empty($spec['package_name'])) {
+            $packageName = trim((string) $spec['package_name']);
+            $existingPackage = StorePackage::where('schoolID', $schoolID)
+                ->where('status', 'Active')
+                ->whereRaw('LOWER(package_name) = ?', [mb_strtolower($packageName)])
+                ->first();
+            if (!$existingPackage && $packageName !== '') {
+                $existingPackage = StorePackage::create([
+                    'schoolID' => $schoolID,
+                    'package_categoryID' => null,
+                    'package_name' => $packageName,
+                    'status' => 'Active',
+                ]);
+            }
+            $packageID = $existingPackage ? (int) $existingPackage->packageID : 0;
+        }
 
         if (!$packageID) {
             return "Package chain #{$chainNo}: select a package name.";
@@ -3789,7 +3914,7 @@ class StoreController extends Controller
 
                 $takeDisplay = $option['level'] === 'item'
                     ? $this->formatQty($itemsTaken) . ' ' . ($unit->unit->unit_name ?? 'item')
-                    : $this->formatQty($qtyOfLevel) . ' Ã— ' . $option['label']
+                    : $this->formatQty($qtyOfLevel) . ' × ' . $option['label']
                         . ' (' . $this->formatQty($itemsTaken) . ' ' . ($unit->unit->unit_name ?? 'item') . ')';
 
                 $requisition = StoreRequisition::create([
@@ -4551,7 +4676,7 @@ class StoreController extends Controller
 
                 $takeDisplay = $option['level'] === 'item'
                     ? $this->formatQty($itemsTaken) . ' ' . ($unit->unit->unit_name ?? 'item')
-                    : $this->formatQty($qtyOfLevel) . ' Ã— ' . $option['label']
+                    : $this->formatQty($qtyOfLevel) . ' × ' . $option['label']
                         . ' (' . $this->formatQty($itemsTaken) . ' ' . ($unit->unit->unit_name ?? 'item') . ')';
 
                 $incident = StoreItemIncident::create([
@@ -4912,7 +5037,7 @@ class StoreController extends Controller
             'damaged' => 'Damaged Items',
             'lost' => 'Lost Items',
             'categories' => 'Item Categories',
-            'units' => 'Measurement Types & Units',
+            'units' => 'Units of Measure',
             'packages' => 'Packages',
             'report' => 'Store Report',
         ];
@@ -5070,19 +5195,17 @@ class StoreController extends Controller
                 break;
 
             case 'units':
-                $types = StoreMeasurementType::where('schoolID', $schoolID)->where('status', 'Active')
-                    ->with(['units' => fn ($q) => $q->where('status', 'Active')->orderBy('unit_name')])
-                    ->orderBy('type_name')->get();
+                $typeIDs = StoreMeasurementType::where('schoolID', $schoolID)->where('status', 'Active')->pluck('measurement_typeID');
+                $unitRows = StoreUnitOfMeasure::whereIn('measurement_typeID', $typeIDs)
+                    ->where('status', 'Active')
+                    ->orderBy('unit_name')->get();
                 $data['filter_label'] = null;
-                $data['table_headers'] = ['#', 'Type Name', 'Units'];
-                $data['table_rows'] = $types->values()->map(function ($type, $i) {
-                    $units = $type->units->pluck('unit_name')->implode(', ');
-                    return [
-                        (string) ($i + 1),
-                        e($type->type_name),
-                        e($units ?: '-'),
-                    ];
-                })->all();
+                $data['table_headers'] = ['#', 'Unit', 'Abbreviation'];
+                $data['table_rows'] = $unitRows->values()->map(fn ($u, $i) => [
+                    (string) ($i + 1),
+                    e($u->unit_name),
+                    e($u->abbreviation ?: '-'),
+                ])->all();
                 break;
 
             case 'packages':

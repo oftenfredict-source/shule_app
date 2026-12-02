@@ -839,6 +839,28 @@
 <link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
 <link rel="stylesheet" href="https://cdn.datatables.net/buttons/2.4.2/css/buttons.bootstrap5.min.css">
 
+<!-- Select2 (searchable "Select Teacher" in Assign Role) -->
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css">
+<style>
+    #assignRoleForm .select2-container { width: 100% !important; }
+    #assignRoleForm .select2-container--default .select2-selection--single {
+        height: calc(2.25rem + 2px);
+        border: 1px solid #ced4da;
+        border-radius: .375rem;
+    }
+    #assignRoleForm .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: calc(2.25rem);
+        padding-left: .75rem;
+    }
+    #assignRoleForm .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: calc(2.25rem);
+    }
+    #assignRoleForm .select2-container--default .select2-selection--single .select2-selection__clear {
+        height: calc(2.25rem);
+        line-height: calc(2.25rem);
+    }
+</style>
+
 <div class="sx-mt-page">
     <div class="row g-3 align-items-stretch">
         {{-- Left tools / section switcher --}}
@@ -3446,6 +3468,27 @@
 
 {{-- SweetAlert --}}
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+{{-- Select2: searchable teacher list in "Assign Role to Teacher" --}}
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+$(function () {
+    var $teacher = $('#teacher_select');
+    if (!$teacher.length || !$.fn.select2) return;
+    $teacher.select2({
+        width: '100%',
+        placeholder: 'Search teacher by name or employee number...',
+        allowClear: true,
+        minimumResultsForSearch: 0
+    });
+    // Put the cursor in the search box as soon as the list opens.
+    $teacher.on('select2:open', function () {
+        setTimeout(function () {
+            var field = document.querySelector('.select2-container--open .select2-search__field');
+            if (field) field.focus();
+        }, 0);
+    });
+});
+</script>
 {{-- Chart.js --}}
 <script src="https://cdn.jsdelivr.net/npm/chart.js@3.9.1/dist/chart.min.js"></script>
 {{-- SheetJS for Excel export --}}

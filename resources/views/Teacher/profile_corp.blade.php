@@ -321,6 +321,35 @@
         font-size: 1rem;
     }
     .sx-profile-modal .btn-close { opacity: .7; }
+    /* <form> sits between .modal-content and .modal-body/.modal-footer: make it a flex column
+       so the body scrolls and the footer (Save button) always stays visible. */
+    .sx-profile-modal .modal-dialog-scrollable .modal-content > form {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+    }
+    .sx-profile-modal .modal-dialog-scrollable .modal-content > form > .modal-body {
+        overflow-y: auto;
+        flex: 1 1 auto;
+        min-height: 0;
+    }
+    .sx-profile-modal .modal-dialog-scrollable .modal-content > form > .modal-footer {
+        flex-shrink: 0;
+        background: inherit;
+        border-top: 1px solid #e8e0e0;
+    }
+    /* Text inside the modal that has no own colour (section titles h6, <p>, <small>, etc.)
+       inherited a pure black body colour. Give it the same soft ink as the rest of the page. */
+    .sx-profile-modal h1, .sx-profile-modal h2, .sx-profile-modal h3, .sx-profile-modal h4,
+    .sx-profile-modal h5, .sx-profile-modal h6, .sx-profile-modal p, .sx-profile-modal span,
+    .sx-profile-modal small, .sx-profile-modal .form-text, .sx-profile-modal .form-check-label,
+    .sx-profile-modal legend, .sx-profile-modal .modal-body {
+        color: #111;
+    }
+    .sx-profile-modal h6.text-primary-custom { color: #940000 !important; }
+    .sx-profile-modal .text-muted { color: #666 !important; }
     .sx-profile-modal .form-control:focus,
     .sx-profile-modal .form-select:focus,
     .sx-profile .form-control:focus {
@@ -510,6 +539,41 @@
         background: #2a1c20 !important;
         border-color: #4a383c !important;
         color: #e8c9cd !important;
+    }
+    /* Dark mode: the same text fallbacks must stay light (not black) inside the modal. */
+    html[data-sx-theme="dark"] .sx-profile-modal .modal-body,
+    html[data-bs-theme="dark"] .sx-profile-modal .modal-body,
+    html[data-sx-theme="dark"] .sx-profile-modal h1,
+    html[data-bs-theme="dark"] .sx-profile-modal h1,
+    html[data-sx-theme="dark"] .sx-profile-modal h2,
+    html[data-bs-theme="dark"] .sx-profile-modal h2,
+    html[data-sx-theme="dark"] .sx-profile-modal h3,
+    html[data-bs-theme="dark"] .sx-profile-modal h3,
+    html[data-sx-theme="dark"] .sx-profile-modal h4,
+    html[data-bs-theme="dark"] .sx-profile-modal h4,
+    html[data-sx-theme="dark"] .sx-profile-modal h6,
+    html[data-bs-theme="dark"] .sx-profile-modal h6,
+    html[data-sx-theme="dark"] .sx-profile-modal p,
+    html[data-bs-theme="dark"] .sx-profile-modal p,
+    html[data-sx-theme="dark"] .sx-profile-modal span,
+    html[data-bs-theme="dark"] .sx-profile-modal span,
+    html[data-sx-theme="dark"] .sx-profile-modal small,
+    html[data-bs-theme="dark"] .sx-profile-modal small,
+    html[data-sx-theme="dark"] .sx-profile-modal .form-text,
+    html[data-bs-theme="dark"] .sx-profile-modal .form-text,
+    html[data-sx-theme="dark"] .sx-profile-modal .form-check-label,
+    html[data-bs-theme="dark"] .sx-profile-modal .form-check-label {
+        color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-profile-modal h6.text-primary-custom,
+    html[data-bs-theme="dark"] .sx-profile-modal h6.text-primary-custom,
+    html[data-sx-theme="dark"] .sx-profile-modal .text-primary-custom,
+    html[data-bs-theme="dark"] .sx-profile-modal .text-primary-custom {
+        color: #ffb4b4 !important;
+    }
+    html[data-sx-theme="dark"] .sx-profile-modal .text-muted,
+    html[data-bs-theme="dark"] .sx-profile-modal .text-muted {
+        color: #d7c4c8 !important;
     }
 </style>
 @endpush
