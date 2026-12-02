@@ -122,7 +122,6 @@
                               <ul class="list-unstyled">
                                 <li><a href="{{ route('login') }}">{{ __('site.school_login') }}</a></li>
                                 <li><a href="{{ route('site.contact') }}">{{ __('site.contact') }}</a></li>
-                                <li><a href="{{ route('site.download') }}">{{ __('site.download_app') }}</a></li>
                               </ul>
                             </li>
                           </ul>
