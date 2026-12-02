@@ -61,6 +61,7 @@ return [
         'subjects' => 'Masomo',
         'notes' => 'Maelezo/Notes',
         'past_papers' => 'Mitihani Iliyopita',
+        'home_package' => 'Kifurushi cha Nyumbani',
         'fees_structure' => 'Muundo wa Ada',
         'payments' => 'Malipo',
         'fee_agreements' => 'Makubaliano ya Ada',

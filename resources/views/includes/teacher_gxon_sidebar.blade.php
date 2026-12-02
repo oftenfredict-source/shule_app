@@ -47,6 +47,8 @@
         ->currentUserHasManageAccess((int) $sessSchoolID);
     $teacherHasInventoryAccess = app(\App\Services\StoreAccessService::class)
         ->currentUserHasStoreAccess((int) $sessSchoolID);
+    $teacherCanReleaseHomePackage = $sessUserType === 'Teacher'
+        && app(\App\Services\HomePackageAccessService::class)->isAssignedTeacher((int) $sessSchoolID, (int) $sessTeacherID);
     $studentPortalEnabled = \App\Models\School::where('schoolID', $sessSchoolID)->value('student_portal_enabled');
 
     $canAddResultsByAssignment = false;
@@ -292,6 +294,13 @@
             <i class="fi fi-rr-clipboard"></i><span class="menu-label">{{ __('teacher.nav.requisitions') }}</span>
         </a>
     </li>
+    @if($teacherCanReleaseHomePackage)
+    <li class="menu-item">
+        <a class="menu-link {{ request()->routeIs('home_packages.release*') ? 'active' : '' }}" href="{{ route('home_packages.release') }}">
+            <i class="fi fi-rr-home"></i><span class="menu-label">{{ __('teacher.nav.home_package_release') }}</span>
+        </a>
+    </li>
+    @endif
     @if($teacherHasInventoryAccess && $sessUserType === 'Teacher')
     <li class="menu-item">
         <a class="menu-link {{ request()->routeIs('manage_store') ? 'active' : '' }}" href="{{ route('manage_store') }}">

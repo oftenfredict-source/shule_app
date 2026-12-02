@@ -5,10 +5,18 @@ namespace App\Http\Controllers;
 use App\Models\HomePackage;
 use App\Models\Holiday;
 use App\Models\ParentHomePackageNotification;
+use App\Models\School;
 use App\Models\Student;
+use App\Support\ClassLevelOrder;
 use App\Models\ClassSubject;
+use App\Models\ClassModel;
+use App\Models\HomePackageReleaser;
+use App\Models\Subclass;
+use App\Models\Teacher;
+use App\Services\HomePackageAccessService;
 use App\Services\SelectedAcademicYearService;
 use App\Support\MobileApi;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Session;
@@ -103,8 +111,16 @@ class HomePackageController extends Controller
         $subclassIds = $students->pluck('subclassID')->filter()->map(fn ($id) => (int) $id)->unique()->values()->all();
 
         if (empty($subclassIds)) {
-            return ['class_subject_ids' => [], 'subject_ids' => [], 'subclass_ids' => []];
+            return ['class_subject_ids' => [], 'subject_ids' => [], 'subclass_ids' => [], 'class_ids' => []];
         }
+
+        $childClassIds = \App\Models\Subclass::whereIn('subclassID', $subclassIds)
+            ->pluck('classID')
+            ->filter()
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
 
         $classSubjects = ClassSubject::where('status', 'Active')
             ->where(function ($q) use ($subclassIds) {
@@ -129,7 +145,89 @@ class HomePackageController extends Controller
             'class_subject_ids' => $classSubjects->pluck('class_subjectID')->map(fn ($id) => (int) $id)->unique()->values()->all(),
             'subject_ids' => $classSubjects->pluck('subjectID')->map(fn ($id) => (int) $id)->unique()->values()->all(),
             'subclass_ids' => $subclassIds,
+            'class_ids' => $childClassIds,
         ];
+    }
+
+    /**
+     * Limit a HomePackage query to what a parent may see:
+     *  - legacy per-subject packages for the children's class subjects, and
+     *  - packages released for the whole class (all streams) or the child's stream.
+     */
+    private function applyParentVisibility($query, array $scope)
+    {
+        $classSubjectIds = $scope['class_subject_ids'] ?? [];
+        $subclassIds = $scope['subclass_ids'] ?? [];
+        $classIds = $scope['class_ids'] ?? [];
+
+        return $query->where(function ($q) use ($classSubjectIds, $subclassIds, $classIds) {
+            $hasCondition = false;
+
+            if (!empty($classSubjectIds)) {
+                $q->whereIn('class_subjectID', $classSubjectIds);
+                $hasCondition = true;
+            }
+
+            if (!empty($subclassIds) || !empty($classIds)) {
+                $method = $hasCondition ? 'orWhere' : 'where';
+                $q->{$method}(function ($rq) use ($subclassIds, $classIds) {
+                    $rq->whereNull('class_subjectID')
+                        ->where(function ($cq) use ($subclassIds, $classIds) {
+                            if (!empty($subclassIds)) {
+                                $cq->whereIn('subclassID', $subclassIds);
+                            }
+                            if (!empty($classIds)) {
+                                $cq->orWhere(function ($aq) use ($classIds) {
+                                    $aq->whereNull('subclassID')->whereIn('classID', $classIds);
+                                });
+                            }
+                        });
+                });
+                $hasCondition = true;
+            }
+
+            if (!$hasCondition) {
+                $q->whereRaw('1=0');
+            }
+        });
+    }
+
+    private function packageClassLabel(HomePackage $p): string
+    {
+        if ($p->classSubject) {
+            if ($p->classSubject->subclass && $p->classSubject->subclass->class) {
+                return $p->classSubject->subclass->class->class_name.' - '.$p->classSubject->subclass->subclass_name;
+            }
+            if ($p->classSubject->class) {
+                return $p->classSubject->class->class_name.' - All';
+            }
+        }
+
+        if ($p->subclass && $p->subclass->class) {
+            return $p->subclass->class->class_name.' - '.$p->subclass->subclass_name;
+        }
+
+        if ($p->classModel) {
+            return $p->classModel->class_name.' - All';
+        }
+
+        return '-';
+    }
+
+    private function packageReleasedByLabel(HomePackage $p): string
+    {
+        if ($p->teacher) {
+            $name = trim(($p->teacher->first_name ?? '').' '.($p->teacher->last_name ?? ''));
+            if ($name !== '') {
+                return $name;
+            }
+        }
+
+        if (!empty($p->released_by_name)) {
+            return $p->released_by_name;
+        }
+
+        return $p->released_by_type === 'admin' ? 'School Administration' : '-';
     }
 
     /**
@@ -280,91 +378,10 @@ class HomePackageController extends Controller
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
-        $request->validate([
-            'holidayID' => 'required|integer',
-            'class_subjectID' => 'required|integer',
-            'title' => 'nullable|string|max:255',
-            'file' => 'required|file|mimes:pdf,doc,docx|max:10240',
-        ]);
-
-        $classSubject = $this->ownedClassSubject((int) $request->class_subjectID, $teacherID);
-        if (!$classSubject) {
-            return response()->json(['error' => 'You do not have permission for this subject'], 403);
-        }
-
-        $className = optional(optional($classSubject->subclass)->class)->class_name
-            ?? optional($classSubject->class)->class_name;
-        $level = $this->normalizeLevel($this->levelFromClassName($className, $schoolID), $schoolID);
-        $yearId = $this->resolveYearIdForLevel($level, $schoolID);
-        if (!$yearId) {
-            return response()->json(['error' => 'Please select an academic year in the header first'], 422);
-        }
-
-        $holiday = Holiday::where('schoolID', $schoolID)
-            ->where('holidayID', (int) $request->holidayID)
-            ->where(function ($q) use ($yearId) {
-                $q->where('academic_yearID', $yearId)->orWhereNull('academic_yearID');
-            })
-            ->first();
-
-        if (!$holiday) {
-            return response()->json(['error' => 'Holiday not found for this academic year'], 404);
-        }
-
-        $exists = HomePackage::where('teacherID', $teacherID)
-            ->where('holidayID', $holiday->holidayID)
-            ->where('class_subjectID', $classSubject->class_subjectID)
-            ->exists();
-        if ($exists) {
-            return response()->json([
-                'error' => 'You already uploaded a home package for this subject and holiday. Delete or edit to change it.',
-            ], 422);
-        }
-
-        try {
-            $file = $request->file('file');
-            $originalName = $file->getClientOriginalName();
-            $mimeType = $file->getClientMimeType();
-            $fileSize = $file->getSize();
-            $fileName = time().'_'.$originalName;
-            $uploadPath = $this->resolveHomePackageUploadPath();
-            $file->move($uploadPath, $fileName);
-            $relativePath = 'home_packages/'.$fileName;
-
-            $package = HomePackage::create([
-                'schoolID' => $schoolID,
-                'academic_yearID' => $yearId,
-                'holidayID' => $holiday->holidayID,
-                'subjectID' => $classSubject->subjectID,
-                'class_subjectID' => $classSubject->class_subjectID,
-                'teacherID' => $teacherID,
-                'level' => $level,
-                'title' => $request->input('title') ?: pathinfo($originalName, PATHINFO_FILENAME),
-                'file_path' => $relativePath,
-                'original_filename' => $originalName,
-                'mime_type' => $mimeType,
-                'file_size' => $fileSize,
-            ]);
-
-            if (!$holiday->academic_yearID) {
-                $holiday->academic_yearID = $yearId;
-                $holiday->save();
-            }
-
-            $this->notifyParents($package);
-
-            return response()->json([
-                'success' => true,
-                'message' => 'Home package saved successfully',
-                'package' => $package,
-            ]);
-        } catch (\Exception $e) {
-            Log::error('Home package upload failed: '.$e->getMessage());
-
-            return response()->json([
-                'error' => 'Failed to upload file. Please try again.',
-            ], 500);
-        }
+        // Home packages are now released per class by the admin or an assigned teacher.
+        return response()->json([
+            'error' => 'Home packages are released from the Home Package Release page by the admin or an assigned teacher.',
+        ], 403);
     }
 
     public function update(Request $request, $homePackageID)
@@ -503,6 +520,423 @@ class HomePackageController extends Controller
         return response()->json(['success' => true, 'message' => 'Home package deleted successfully']);
     }
 
+    // ------------------------------------------------------------------
+    // Home Package Release (admin or assigned teacher releases per class)
+    // ------------------------------------------------------------------
+
+    private function releaseAccess(): HomePackageAccessService
+    {
+        return app(HomePackageAccessService::class);
+    }
+
+    /**
+     * @return array{type:string,name:string,teacherID:?int}
+     */
+    private function releaseActor(int $schoolID): array
+    {
+        if ($this->releaseAccess()->isAdmin()) {
+            return [
+                'type' => 'admin',
+                'name' => (string) (Session::get('admin_name') ?: Session::get('user_name') ?: 'School Administration'),
+                'teacherID' => null,
+            ];
+        }
+
+        $teacherID = (int) Session::get('teacherID');
+        $teacher = Teacher::where('id', $teacherID)->where('schoolID', $schoolID)->first();
+        $name = $teacher
+            ? trim(($teacher->first_name ?? '').' '.($teacher->last_name ?? ''))
+            : (string) Session::get('teacher_name');
+
+        return ['type' => 'teacher', 'name' => $name ?: 'Teacher', 'teacherID' => $teacherID];
+    }
+
+    private function releaseDenied(Request $request)
+    {
+        if ($request->expectsJson() || $request->ajax()) {
+            return response()->json(['error' => 'You are not allowed to release home packages.'], 403);
+        }
+
+        $userType = Session::get('user_type');
+        $target = $userType === 'Admin'
+            ? 'AdminDashboard'
+            : ($userType === 'Teacher' ? 'teachersDashboard' : 'login');
+
+        return redirect()->route($target)->with('error', 'You are not allowed to release home packages.');
+    }
+
+    public function releaseIndex(Request $request)
+    {
+        $schoolID = (int) Session::get('schoolID');
+        if (!$schoolID || !$this->releaseAccess()->canRelease()) {
+            return $this->releaseDenied($request);
+        }
+
+        $classes = $this->releaseClasses($schoolID);
+
+        $subclassesByClass = Subclass::whereIn('classID', $classes->pluck('classID'))
+            ->where('status', 'Active')
+            ->orderBy('subclass_name')
+            ->get(['subclassID', 'classID', 'subclass_name'])
+            ->groupBy('classID');
+
+        $subjectsByClass = $classes->mapWithKeys(function ($c) {
+            return [(int) $c->classID => $this->releaseSubjectsForClass((int) $c->classID)];
+        });
+
+        $isAdmin = $this->releaseAccess()->isAdmin();
+        $releasers = collect();
+        $availableTeachers = collect();
+
+        if ($isAdmin && Schema::hasTable('home_package_releasers')) {
+            $releasers = HomePackageReleaser::with('teacher')
+                ->where('schoolID', $schoolID)
+                ->orderByDesc('created_at')
+                ->get();
+
+            $assignedIds = $releasers->pluck('teacherID')->all();
+            $availableTeachers = Teacher::where('schoolID', $schoolID)
+                ->where('status', 'Active')
+                ->whereNotIn('id', $assignedIds)
+                ->orderBy('first_name')
+                ->orderBy('last_name')
+                ->get(['id', 'first_name', 'middle_name', 'last_name', 'employee_number']);
+        }
+
+        return view('Admin.home_package_release', compact(
+            'classes',
+            'subclassesByClass',
+            'subjectsByClass',
+            'isAdmin',
+            'releasers',
+            'availableTeachers'
+        ));
+    }
+
+    /**
+     * Classes this school offers, ordered Form One → Form Four (O-Level),
+     * Form One → Form Six (when the school has A-Level), or Standard 1 → Standard 7 (Primary).
+     */
+    private function releaseClasses(int $schoolID)
+    {
+        $schoolType = (string) (School::where('schoolID', $schoolID)->value('school_type') ?: 'Secondary');
+        $hasALevel = (bool) ($this->ayService()->headerContext($schoolID)['has_a_level'] ?? false)
+            || strcasecmp($schoolType, 'Advanced') === 0;
+
+        return ClassModel::where('schoolID', $schoolID)
+            ->where('status', 'Active')
+            ->get(['classID', 'class_name'])
+            ->filter(fn ($c) => ClassLevelOrder::isAllowed((string) $c->class_name, $schoolType, $hasALevel))
+            ->sortBy(fn ($c) => ClassLevelOrder::number((string) $c->class_name, $schoolType))
+            ->values();
+    }
+
+    /**
+     * Subjects taught in a class (whole-class assignments and every stream).
+     *
+     * @return \Illuminate\Support\Collection<int, array{id:int,name:string,code:?string}>
+     */
+    private function releaseSubjectsForClass(int $classID)
+    {
+        $streamIds = Subclass::where('classID', $classID)->pluck('subclassID');
+
+        return ClassSubject::with('subject:subjectID,subject_name,subject_code')
+            ->where('status', 'Active')
+            ->where(function ($q) use ($classID, $streamIds) {
+                $q->where('classID', $classID)->orWhereIn('subclassID', $streamIds);
+            })
+            ->get()
+            ->pluck('subject')
+            ->filter()
+            ->unique('subjectID')
+            ->sortBy('subject_name')
+            ->values()
+            ->map(fn ($s) => [
+                'id' => (int) $s->subjectID,
+                'name' => (string) $s->subject_name,
+                'code' => $s->subject_code,
+            ]);
+    }
+
+    /**
+     * Holidays (header academic year for the class level) for the release form.
+     */
+    public function releaseHolidays(Request $request)
+    {
+        $schoolID = (int) Session::get('schoolID');
+        if (!$schoolID || !$this->releaseAccess()->canRelease()) {
+            return $this->releaseDenied($request);
+        }
+
+        $class = ClassModel::where('schoolID', $schoolID)
+            ->where('classID', (int) $request->input('classID', 0))
+            ->first();
+
+        if (!$class) {
+            return response()->json(['success' => true, 'holidays' => [], 'message' => 'Select a class first']);
+        }
+
+        $level = $this->normalizeLevel($this->levelFromClassName($class->class_name, $schoolID), $schoolID);
+        $yearId = $this->resolveYearIdForLevel($level, $schoolID);
+        if (!$yearId) {
+            return response()->json([
+                'success' => true,
+                'holidays' => [],
+                'message' => 'No academic year selected in the header',
+                'academic_yearID' => null,
+                'level' => $level,
+            ]);
+        }
+
+        $holidays = Holiday::where('schoolID', $schoolID)
+            ->where(function ($q) use ($yearId) {
+                $q->where('academic_yearID', $yearId)->orWhereNull('academic_yearID');
+            })
+            ->orderBy('start_date')
+            ->get(['holidayID', 'holiday_name', 'start_date', 'end_date', 'type']);
+
+        return response()->json([
+            'success' => true,
+            'academic_yearID' => $yearId,
+            'level' => $level,
+            'holidays' => $holidays->map(fn ($h) => [
+                'holidayID' => (int) $h->holidayID,
+                'holiday_name' => $h->holiday_name,
+                'start_date' => optional($h->start_date)->format('d/m/Y'),
+                'end_date' => optional($h->end_date)->format('d/m/Y'),
+                'type' => $h->type,
+            ])->values(),
+        ]);
+    }
+
+    public function releaseList(Request $request)
+    {
+        $schoolID = (int) Session::get('schoolID');
+        if (!$schoolID || !$this->releaseAccess()->canRelease()) {
+            return $this->releaseDenied($request);
+        }
+
+        $yearIds = $this->ayService()->selectedYearIds($schoolID);
+        $classID = (int) $request->input('classID', 0);
+        $holidayID = (int) $request->input('holidayID', 0);
+
+        $query = HomePackage::with(['holiday', 'academicYear', 'teacher', 'classModel', 'subclass.class', 'subject'])
+            ->where('schoolID', $schoolID)
+            ->whereNull('class_subjectID')
+            ->whereNotNull('classID');
+
+        if (!empty($yearIds)) {
+            $query->whereIn('academic_yearID', $yearIds);
+        }
+        if ($classID > 0) {
+            $query->where('classID', $classID);
+        }
+        if ($holidayID > 0) {
+            $query->where('holidayID', $holidayID);
+        }
+
+        $packages = $query->orderByDesc('created_at')->get()->map(function (HomePackage $p) {
+            return [
+                'home_packageID' => $p->home_packageID,
+                'title' => $p->title ?: $p->original_filename,
+                'original_filename' => $p->original_filename,
+                'subject_name' => $p->subject->subject_name ?? '-',
+                'class_label' => $this->packageClassLabel($p),
+                'level_label' => $p->levelLabel(),
+                'holiday_name' => $p->holiday->holiday_name ?? '-',
+                'holiday_dates' => $p->holiday
+                    ? (optional($p->holiday->start_date)->format('d/m/Y').' - '.optional($p->holiday->end_date)->format('d/m/Y'))
+                    : '-',
+                'released_by' => $this->packageReleasedByLabel($p),
+                'created_at' => optional($p->created_at)->format('d/m/Y H:i'),
+                'view_url' => route('home_packages.view', $p->home_packageID),
+                'download_url' => route('home_packages.download', $p->home_packageID),
+            ];
+        })->values();
+
+        return response()->json(['success' => true, 'packages' => $packages]);
+    }
+
+    public function releaseStore(Request $request)
+    {
+        $schoolID = (int) Session::get('schoolID');
+        if (!$schoolID || !$this->releaseAccess()->canRelease()) {
+            return $this->releaseDenied($request);
+        }
+
+        $request->validate([
+            'classID' => 'required|integer',
+            'subjectID' => 'required|integer',
+            'subclassID' => 'nullable|integer',
+            'holidayID' => 'required|integer',
+            'title' => 'nullable|string|max:255',
+            'file' => 'required|file|mimes:pdf,doc,docx|max:10240',
+        ]);
+
+        $class = ClassModel::where('schoolID', $schoolID)
+            ->where('classID', (int) $request->classID)
+            ->first();
+        if (!$class) {
+            return response()->json(['error' => 'Class not found'], 404);
+        }
+
+        $offeredClassIDs = $this->releaseClasses($schoolID)->pluck('classID')->map(fn ($id) => (int) $id)->all();
+        if (!in_array((int) $class->classID, $offeredClassIDs, true)) {
+            return response()->json(['error' => 'This class is not one of the levels offered by your school'], 422);
+        }
+
+        $subjectID = (int) $request->subjectID;
+        $subjectTaught = $this->releaseSubjectsForClass((int) $class->classID)->contains('id', $subjectID);
+        if (!$subjectTaught) {
+            return response()->json(['error' => 'Selected subject is not taught in this class'], 422);
+        }
+
+        $subclassID = (int) $request->input('subclassID', 0);
+        if ($subclassID > 0) {
+            $subclass = Subclass::where('subclassID', $subclassID)->where('classID', $class->classID)->first();
+            if (!$subclass) {
+                return response()->json(['error' => 'Stream not found for this class'], 404);
+            }
+        }
+
+        $level = $this->normalizeLevel($this->levelFromClassName($class->class_name, $schoolID), $schoolID);
+        $yearId = $this->resolveYearIdForLevel($level, $schoolID);
+        if (!$yearId) {
+            return response()->json(['error' => 'Please select an academic year in the header first'], 422);
+        }
+
+        $holiday = Holiday::where('schoolID', $schoolID)
+            ->where('holidayID', (int) $request->holidayID)
+            ->where(function ($q) use ($yearId) {
+                $q->where('academic_yearID', $yearId)->orWhereNull('academic_yearID');
+            })
+            ->first();
+        if (!$holiday) {
+            return response()->json(['error' => 'Holiday not found for this academic year'], 404);
+        }
+
+        $actor = $this->releaseActor($schoolID);
+
+        try {
+            $file = $request->file('file');
+            $originalName = $file->getClientOriginalName();
+            $mimeType = $file->getClientMimeType();
+            $fileSize = $file->getSize();
+            $fileName = time().'_'.preg_replace('/[^A-Za-z0-9._-]+/', '_', $originalName);
+            $uploadPath = $this->resolveHomePackageUploadPath();
+            $file->move($uploadPath, $fileName);
+
+            $package = HomePackage::create([
+                'schoolID' => $schoolID,
+                'academic_yearID' => $yearId,
+                'holidayID' => $holiday->holidayID,
+                'subjectID' => $subjectID,
+                'class_subjectID' => null,
+                'classID' => $class->classID,
+                'subclassID' => $subclassID > 0 ? $subclassID : null,
+                'teacherID' => $actor['teacherID'],
+                'released_by_type' => $actor['type'],
+                'released_by_name' => $actor['name'],
+                'level' => $level,
+                'title' => $request->input('title') ?: pathinfo($originalName, PATHINFO_FILENAME),
+                'file_path' => 'home_packages/'.$fileName,
+                'original_filename' => $originalName,
+                'mime_type' => $mimeType,
+                'file_size' => $fileSize,
+            ]);
+
+            if (!$holiday->academic_yearID) {
+                $holiday->academic_yearID = $yearId;
+                $holiday->save();
+            }
+
+            $this->notifyParents($package);
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Home package released. Parents of the selected class can now see it.',
+            ]);
+        } catch (\Exception $e) {
+            Log::error('Home package release failed: '.$e->getMessage());
+
+            return response()->json(['error' => 'Failed to upload file. Please try again.'], 500);
+        }
+    }
+
+    public function releaseDestroy(Request $request, $homePackageID)
+    {
+        $schoolID = (int) Session::get('schoolID');
+        if (!$schoolID || !$this->releaseAccess()->canRelease()) {
+            return $this->releaseDenied($request);
+        }
+
+        $package = HomePackage::where('home_packageID', (int) $homePackageID)
+            ->where('schoolID', $schoolID)
+            ->whereNull('class_subjectID')
+            ->whereNotNull('classID')
+            ->first();
+
+        if (!$package) {
+            return response()->json(['error' => 'Home package not found'], 404);
+        }
+
+        ParentHomePackageNotification::where('home_packageID', $package->home_packageID)->delete();
+
+        if ($package->file_path) {
+            $this->deleteHomePackageFile($package->file_path, $this->resolveHomePackageUploadPath());
+        }
+
+        $package->delete();
+
+        return response()->json(['success' => true, 'message' => 'Home package deleted']);
+    }
+
+    public function releaserStore(Request $request)
+    {
+        $schoolID = (int) Session::get('schoolID');
+        if (!$schoolID || !$this->releaseAccess()->isAdmin()) {
+            return $this->releaseDenied($request);
+        }
+
+        $request->validate(['teacher_id' => 'required|integer']);
+
+        $teacher = Teacher::where('id', (int) $request->teacher_id)
+            ->where('schoolID', $schoolID)
+            ->first();
+        if (!$teacher) {
+            return response()->json(['error' => 'Teacher not found'], 404);
+        }
+
+        HomePackageReleaser::updateOrCreate(
+            ['schoolID' => $schoolID, 'teacherID' => $teacher->id],
+            ['is_active' => true, 'assigned_by' => (string) (Session::get('admin_name') ?: Session::get('user_name') ?: 'Admin')]
+        );
+
+        return response()->json([
+            'success' => true,
+            'message' => trim($teacher->first_name.' '.$teacher->last_name).' can now release home packages.',
+        ]);
+    }
+
+    public function releaserDestroy(Request $request, $releaserID)
+    {
+        $schoolID = (int) Session::get('schoolID');
+        if (!$schoolID || !$this->releaseAccess()->isAdmin()) {
+            return $this->releaseDenied($request);
+        }
+
+        $releaser = HomePackageReleaser::where('releaserID', (int) $releaserID)
+            ->where('schoolID', $schoolID)
+            ->first();
+        if (!$releaser) {
+            return response()->json(['error' => 'Not found'], 404);
+        }
+
+        $releaser->delete();
+
+        return response()->json(['success' => true, 'message' => 'Assignment removed']);
+    }
+
     public function viewFile($homePackageID)
     {
         return $this->serveHomePackageFile((int) $homePackageID, true);
@@ -566,13 +1000,13 @@ class HomePackageController extends Controller
 
         $yearIds = $this->ayService()->selectedYearIds($schoolID);
         $scope = $this->parentChildrenSubjectScope($parentID, $schoolID);
-        $classSubjectIds = $scope['class_subject_ids'];
 
         $holidays = collect();
-        if (!empty($classSubjectIds)) {
-            $query = HomePackage::with('holiday')
-                ->where('schoolID', $schoolID)
-                ->whereIn('class_subjectID', $classSubjectIds);
+        if (!empty($scope['subclass_ids'])) {
+            $query = $this->applyParentVisibility(
+                HomePackage::with('holiday')->where('schoolID', $schoolID),
+                $scope
+            );
 
             if (!empty($yearIds)) {
                 $query->whereIn('academic_yearID', $yearIds);
@@ -629,7 +1063,7 @@ class HomePackageController extends Controller
             return response()->json(['error' => 'Holiday not found'], 404);
         }
 
-        if (empty($classSubjectIds)) {
+        if (empty($scope['subclass_ids'])) {
             return response()->json([
                 'success' => true,
                 'holiday' => [
@@ -641,35 +1075,31 @@ class HomePackageController extends Controller
             ]);
         }
 
-        $query = HomePackage::with(['subject', 'teacher', 'classSubject.subclass.class', 'classSubject.class'])
-            ->where('schoolID', $schoolID)
-            ->where('holidayID', $holiday->holidayID)
-            ->whereIn('class_subjectID', $classSubjectIds);
+        $query = $this->applyParentVisibility(
+            HomePackage::with([
+                'subject', 'teacher', 'classSubject.subclass.class', 'classSubject.class',
+                'classModel', 'subclass.class',
+            ])
+                ->where('schoolID', $schoolID)
+                ->where('holidayID', $holiday->holidayID),
+            $scope
+        );
 
         if (!empty($yearIds)) {
             $query->whereIn('academic_yearID', $yearIds);
         }
 
         $packages = $query->orderBy('subjectID')->orderByDesc('created_at')->get()->map(function (HomePackage $p) {
-            $classLabel = '-';
-            if ($p->classSubject) {
-                if ($p->classSubject->subclass && $p->classSubject->subclass->class) {
-                    $classLabel = $p->classSubject->subclass->class->class_name.' - '.$p->classSubject->subclass->subclass_name;
-                } elseif ($p->classSubject->class) {
-                    $classLabel = $p->classSubject->class->class_name;
-                }
-            }
+            $classLabel = $this->packageClassLabel($p);
 
             return [
                 'home_packageID' => $p->home_packageID,
                 'title' => $p->title ?: $p->original_filename,
                 'original_filename' => $p->original_filename,
-                'subject_name' => $p->subject->subject_name ?? 'Subject',
+                'subject_name' => $p->subject->subject_name ?? __('parent.home_package'),
                 'subject_code' => $p->subject->subject_code ?? null,
                 'class_label' => $classLabel,
-                'teacher_name' => $p->teacher
-                    ? trim(($p->teacher->first_name ?? '').' '.($p->teacher->last_name ?? ''))
-                    : '-',
+                'teacher_name' => $this->packageReleasedByLabel($p),
                 'view_url' => MobileApi::packageViewUrl((int) $p->home_packageID),
                 'download_url' => MobileApi::packageDownloadUrl((int) $p->home_packageID),
             ];
@@ -802,21 +1232,34 @@ class HomePackageController extends Controller
 
         if (in_array($userType, ['admin', 'teacher', 'staff'], true)) {
             if ($userType === 'teacher' && (int) $package->teacherID !== $teacherID) {
-                // Teachers may view own packages; others in school for admin/staff ok.
-                // Allow school teachers to view for preview if needed? User said teacher manages own.
-                // Keep own-only for teacher edit, but allow view of own only:
-                return $package->teacherID == $teacherID ? $package : null;
+                // Teachers may view their own packages, and class-wide releases
+                // when they are assigned to release home packages.
+                if (!$package->class_subjectID
+                    && app(HomePackageAccessService::class)->isAssignedTeacher($schoolID, $teacherID)) {
+                    return $package;
+                }
+
+                return null;
             }
             return $package;
         }
 
         if ($userType === 'parent' && $parentID) {
             $scope = $this->parentChildrenSubjectScope($parentID, $schoolID);
-            if (empty($scope['class_subject_ids'])) {
+            if (empty($scope['subclass_ids'])) {
                 return null;
             }
             if ($package->class_subjectID && in_array((int) $package->class_subjectID, $scope['class_subject_ids'], true)) {
                 return $package;
+            }
+            // Released for a whole class or a stream
+            if (!$package->class_subjectID && ($package->classID || $package->subclassID)) {
+                if ($package->subclassID && in_array((int) $package->subclassID, $scope['subclass_ids'], true)) {
+                    return $package;
+                }
+                if (!$package->subclassID && in_array((int) $package->classID, $scope['class_ids'], true)) {
+                    return $package;
+                }
             }
             // Legacy packages without class_subjectID: allow by subject if child takes it
             if (!$package->class_subjectID && $package->subjectID
@@ -834,7 +1277,12 @@ class HomePackageController extends Controller
     {
         $package->loadMissing(['classSubject']);
         $cs = $package->classSubject;
-        if (!$cs) {
+
+        // Class-wide release (no class subject) or legacy per-subject package
+        $targetSubclassID = $cs ? $cs->subclassID : $package->subclassID;
+        $targetClassID = $cs ? $cs->classID : $package->classID;
+
+        if (!$cs && !$targetSubclassID && !$targetClassID) {
             return;
         }
 
@@ -842,10 +1290,10 @@ class HomePackageController extends Controller
             ->where('status', 'Active')
             ->whereNotNull('parentID');
 
-        if ($cs->subclassID) {
-            $studentQuery->where('subclassID', $cs->subclassID);
-        } elseif ($cs->classID) {
-            $subclassIds = \App\Models\Subclass::where('classID', $cs->classID)->pluck('subclassID');
+        if ($targetSubclassID) {
+            $studentQuery->where('subclassID', $targetSubclassID);
+        } elseif ($targetClassID) {
+            $subclassIds = \App\Models\Subclass::where('classID', $targetClassID)->pluck('subclassID');
             $studentQuery->whereIn('subclassID', $subclassIds);
         } else {
             return;

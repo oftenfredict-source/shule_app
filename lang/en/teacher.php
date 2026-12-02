@@ -67,6 +67,7 @@ return [
         'duty_book' => 'Duty Book',
         'learning_portal' => 'Learning Portal',
         'requisitions' => 'Requisitions',
+        'home_package_release' => 'Release Home Package',
         'inventory' => 'Inventory',
         'sessions' => 'Sessions',
         'tasks' => 'Tasks',

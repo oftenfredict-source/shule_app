@@ -61,6 +61,7 @@ return [
         'subjects' => 'Subjects',
         'notes' => 'Notes',
         'past_papers' => 'Past Papers',
+        'home_package' => 'Home Package',
         'fees_structure' => 'Fees Structure',
         'payments' => 'Payments',
         'fee_agreements' => 'Fee Agreements',

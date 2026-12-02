@@ -4057,6 +4057,36 @@ Route::get("calendar-data", [
     "getCalendarData",
 ])->name("calendar.data");
 
+// Home Package Release (admin or assigned teacher releases per class)
+Route::get("home-package-release", [
+    HomePackageController::class,
+    "releaseIndex",
+])->name("home_packages.release");
+Route::get("home-package-release/holidays", [
+    HomePackageController::class,
+    "releaseHolidays",
+])->name("home_packages.release.holidays");
+Route::get("home-package-release/list", [
+    HomePackageController::class,
+    "releaseList",
+])->name("home_packages.release.list");
+Route::post("home-package-release", [
+    HomePackageController::class,
+    "releaseStore",
+])->name("home_packages.release.store");
+Route::delete("home-package-release/{homePackageID}", [
+    HomePackageController::class,
+    "releaseDestroy",
+])->whereNumber("homePackageID")->name("home_packages.release.destroy");
+Route::post("home-package-release/releasers", [
+    HomePackageController::class,
+    "releaserStore",
+])->name("home_packages.release.releasers.store");
+Route::delete("home-package-release/releasers/{releaserID}", [
+    HomePackageController::class,
+    "releaserDestroy",
+])->whereNumber("releaserID")->name("home_packages.release.releasers.destroy");
+
 // Home Package (teacher + shared view/download)
 Route::get("home-packages/holidays", [
     HomePackageController::class,

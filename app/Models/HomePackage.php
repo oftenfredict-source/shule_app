@@ -15,7 +15,11 @@ class HomePackage extends Model
         'holidayID',
         'subjectID',
         'class_subjectID',
+        'classID',
+        'subclassID',
         'teacherID',
+        'released_by_type',
+        'released_by_name',
         'level',
         'title',
         'file_path',
@@ -51,6 +55,16 @@ class HomePackage extends Model
     public function classSubject()
     {
         return $this->belongsTo(ClassSubject::class, 'class_subjectID', 'class_subjectID');
+    }
+
+    public function classModel()
+    {
+        return $this->belongsTo(ClassModel::class, 'classID', 'classID');
+    }
+
+    public function subclass()
+    {
+        return $this->belongsTo(Subclass::class, 'subclassID', 'subclassID');
     }
 
     public function teacher()

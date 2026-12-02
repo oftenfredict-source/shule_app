@@ -74,7 +74,7 @@
     // ---- Open state per group ----
     $admUserOpen = request()->routeIs(['school', 'manageTeachers', 'manage_student', 'admin.pending_students.*', 'manage_parents', 'manage_sponsors', 'admin.school_visitors']);
     $admAcademicOpen = $navAcademicMaterialCount > 0 || request()->routeIs([
-        'manageClasses', 'school.online_admission.*', 'manageSubjects', 'admin.notes*', 'admin.past_papers*', 'manage_fees',
+        'manageClasses', 'school.online_admission.*', 'manageSubjects', 'admin.notes*', 'admin.past_papers*', 'home_packages.release*', 'manage_fees',
         'view_payments', 'manage_library', 'manageResults', 'admin.add_results', 'admin.subject_analysis',
         'manageExamination', 'character_assessment',
     ]);
@@ -152,6 +152,7 @@
                     @if($navUnreadPastPapers > 0)<span class="badge sx-menu-badge" id="navPastPapersCountBadge">{{ $navUnreadPastPapers }}</span>@endif
                 </a>
             </li>
+            <li class="menu-item"><a class="menu-link {{ request()->routeIs('home_packages.release*') ? 'active' : '' }}" href="{{ route('home_packages.release') }}"><span class="menu-label">{{ __('admin.nav.home_package') }}</span></a></li>
             <li class="menu-item"><a class="menu-link {{ request()->routeIs('manage_fees') ? 'active' : '' }}" href="{{ route('manage_fees') }}"><span class="menu-label">{{ __('admin.nav.fees_structure') }}</span></a></li>
             <li class="menu-item"><a class="menu-link {{ request()->routeIs('view_payments') ? 'active' : '' }}" href="{{ route('view_payments') }}"><span class="menu-label">{{ __('admin.nav.payments') }}</span></a></li>
             <li class="menu-item"><a class="menu-link" href="{{ route('manage_fees') }}" onclick="setTimeout(() => { $('#openAgreementModalBtn_Exp').click() }, 500);"><span class="menu-label">{{ __('admin.nav.fee_agreements') }}</span></a></li>

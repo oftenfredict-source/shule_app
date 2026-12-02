@@ -958,13 +958,6 @@
                                     <div class="sx-action-btn" role="button" tabindex="0"
                                         data-class-subject-id="{{ $classSubject->class_subjectID }}"
                                         data-subject-name="{{ e($classSubject->subject->subject_name ?? __('teacher.subject')) }}"
-                                        onclick="openHomePackageModal(this.getAttribute('data-class-subject-id'), this.getAttribute('data-subject-name'))">
-                                        <i class="bi bi-house-door-fill action-icon" style="color:#940000;"></i>
-                                        {{ __('teacher.subjects.home_package') }}
-                                    </div>
-                                    <div class="sx-action-btn" role="button" tabindex="0"
-                                        data-class-subject-id="{{ $classSubject->class_subjectID }}"
-                                        data-subject-name="{{ e($classSubject->subject->subject_name ?? __('teacher.subject')) }}"
                                         onclick="openSubjectNotesModal(this.getAttribute('data-class-subject-id'), this.getAttribute('data-subject-name'), 'note')">
                                         <i class="bi bi-journal-text action-icon" style="color:#940000;"></i>
                                         {{ __('teacher.subjects.notes') }}
@@ -1255,7 +1248,6 @@
     </div>
 </div>
 
-@include('Teacher.partials.home_package_modal')
 @include('Teacher.partials.subject_notes_modal')
 @endsection
 

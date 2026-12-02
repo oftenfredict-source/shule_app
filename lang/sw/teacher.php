@@ -67,6 +67,7 @@ return [
         'duty_book' => 'Kitabu cha Zamu',
         'learning_portal' => 'Portal ya Kujifunza',
         'requisitions' => 'Maombi',
+        'home_package_release' => 'Toa Kifurushi cha Nyumbani',
         'inventory' => 'Hifadhi',
         'sessions' => 'Vipindi',
         'tasks' => 'Kazi',
