@@ -520,6 +520,7 @@ $management = [
     ['DELETE', 'accommodation/rooms/{roomID}', 'App\Http\Controllers\AccomodationController', 'apiRoomsDestroy', 'accommodation'],
     ['GET', 'accommodation/beds', 'App\Http\Controllers\AccomodationController', 'apiBedsIndex', 'accommodation'],
     ['POST', 'accommodation/beds', 'App\Http\Controllers\AccomodationController', 'apiBedsStore', 'accommodation'],
+    ['POST', 'accommodation/beds/bulk', 'App\Http\Controllers\AccomodationController', 'apiBedsBulkStore', 'accommodation'],
     ['PUT', 'accommodation/beds', 'App\Http\Controllers\AccomodationController', 'apiBedsUpdate', 'accommodation'],
     ['DELETE', 'accommodation/beds/{bedID}', 'App\Http\Controllers\AccomodationController', 'apiBedsDestroy', 'accommodation'],
     ['GET', 'accommodation/bed-assignments', 'App\Http\Controllers\AccomodationController', 'apiBedAssignmentsIndex', 'accommodation'],

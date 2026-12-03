@@ -92,6 +92,7 @@ class AccomodationController extends Controller
                     'blockName' => $block->block_name,
                     'location' => $block->location,
                     'blockType' => $block->block_type,
+                    'bedCapacity' => $block->bed_capacity !== null ? (int) $block->bed_capacity : null,
                     'blockSex' => Schema::hasColumn('blocks', 'block_sex') ? $block->block_sex : null,
                     'description' => $block->description,
                     'status' => $block->status,
@@ -124,6 +125,8 @@ class AccomodationController extends Controller
             'status' => 'required|in:Active,Inactive',
             'blockSex' => 'nullable|in:Male,Female,Mixed',
             'items' => 'nullable|array',
+            // Halls (blocks without rooms) must say how many beds they can hold
+            'bedCapacity' => 'required_if:blockType,without_rooms|nullable|integer|min:1|max:5000',
         ]);
 
         $blockData = [
@@ -134,6 +137,11 @@ class AccomodationController extends Controller
             'description' => $request->input('description'),
             'status' => $validated['status'],
         ];
+        if (Schema::hasColumn('blocks', 'bed_capacity')) {
+            $blockData['bed_capacity'] = $validated['blockType'] === 'without_rooms'
+                ? ($validated['bedCapacity'] ?? null)
+                : null;
+        }
         if (Schema::hasColumn('blocks', 'block_sex')) {
             $blockData['block_sex'] = $validated['blockSex'] ?? null;
         }
@@ -160,9 +168,21 @@ class AccomodationController extends Controller
             'status' => 'required|in:Active,Inactive',
             'blockSex' => 'nullable|in:Male,Female,Mixed',
             'items' => 'nullable|array',
+            'bedCapacity' => 'required_if:blockType,without_rooms|nullable|integer|min:1|max:5000',
         ]);
 
         $block = Block::where('schoolID', $schoolID)->where('blockID', $validated['blockID'])->firstOrFail();
+
+        // A hall cannot be made smaller than the beds it already has
+        if ($validated['blockType'] === 'without_rooms' && !empty($validated['bedCapacity'])) {
+            $hallUsed = $this->hallBedUnitsUsed($block->blockID);
+            if ((int) $validated['bedCapacity'] < $hallUsed) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "This hall already has {$hallUsed} bed(s) registered. Bed capacity cannot be less than that.",
+                ], 422);
+            }
+        }
 
         if (Schema::hasColumn('blocks', 'block_sex') && !empty($validated['blockSex'])) {
             $blockSex = strtolower($validated['blockSex']);
@@ -194,6 +214,11 @@ class AccomodationController extends Controller
             'description' => $request->input('description'),
             'status' => $validated['status'],
         ];
+        if (Schema::hasColumn('blocks', 'bed_capacity')) {
+            $blockData['bed_capacity'] = $validated['blockType'] === 'without_rooms'
+                ? ($validated['bedCapacity'] ?? null)
+                : null;
+        }
         if (Schema::hasColumn('blocks', 'block_sex')) {
             $blockData['block_sex'] = $validated['blockSex'] ?? null;
         }
@@ -366,6 +391,9 @@ class AccomodationController extends Controller
                     'blockID' => $bed->blockID,
                     'roomID' => $bed->roomID,
                     'bedNumber' => $bed->bed_number,
+                    'bedType' => $bed->bed_type ?: 'single',
+                    'bunkCode' => $bed->bunk_code,
+                    'bunkLevel' => (int) ($bed->bunk_level ?: 1),
                     'hasMattress' => $bed->has_mattress,
                     'status' => $bed->status,
                     'description' => $bed->description,
@@ -670,19 +698,183 @@ class AccomodationController extends Controller
             'bedNumber' => 'nullable|string|max:100',
             'hasMattress' => 'required|in:Yes,No',
             'status' => 'required|in:Available,Occupied,Maintenance,Inactive',
+            'bedType' => 'nullable|in:single,double,triple',
+            'bunkCode' => 'nullable|string|max:100',
+            'bunkLevel' => 'nullable|integer|min:1|max:3',
         ]);
+
+        $bedType = $validated['bedType'] ?? 'single';
+        $maxLevel = ['single' => 1, 'double' => 2, 'triple' => 3][$bedType];
+        $bunkLevel = (int) ($validated['bunkLevel'] ?? 1);
+        if ($bunkLevel > $maxLevel) {
+            return response()->json(['success' => false, 'message' => 'Invalid level for this bed type.'], 422);
+        }
+
+        // Room capacity: a single / double / triple unit counts as ONE bed in the room.
+        if (!empty($validated['roomID'])) {
+            $room = Room::where('schoolID', $schoolID)->where('roomID', $validated['roomID'])->first();
+            if (!$room) {
+                return response()->json(['success' => false, 'message' => 'Room not found.'], 422);
+            }
+            $code = $bedType === 'single' ? null : ($validated['bunkCode'] ?? null);
+            $joinsExistingUnit = $code && Bed::where('roomID', $room->roomID)->where('bunk_code', $code)->exists();
+            if (!$joinsExistingUnit && (int) $room->capacity > 0 && $this->roomBedUnitsUsed($room->roomID) >= (int) $room->capacity) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Room capacity ({$room->capacity} beds) is already full.",
+                ], 422);
+            }
+        } else {
+            // Hall (block without rooms): respect the hall's bed capacity
+            $hall = Block::where('schoolID', $schoolID)->where('blockID', $validated['blockID'])->first();
+            if ($hall && $hall->block_type === 'without_rooms' && (int) $hall->bed_capacity > 0) {
+                $code = $bedType === 'single' ? null : ($validated['bunkCode'] ?? null);
+                $joinsExistingUnit = $code && Bed::where('blockID', $hall->blockID)->whereNull('roomID')->where('bunk_code', $code)->exists();
+                if (!$joinsExistingUnit && $this->hallBedUnitsUsed($hall->blockID) >= (int) $hall->bed_capacity) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => "Hall capacity ({$hall->bed_capacity} beds) is already full.",
+                    ], 422);
+                }
+            }
+        }
 
         $bed = Bed::create([
             'schoolID' => $schoolID,
             'blockID' => $validated['blockID'],
             'roomID' => $validated['roomID'] ?? null,
             'bed_number' => $validated['bedNumber'] ?? null,
+            'bed_type' => $bedType,
+            'bunk_code' => $bedType === 'single' ? null : ($validated['bunkCode'] ?? null),
+            'bunk_level' => $bedType === 'single' ? 1 : $bunkLevel,
             'has_mattress' => $validated['hasMattress'],
             'status' => $validated['status'],
             'description' => $request->input('description'),
         ]);
 
         return response()->json(['success' => true, 'data' => $bed]);
+    }
+
+    /**
+     * Number of bed "units" used in a room. A single bed is one unit; a double/triple
+     * unit (all its sleeping places share one bunk_code) also counts as one unit.
+     */
+    private function roomBedUnitsUsed($roomID): int
+    {
+        $beds = Bed::where('roomID', $roomID)->get(['bedID', 'bunk_code']);
+        return $beds->map(fn ($b) => $b->bunk_code ? 'c:' . $b->bunk_code : 'b:' . $b->bedID)->unique()->count();
+    }
+
+    /** Same idea for a hall (block without rooms): beds placed directly in the block. */
+    private function hallBedUnitsUsed($blockID): int
+    {
+        $beds = Bed::where('blockID', $blockID)->whereNull('roomID')->get(['bedID', 'bunk_code']);
+        return $beds->map(fn ($b) => $b->bunk_code ? 'c:' . $b->bunk_code : 'b:' . $b->bedID)->unique()->count();
+    }
+
+    /**
+     * Register many beds of one type in a room/hall in one go.
+     * Payload: blockID, roomID?, bedType, units[] (codes). Each unit counts as ONE bed against
+     * the room capacity; double/triple units create 2/3 sleeping places (-L/-U, -L/-M/-U).
+     */
+    public function apiBedsBulkStore(Request $request)
+    {
+        [$ok, $schoolID] = $this->ensureAdminAccess();
+        if (!$ok) {
+            return $schoolID;
+        }
+
+        $validated = $request->validate([
+            'blockID' => 'required|integer|exists:blocks,blockID',
+            'roomID' => 'nullable|integer|exists:rooms,roomID',
+            'bedType' => 'required|in:single,double,triple',
+            'units' => 'required|array|min:1|max:200',
+            'units.*' => 'required|string|max:90',
+        ]);
+
+        $block = Block::where('schoolID', $schoolID)->where('blockID', $validated['blockID'])->first();
+        if (!$block) {
+            return response()->json(['success' => false, 'message' => 'Block not found.'], 422);
+        }
+
+        $room = null;
+        if (!empty($validated['roomID'])) {
+            $room = Room::where('schoolID', $schoolID)->where('roomID', $validated['roomID'])->first();
+            if (!$room || (int) $room->blockID !== (int) $block->blockID) {
+                return response()->json(['success' => false, 'message' => 'Room does not belong to this block.'], 422);
+            }
+        }
+
+        $bedType = $validated['bedType'];
+        $codes = array_map('trim', $validated['units']);
+        if (in_array('', $codes, true)) {
+            return response()->json(['success' => false, 'message' => 'Every bed needs a number.'], 422);
+        }
+
+        if ($room && (int) $room->capacity > 0) {
+            $used = $this->roomBedUnitsUsed($room->roomID);
+            $remaining = max(0, (int) $room->capacity - $used);
+            if (count($codes) > $remaining) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "This room holds {$room->capacity} beds, {$used} already registered. You can add at most {$remaining} more.",
+                ], 422);
+            }
+        }
+
+        // Hall (no room): respect the hall's bed capacity
+        if (!$room && $block->block_type === 'without_rooms' && (int) $block->bed_capacity > 0) {
+            $used = $this->hallBedUnitsUsed($block->blockID);
+            $remaining = max(0, (int) $block->bed_capacity - $used);
+            if (count($codes) > $remaining) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "This hall holds {$block->bed_capacity} beds, {$used} already registered. You can add at most {$remaining} more.",
+                ], 422);
+            }
+        }
+
+        $suffixes = ['single' => [''], 'double' => ['-L', '-U'], 'triple' => ['-L', '-M', '-U']][$bedType];
+        $slots = [];
+        foreach ($codes as $code) {
+            foreach ($suffixes as $i => $suffix) {
+                $slots[] = ['number' => $code . $suffix, 'code' => $bedType === 'single' ? null : $code, 'level' => $i + 1];
+            }
+        }
+
+        $numbers = array_map(fn ($s) => mb_strtolower($s['number']), $slots);
+        if (count($numbers) !== count(array_unique($numbers))) {
+            return response()->json(['success' => false, 'message' => 'Some bed numbers are repeated.'], 422);
+        }
+        $existing = Bed::where('blockID', $block->blockID)->pluck('bed_number')
+            ->map(fn ($n) => mb_strtolower((string) $n))->all();
+        $clash = array_values(array_intersect($numbers, $existing));
+        if ($clash) {
+            return response()->json(['success' => false, 'message' => 'Bed already exists: ' . implode(', ', $clash)], 422);
+        }
+
+        DB::transaction(function () use ($slots, $schoolID, $block, $room, $bedType) {
+            foreach ($slots as $slot) {
+                Bed::create([
+                    'schoolID' => $schoolID,
+                    'blockID' => $block->blockID,
+                    'roomID' => $room?->roomID,
+                    'bed_number' => $slot['number'],
+                    'bed_type' => $bedType,
+                    'bunk_code' => $slot['code'],
+                    'bunk_level' => $slot['level'],
+                    'has_mattress' => 'Yes',
+                    'status' => 'Available',
+                ]);
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => count($codes) . ' bed(s) registered.',
+            'units' => count($codes),
+            'sleepingPlaces' => count($slots),
+        ]);
     }
 
     public function apiBedsUpdate(Request $request)
@@ -699,10 +891,21 @@ class AccomodationController extends Controller
             'bedNumber' => 'nullable|string|max:100',
             'hasMattress' => 'required|in:Yes,No',
             'status' => 'required|in:Available,Occupied,Maintenance,Inactive',
+            'bedType' => 'nullable|in:single,double,triple',
         ]);
 
         $bed = Bed::where('schoolID', $schoolID)->where('bedID', $validated['bedID'])->firstOrFail();
-        $bed->update([
+        $bedType = $validated['bedType'] ?? ($bed->bed_type ?: 'single');
+        $maxLevel = ['single' => 1, 'double' => 2, 'triple' => 3][$bedType];
+        $update = ['bed_type' => $bedType];
+        if ((int) $bed->bunk_level > $maxLevel) {
+            $update['bunk_level'] = $maxLevel;
+        }
+        if ($bedType === 'single') {
+            $update['bunk_code'] = null;
+            $update['bunk_level'] = 1;
+        }
+        $bed->update($update + [
             'blockID' => $validated['blockID'],
             'roomID' => $validated['roomID'] ?? null,
             'bed_number' => $validated['bedNumber'] ?? null,

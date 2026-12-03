@@ -1,199 +1,131 @@
-@include('includes.staff_nav')
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+@extends('layouts.teacher_corp')
+
+@section('title', 'Staff Dashboard - ShuleXpert')
+@section('page_title', 'Dashboard')
+@section('page_breadcrumb', 'Staff')
+
+@section('content')
+@php
+    $hostelSvc = app(\App\Services\HostelSupervisorService::class);
+    $hostelBlocksForStaff = $hostelSvc->blocksFor();
+    $isHostelStaff = $hostelSvc->isHostelStaff();
+    $staffFullName = trim(($staff->first_name ?? '').' '.($staff->last_name ?? ''));
+    $professionName = $staffProfession->name ?? null;
+
+    $quickCards = [
+        ['title' => 'Suggestions', 'note' => 'Share new ideas', 'icon' => 'fi-rr-bulb', 'route' => 'staff.suggestions'],
+        ['title' => 'Incidents', 'note' => 'Report incidents', 'icon' => 'fi-rr-triangle-warning', 'route' => 'staff.incidents'],
+        ['title' => 'Permission', 'note' => 'Request permission', 'icon' => 'fi-rr-checkbox', 'route' => 'staff.permissions'],
+        ['title' => 'Leave', 'note' => 'Apply for leave', 'icon' => 'fi-rr-calendar', 'route' => 'staff.leave'],
+        ['title' => 'Payroll', 'note' => 'View payroll info', 'icon' => 'fi-rr-money', 'route' => 'staff.payroll'],
+        ['title' => 'Item Requisition', 'note' => 'Request store items', 'icon' => 'fi-rr-clipboard', 'route' => 'staff.store_requisitions'],
+    ];
+@endphp
+
 <style>
-    body, .content, .card, .btn, .form-control, .form-select, .table, .list-group-item, .alert {
-        font-family: "Century Gothic", Arial, sans-serif;
-    }
-    .bg-primary-custom {
-        background-color: #940000 !important;
-    }
-    .text-primary-custom {
-        color: #940000 !important;
-    }
-    .btn-primary-custom {
-        background-color: #940000;
-        border-color: #940000;
-        color: white;
-    }
-    .btn-primary-custom:hover {
-        background-color: #b30000;
-        border-color: #b30000;
-        color: white;
-    }
-    .btn-outline-primary-custom {
-        border-color: #940000;
-        color: #940000;
-    }
-    .btn-outline-primary-custom:hover {
-        background-color: #940000;
-        border-color: #940000;
-        color: white;
-    }
-    .dashboard-hero {
-        background: #fff7f7;
-        border: 1px solid #f0dada;
-        padding: 18px 20px;
-        margin-bottom: 24px;
-        display: flex;
-        align-items: center;
-        justify-content: space-between;
-        gap: 16px;
-    }
-    .dashboard-hero .hero-title {
-        font-size: 1.4rem;
-        margin-bottom: 6px;
-    }
-    .dashboard-hero .hero-subtitle {
-        color: #6c757d;
-        margin-bottom: 0;
-    }
-    .dashboard-card {
-        border: 1px solid #f0f0f0;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.04);
-        height: 100%;
-    }
-    .dashboard-card .card-title {
-        font-weight: 600;
-        color: #940000;
-        margin-bottom: 8px;
-    }
-    .dashboard-card .stat {
-        font-size: 1.1rem;
-        font-weight: 700;
-        color: #2f2f2f;
-        margin-bottom: 6px;
-    }
-    .dashboard-card .stat-note {
-        font-size: 0.85rem;
-        color: #6c757d;
-    }
-    .dashboard-card .card-icon {
-        font-size: 2rem;
-        color: rgba(148, 0, 0, 0.35);
-    }
-    .dashboard-card .card-actions {
-        margin-top: 14px;
-    }
-    .section-card {
-        border: 1px solid #f0f0f0;
-        box-shadow: 0 2px 6px rgba(0,0,0,0.04);
-    }
-    .section-card .section-header {
-        background: #fff7f7;
-        border-bottom: 1px solid #f0dada;
-        color: #940000;
-        font-weight: 600;
-        padding: 12px 16px;
-    }
-    .section-card .section-header small {
-        color: #6c757d;
-        font-weight: 400;
-    }
+    .sd-page { --sd-ink:#000; --sd-muted:#3f3f46; --sd-card:#fff; --sd-line:#e7e0e0; --sd-soft:#fff7f7; font-family:"Century Gothic",Arial,sans-serif; }
+    html[data-sx-theme="dark"] .sd-page, html[data-bs-theme="dark"] .sd-page { --sd-ink:#f1f1f1; --sd-muted:#b9bec7; --sd-card:#1f232b; --sd-line:#343a46; --sd-soft:#2a1f22; }
+    .sd-page h1,.sd-page h2,.sd-page h3,.sd-page h4,.sd-page h5,.sd-page p,.sd-page span,.sd-page div,.sd-page li,.sd-page small { color: var(--sd-ink); }
+    .sd-page .sd-muted, .sd-page .sd-muted * { color: var(--sd-muted) !important; }
+    .sd-hero { background: linear-gradient(135deg,#940000 0%,#5c0000 100%); border-radius:14px; padding:22px 26px; margin-bottom:20px; display:flex; flex-wrap:wrap; gap:16px; align-items:center; justify-content:space-between; box-shadow:0 10px 28px rgba(148,0,0,.25); }
+    html body .sd-page .sd-hero, html body .sd-page .sd-hero *:not(.sd-btn):not(.sd-btn *) { color:#fff !important; -webkit-text-fill-color:#fff !important; }
+    .sd-hero .sd-hello { font-size:1.45rem; font-weight:700; margin:4px 0; }
+    .sd-chip { display:inline-flex; gap:6px; align-items:center; padding:4px 12px; border-radius:999px; background:rgba(255,255,255,.18); font-size:.8rem; font-weight:700; margin-top:8px; }
+    .sd-btn { display:inline-flex; align-items:center; gap:6px; padding:8px 16px; border-radius:8px; font-weight:700; font-size:.85rem; text-decoration:none; border:1px solid transparent; }
+    html body .sd-page .sd-btn-light { background:#fff; }
+    html body .sd-page .sd-btn-light, html body .sd-page .sd-btn-light * { color:#940000 !important; -webkit-text-fill-color:#940000 !important; }
+    html body .sd-page .sd-btn-ghost { background:transparent; border-color:#fff; }
+    html body .sd-page .sd-btn-ghost, html body .sd-page .sd-btn-ghost * { color:#fff !important; -webkit-text-fill-color:#fff !important; }
+    .sd-actions { display:flex; gap:10px; flex-wrap:wrap; }
+    .sd-hostel { background:var(--sd-card); border:1px solid #940000; border-left:6px solid #940000; border-radius:12px; padding:16px 20px; margin-bottom:20px; display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; }
+    .sd-hostel strong { font-size:1rem; }
+    html body .sd-page .sd-btn-primary { background:#940000; border-color:#6f0000; }
+    html body .sd-page .sd-btn-primary, html body .sd-page .sd-btn-primary * { color:#fff !important; -webkit-text-fill-color:#fff !important; }
+    .sd-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:16px; margin-bottom:20px; }
+    .sd-card { background:var(--sd-card); border:1px solid var(--sd-line); border-radius:12px; padding:16px 18px; box-shadow:0 2px 8px rgba(0,0,0,.04); display:flex; flex-direction:column; gap:12px; }
+    .sd-card .sd-top { display:flex; justify-content:space-between; align-items:flex-start; gap:10px; }
+    .sd-card .sd-title { font-weight:800; }
+    .sd-card .sd-ico { width:44px; height:44px; border-radius:12px; background:#fdecec; display:flex; align-items:center; justify-content:center; font-size:1.25rem; flex:0 0 44px; }
+    html body .sd-page .sd-card .sd-ico, html body .sd-page .sd-card .sd-ico * { color:#940000 !important; }
+    .sd-section { background:var(--sd-card); border:1px solid var(--sd-line); border-radius:12px; overflow:hidden; margin-bottom:20px; }
+    .sd-section-head { background:#940000; padding:12px 18px; font-weight:700; }
+    html body .sd-page .sd-section-head, html body .sd-page .sd-section-head * { color:#fff !important; -webkit-text-fill-color:#fff !important; }
+    .sd-section-body { padding:16px 18px; }
+    .sd-perm-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(250px,1fr)); gap:14px; }
+    .sd-perm { border:1px solid var(--sd-line); border-radius:10px; padding:12px 14px; background:var(--sd-soft); }
+    .sd-perm .sd-cat { font-weight:800; text-transform:capitalize; margin-bottom:6px; }
+    html body .sd-page .sd-perm .sd-cat { color:#940000 !important; }
+    html[data-sx-theme="dark"] body .sd-page .sd-perm .sd-cat, html[data-bs-theme="dark"] body .sd-page .sd-perm .sd-cat { color:#ff9b9b !important; }
+    .sd-perm ul { margin:0; padding-left:18px; font-size:.85rem; }
 </style>
 
-<div class="container-fluid mt-3">
-    @if (session('success'))
-        <div class="alert alert-success alert-dismissible fade show" role="alert">
-            {{ session('success') }}
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-            </button>
-        </div>
-    @endif
-
-    @if (session('error'))
-        <div class="alert alert-danger alert-dismissible fade show" role="alert">
-            {{ session('error') }}
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-            </button>
-        </div>
-    @endif
-
-    <div class="dashboard-hero">
+<div class="sd-page">
+    <div class="sd-hero">
         <div>
-            <div class="text-muted" style="font-size: 0.9rem;">Today · {{ \Carbon\Carbon::now()->format('l, d M Y') }}</div>
-            <div class="hero-title">Hello, {{ $staff->first_name ?? 'Staff' }}</div>
-            <p class="hero-subtitle">Quick access to your staff tools and requests.</p>
+            <div style="opacity:.9;font-size:.9rem;">{{ now()->format('l, d M Y') }}</div>
+            <div class="sd-hello">Hello, {{ $staff->first_name ?? 'Staff' }}</div>
+            <div style="opacity:.9;font-size:.92rem;">Quick access to your staff tools and requests.</div>
+            @if($professionName)<span class="sd-chip">🛡️ {{ $professionName }}</span>@endif
         </div>
-        <div class="hero-actions">
-            <a href="{{ route('staff.permissions') }}" class="btn btn-primary-custom btn-sm">
-                <i class="fa fa-check-square-o"></i> Permission
-            </a>
-            <a href="{{ route('staff.leave') }}" class="btn btn-outline-primary-custom btn-sm">
-                <i class="fa fa-calendar"></i> Leave
-            </a>
+        <div class="sd-actions">
+            <a href="{{ route('staff.permissions') }}" class="sd-btn sd-btn-light">Permission</a>
+            <a href="{{ route('staff.leave') }}" class="sd-btn sd-btn-ghost">Leave</a>
         </div>
     </div>
 
-    <div class="row">
-        @php
-            $quickCards = [
-                ['title' => 'Suggestions', 'note' => 'Share new ideas', 'icon' => 'fa-lightbulb-o', 'link' => route('staff.suggestions'), 'link_label' => 'Open Suggestions'],
-                ['title' => 'Incidents', 'note' => 'Report incidents', 'icon' => 'fa-exclamation-triangle', 'link' => route('staff.incidents'), 'link_label' => 'Report Incident'],
-                ['title' => 'Permission', 'note' => 'Request permission', 'icon' => 'fa-check-square-o', 'link' => route('staff.permissions'), 'link_label' => 'Request Permission'],
-                ['title' => 'Leave', 'note' => 'Apply for leave', 'icon' => 'fa-calendar', 'link' => route('staff.leave'), 'link_label' => 'Apply Leave'],
-                ['title' => 'Payroll', 'note' => 'View payroll info', 'icon' => 'fa-money', 'link' => route('staff.payroll'), 'link_label' => 'View Payroll'],
-            ];
-        @endphp
-
-        @foreach($quickCards as $card)
-            <div class="col-xl-3 col-lg-4 col-md-6 mb-4">
-                <div class="card dashboard-card">
-                    <div class="card-body">
-                        <div class="d-flex justify-content-between align-items-start">
-                            <div>
-                                <div class="card-title">{{ $card['title'] }}</div>
-                                <div class="stat">{{ $card['note'] }}</div>
-                            </div>
-                            <div class="card-icon">
-                                <i class="fa {{ $card['icon'] }}"></i>
-                            </div>
-                        </div>
-                        <div class="card-actions">
-                            <a href="{{ $card['link'] }}" class="btn btn-sm btn-outline-primary-custom w-100">
-                                <i class="fa fa-arrow-right"></i> {{ $card['link_label'] }}
-                            </a>
-                        </div>
-                    </div>
+    @if($isHostelStaff)
+        <div class="sd-hostel">
+            <div>
+                <strong>🏠 Your hostel dashboard</strong>
+                <div class="sd-muted" style="font-size:.88rem;">
+                    <span>
+                        @if($hostelBlocksForStaff->isNotEmpty())
+                            You are the {{ $hostelBlocksForStaff->pluck('my_roles')->flatten()->unique()->implode(' & ') }} of {{ $hostelBlocksForStaff->pluck('block_name')->implode(', ') }}.
+                        @else
+                            You have not been assigned to a hostel yet.
+                        @endif
+                    </span>
                 </div>
+            </div>
+            <a href="{{ route('hostel.dashboard') }}" class="sd-btn sd-btn-primary">Open My Hostel</a>
+        </div>
+    @endif
+
+    <div class="sd-grid">
+        @foreach($quickCards as $card)
+            <div class="sd-card">
+                <div class="sd-top">
+                    <div>
+                        <div class="sd-title">{{ $card['title'] }}</div>
+                        <div class="sd-muted" style="font-size:.85rem;"><span>{{ $card['note'] }}</span></div>
+                    </div>
+                    <div class="sd-ico"><i class="fi {{ $card['icon'] }}"></i></div>
+                </div>
+                <a href="{{ route($card['route']) }}" class="sd-btn sd-btn-primary" style="justify-content:center;">Open</a>
             </div>
         @endforeach
     </div>
 
-    <div class="card section-card mb-4">
-        <div class="section-header">
-            Management Access <small>(based on your assigned profession)</small>
-        </div>
-        <div class="card-body">
+    <div class="sd-section">
+        <div class="sd-section-head">Management Access <small style="opacity:.85;font-weight:400;">(based on your assigned profession)</small></div>
+        <div class="sd-section-body">
             @if(isset($staffPermissionsByCategory) && $staffPermissionsByCategory->count() > 0)
-                <div class="row">
+                <div class="sd-perm-grid">
                     @foreach($staffPermissionsByCategory as $category => $permissions)
-                        <div class="col-md-4 mb-3">
-                            <div class="border rounded p-3 h-100">
-                                <div class="text-primary-custom font-weight-bold mb-2 text-capitalize">
-                                    <i class="fa fa-check-circle"></i> {{ $category ?: 'General' }}
-                                </div>
-                                <ul class="mb-0" style="padding-left: 18px;">
-                                    @foreach($permissions as $permission)
-                                        <li>{{ is_object($permission) ? ($permission->name ?? '') : $permission }}</li>
-                                    @endforeach
-                                </ul>
-                            </div>
+                        <div class="sd-perm">
+                            <div class="sd-cat">{{ str_replace('_', ' ', $category ?: 'General') }}</div>
+                            <ul>
+                                @foreach($permissions as $permission)
+                                    <li>{{ str_replace('_', ' ', is_object($permission) ? ($permission->name ?? '') : $permission) }}</li>
+                                @endforeach
+                            </ul>
                         </div>
                     @endforeach
                 </div>
             @else
-                <div class="alert alert-info mb-0">
-                    No management permissions assigned yet. Contact admin to set your role permissions.
-                </div>
+                <div class="sd-muted"><span>No management permissions assigned yet. Contact admin to set your role permissions.</span></div>
             @endif
         </div>
     </div>
 </div>
-
-@include('includes.footer')
-
-</div><!-- /#right-panel -->
-</body>
-</html>
+@endsection

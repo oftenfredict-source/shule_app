@@ -108,9 +108,7 @@ class StorePortalController extends StoreController
         $schoolID = $ctx['schoolID'];
         $data = $this->buildPortalViewData($ctx);
 
-        $view = $role === 'teacher'
-            ? 'Teacher.store_requisitions'   // GXON teacher_corp layout
-            : 'portal.store_requisitions';  // legacy staff_nav layout
+        $view = 'Teacher.store_requisitions';   // GXON teacher_corp layout (teachers and other staff)
 
         return view($view, array_merge($data, [
             'portalRole' => $role,

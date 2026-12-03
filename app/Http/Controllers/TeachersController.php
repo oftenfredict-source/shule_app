@@ -65,6 +65,13 @@ class TeachersController extends Controller
                 ->with("error", "Unauthorized access");
         }
 
+        // Matron / patron: their landing dashboard is the hostel dashboard.
+        // ?classic=1 opens the normal teacher dashboard (linked from the hostel page).
+        if ($user === "Teacher" && !request()->boolean("classic")
+            && app(\App\Services\HostelSupervisorService::class)->isSupervisor()) {
+            return redirect()->route("hostel.dashboard");
+        }
+
         // Check for exam rejection notifications
         $teacherID = Session::get("teacherID");
         $rejectionNotifications = [];

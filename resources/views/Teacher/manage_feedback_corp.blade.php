@@ -5,9 +5,11 @@
 @section('page_breadcrumb', __('teacher.pages.suggestions_bc'))
 
 @php
-    $suggestionsRoute = 'teacher.suggestions';
-    $incidentsRoute = 'teacher.incidents';
-    $storeRoute = 'teacher.feedback.store';
+    // Same page for teachers and other staff (matron, patron, ...)
+    $fbIsStaff = session('user_type') === 'Staff';
+    $suggestionsRoute = $fbIsStaff ? 'staff.suggestions' : 'teacher.suggestions';
+    $incidentsRoute = $fbIsStaff ? 'staff.incidents' : 'teacher.incidents';
+    $storeRoute = $fbIsStaff ? 'staff.feedback.store' : 'teacher.feedback.store';
 @endphp
 
 @push('styles')

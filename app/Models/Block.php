@@ -17,6 +17,7 @@ class Block extends Model
         'block_name',
         'location',
         'block_type',
+        'bed_capacity',
         'block_sex',
         'block_items',
         'description',

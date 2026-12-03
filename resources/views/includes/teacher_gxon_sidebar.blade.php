@@ -49,6 +49,8 @@
         ->currentUserHasStoreAccess((int) $sessSchoolID);
     $teacherCanReleaseHomePackage = $sessUserType === 'Teacher'
         && app(\App\Services\HomePackageAccessService::class)->isAssignedTeacher((int) $sessSchoolID, (int) $sessTeacherID);
+    $teacherIsHostelSupervisor = $sessUserType === 'Teacher'
+        && app(\App\Services\HostelSupervisorService::class)->isSupervisor();
     $studentPortalEnabled = \App\Models\School::where('schoolID', $sessSchoolID)->value('student_portal_enabled');
 
     $canAddResultsByAssignment = false;
@@ -294,6 +296,13 @@
             <i class="fi fi-rr-clipboard"></i><span class="menu-label">{{ __('teacher.nav.requisitions') }}</span>
         </a>
     </li>
+    @if($teacherIsHostelSupervisor)
+    <li class="menu-item">
+        <a class="menu-link {{ request()->routeIs('hostel.dashboard') ? 'active' : '' }}" href="{{ route('hostel.dashboard') }}">
+            <i class="fi fi-rr-building"></i><span class="menu-label">{{ __('teacher.nav.hostel_dashboard') }}</span>
+        </a>
+    </li>
+    @endif
     @if($teacherCanReleaseHomePackage)
     <li class="menu-item">
         <a class="menu-link {{ request()->routeIs('home_packages.release*') ? 'active' : '' }}" href="{{ route('home_packages.release') }}">

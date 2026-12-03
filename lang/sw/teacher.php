@@ -68,6 +68,7 @@ return [
         'learning_portal' => 'Portal ya Kujifunza',
         'requisitions' => 'Maombi',
         'home_package_release' => 'Toa Kifurushi cha Nyumbani',
+        'hostel_dashboard' => 'Bweni Langu',
         'inventory' => 'Hifadhi',
         'sessions' => 'Vipindi',
         'tasks' => 'Kazi',

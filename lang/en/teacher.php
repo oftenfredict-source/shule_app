@@ -68,6 +68,7 @@ return [
         'learning_portal' => 'Learning Portal',
         'requisitions' => 'Requisitions',
         'home_package_release' => 'Release Home Package',
+        'hostel_dashboard' => 'My Hostel',
         'inventory' => 'Inventory',
         'sessions' => 'Sessions',
         'tasks' => 'Tasks',

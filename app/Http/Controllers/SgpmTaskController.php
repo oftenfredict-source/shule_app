@@ -88,7 +88,7 @@ class SgpmTaskController extends Controller
             $users = collect();
         }
 
-        $view = strtolower((string) $userType) === 'teacher'
+        $view = in_array(strtolower((string) $userType), ['teacher', 'staff'], true)
             ? 'sgpm.tasks.index_corp'
             : 'sgpm.tasks.index';
 

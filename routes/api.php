@@ -258,6 +258,7 @@ Route::middleware('web')->group(function () {
 
     Route::get('/accommodation/beds', [AccomodationController::class, 'apiBedsIndex']);
     Route::post('/accommodation/beds', [AccomodationController::class, 'apiBedsStore']);
+    Route::post('/accommodation/beds/bulk', [AccomodationController::class, 'apiBedsBulkStore']);
     Route::put('/accommodation/beds', [AccomodationController::class, 'apiBedsUpdate']);
     Route::delete('/accommodation/beds/{bedID}', [AccomodationController::class, 'apiBedsDestroy']);
 

@@ -253,7 +253,7 @@ class SgpmPerformanceController extends Controller
         $tasks = SgpmTask::where('assigned_to', $userID)->get();
         $avgScore = $tasks->avg('total_score') ?? 0;
 
-        $view = strtolower((string) $userType) === 'teacher'
+        $view = in_array(strtolower((string) $userType), ['teacher', 'staff'], true)
             ? 'sgpm.dashboards.staff_corp'
             : 'sgpm.dashboards.staff';
 

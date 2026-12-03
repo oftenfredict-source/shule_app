@@ -22,6 +22,7 @@ use App\Http\Controllers\AccomodationController;
 use App\Http\Controllers\TimeTableController;
 use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\HomePackageController;
+use App\Http\Controllers\HostelDashboardController;
 use App\Http\Controllers\SubjectNoteController;
 use App\Http\Controllers\ManageAttendanceController;
 use App\Http\Controllers\AcademicYearsController;
@@ -4086,6 +4087,20 @@ Route::delete("home-package-release/releasers/{releaserID}", [
     HomePackageController::class,
     "releaserDestroy",
 ])->whereNumber("releaserID")->name("home_packages.release.releasers.destroy");
+
+// Hostel dashboard for a matron / patron (teacher or other staff assigned to a hostel block)
+Route::get("hostel-dashboard", [
+    HostelDashboardController::class,
+    "index",
+])->name("hostel.dashboard");
+Route::post("hostel-dashboard/sick", [
+    HostelDashboardController::class,
+    "sickStore",
+])->name("hostel.sick.store");
+Route::post("hostel-dashboard/sick/{sickReportID}", [
+    HostelDashboardController::class,
+    "sickUpdate",
+])->whereNumber("sickReportID")->name("hostel.sick.update");
 
 // Home Package (teacher + shared view/download)
 Route::get("home-packages/holidays", [

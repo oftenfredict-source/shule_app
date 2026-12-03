@@ -3,16 +3,23 @@
   $teacherLocale = app()->getLocale() === 'sw' ? 'sw' : 'en';
   $sessTeacherID = Session::get('teacherID');
   $sessSchoolID = Session::get('schoolID');
+  // Other staff (matron, patron, ...) use this same GXON shell with their own sidebar.
+  $sessStaffID = Session::get('staffID');
+  $isStaffPortal = Session::get('user_type') === 'Staff' && $sessStaffID;
+  $portalHomeUrl = $isStaffPortal ? route('staffDashboard') : route('teachersDashboard');
+  $portalProfileUrl = $isStaffPortal ? route('staff.profile') : route('teacher.profile');
   $navTeacher = null;
-  if (isset($teacher) && $teacher) {
+  if ($isStaffPortal) {
+      $navTeacher = \App\Models\OtherStaff::find($sessStaffID);
+  } elseif (isset($teacher) && $teacher) {
       $navTeacher = $teacher;
   } elseif ($sessTeacherID) {
       $navTeacher = \App\Models\Teacher::find($sessTeacherID);
   }
   $navTeacherName = $navTeacher
       ? trim(($navTeacher->first_name ?? '') . ' ' . ($navTeacher->last_name ?? ''))
-      : 'Teacher';
-  if ($navTeacherName === '') { $navTeacherName = 'Teacher'; }
+      : ($isStaffPortal ? 'Staff' : 'Teacher');
+  if ($navTeacherName === '') { $navTeacherName = $isStaffPortal ? 'Staff' : 'Teacher'; }
   $navTeacherInitial = strtoupper(substr($navTeacherName, 0, 1));
   $defaultTeacherImg = (($navTeacher && ($navTeacher->gender ?? '') === 'Female'))
       ? asset('images/female.png')
@@ -28,8 +35,15 @@
           $navTeacherPhoto = asset('userImages/' . $rawImg);
       }
   }
-  $teacherRoleName = 'Teacher';
-  if (isset($role) && $role && $role->count() > 0) {
+  $teacherRoleName = $isStaffPortal ? 'Staff' : 'Teacher';
+  if ($isStaffPortal) {
+      $navProfessionName = ($navTeacher && !empty($navTeacher->profession_id))
+          ? \App\Models\StaffProfession::where('id', $navTeacher->profession_id)->value('name')
+          : null;
+      if ($navProfessionName) {
+          $teacherRoleName = $navProfessionName;
+      }
+  } elseif (isset($role) && $role && $role->count() > 0) {
       $firstRole = $role->first();
       if ($firstRole && !empty($firstRole->role_name)) {
           $teacherRoleName = $firstRole->role_name;
@@ -2040,12 +2054,12 @@
                 </li>
                 <li><div class="dropdown-divider my-1"></div></li>
                 <li>
-                  <a class="dropdown-item d-flex align-items-center gap-2" href="{{ route('teacher.profile') }}">
+                  <a class="dropdown-item d-flex align-items-center gap-2" href="{{ $portalProfileUrl }}">
                     <i class="fi fi-rr-user scale-1x"></i> {{ __('teacher.view_profile') }}
                   </a>
                 </li>
                 <li>
-                  <a class="dropdown-item d-flex align-items-center gap-2" href="{{ route('teacher.profile') }}#change-password">
+                  <a class="dropdown-item d-flex align-items-center gap-2" href="{{ $portalProfileUrl }}#change-password">
                     <i class="fi fi-rr-lock scale-1x"></i> {{ __('teacher.change_password') }}
                   </a>
                 </li>
@@ -2068,7 +2082,7 @@
       <div class="sx-sidebar-backdrop" id="sxSidebarBackdrop" aria-hidden="true"></div>
       <aside class="app-menubar" id="appMenubar">
         <div class="app-navbar-brand">
-          <a class="navbar-brand-logo sx-sa-brand-logo" href="{{ route('teachersDashboard') }}" title="ShuleXpert">
+          <a class="navbar-brand-logo sx-sa-brand-logo" href="{{ $portalHomeUrl }}" title="ShuleXpert">
             <img src="{{ $saLogo }}" alt="ShuleXpert" onerror="this.onerror=null;this.src='{{ $saLogoFallback }}';">
           </a>
         </div>
@@ -2084,7 +2098,7 @@
         </div>
 
         <nav class="app-navbar" data-simplebar>
-          @include('includes.teacher_gxon_sidebar')
+          @include($isStaffPortal ? 'includes.staff_gxon_sidebar' : 'includes.teacher_gxon_sidebar')
         </nav>
       </aside>
 
@@ -2105,7 +2119,7 @@
                 @else
                   <nav aria-label="breadcrumb">
                     <ol class="breadcrumb mb-0">
-                      <li class="breadcrumb-item"><a href="{{ route('teachersDashboard') }}">{{ __('teacher.dashboard') }}</a></li>
+                      <li class="breadcrumb-item"><a href="{{ $portalHomeUrl }}">{{ __('teacher.dashboard') }}</a></li>
                       <li class="breadcrumb-item active" aria-current="page">@yield('page_breadcrumb', __('teacher.dashboard'))</li>
                     </ol>
                   </nav>
@@ -2117,7 +2131,7 @@
           @yield('content')
 
           <footer class="sx-sa-footer">
-            &copy; {{ date('Y') }} {{ __('teacher.footer') }}
+            &copy; {{ date('Y') }} {{ $isStaffPortal ? 'ShuleXpert | Staff Portal' : __('teacher.footer') }}
           </footer>
         </div>
       </main>

@@ -5889,7 +5889,7 @@ class AdminController extends Controller
         }
 
         $view =
-            strtolower((string) $userType) === "teacher"
+            in_array(strtolower((string) $userType), ["teacher", "staff"], true)
                 ? "Teacher.permission_approval_tasks_corp"
                 : "Admin.permission_approval_tasks";
         $permissions = $allPermissions;

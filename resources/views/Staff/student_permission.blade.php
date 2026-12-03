@@ -1,4 +1,10 @@
-@include('includes.staff_nav')
+@extends('layouts.teacher_corp')
+
+@section('title', 'Student Permission - ShuleXpert')
+@section('page_title', 'Student Permission')
+@section('page_breadcrumb', 'Staff')
+
+@section('content')
 
 <style>
     body, .card, .btn, .form-control { border-radius: 0 !important; }
@@ -181,16 +187,16 @@
     <div class="col-12">
         <ul class="nav nav-tabs mb-3" id="permissionTabs" role="tablist">
             <li class="nav-item">
-                <a class="nav-link active" id="new-tab" data-toggle="tab" href="#new" role="tab">New Permission Request</a>
+                <a class="nav-link active" id="new-tab" data-bs-toggle="tab" href="#new" role="tab">New Permission Request</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" id="pending-tab" data-toggle="tab" href="#pending" role="tab">Pending</a>
+                <a class="nav-link" id="pending-tab" data-bs-toggle="tab" href="#pending" role="tab">Pending</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" id="approved-tab" data-toggle="tab" href="#approved" role="tab">Approved</a>
+                <a class="nav-link" id="approved-tab" data-bs-toggle="tab" href="#approved" role="tab">Approved</a>
             </li>
             <li class="nav-item">
-                <a class="nav-link" id="rejected-tab" data-toggle="tab" href="#rejected" role="tab">Rejected</a>
+                <a class="nav-link" id="rejected-tab" data-bs-toggle="tab" href="#rejected" role="tab">Rejected</a>
             </li>
         </ul>
 
@@ -549,7 +555,7 @@
         <div class="modal-content" style="border-radius: 0;">
             <div class="modal-header bg-primary-custom text-white" style="border-radius: 0;">
                 <h5 class="modal-title" id="progressModalLabel"><i class="bx bx-git-branch"></i> Approval Progress</h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close" onclick="$('#progressModal').modal('hide')">
+                <button type="button" class="close text-white" data-bs-dismiss="modal" aria-label="Close" onclick="$('#progressModal').modal('hide')">
                     <span aria-hidden="true">&times;</span>
                 </button>
             </div>
@@ -557,7 +563,7 @@
                 <!-- Progress content will be loaded here -->
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal" onclick="$('#progressModal').modal('hide')" style="border-radius: 0;">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" onclick="$('#progressModal').modal('hide')" style="border-radius: 0;">Close</button>
             </div>
         </div>
     </div>
@@ -614,6 +620,9 @@
     }
 </style>
 
+@endsection
+
+@push('scripts')
 <script>
     let searchTimeout;
 
@@ -731,7 +740,7 @@
                     <td><span class="${statusClass} font-weight-bold">${statusText}</span></td>
                     <td>
                         <div class="dropdown">
-                            <button class="btn btn-sm btn-primary-custom dropdown-toggle" type="button" data-toggle="dropdown">
+                            <button class="btn btn-sm btn-primary-custom dropdown-toggle" type="button" data-bs-toggle="dropdown">
                                 <i class="bx bx-dots-vertical-rounded"></i> Actions
                             </button>
                             <div class="dropdown-menu">
@@ -761,7 +770,7 @@
                             <div class="small mb-1"><strong>Reason:</strong> ${reason.charAt(0).toUpperCase() + reason.slice(1)}</div>
                             <div class="small mb-2"><strong>Status:</strong> <span class="${statusClass} font-weight-bold">${statusText}</span></div>
                             <div class="dropdown">
-                                <button class="btn btn-sm btn-primary-custom dropdown-toggle w-100" type="button" data-toggle="dropdown">
+                                <button class="btn btn-sm btn-primary-custom dropdown-toggle w-100" type="button" data-bs-toggle="dropdown">
                                     <i class="bx bx-dots-vertical-rounded"></i> Actions
                                 </button>
                                 <div class="dropdown-menu">
@@ -1112,3 +1121,4 @@
         });
     });
 </script>
+@endpush

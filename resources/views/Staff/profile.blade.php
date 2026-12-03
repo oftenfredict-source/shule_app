@@ -1,4 +1,10 @@
-@include('includes.staff_nav')
+@extends('layouts.teacher_corp')
+
+@section('title', 'My Profile - ShuleXpert')
+@section('page_title', 'My Profile')
+@section('page_breadcrumb', 'Staff')
+
+@push('styles')
 <style>
     body, .content, .card, .btn, .form-control, .form-select, .table, .list-group-item, .alert {
         font-family: "Century Gothic", Arial, sans-serif;
@@ -56,23 +62,21 @@
         color: #2f2f2f;
     }
 </style>
+@endpush
 
+@section('content')
 <div class="container-fluid mt-3">
     @if (session('success'))
         <div class="alert alert-success alert-dismissible fade show" role="alert">
             {{ session('success') }}
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-            </button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     @endif
 
     @if (session('error'))
         <div class="alert alert-danger alert-dismissible fade show" role="alert">
             {{ session('error') }}
-            <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                <span aria-hidden="true">&times;</span>
-            </button>
+            <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
         </div>
     @endif
 
@@ -256,8 +260,9 @@
     </div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+@endsection
+
+@push('scripts')
 <script>
 $(document).ready(function() {
     const staffNewPassword = $('#new_password');
@@ -476,9 +481,7 @@ $(document).ready(function() {
                 const alertHtml = `
                     <div class="alert alert-danger alert-dismissible fade show alert-dynamic mt-3" role="alert">
                         <strong>Error:</strong> ${errorMsg}
-                        <button type="button" class="close" data-dismiss="alert" aria-label="Close">
-                            <span aria-hidden="true">&times;</span>
-                        </button>
+                        <button type="button" class="btn-close" data-bs-dismiss="alert" aria-label="Close"></button>
                     </div>
                 `;
                 form.before(alertHtml);
@@ -495,5 +498,4 @@ $(document).ready(function() {
     });
 });
 </script>
-
-@include('includes.footer')
+@endpush

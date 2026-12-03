@@ -56,6 +56,13 @@ class StaffController extends Controller
             return $context;
         }
 
+        // Patron / matron (staff): landing dashboard is the hostel dashboard.
+        // ?classic=1 opens the normal staff dashboard (linked from the hostel page).
+        if (!request()->boolean('classic')
+            && app(\App\Services\HostelSupervisorService::class)->isHostelStaff()) {
+            return redirect()->route('hostel.dashboard');
+        }
+
         return view('Staff.dashboard', $context);
     }
 
@@ -178,7 +185,7 @@ class StaffController extends Controller
                 ->first();
         }
 
-        return view('Teacher.manage_permissions', array_merge($context, [
+        return view('Teacher.manage_permissions_corp', array_merge($context, [
             'activeTab' => $activeTab,
             'pendingPermissions' => $pendingPermissions,
             'approvedPermissions' => $approvedPermissions,
@@ -440,7 +447,7 @@ class StaffController extends Controller
             return $context;
         }
 
-        return view('Teacher.manage_feedback', array_merge($context, [
+        return view('Teacher.manage_feedback_corp', array_merge($context, [
             'activeTab' => $tab,
             'activeSection' => $section,
             'suggestions' => $suggestions,

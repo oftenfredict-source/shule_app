@@ -255,9 +255,167 @@
         vertical-align: middle;
         text-align: center;
     }
+    /* View Rooms: 9 columns must fit; keep the actions column visible */
+    #section-view-room .table { font-size: .85rem; table-layout: auto; }
+    #section-view-room .table th, #section-view-room .table td { padding: 8px 6px; white-space: nowrap; }
+    #section-view-room .table td:nth-child(1), #section-view-room .table td:nth-child(7) { white-space: normal; min-width: 90px; }
+    #section-view-room .table td:last-child,
+    #section-view-room .table th:last-child {
+        width: 56px;
+        min-width: 56px;
+        text-align: center;
+    }
     #section-view-block .action-buttons {
         margin: 0 auto;
     }
+
+    /* View Beds: table layout (bed / type / place / student / status) */
+    .bm-kind { font-size: .72rem; font-weight: 700; color: #940000; background: #fff1f1; border-radius: 999px; padding: 2px 8px; margin-left: 6px; }
+    .bm-count { float: right; font-size: .85rem; font-weight: 700; color: #555; }
+    .bm-table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: .9rem; background: #fff; }
+    .bm-table th { background: #f7efef; font-size: .78rem; text-transform: uppercase; letter-spacing: .03em; padding: 8px 10px; border-bottom: 2px solid #940000; text-align: left; }
+    .bm-table td { padding: 8px 10px; border-bottom: 1px solid #f0e4e4; vertical-align: middle; }
+    .bm-table td.bm-unit { background: #fff8f8; border-right: 1px solid #f0e4e4; }
+    .bm-table tr.bm-row { cursor: pointer; }
+    .bm-table tr.bm-row:hover td { background: #fff5f5; }
+    .bm-table tr.bm-room td { background: #fafafa; font-weight: 700; color: #940000; border-top: 2px solid #eee; }
+    .bm-sub { display: block; color: #666; font-size: .78rem; }
+    .bm-empty { color: #999; font-style: italic; }
+    .bm-status { display: inline-block; padding: 2px 10px; border-radius: 999px; font-size: .75rem; font-weight: 700; white-space: nowrap; }
+    .bm-av { background: #fff5f5; color: #940000; border: 1px solid #f0d4d4; }
+    .bm-occ { background: #222; color: #fff; }
+    .bm-mt { background: #fff; color: #000; border: 1px solid #940000; }
+    .bm-in { background: #eee; color: #555; }
+    html body .bm-table, html body .bm-table td, html body .bm-table th { color: #000 !important; -webkit-text-fill-color: #000 !important; }
+    html body .bm-table .bm-sub, html body .bm-table .bm-empty, html body .bm-table .bm-count { color: #555 !important; -webkit-text-fill-color: #555 !important; }
+    html body .bm-table tr.bm-room td { color: #940000 !important; -webkit-text-fill-color: #940000 !important; }
+    html body .bm-table .bm-occ { color: #fff !important; -webkit-text-fill-color: #fff !important; }
+    html[data-sx-theme="dark"] .bm-table, html[data-bs-theme="dark"] .bm-table { background: #1f232b; }
+    html[data-sx-theme="dark"] .bm-table th, html[data-bs-theme="dark"] .bm-table th { background: #2a2f39; }
+    html[data-sx-theme="dark"] .bm-table td.bm-unit, html[data-bs-theme="dark"] .bm-table td.bm-unit { background: #262b35; }
+    html[data-sx-theme="dark"] .bm-table tr.bm-row:hover td, html[data-bs-theme="dark"] .bm-table tr.bm-row:hover td { background: #3a2226; }
+    html[data-sx-theme="dark"] .bm-table tr.bm-room td, html[data-bs-theme="dark"] .bm-table tr.bm-room td { background: #2a2f39; }
+    html[data-sx-theme="dark"] body .bm-table, html[data-sx-theme="dark"] body .bm-table td, html[data-sx-theme="dark"] body .bm-table th,
+    html[data-bs-theme="dark"] body .bm-table, html[data-bs-theme="dark"] body .bm-table td, html[data-bs-theme="dark"] body .bm-table th { color: #f1f1f1 !important; -webkit-text-fill-color: #f1f1f1 !important; }
+    html[data-sx-theme="dark"] body .bm-table .bm-sub, html[data-bs-theme="dark"] body .bm-table .bm-sub { color: #c4c8d0 !important; -webkit-text-fill-color: #c4c8d0 !important; }
+    html[data-sx-theme="dark"] body .bm-table tr.bm-room td, html[data-bs-theme="dark"] body .bm-table tr.bm-room td { color: #ff9b9b !important; -webkit-text-fill-color: #ff9b9b !important; }
+    html[data-sx-theme="dark"] .bm-av, html[data-bs-theme="dark"] .bm-av { background: #3a2226; border-color: #5a2f35; }
+    html[data-sx-theme="dark"] body .bm-av, html[data-bs-theme="dark"] body .bm-av { color: #ff9b9b !important; -webkit-text-fill-color: #ff9b9b !important; }
+    html[data-sx-theme="dark"] .bm-in, html[data-bs-theme="dark"] .bm-in { background: #333a47; }
+    html[data-sx-theme="dark"] .bed-map-block, html[data-bs-theme="dark"] .bed-map-block { background: #1f232b; border-color: #444b59; border-top-color: #940000; }
+    html[data-sx-theme="dark"] body .bed-map-title, html[data-bs-theme="dark"] body .bed-map-title { color: #f1f1f1 !important; -webkit-text-fill-color: #f1f1f1 !important; }
+    html[data-sx-theme="dark"] body .bm-count, html[data-bs-theme="dark"] body .bm-count { color: #c4c8d0 !important; -webkit-text-fill-color: #c4c8d0 !important; }
+    html[data-sx-theme="dark"] body .bm-kind, html[data-bs-theme="dark"] body .bm-kind { background: #3a2226; color: #ff9b9b !important; -webkit-text-fill-color: #ff9b9b !important; }
+    html[data-sx-theme="dark"] .bm-mt, html[data-bs-theme="dark"] .bm-mt { background: #3a2226; border-color: #ff8a8a; }
+    html[data-sx-theme="dark"] body .bm-mt, html[data-bs-theme="dark"] body .bm-mt { color: #ffb3b3 !important; -webkit-text-fill-color: #ffb3b3 !important; }
+    html[data-sx-theme="dark"] .bm-av, html[data-bs-theme="dark"] .bm-av { background: #3a2226; border-color: #5a2f35; }
+    html[data-sx-theme="dark"] .bm-occ, html[data-bs-theme="dark"] .bm-occ { background: #4a4f5c; }
+    html[data-sx-theme="dark"] body .bm-in, html[data-bs-theme="dark"] body .bm-in { color: #c4c8d0 !important; -webkit-text-fill-color: #c4c8d0 !important; }
+
+    /* Bed type picker (Register Beds) */
+    .bt-step-title { display: flex; align-items: center; gap: 10px; font-weight: 700; margin: 4px 0 12px; }
+    .bt-step-no { width: 24px; height: 24px; border-radius: 50%; background: #940000; color: #fff; display: inline-flex; align-items: center; justify-content: center; font-size: .8rem; }
+    .bt-capacity { padding: 10px 14px; margin: 0 0 18px; border-radius: 8px; background: #fff5f5; border: 1px solid #f0d4d4; font-size: .9rem; }
+    .bt-capacity.bt-full { background: #fdecec; border-color: #d33; }
+    .bt-capacity-msg { margin-top: 4px; font-weight: 700; color: #b91c1c; }
+    html body .bt-capacity, html body .bt-capacity strong { color: #000 !important; -webkit-text-fill-color: #000 !important; }
+    html body .bt-capacity .bt-capacity-msg { color: #b91c1c !important; -webkit-text-fill-color: #b91c1c !important; }
+    .bt-qty-row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; margin-bottom: 4px; }
+    .bt-qty { display: inline-flex; align-items: stretch; }
+    .bt-qty .form-control { width: 80px; text-align: center; border-radius: 0; margin: 0; font-weight: 700; }
+    .bt-qty-btn { width: 38px; border: 1px solid #ced4da; background: #f7f0f0; font-size: 1.2rem; font-weight: 700; cursor: pointer; }
+    .bt-qty-btn:first-child { border-radius: 8px 0 0 8px; } .bt-qty-btn:last-child { border-radius: 0 8px 8px 0; }
+    .bt-qty-btn:hover { background: #ecdcdc; }
+    html body .bt-qty-btn { color: #000 !important; -webkit-text-fill-color: #000 !important; }
+    .bt-qty-max { font-size: .85rem; font-weight: 700; color: #940000; transition: transform .2s; }
+    .bt-qty-max.bt-over { color: #b91c1c; transform: scale(1.15); }
+    html[data-sx-theme="dark"] .bt-capacity, html[data-bs-theme="dark"] .bt-capacity { background: #2a2f39; border-color: #444b59; }
+    html[data-sx-theme="dark"] .bt-capacity.bt-full, html[data-bs-theme="dark"] .bt-capacity.bt-full { background: #3a2226; border-color: #ff8a8a; }
+    html[data-sx-theme="dark"] body .bt-capacity, html[data-sx-theme="dark"] body .bt-capacity strong,
+    html[data-bs-theme="dark"] body .bt-capacity, html[data-bs-theme="dark"] body .bt-capacity strong { color: #f1f1f1 !important; -webkit-text-fill-color: #f1f1f1 !important; }
+    html[data-sx-theme="dark"] .bt-qty-btn, html[data-bs-theme="dark"] .bt-qty-btn { background: #2a2f39; border-color: #444b59; }
+    html[data-sx-theme="dark"] body .bt-qty-btn, html[data-bs-theme="dark"] body .bt-qty-btn { color: #f1f1f1 !important; -webkit-text-fill-color: #f1f1f1 !important; }
+    html[data-sx-theme="dark"] .bt-qty-max, html[data-bs-theme="dark"] .bt-qty-max { color: #ff9b9b; }
+    html body .bt-step-no { color: #fff !important; -webkit-text-fill-color: #fff !important; }
+    .bt-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 12px; margin-bottom: 8px; }
+    .bt-card {
+        position: relative; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 16px 12px 14px;
+        background: #fff; border: 2px solid #e6dcdc; border-radius: 12px; cursor: pointer; text-align: center;
+        transition: border-color .15s, box-shadow .15s, transform .15s, background .15s;
+    }
+    .bt-card:hover { border-color: #c98a8a; transform: translateY(-1px); }
+    .bt-card:focus-visible { outline: 3px solid rgba(148, 0, 0, .35); outline-offset: 2px; }
+    .bt-card.active { border-color: #940000; background: #fff5f5; box-shadow: 0 6px 18px rgba(148, 0, 0, .16); }
+    .bt-card.active::after {
+        content: "\2713"; position: absolute; top: 8px; right: 10px; width: 22px; height: 22px; border-radius: 50%;
+        background: #940000; color: #fff !important; -webkit-text-fill-color: #fff; font-size: .8rem; line-height: 22px; font-weight: 700;
+    }
+    .bt-card-art { display: flex; flex-direction: column; justify-content: flex-end; align-items: center; gap: 4px; height: 62px; margin-bottom: 6px; }
+    .bt-bunk { display: block; width: 66px; height: 12px; border-radius: 4px; background: #940000; position: relative; }
+    .bt-bunk::before, .bt-bunk::after { content: ""; position: absolute; bottom: -5px; width: 4px; height: 5px; background: #5a0000; }
+    .bt-bunk::before { left: 5px; } .bt-bunk::after { right: 5px; }
+    .bt-card-name { font-weight: 700; font-size: 1rem; }
+    .bt-card-desc { font-size: .8rem; color: #555; }
+    .bt-card-cap { margin-top: 4px; padding: 2px 10px; border-radius: 999px; background: #f3e7e7; font-size: .75rem; font-weight: 700; }
+    html body .bt-card .bt-card-name, html body .bt-card .bt-card-cap { color: #000 !important; -webkit-text-fill-color: #000 !important; }
+    html body .bt-card .bt-card-desc { color: #444 !important; -webkit-text-fill-color: #444 !important; }
+    .bt-hint { font-size: .85rem; color: #666; margin: 4px 0 18px; }
+    .bt-preview { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; font-size: .8rem; }
+    .bt-chip { padding: 3px 10px; border-radius: 999px; background: #fff5f5; border: 1px solid #f0d4d4; font-weight: 600; }
+    .bt-chip em { font-style: normal; font-weight: 500; opacity: .7; margin-left: 2px; }
+    html body .bt-chip { color: #000 !important; -webkit-text-fill-color: #000 !important; }
+    .bt-total { margin-left: 12px; font-weight: 700; color: #940000; }
+    .bt-badge { display: inline-block; padding: 2px 9px; border-radius: 999px; font-size: .75rem; font-weight: 700; background: #eee; }
+    .bt-pill-tag { font-size: .65rem; font-weight: 700; opacity: .75; margin-left: 2px; }
+    html[data-sx-theme="dark"] .bt-card, html[data-bs-theme="dark"] .bt-card { background: #1f232b; border-color: #444b59; }
+    html[data-sx-theme="dark"] .bt-card.active, html[data-bs-theme="dark"] .bt-card.active { background: #3a2226; border-color: #ff9b9b; box-shadow: none; }
+    html[data-sx-theme="dark"] body .bt-card .bt-card-name, html[data-sx-theme="dark"] body .bt-card .bt-card-cap,
+    html[data-bs-theme="dark"] body .bt-card .bt-card-name, html[data-bs-theme="dark"] body .bt-card .bt-card-cap { color: #f1f1f1 !important; -webkit-text-fill-color: #f1f1f1 !important; }
+    html[data-sx-theme="dark"] body .bt-card .bt-card-desc, html[data-bs-theme="dark"] body .bt-card .bt-card-desc { color: #c4c8d0 !important; -webkit-text-fill-color: #c4c8d0 !important; }
+    html[data-sx-theme="dark"] .bt-card-cap, html[data-bs-theme="dark"] .bt-card-cap { background: #333a47; }
+    html[data-sx-theme="dark"] .bt-bunk, html[data-bs-theme="dark"] .bt-bunk { background: #ff8a8a; }
+    html[data-sx-theme="dark"] .bt-chip, html[data-bs-theme="dark"] .bt-chip { background: #2a2f39; border-color: #444b59; }
+    html[data-sx-theme="dark"] body .bt-chip, html[data-bs-theme="dark"] body .bt-chip { color: #f1f1f1 !important; -webkit-text-fill-color: #f1f1f1 !important; }
+    html[data-sx-theme="dark"] .bt-hint, html[data-bs-theme="dark"] .bt-hint { color: #c4c8d0; }
+    html[data-sx-theme="dark"] .bt-total, html[data-bs-theme="dark"] .bt-total { color: #ff9b9b; }
+
+    /* Three-dot (kebab) actions menu for the blocks table */
+    .kebab-btn {
+        width: 34px; height: 34px; padding: 0; border-radius: 8px; cursor: pointer;
+        display: inline-flex; align-items: center; justify-content: center;
+        background: #fff; border: 1px solid #d9cfcf; transition: background .15s, border-color .15s;
+    }
+    .kebab-btn:hover, .kebab-btn[aria-expanded="true"] { background: #fff1f1; border-color: #940000; }
+    html body .kebab-btn i { color: #000 !important; -webkit-text-fill-color: #000 !important; font-size: 1.05rem; margin: 0; }
+    .kebab-menu {
+        position: fixed; z-index: 3000; min-width: 220px; padding: 6px; border-radius: 10px;
+        background: #fff; border: 1px solid #e3d9d9; box-shadow: 0 14px 34px rgba(0, 0, 0, .22);
+    }
+    .kebab-menu .kebab-item {
+        display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 0; border-radius: 7px;
+        background: transparent; text-align: left; cursor: pointer; font-size: .9rem; font-weight: 600; line-height: 1.2;
+    }
+    html body .kebab-menu .kebab-item, html body .kebab-menu .kebab-item * { color: #000 !important; -webkit-text-fill-color: #000 !important; }
+    .kebab-menu .kebab-item i { width: 18px; text-align: center; }
+    .kebab-menu .kebab-item:hover, .kebab-menu .kebab-item:focus { background: #fff1f1; outline: 0; }
+    html body .kebab-menu .kebab-item.kebab-danger, html body .kebab-menu .kebab-item.kebab-danger * { color: #b91c1c !important; -webkit-text-fill-color: #b91c1c !important; }
+    .kebab-menu .kebab-sep { height: 1px; background: #eee3e3; margin: 5px 4px; }
+    html[data-sx-theme="dark"] .kebab-btn, html[data-bs-theme="dark"] .kebab-btn { background: #1f232b; border-color: #444b59; }
+    html[data-sx-theme="dark"] .kebab-btn:hover, html[data-bs-theme="dark"] .kebab-btn:hover,
+    html[data-sx-theme="dark"] .kebab-btn[aria-expanded="true"], html[data-bs-theme="dark"] .kebab-btn[aria-expanded="true"] { background: #3a2226; border-color: #ff9b9b; }
+    html[data-sx-theme="dark"] body .kebab-btn i, html[data-bs-theme="dark"] body .kebab-btn i { color: #f1f1f1 !important; -webkit-text-fill-color: #f1f1f1 !important; }
+    html[data-sx-theme="dark"] .kebab-menu, html[data-bs-theme="dark"] .kebab-menu { background: #1f232b; border-color: #444b59; }
+    html[data-sx-theme="dark"] body .kebab-menu .kebab-item:hover, html[data-sx-theme="dark"] body .kebab-menu .kebab-item:focus,
+    html[data-bs-theme="dark"] body .kebab-menu .kebab-item:hover, html[data-bs-theme="dark"] body .kebab-menu .kebab-item:focus { background: #3a2226 !important; }
+    html[data-sx-theme="dark"] body .kebab-menu .kebab-sep, html[data-bs-theme="dark"] body .kebab-menu .kebab-sep { background: #444b59; }
+    html[data-sx-theme="dark"] body .kebab-menu .kebab-item.kebab-danger, html[data-sx-theme="dark"] body .kebab-menu .kebab-item.kebab-danger *,
+    html[data-bs-theme="dark"] body .kebab-menu .kebab-item.kebab-danger, html[data-bs-theme="dark"] body .kebab-menu .kebab-item.kebab-danger * { color: #ff8a8a !important; -webkit-text-fill-color: #ff8a8a !important; }
+    html[data-sx-theme="dark"] body .kebab-menu .kebab-item, html[data-sx-theme="dark"] body .kebab-menu .kebab-item *,
+    html[data-bs-theme="dark"] body .kebab-menu .kebab-item, html[data-bs-theme="dark"] body .kebab-menu .kebab-item * { color: #f1f1f1 !important; -webkit-text-fill-color: #f1f1f1 !important; }
+    html[data-sx-theme="dark"] body .kebab-menu .kebab-item.kebab-danger, html[data-sx-theme="dark"] body .kebab-menu .kebab-item.kebab-danger *,
+    html[data-bs-theme="dark"] body .kebab-menu .kebab-item.kebab-danger, html[data-bs-theme="dark"] body .kebab-menu .kebab-item.kebab-danger * { color: #ff8a8a !important; -webkit-text-fill-color: #ff8a8a !important; }
+    html[data-sx-theme="dark"] .kebab-menu .kebab-item:hover, html[data-bs-theme="dark"] .kebab-menu .kebab-item:hover { background: #3a2226; }
+    html[data-sx-theme="dark"] .kebab-menu .kebab-sep, html[data-bs-theme="dark"] .kebab-menu .kebab-sep { background: #3a4150; }
 
     .item-list {
         display: flex;
@@ -641,6 +799,9 @@
                         <a class="list-group-item" data-target="#section-register-room">
                             <i class="fa fa-door-open"></i> Register Room
                         </a>
+                        <a class="list-group-item" data-target="#section-view-room">
+                            <i class="fa fa-list"></i> View Rooms
+                        </a>
                         <a class="list-group-item" data-target="#section-register-bed">
                             <i class="fa fa-bed"></i> Register Beds
                         </a>
@@ -690,6 +851,11 @@
                                         <option value="Female">Female (Girls)</option>
                                         <option value="Mixed">Mixed</option>
                                     </select>
+                                </div>
+                                <div class="col-md-6 form-group mb-3" id="blockBedCapacitySection" style="display: none;">
+                                    <label class="form-label">Bed Capacity <span class="text-danger">*</span></label>
+                                    <input type="number" class="form-control" id="blockBedCapacity" min="1" max="5000" placeholder="e.g., 40">
+                                    <small class="text-muted">How many beds this block can hold. A single, double or triple bed counts as 1 bed.</small>
                                 </div>
                                 <div class="col-md-12 form-group mb-3" id="blockItemsSection" style="display: none;">
                             <label class="form-label">Block Items (For blocks without rooms)</label>
@@ -803,9 +969,56 @@
                 </form>
                         </div>
 
+                    <div id="section-view-room" class="accommodation-section d-none">
+                        <div class="section-title">View Rooms</div>
+                        <div class="table-responsive">
+                            <table class="table table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>Room</th>
+                                        <th>Block</th>
+                                        <th>Number</th>
+                                        <th>Capacity</th>
+                                        <th>Registered</th>
+                                        <th>Remaining</th>
+                                        <th>Items</th>
+                                        <th>Status</th>
+                                        <th>Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="roomsTableBody"></tbody>
+                            </table>
+                        </div>
+                    </div>
+
                     <div id="section-register-bed" class="accommodation-section d-none">
                         <div class="section-title">Register Beds</div>
                         <form id="bedRegisterForm">
+                            <div class="bt-step-title"><span class="bt-step-no">1</span> Choose bed type</div>
+                            <div class="bt-grid" id="bedTypeCards" role="radiogroup" aria-label="Bed type">
+                                <button type="button" class="bt-card" data-type="single" role="radio" aria-checked="false">
+                                    <span class="bt-card-art" aria-hidden="true"><i class="bt-bunk"></i></span>
+                                    <span class="bt-card-name">Single bed</span>
+                                    <span class="bt-card-desc">One sleeping place</span>
+                                    <span class="bt-card-cap">1 student</span>
+                                </button>
+                                <button type="button" class="bt-card" data-type="double" role="radio" aria-checked="false">
+                                    <span class="bt-card-art" aria-hidden="true"><i class="bt-bunk"></i><i class="bt-bunk"></i></span>
+                                    <span class="bt-card-name">Double bed</span>
+                                    <span class="bt-card-desc">Double decker: Lower + Upper</span>
+                                    <span class="bt-card-cap">2 students</span>
+                                </button>
+                                <button type="button" class="bt-card" data-type="triple" role="radio" aria-checked="false">
+                                    <span class="bt-card-art" aria-hidden="true"><i class="bt-bunk"></i><i class="bt-bunk"></i><i class="bt-bunk"></i></span>
+                                    <span class="bt-card-name">Triple bed</span>
+                                    <span class="bt-card-desc">Triple decker: Lower + Middle + Upper</span>
+                                    <span class="bt-card-cap">3 students</span>
+                                </button>
+                            </div>
+                            <div class="bt-hint" id="bedTypeHint">Select a bed type to continue.</div>
+
+                            <div id="bedRegisterStep2" class="d-none">
+                            <div class="bt-step-title"><span class="bt-step-no">2</span> Where will the beds be placed?</div>
                             <div class="form-group mb-3">
                                 <label class="form-label">Select Room (Blocks with Rooms)</label>
                                 <select class="form-control" id="bedRoomSelect">
@@ -819,12 +1032,25 @@
                                     <option value="">Select Hall Block</option>
                             </select>
                         </div>
+                            <div class="bt-capacity d-none" id="bedCapacityInfo"></div>
+
+                            <div id="bedRegisterStep3" class="d-none">
+                            <div class="bt-step-title"><span class="bt-step-no">3</span> <span id="bedRowsTitle">How many beds?</span></div>
+                            <div class="bt-qty-row">
+                                <label class="form-label mb-0" for="bedQty">Number of beds to add</label>
+                                <div class="bt-qty">
+                                    <button type="button" class="bt-qty-btn" id="bedQtyMinus" aria-label="Decrease">&minus;</button>
+                                    <input type="number" id="bedQty" class="form-control" min="1" value="1">
+                                    <button type="button" class="bt-qty-btn" id="bedQtyPlus" aria-label="Increase">+</button>
+                                </div>
+                                <span class="bt-qty-max" id="bedQtyMax"></span>
+                            </div>
+                            <div class="bt-hint" id="bedQtyNote"></div>
                             <div id="bedRows"></div>
                             <div class="mb-3">
-                                <button type="button" class="btn btn-outline-secondary" id="addBedRowBtn">
-                                    <i class="fa fa-plus"></i> Add Another Bed
-                                </button>
-                        </div>
+                                <span class="bt-total" id="bedTotalSummary"></span>
+                            </div>
+                            </div>
                             <div class="d-flex flex-wrap">
                                 <button type="button" class="btn btn-primary-custom mr-2" id="saveBedsBtn" onclick="saveBeds()">
                                     <i class="fa fa-save"></i> Save Beds
@@ -833,6 +1059,7 @@
                                     <i class="fa fa-refresh"></i> Reset
                                 </button>
                     </div>
+                            </div>
                 </form>
             </div>
 
@@ -950,6 +1177,14 @@
                                 <option value="">Select Room (Leave empty if bed is in block/hall)</option>
                             </select>
                             <small class="text-muted">Leave empty if the bed is directly in the block (for blocks without rooms like halls)</small>
+                        </div>
+                        <div class="col-md-6 form-group">
+                            <label class="form-label">Bed Type <span class="text-danger">*</span></label>
+                            <select class="form-control" id="bedTypeSelect">
+                                <option value="single">Single bed (1 student)</option>
+                                <option value="double">Double bed (2 students)</option>
+                                <option value="triple">Triple bed (3 students)</option>
+                            </select>
                         </div>
                         <div class="col-md-6 form-group">
                             <label class="form-label">Bed Number</label>
@@ -1125,9 +1360,6 @@
         $('#roomBlockID').on('change', function() {
             checkBlockType();
         });
-        $('#addBedRowBtn').on('click', function() {
-            addBedRow();
-        });
         $('#resetBedsBtn').on('click', function() {
             resetBedRegisterForm();
         });
@@ -1174,7 +1406,7 @@
                 $('#bedRoomSelect').val('');
             }
         });
-        $('#bedMapContainer').on('click', '.bed-pill', function() {
+        $('#bedMapContainer').on('click', '.bm-row', function() {
             const bedId = $(this).data('bed-id');
             openBedDetail(bedId);
         });
@@ -1265,7 +1497,15 @@
     function toggleBlockTypeOptions() {
         const blockType = $('#blockType').val();
         const blockItemsSection = $('#blockItemsSection');
-        
+        const capacitySection = $('#blockBedCapacitySection');
+
+        // Bed capacity is only asked for blocks without rooms (halls)
+        capacitySection.toggle(blockType === 'without_rooms');
+        $('#blockBedCapacity').prop('required', blockType === 'without_rooms');
+        if (blockType !== 'without_rooms') {
+            $('#blockBedCapacity').val('');
+        }
+
         if (blockType === 'without_rooms') {
             blockItemsSection.show();
         } else {
@@ -1322,6 +1562,8 @@
             form.reset();
         }
         $('#blockID').val('');
+        $('#blockBedCapacitySection').hide();
+        $('#blockBedCapacity').val('').prop('required', false);
         $('#blockItemsSection').hide();
         $('#blockItemsList input[type="checkbox"]').prop('checked', false);
         $('#blockItemsList .item-quantity').hide();
@@ -1361,13 +1603,284 @@
     }
 
     function bindBedRowHandlers() {
-        $('#bedRows').on('click', '.remove-bed-row', function() {
-            if ($('#bedRows .bed-row').length <= 1) {
-                showAlert('warning', 'Not allowed', 'At least one bed row is required.');
+        $('#bedRows').on('input', '.bed-number', function() {
+            $(this).attr('data-auto', '0');
+            refreshBedRowPreviews();
+        });
+        $('#bedRoomSelect').on('change', function() {
+            if ($(this).val()) $('#bedHallBlockID').val('');
+            refreshBedPlace();
+        });
+        $('#bedHallBlockID').on('change', function() {
+            if ($(this).val()) $('#bedRoomSelect').val('');
+            refreshBedPlace();
+        });
+        // While typing, never rewrite the field (clearing it and typing "3" must give 3, not "13" -> max).
+        $('#bedQty').on('focus click', function() {
+            this.select();
+        });
+        $('#bedQty').on('input', function() {
+            const raw = $(this).val();
+            const n = parseInt(raw, 10);
+            if (raw === '' || isNaN(n) || n < 1) {
+                return; // wait until a valid number is typed
+            }
+            const max = Math.max(1, bedQtyMax(currentBedPlace()));
+            if (n > max) {
+                clampBedQty(true);
+            }
+            syncBedRows();
+        });
+        $('#bedQty').on('change blur', function() {
+            clampBedQty(false);
+            syncBedRows();
+        });
+        $('#bedQtyMinus').on('click', function() {
+            $('#bedQty').val((parseInt($('#bedQty').val(), 10) || 1) - 1);
+            clampBedQty(false);
+            syncBedRows();
+        });
+        $('#bedQtyPlus').on('click', function() {
+            $('#bedQty').val((parseInt($('#bedQty').val(), 10) || 0) + 1);
+            clampBedQty(true);
+            syncBedRows();
+        });
+        $('#bedTypeCards').on('click', '.bt-card', function() {
+            selectBedType($(this).data('type'));
+        });
+    }
+
+    // ---- Bed types: single (1 place), double (2 places), triple (3 places) ----
+    const BED_TYPES = {
+        single: { label: 'Single bed', places: 1, levels: [{ level: 1, name: 'Bed', suffix: '' }] },
+        double: { label: 'Double bed', places: 2, levels: [{ level: 1, name: 'Lower', suffix: 'L' }, { level: 2, name: 'Upper', suffix: 'U' }] },
+        triple: { label: 'Triple bed', places: 3, levels: [{ level: 1, name: 'Lower', suffix: 'L' }, { level: 2, name: 'Middle', suffix: 'M' }, { level: 3, name: 'Upper', suffix: 'U' }] }
+    };
+    let selectedBedType = null;
+
+    function bedSlotNumber(code, type, levelDef) {
+        return type === 'single' ? code : `${code}-${levelDef.suffix}`;
+    }
+
+    function bedSlotsFor(code, type) {
+        return BED_TYPES[type].levels.map(l => ({ number: bedSlotNumber(code, type, l), level: l.level, name: l.name }));
+    }
+
+    function bedTypeBadge(type, level) {
+        const t = BED_TYPES[type] || BED_TYPES.single;
+        if (type === 'single' || !BED_TYPES[type]) {
+            return `<span class="bt-badge bt-single">Single</span>`;
+        }
+        const lvl = t.levels.find(l => l.level == level);
+        return `<span class="bt-badge bt-${type}">${t.label.replace(' bed', '')}${lvl ? ' &middot; ' + lvl.name : ''}</span>`;
+    }
+
+    function bedPillTitle(bed) {
+        const type = bed.bedType || 'single';
+        const t = BED_TYPES[type] || BED_TYPES.single;
+        const lvl = t.levels.find(l => l.level == bed.bedLevel || l.level == bed.bunkLevel);
+        return type === 'single' ? 'Single bed' : `${t.label}${lvl ? ' - ' + lvl.name : ''}`;
+    }
+
+    function bedPillTag(bed) {
+        const type = bed.bedType || 'single';
+        if (type === 'single' || !BED_TYPES[type]) return '';
+        const lvl = BED_TYPES[type].levels.find(l => l.level == bed.bunkLevel);
+        return ` <small class="bt-pill-tag">${type === 'double' ? 'D' : 'T'}${lvl ? lvl.suffix : ''}</small>`;
+    }
+
+    function selectBedType(type) {
+        if (!BED_TYPES[type]) return;
+        selectedBedType = type;
+        $('#bedTypeCards .bt-card').each(function() {
+            const on = $(this).data('type') === type;
+            $(this).toggleClass('active', on).attr('aria-checked', on ? 'true' : 'false');
+        });
+        const t = BED_TYPES[type];
+        $('#bedTypeHint').text(type === 'single'
+            ? 'Each bed number creates 1 bed.'
+            : `Each ${t.label.toLowerCase()} creates ${t.places} beds (${t.levels.map(l => l.name).join(', ')}) that students can be placed on separately.`);
+        $('#bedRowsTitle').text('How many beds?');
+        $('#bedQtyNote').text(`A ${t.label.toLowerCase()} counts as 1 bed${type === 'single' ? '' : ' in the room capacity'}.`);
+        $('#bedRegisterStep2').removeClass('d-none');
+        refreshBedPlace();
+    }
+
+    const BED_HALL_MAX = 100;
+
+    // Where are the beds going? -> { room, block, roomID, blockID } or null
+    function currentBedPlace() {
+        const roomID = $('#bedRoomSelect').val();
+        const hallID = $('#bedHallBlockID').val();
+        if (roomID) {
+            const room = rooms.find(r => r.roomID == roomID);
+            if (!room) return null;
+            return { room, block: blocks.find(b => b.blockID == room.blockID) || null, roomID: room.roomID, blockID: room.blockID };
+        }
+        if (hallID) {
+            const block = blocks.find(b => b.blockID == hallID);
+            return block ? { room: null, block, roomID: null, blockID: block.blockID } : null;
+        }
+        return null;
+    }
+
+    // Beds already used in a room: a single, double or triple counts as ONE bed.
+    function roomBedUnitsUsed(roomID) {
+        const keys = new Set();
+        beds.filter(b => b.roomID == roomID).forEach(b => keys.add(b.bunkCode ? 'c:' + b.bunkCode : 'b:' + b.bedID));
+        return keys.size;
+    }
+
+    // Beds already placed directly in a hall (block without rooms); same "1 unit = 1 bed" rule.
+    function hallBedUnitsUsed(blockID) {
+        const keys = new Set();
+        beds.filter(b => b.blockID == blockID && !b.roomID).forEach(b => keys.add(b.bunkCode ? 'c:' + b.bunkCode : 'b:' + b.bedID));
+        return keys.size;
+    }
+
+    // Capacity (in beds) of a place: a room's capacity or a hall's bed capacity (0 = no limit)
+    function bedPlaceCapacity(place) {
+        if (!place) return 0;
+        if (place.room) return parseInt(place.room.capacity, 10) || 0;
+        return parseInt(place.block && place.block.bedCapacity, 10) || 0;
+    }
+
+    function bedPlaceUsed(place) {
+        return place.room ? roomBedUnitsUsed(place.roomID) : hallBedUnitsUsed(place.blockID);
+    }
+
+    // How many more beds may be added here (null = no limit)
+    function bedPlaceRemaining(place) {
+        if (!place) return null;
+        const cap = bedPlaceCapacity(place);
+        if (cap <= 0) return null;
+        return Math.max(0, cap - bedPlaceUsed(place));
+    }
+
+    function bedQtyMax(place) {
+        const rem = bedPlaceRemaining(place);
+        return rem === null ? BED_HALL_MAX : rem;
+    }
+
+    function clampBedQty(notify) {
+        const place = currentBedPlace();
+        const max = Math.max(1, bedQtyMax(place));
+        let qty = parseInt($('#bedQty').val(), 10);
+        if (isNaN(qty) || qty < 1) qty = 1;
+        if (qty > max) {
+            qty = max;
+            if (notify && place && place.room) {
+                $('#bedQtyMax').addClass('bt-over');
+                setTimeout(() => $('#bedQtyMax').removeClass('bt-over'), 900);
+            }
+        }
+        $('#bedQty').val(qty).attr('max', max);
+    }
+
+    function refreshBedPlace() {
+        const place = currentBedPlace();
+        const info = $('#bedCapacityInfo');
+        if (!selectedBedType || !place) {
+            info.addClass('d-none').empty().removeClass('bt-full');
+            $('#bedRegisterStep3').addClass('d-none');
+            $('#saveBedsBtn').prop('disabled', true);
+            $('#bedRows').empty();
+            $('#bedTotalSummary').text('');
+            return;
+        }
+        const rem = bedPlaceRemaining(place);
+        const cap = bedPlaceCapacity(place);
+        const used = bedPlaceUsed(place);
+        const placeName = $('<div>').text(place.room ? place.room.roomName : place.block.blockName).html() + (place.room ? '' : ' (hall)');
+        if (cap > 0) {
+            info.toggleClass('bt-full', rem === 0).html(
+                `<strong>${placeName}</strong> &middot; Capacity: <strong>${cap}</strong> bed${cap === 1 ? '' : 's'} &middot; Registered: <strong>${used}</strong> &middot; Remaining: <strong>${rem}</strong>` +
+                (rem === 0 ? `<div class="bt-capacity-msg">This ${place.room ? 'room' : 'hall'} is full. Choose another ${place.room ? 'room' : 'block'}.</div>` : '')
+            );
+        } else {
+            info.removeClass('bt-full').html(`<strong>${placeName}</strong> &middot; No capacity limit set. Edit the block to set its bed capacity.`);
+        }
+        info.removeClass('d-none');
+
+        if (rem === 0) {
+            $('#bedRegisterStep3').addClass('d-none');
+            $('#saveBedsBtn').prop('disabled', true);
+            $('#bedRows').empty();
+            $('#bedTotalSummary').text('');
+            return;
+        }
+        $('#bedRegisterStep3').removeClass('d-none');
+        $('#saveBedsBtn').prop('disabled', false);
+        $('#bedQtyMax').text(rem === null ? '' : `Max ${rem}`);
+        clampBedQty(false);
+        // Place changed: numbers that were not typed by hand are regenerated
+        syncBedRows();
+    }
+
+    function bedCodeBase(place) {
+        const raw = place.room ? (place.room.roomNumber || place.room.roomName) : place.block.blockName;
+        return String(raw || 'BED').trim().replace(/\s+/g, '-');
+    }
+
+    // Make the number of rows match the quantity and fill in automatic numbers
+    function syncBedRows() {
+        const place = currentBedPlace();
+        if (!selectedBedType || !place) return;
+        const qty = parseInt($('#bedQty').val(), 10) || 1;
+        const container = $('#bedRows');
+
+        while (container.find('.bed-row').length > qty) {
+            container.find('.bed-row').last().remove();
+        }
+        while (container.find('.bed-row').length < qty) {
+            addBedRow();
+        }
+
+        const taken = new Set();
+        beds.filter(b => b.blockID == place.blockID).forEach(b => taken.add(String(b.bedNumber || '').toLowerCase()));
+        const rows = container.find('.bed-row');
+        rows.each(function() {
+            const input = $(this).find('.bed-number');
+            if (input.attr('data-auto') === '0') {
+                bedSlotsFor(input.val().trim(), selectedBedType).forEach(s => taken.add(s.number.toLowerCase()));
+            }
+        });
+
+        const base = bedCodeBase(place);
+        let counter = place.room ? roomBedUnitsUsed(place.roomID) : beds.filter(b => b.blockID == place.blockID && !b.roomID).length;
+        rows.each(function() {
+            const input = $(this).find('.bed-number');
+            if (input.attr('data-auto') === '0') return;
+            let code;
+            do {
+                counter++;
+                code = `${base}-B${counter}`;
+            } while (bedSlotsFor(code, selectedBedType).some(s => taken.has(s.number.toLowerCase())));
+            bedSlotsFor(code, selectedBedType).forEach(s => taken.add(s.number.toLowerCase()));
+            input.val(code).attr('data-auto', '1');
+        });
+        refreshBedRowPreviews();
+    }
+
+    function refreshBedRowPreviews() {
+        if (!selectedBedType) return;
+        let total = 0;
+        $('#bedRows .bed-row').each(function(idx) {
+            $(this).find('.bed-row-label').text((selectedBedType === 'single' ? 'Bed' : BED_TYPES[selectedBedType].label) + ' ' + (idx + 1) + ' number');
+            const code = $(this).find('.bed-number').val().trim();
+            const prev = $(this).find('.bed-preview');
+            if (!code) {
+                prev.html('<span class="text-muted">Type a number to preview</span>');
                 return;
             }
-            $(this).closest('.bed-row').remove();
+            const slots = bedSlotsFor(code, selectedBedType);
+            total += slots.length;
+            prev.html(slots.map(s => `<span class="bt-chip">${$('<div>').text(s.number).html()}${selectedBedType === 'single' ? '' : ' <em>' + s.name + '</em>'}</span>`).join(''));
         });
+        const units = $('#bedRows .bed-row').length;
+        $('#bedTotalSummary').text(units
+            ? `${units} bed${units === 1 ? '' : 's'} to register` + (selectedBedType === 'single' ? '' : ` (${total} sleeping places)`)
+            : '');
     }
 
     function resetBedRegisterForm() {
@@ -1375,26 +1888,25 @@
         if (form) {
             form.reset();
         }
+        selectedBedType = null;
+        $('#bedTypeCards .bt-card').removeClass('active').attr('aria-checked', 'false');
+        $('#bedTypeHint').text('Select a bed type to continue.');
+        $('#bedRegisterStep2').addClass('d-none');
+        $('#bedRegisterStep3').addClass('d-none');
+        $('#bedCapacityInfo').addClass('d-none').empty();
+        $('#bedQty').val(1);
         $('#bedRows').empty();
-        addBedRow();
+        $('#bedTotalSummary').text('');
         populateBedRegisterOptions();
     }
 
     function addBedRow(value = '') {
-        const rowId = Date.now() + Math.floor(Math.random() * 1000);
-        const bedNumber = value || '';
         $('#bedRows').append(`
-            <div class="bed-row border p-2 mb-2" data-row-id="${rowId}">
-                <div class="row">
-                    <div class="col-md-8 form-group mb-2">
-                        <label class="form-label">Bed Number <span class="text-danger">*</span></label>
-                        <input type="text" class="form-control bed-number" value="${bedNumber}" placeholder="e.g., BED-001" required>
-                    </div>
-                    <div class="col-md-4 form-group mb-2 d-flex align-items-end">
-                        <button type="button" class="btn btn-sm btn-delete remove-bed-row">
-                            <i class="fa fa-trash"></i> Remove
-                        </button>
-                    </div>
+            <div class="bed-row border p-2 mb-2">
+                <div class="form-group mb-0">
+                    <label class="form-label"><span class="bed-row-label">Bed number</span> <span class="text-danger">*</span></label>
+                    <input type="text" class="form-control bed-number" data-auto="1" value="${value}" placeholder="e.g., 101-B1" required>
+                    <div class="bed-preview bt-preview"></div>
                 </div>
             </div>
         `);
@@ -1403,20 +1915,30 @@
     function populateBedRegisterOptions() {
         const hallSelect = $('#bedHallBlockID');
         const roomSelect = $('#bedRoomSelect');
+        const prevHall = hallSelect.val();
+        const prevRoom = roomSelect.val();
         hallSelect.empty().append('<option value="">Select Hall Block</option>');
         roomSelect.empty().append('<option value="">Select Room</option>');
 
         const hallBlocks = blocks.filter(b => b.status === 'Active' && b.blockType === 'without_rooms');
         hallBlocks.forEach(block => {
-            hallSelect.append(`<option value="${block.blockID}">${block.blockName}</option>`);
+            const hallCap = parseInt(block.bedCapacity, 10) || 0;
+            const hallFree = hallCap > 0 ? Math.max(0, hallCap - hallBedUnitsUsed(block.blockID)) : null;
+            const hallLabel = hallCap > 0 ? ` - ${hallFree}/${hallCap} beds free` : '';
+            hallSelect.append(`<option value="${block.blockID}">${block.blockName}${hallLabel}</option>`);
         });
 
         const activeRooms = rooms.filter(r => r.status === 'Active');
         activeRooms.forEach(room => {
             const block = blocks.find(b => b.blockID == room.blockID);
             const blockName = block ? block.blockName : 'Unknown Block';
-            roomSelect.append(`<option value="${room.roomID}">${room.roomName} (${room.roomNumber}) - ${blockName}</option>`);
+            const cap = parseInt(room.capacity, 10) || 0;
+            const free = cap > 0 ? Math.max(0, cap - roomBedUnitsUsed(room.roomID)) : null;
+            const capLabel = cap > 0 ? ` - ${free}/${cap} beds free` : '';
+            roomSelect.append(`<option value="${room.roomID}">${room.roomName} (${room.roomNumber}) - ${blockName}${capLabel}</option>`);
         });
+        if (prevHall) hallSelect.val(prevHall);
+        if (prevRoom) roomSelect.val(prevRoom);
     }
 
     function addRoomRow(values = {}) {
@@ -1437,8 +1959,8 @@
                         <input type="text" class="form-control room-number" value="${roomNumber}" placeholder="e.g., 101, 102" required>
                     </div>
                     <div class="col-md-3 form-group mb-2">
-                        <label class="form-label">Capacity</label>
-                        <input type="number" class="form-control room-capacity" value="${capacity}" min="1">
+                        <label class="form-label">Bed Capacity</label>
+                        <input type="number" class="form-control room-capacity" value="${capacity}" min="1" title="How many beds this room can hold (a single, double or triple counts as 1 bed)">
                     </div>
                 </div>
                 <div class="form-group mb-2">
@@ -1572,6 +2094,7 @@
         $('#blockDescription').val(block.description || '');
 
         toggleBlockTypeOptions();
+        $('#blockBedCapacity').val(block.bedCapacity || '');
 
         // Load block items if any
         if (block.items && block.items.length > 0) {
@@ -1621,6 +2144,7 @@
             blockName: $('#blockName').val(),
             location: $('#blockLocation').val(),
             blockType: blockType,
+            bedCapacity: blockType === 'without_rooms' ? ($('#blockBedCapacity').val() || null) : null,
             status: $('#blockStatus').val(),
             blockSex: $('#blockSex').val(),
             sex: $('#blockSex').val(),
@@ -1754,6 +2278,72 @@
     }
 
     // Render Blocks Table
+    // Three-dot actions menu for the blocks table (one floating menu, so the scrolling table never clips it)
+    (function () {
+        let menu = null;
+
+        function closeKebab() {
+            if (menu) { menu.remove(); menu = null; }
+            document.querySelectorAll('.kebab-btn[aria-expanded="true"]').forEach(b => b.setAttribute('aria-expanded', 'false'));
+        }
+
+        function openKebab(btn) {
+            const blockID = btn.getAttribute('data-block-id');
+            const roomID = btn.getAttribute('data-room-id');
+            menu = document.createElement('div');
+            menu.className = 'kebab-menu';
+            menu.setAttribute('role', 'menu');
+            menu.innerHTML = roomID ? `
+                <button type="button" class="kebab-item" role="menuitem" data-act="edit-room"><i class="fa fa-pencil"></i> Edit room</button>
+                <div class="kebab-sep"></div>
+                <button type="button" class="kebab-item kebab-danger" role="menuitem" data-act="delete-room"><i class="fa fa-trash"></i> Delete room</button>` : `
+                <button type="button" class="kebab-item" role="menuitem" data-act="assign"><i class="fa fa-user-plus"></i> Assign matron / patron</button>
+                <button type="button" class="kebab-item" role="menuitem" data-act="edit"><i class="fa fa-pencil"></i> Edit block</button>
+                <button type="button" class="kebab-item" role="menuitem" data-act="remove"><i class="fa fa-user-times"></i> Remove students</button>
+                <div class="kebab-sep"></div>
+                <button type="button" class="kebab-item kebab-danger" role="menuitem" data-act="delete"><i class="fa fa-trash"></i> Delete block</button>`;
+            document.body.appendChild(menu);
+
+            const r = btn.getBoundingClientRect();
+            const w = menu.offsetWidth, h = menu.offsetHeight;
+            let left = Math.min(Math.max(8, r.right - w), window.innerWidth - w - 8);
+            let top = r.bottom + 6;
+            if (top + h > window.innerHeight - 8) { top = Math.max(8, r.top - h - 6); }
+            menu.style.left = left + 'px';
+            menu.style.top = top + 'px';
+            btn.setAttribute('aria-expanded', 'true');
+
+            menu.addEventListener('click', function (e) {
+                const item = e.target.closest('.kebab-item');
+                if (!item) { return; }
+                const act = item.getAttribute('data-act');
+                closeKebab();
+                if (act === 'edit-room') { editRoom(roomID); }
+                else if (act === 'delete-room') { deleteRoom(roomID); }
+                else if (act === 'assign') { openAssignBlock(blockID); }
+                else if (act === 'edit') { editBlock(blockID); }
+                else if (act === 'remove') { removeStudentsFromBlock(blockID); }
+                else if (act === 'delete') { deleteBlock(blockID); }
+            });
+            const first = menu.querySelector('.kebab-item');
+            if (first) { first.focus({ preventScroll: true }); }
+        }
+
+        document.addEventListener('click', function (e) {
+            const btn = e.target.closest('.kebab-btn');
+            if (!btn) {
+                if (!e.target.closest('.kebab-menu')) { closeKebab(); }
+                return;
+            }
+            const wasOpen = btn.getAttribute('aria-expanded') === 'true';
+            closeKebab();
+            if (!wasOpen) { openKebab(btn); }
+        });
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape') { closeKebab(); } });
+        window.addEventListener('resize', closeKebab);
+        window.addEventListener('scroll', closeKebab, true);
+    })();
+
     function renderBlocksTable() {
         const tbody = $('#blocksTableBody');
         tbody.empty();
@@ -1808,20 +2398,9 @@
                     <td>${sexLabel}</td>
                     <td>${statusBadge}</td>
                     <td>
-                        <div class="action-buttons" role="group" aria-label="Block actions">
-                            <button type="button" class="btn btn-sm btn-assign" onclick="openAssignBlock(${block.blockID})" title="Assign people" aria-label="Assign people">
-                                <i class="fa fa-user-plus"></i>
-                            </button>
-                            <button type="button" class="btn btn-sm btn-edit" onclick="editBlock(${block.blockID})" title="Edit block" aria-label="Edit block">
-                                <i class="fa fa-pencil"></i>
-                            </button>
-                            <button type="button" class="btn btn-sm btn-view" onclick="removeStudentsFromBlock(${block.blockID})" title="Remove students" aria-label="Remove students">
-                                <i class="fa fa-user-times"></i>
-                            </button>
-                            <button type="button" class="btn btn-sm btn-delete" onclick="deleteBlock(${block.blockID})" title="Delete block" aria-label="Delete block">
-                                <i class="fa fa-trash"></i>
-                            </button>
-                        </div>
+                        <button type="button" class="kebab-btn" data-block-id="${block.blockID}" aria-haspopup="true" aria-expanded="false" title="Actions" aria-label="Block actions">
+                            <i class="fa fa-ellipsis-v"></i>
+                        </button>
                     </td>
                 </tr>
             `);
@@ -2040,10 +2619,10 @@
         if (rooms.length === 0) {
             tbody.html(`
                 <tr>
-                    <td colspan="7" class="text-center">
+                    <td colspan="9" class="text-center">
                         <div class="empty-state">
                             <i class="fa fa-door-open"></i>
-                            <p>No rooms added yet. Click "Add Room" to add a new room.</p>
+                            <p>No rooms added yet. Use Register Room to add a new room.</p>
                         </div>
                     </td>
                 </tr>
@@ -2076,23 +2655,26 @@
                 itemsHtml = '<span class="text-muted">No items</span>';
             }
 
+            const cap = parseInt(room.capacity, 10) || 0;
+            const used = roomBedUnitsUsed(room.roomID);
+            const remainingCell = cap > 0
+                ? (cap - used > 0 ? `<strong>${cap - used}</strong>` : '<span class="badge badge-danger">Full</span>')
+                : '<span class="text-muted">No limit</span>';
+
             tbody.append(`
                 <tr>
                     <td><strong>${room.roomName}</strong></td>
                     <td>${blockName}</td>
                     <td>${room.roomNumber}</td>
-                    <td>${room.capacity} people</td>
+                    <td>${cap > 0 ? cap + ' bed' + (cap === 1 ? '' : 's') : '<span class="text-muted">No limit</span>'}</td>
+                    <td>${used}</td>
+                    <td>${remainingCell}</td>
                     <td>${itemsHtml}</td>
                     <td>${statusBadge}</td>
                     <td>
-                        <div class="action-buttons">
-                            <button class="btn btn-sm btn-edit" onclick="editRoom(${room.roomID})" title="Edit">
-                                <i class="fa fa-edit"></i>
-                            </button>
-                            <button class="btn btn-sm btn-delete" onclick="deleteRoom(${room.roomID})" title="Delete">
-                                <i class="fa fa-trash"></i>
-                            </button>
-                        </div>
+                        <button type="button" class="kebab-btn" data-room-id="${room.roomID}" aria-haspopup="true" aria-expanded="false" title="Actions" aria-label="Room actions">
+                            <i class="fa fa-ellipsis-v"></i>
+                        </button>
                     </td>
                 </tr>
             `);
@@ -2131,6 +2713,7 @@
 
         $('#bedID').val(bed.bedID);
         $('#bedNumber').val(bed.bedNumber || '');
+        $('#bedTypeSelect').val(bed.bedType || 'single');
         $('#bedHasMattress').val(bed.hasMattress);
         $('#bedStatus').val(bed.status);
         $('#bedDescription').val(bed.description || '');
@@ -2184,6 +2767,7 @@
             blockID: parseInt(blockID),
             roomID: roomID ? parseInt(roomID) : null,
             bedNumber: $('#bedNumber').val() || null,
+            bedType: $('#bedTypeSelect').val() || 'single',
             hasMattress: $('#bedHasMattress').val(),
             status: $('#bedStatus').val(),
             description: $('#bedDescription').val()
@@ -2201,7 +2785,7 @@
             },
             error: function(xhr) {
                 console.error('Error saving bed:', xhr);
-                showAlert('error', 'Failed', 'Error saving bed. Please try again.');
+                showAlert('error', 'Failed', (xhr.responseJSON && xhr.responseJSON.message) || 'Error saving bed. Please try again.');
             }
         });
     }
@@ -2227,55 +2811,76 @@
             return;
         }
 
-        const rows = $('#bedRows .bed-row');
-        const bedsToSave = [];
-        rows.each(function() {
-            const bedNumber = $(this).find('.bed-number').val().trim();
-            if (!bedNumber) {
-                return;
-            }
-            bedsToSave.push({
-                bedNumber: bedNumber
-            });
+        if (!selectedBedType) {
+            showAlert('warning', 'Bed Type', 'Choose a bed type first (Single, Double or Triple).');
+            return;
+        }
+
+        // Each row is ONE bed (single / double / triple) and counts as 1 against the room capacity
+        const units = [];
+        $('#bedRows .bed-row .bed-number').each(function() {
+            const code = $(this).val().trim();
+            if (code) units.push(code);
         });
 
-        if (bedsToSave.length === 0) {
+        if (units.length === 0) {
             showAlert('warning', 'Missing Data', 'Please enter at least one bed number.');
             return;
+        }
+
+        const place = currentBedPlace();
+        const remaining = bedPlaceRemaining(place);
+        if (remaining !== null && units.length > remaining) {
+            showAlert('warning', 'Room Capacity', `This room can take only ${remaining} more bed${remaining === 1 ? '' : 's'}.`);
+            return;
+        }
+
+        // Duplicate checks (inside this form and against beds already in the same block)
+        const seen = new Set();
+        const existing = new Set(beds.filter(b => b.blockID == blockID).map(b => String(b.bedNumber || '').toLowerCase()));
+        for (const code of units) {
+            for (const slot of bedSlotsFor(code, selectedBedType)) {
+                const key = slot.number.toLowerCase();
+                if (seen.has(key) || existing.has(key)) {
+                    showAlert('warning', 'Duplicate Bed', `Bed "${slot.number}" already exists or is repeated. Use a different number.`);
+                    return;
+                }
+                seen.add(key);
+            }
         }
 
         const saveBtn = $('#saveBedsBtn');
         saveBtn.prop('disabled', true);
         setAccommodationLoading(true);
 
-        const requests = bedsToSave.map(item => {
-            return $.ajax({
-                url: '/api/accommodation/beds',
-                method: 'POST',
-                data: {
-                    blockID: parseInt(blockID),
-                    roomID: resolvedRoomID ? parseInt(resolvedRoomID) : null,
-                    bedNumber: item.bedNumber,
-                    hasMattress: 'Yes',
-                    status: 'Available'
-                }
-            });
-        });
-
-        $.when.apply($, requests)
-            .done(function() {
+        $.ajax({
+            url: '/api/accommodation/beds/bulk',
+            method: 'POST',
+            data: {
+                blockID: parseInt(blockID),
+                roomID: resolvedRoomID ? parseInt(resolvedRoomID) : null,
+                bedType: selectedBedType,
+                units: units
+            }
+        })
+            .done(function(res) {
                 loadBeds();
                 resetBedRegisterForm();
-                showAlert('success', 'Success', 'Beds saved successfully!');
+                showAlert('success', 'Success', (res && res.message) || 'Beds saved successfully!');
             })
             .fail(function(xhr) {
                 console.error('Error saving beds:', xhr);
-                showAlert('error', 'Failed', 'Error saving beds. Please try again.');
+                const json = xhr.responseJSON || {};
+                let msg = json.message || 'Error saving beds. Please try again.';
+                if (json.errors) {
+                    msg = Object.values(json.errors)[0][0] || msg;
+                }
+                showAlert('error', 'Failed', msg);
             })
             .always(function() {
                 saveBtn.prop('disabled', false);
                 setAccommodationLoading(false);
-        });
+            });
     }
 
     // Delete Bed
@@ -2326,7 +2931,10 @@
                 beds = response.data || [];
                 renderBedsTable();
                 renderBlocksTable();
+                renderRoomsTable();
                 renderBedMap();
+                populateBedRegisterOptions();
+                if (selectedBedType) refreshBedPlace();
             },
             error: function(xhr) {
                 console.error('Error loading beds:', xhr);
@@ -2440,49 +3048,109 @@
             assignmentMap[assign.bedID] = assign;
         });
 
+        // Sleeping places are grouped into "units": a double/triple bed (shared bunk_code)
+        // is one unit with Lower / Middle / Upper rows; a single bed is its own unit.
+        const naturalSort = (a, b) => String(a.bunkCode || a.bedNumber || '')
+            .localeCompare(String(b.bunkCode || b.bedNumber || ''), undefined, { numeric: true })
+            || (parseInt(a.bunkLevel, 10) || 1) - (parseInt(b.bunkLevel, 10) || 1);
+        const typeLabel = t => ({ single: 'Single', double: 'Double', triple: 'Triple' })[t || 'single'] || 'Single';
+        const levelLabel = bed => {
+            const type = bed.bedType || 'single';
+            if (type === 'single' || !BED_TYPES[type]) return '—';
+            const lvl = BED_TYPES[type].levels.find(l => l.level == bed.bunkLevel);
+            return lvl ? lvl.name : '—';
+        };
+        const statusCell = (bed, assignment) => {
+            if (assignment) return '<span class="bm-status bm-occ">Occupied</span>';
+            const map = { available: ['bm-av', 'Available'], maintenance: ['bm-mt', 'Maintenance'], inactive: ['bm-in', 'Inactive'] };
+            const [cls, text] = map[(bed.status || '').toLowerCase()] || ['bm-in', bed.status || 'N/A'];
+            return `<span class="bm-status ${cls}">${text}</span>`;
+        };
+
+        // Build table rows for one group of beds (a room, or a whole hall)
+        const tableRows = groupBeds => {
+            const unitOrder = [];
+            const units = new Map();
+            groupBeds.slice().sort(naturalSort).forEach(bed => {
+                const key = bed.bunkCode ? 'c:' + bed.bunkCode : 'b:' + bed.bedID;
+                if (!units.has(key)) { units.set(key, []); unitOrder.push(key); }
+                units.get(key).push(bed);
+            });
+            let html = '';
+            unitOrder.forEach(key => {
+                const places = units.get(key);
+                const first = places[0];
+                const label = first.bunkCode || first.bedNumber || `Bed ${first.bedID}`;
+                const span = places.length;
+                places.forEach((bed, i) => {
+                    const assignment = assignmentMap[bed.bedID];
+                    const student = assignment
+                        ? `<strong>${escapeHtml(assignment.studentName || '')}</strong><small class="bm-sub">${escapeHtml(assignment.className || '')}</small>`
+                        : '<span class="bm-empty">— empty —</span>';
+                    html += `<tr class="bm-row" data-bed-id="${bed.bedID}">`;
+                    if (i === 0) {
+                        html += `<td rowspan="${span}" class="bm-unit"><strong>${escapeHtml(label)}</strong></td>`;
+                        html += `<td rowspan="${span}">${typeLabel(first.bedType)}</td>`;
+                    }
+                    html += `<td>${levelLabel(bed)}</td>`;
+                    html += `<td>${student}</td>`;
+                    html += `<td>${statusCell(bed, assignment)}</td>`;
+                    html += `</tr>`;
+                });
+            });
+            return html;
+        };
+
         blocks.forEach(block => {
             const blockBeds = beds.filter(b => b.blockID == block.blockID);
             if (blockBeds.length === 0) {
                 return;
             }
-            let blockHtml = `
-                <div class="bed-map-block">
-                    <div class="bed-map-title">${block.blockName} (${block.blockType === 'with_rooms' ? 'With Rooms' : 'Hall'})</div>
-            `;
-
+            const occupied = blockBeds.filter(b => assignmentMap[b.bedID]).length;
+            let body = '';
             if (block.blockType === 'with_rooms') {
-                const blockRooms = rooms.filter(r => r.blockID == block.blockID);
-                blockRooms.forEach(room => {
+                rooms.filter(r => r.blockID == block.blockID).forEach(room => {
                     const roomBeds = blockBeds.filter(b => b.roomID == room.roomID);
-                    if (roomBeds.length === 0) {
-                        return;
-                    }
-                    blockHtml += `
-                        <div class="bed-map-room">
-                            <div class="bed-map-room-title">${room.roomName} (${room.roomNumber})</div>
-                            <div>
-                    `;
-                    roomBeds.forEach(bed => {
-                        const assignment = assignmentMap[bed.bedID];
-                        const statusClass = assignment ? 'occupied' : (bed.status || '').toLowerCase();
-                        const pillLabel = bed.bedNumber || `Bed ${bed.bedID}`;
-                        blockHtml += `<span class="bed-pill ${statusClass}" data-bed-id="${bed.bedID}">${pillLabel}</span>`;
-                    });
-                    blockHtml += `</div></div>`;
+                    if (roomBeds.length === 0) return;
+                    const used = new Set(roomBeds.map(b => b.bunkCode ? 'c:' + b.bunkCode : 'b:' + b.bedID)).size;
+                    body += `<tr class="bm-room"><td colspan="5">${escapeHtml(room.roomName)} (${escapeHtml(room.roomNumber || '')}) &middot; ${used}/${parseInt(room.capacity, 10) || '—'} beds</td></tr>`;
+                    body += tableRows(roomBeds);
                 });
+                const loose = blockBeds.filter(b => !b.roomID);
+                if (loose.length) {
+                    body += `<tr class="bm-room"><td colspan="5">Not in a room</td></tr>`;
+                    body += tableRows(loose);
+                }
             } else {
-                blockHtml += `<div>`;
-                blockBeds.forEach(bed => {
-                    const assignment = assignmentMap[bed.bedID];
-                    const statusClass = assignment ? 'occupied' : (bed.status || '').toLowerCase();
-                    const pillLabel = bed.bedNumber || `Bed ${bed.bedID}`;
-                    blockHtml += `<span class="bed-pill ${statusClass}" data-bed-id="${bed.bedID}">${pillLabel}</span>`;
-                });
-                blockHtml += `</div>`;
+                const hallCap = parseInt(block.bedCapacity, 10) || 0;
+                if (hallCap > 0) {
+                    body += `<tr class="bm-room"><td colspan="5">Hall capacity &middot; ${hallBedUnitsUsed(block.blockID)}/${hallCap} beds</td></tr>`;
+                }
+                body += tableRows(blockBeds);
             }
 
-            blockHtml += `</div>`;
-            container.append(blockHtml);
+            container.append(`
+                <div class="bed-map-block">
+                    <div class="bed-map-title">
+                        ${escapeHtml(block.blockName)} <span class="bm-kind">${block.blockType === 'with_rooms' ? 'With Rooms' : 'Hall'}</span>
+                        <span class="bm-count">${occupied} / ${blockBeds.length} occupied</span>
+                    </div>
+                    <div class="table-responsive">
+                        <table class="bm-table">
+                            <thead>
+                                <tr>
+                                    <th>Bed</th>
+                                    <th>Type</th>
+                                    <th>Place</th>
+                                    <th>Student</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>${body}</tbody>
+                        </table>
+                    </div>
+                </div>
+            `);
         });
     }
 

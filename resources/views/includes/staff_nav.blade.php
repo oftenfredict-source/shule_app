@@ -361,6 +361,10 @@
                             <li><a href="{{ route('staff.student_permission') }}" class="nav-link"><i class="fa fa-user-plus"></i> Student Permission</a></li>
                             @endif
 
+                            @if(Session::get('user_type') === 'Staff' && app(\App\Services\HostelSupervisorService::class)->isSupervisor())
+                            <li><a href="{{ route('hostel.dashboard') }}" class="nav-link"><i class="fa fa-bed"></i> My Hostel</a></li>
+                            @endif
+
                             <li><a href="{{ route('staff.store_requisitions') }}" class="nav-link"><i class="fa fa-clipboard"></i> Item Requisition</a></li>
                             @php
                                 $staffHasInventoryAccess = app(\App\Services\StoreAccessService::class)->currentUserHasStoreAccess((int) Session::get('schoolID'));

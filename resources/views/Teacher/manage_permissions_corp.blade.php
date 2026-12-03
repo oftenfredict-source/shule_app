@@ -5,8 +5,10 @@
 @section('page_breadcrumb', __('teacher.pages.my_permission_bc'))
 
 @php
-    $permissionListRoute = 'teacher.permissions';
-    $permissionStoreRoute = 'teacher.permissions.store';
+    // Same page for teachers and other staff (matron, patron, ...)
+    $permIsStaff = session('user_type') === 'Staff';
+    $permissionListRoute = $permIsStaff ? 'staff.permissions' : 'teacher.permissions';
+    $permissionStoreRoute = $permIsStaff ? 'staff.permissions.store' : 'teacher.permissions.store';
 @endphp
 
 @push('styles')
