@@ -223,6 +223,8 @@
 
     /* Premium modals (Assign Condition style) */
     .sx-pay-modal { z-index: 1080 !important; }
+    /* SweetAlert must sit above these Bootstrap modals (they open on top of each other) */
+    .swal2-container { z-index: 30000 !important; }
     .sx-pay-modal .modal-dialog {
         max-height: calc(100vh - 1.5rem);
         margin: 0.75rem auto;
@@ -269,6 +271,78 @@
     .sx-pay-modal .btn-secondary,
     .sx-pay-modal .btn-light {
         background: #fff !important; border: 1px solid #ddd !important; color: #000 !important;
+    }
+
+    /* ===== Record Payment modals: clean layout, pure black text (light theme) ===== */
+    .sx-rec-modal .sx-rec-section {
+        background: #fff; border: 1px solid #ece3e3; border-left: 4px solid #940000;
+        padding: 1rem 1.1rem 1.1rem; margin-bottom: 1rem;
+    }
+    .sx-rec-modal .sx-rec-section:last-child { margin-bottom: 0; }
+    .sx-rec-modal .sx-rec-section-title {
+        display: flex; align-items: center; gap: 0.55rem;
+        font-size: 0.8rem; font-weight: 800; letter-spacing: 0.05em; text-transform: uppercase;
+        margin-bottom: 0.9rem;
+    }
+    .sx-rec-modal .sx-rec-step {
+        display: inline-flex; align-items: center; justify-content: center;
+        width: 22px; height: 22px; background: #940000; color: #fff !important;
+        -webkit-text-fill-color: #fff !important; font-size: 0.75rem; font-weight: 800;
+    }
+    .sx-rec-modal .form-label { font-weight: 700; font-size: 0.85rem; margin-bottom: 0.3rem; }
+    .sx-rec-modal .form-control, .sx-rec-modal .form-select {
+        border: 1px solid #cfcfcf; border-radius: 0 !important; min-height: 42px; font-size: 0.95rem;
+    }
+    .sx-rec-modal .form-control:focus, .sx-rec-modal .form-select:focus {
+        border-color: #940000; box-shadow: 0 0 0 0.15rem rgba(148, 0, 0, 0.14);
+    }
+    .sx-rec-modal .form-control[readonly] { background: #f6f3f3; font-weight: 600; }
+    .sx-rec-modal textarea.form-control { min-height: 0; }
+    .sx-rec-modal .sx-rec-amount { font-size: 1.15rem; font-weight: 800; }
+    .sx-rec-modal .sx-rec-help { font-size: 0.78rem; margin-top: 0.25rem; }
+    .sx-rec-modal .sx-rec-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem; }
+    .sx-rec-modal .sx-rec-stat { background: #faf7f7; border: 1px solid #ece3e3; padding: 0.65rem 0.75rem; }
+    .sx-rec-modal .sx-rec-stat .form-control { background: transparent; border: 0; padding: 0; min-height: 0; font-size: 1.1rem; font-weight: 800; box-shadow: none; }
+    .sx-rec-modal .sx-rec-stat-balance { border-left: 4px solid #940000; }
+    .sx-rec-modal .sx-rec-payer {
+        display: flex; justify-content: space-between; align-items: center; gap: 0.5rem;
+        background: #faf7f7; border: 1px solid #ece3e3; padding: 0.55rem 0.75rem; font-size: 0.9rem;
+    }
+    .sx-rec-modal .modal-footer .btn { min-width: 130px; }
+    @media (max-width: 575.98px) {
+        .sx-rec-modal .sx-rec-stats { grid-template-columns: 1fr; }
+        .sx-rec-modal .modal-footer .btn { flex: 1 1 100%; }
+    }
+
+    /* Pure black text (light theme only; dark theme keeps its light text) */
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) :is(#recordPaymentModal, #quickRecordPaymentModal) :is(
+        .modal-title, .modal-body, label, .form-label, .form-control, .form-select, option, small, .text-muted,
+        .sx-rec-section-title, .sx-rec-help, .sx-rec-payer, .sx-rec-payer *, .alert, .alert *, .input-group-text,
+        #quickRecordStudentResults, #quickRecordStudentResults *, #quickRecordStudentName, #quickRecordStudentMeta,
+        #quickRecordFeeHint, .text-primary-custom, .text-danger:not(.sx-rec-req), .btn-light, .btn-outline-secondary
+    ) {
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+        opacity: 1;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) :is(#recordPaymentModal, #quickRecordPaymentModal) .sx-rec-req {
+        color: #c00000 !important;
+        -webkit-text-fill-color: #c00000 !important;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) :is(#recordPaymentModal, #quickRecordPaymentModal) :is(.form-control, .form-select)::placeholder {
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+        opacity: 0.45;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) :is(#recordPaymentModal, #quickRecordPaymentModal) .btn-primary-custom,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) :is(#recordPaymentModal, #quickRecordPaymentModal) .btn-primary-custom * {
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) :is(#recordPaymentModal, #quickRecordPaymentModal) .modal-header .sx-reg-kicker,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) :is(#recordPaymentModal, #quickRecordPaymentModal) .modal-title i {
+        color: #940000 !important;
+        -webkit-text-fill-color: #940000 !important;
     }
 
     /* Slim non-blocking loader */
@@ -1707,10 +1781,10 @@
 </div>
 
 <!-- Record Payment Modal -->
-<div class="modal fade sx-pay-modal" id="recordPaymentModal" tabindex="-1" aria-labelledby="recordPaymentModalLabel" aria-hidden="true">
-    <div class="modal-dialog modal-dialog-centered">
+<div class="modal fade sx-pay-modal sx-rec-modal" id="recordPaymentModal" tabindex="-1" aria-labelledby="recordPaymentModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
         <div class="modal-content">
-                        <div class="modal-header">
+            <div class="modal-header">
                 <div>
                     <div class="sx-reg-kicker">Payments</div>
                     <h5 class="modal-title" id="recordPaymentModalLabel"><i class="bi bi-cash-coin"></i> Record Payment</h5>
@@ -1721,97 +1795,111 @@
                 @csrf
                 <input type="hidden" name="paymentID" id="record_payment_id">
                 <div class="modal-body">
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Control Number</label>
-                        <input type="text" class="form-control" id="record_control_number" readonly>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Academic Year</label>
-                        <input type="text" class="form-control bg-light" id="record_academic_year_label" readonly>
-                        <input type="hidden" name="academic_year_id" id="record_academic_year_id">
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Select Fee to Pay <span class="text-danger">*</span></label>
-                        <select name="fee_id" id="record_fee_id" class="form-select" required>
-                            <option value="any">Pay to Any Fee (Automatic Priority)</option>
-                        </select>
-                        <small class="text-muted">Choose a specific fee or pay generally</small>
-                    </div>
-                    <div id="selected_fee_details" style="display: none;">
-                        <div class="row g-2 mb-3">
-                            <div class="col-6">
-                                <label class="form-label small fw-bold">Fee Required</label>
-                                <input type="text" class="form-control form-control-sm bg-light" id="selected_fee_required" readonly>
+
+                    {{-- 1. Bill --}}
+                    <div class="sx-rec-section">
+                        <div class="sx-rec-section-title"><span class="sx-rec-step">1</span> Bill details</div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="record_control_number">Control Number</label>
+                                <input type="text" class="form-control" id="record_control_number" readonly>
                             </div>
-                            <div class="col-6">
-                                <label class="form-label small fw-bold">Fee Balance</label>
-                                <input type="text" class="form-control form-control-sm bg-light text-danger fw-bold" id="selected_fee_balance" readonly>
-                                <input type="hidden" id="selected_fee_balance_raw">
+                            <div class="col-md-6">
+                                <label class="form-label" for="record_academic_year_label">Academic Year</label>
+                                <input type="text" class="form-control" id="record_academic_year_label" readonly>
+                                <input type="hidden" name="academic_year_id" id="record_academic_year_id">
                             </div>
-                        </div>
-                    </div>
-                    <div class="mb-3" id="overall_payment_details">
-                        <div class="row g-2">
-                            <div class="col-6">
-                                <label class="form-label small fw-bold">Total Required</label>
-                                <input type="text" class="form-control form-control-sm bg-light" id="record_amount_required" readonly>
+                            <div class="col-12">
+                                <label class="form-label" for="record_fee_id">Select Fee to Pay <span class="sx-rec-req">*</span></label>
+                                <select name="fee_id" id="record_fee_id" class="form-select" required>
+                                    <option value="any">Pay to Any Fee (Automatic Priority)</option>
+                                </select>
+                                <div class="sx-rec-help">Choose a specific fee or pay generally</div>
                             </div>
-                            <div class="col-6">
-                                <label class="form-label small fw-bold">Total Balance</label>
-                                <input type="text" class="form-control form-control-sm bg-light text-danger fw-bold" id="record_balance" readonly>
+                            <div class="col-12" id="selected_fee_details" style="display: none;">
+                                <div class="sx-rec-stats">
+                                    <div class="sx-rec-stat">
+                                        <label class="form-label" for="selected_fee_required">Fee Required</label>
+                                        <input type="text" class="form-control" id="selected_fee_required" readonly>
+                                    </div>
+                                    <div class="sx-rec-stat sx-rec-stat-balance">
+                                        <label class="form-label" for="selected_fee_balance">Fee Balance</label>
+                                        <input type="text" class="form-control" id="selected_fee_balance" readonly>
+                                        <input type="hidden" id="selected_fee_balance_raw">
+                                    </div>
+                                </div>
                             </div>
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Payment Method <span class="text-danger">*</span></label>
-                        <select name="payment_source" id="record_payment_source" class="form-select" required>
-                            <option value="Cash">Cash</option>
-                            <option value="Bank">Bank</option>
-                        </select>
-                        <small class="text-muted">Select payment method</small>
-                    </div>
-                    <div class="mb-3" id="record_payment_by_container">
-                        <label class="form-label fw-bold">Paid By <span class="text-danger">*</span></label>
-                        <select name="payment_by" id="record_payment_by" class="form-select" required>
-                            <option value="Parent">Parent / Student</option>
-                            <option value="Sponsor">Sponsor</option>
-                        </select>
-                        <div class="mt-2 p-2 bg-light border rounded" id="payer_balance_detail_section">
-                            <div class="d-flex justify-content-between align-items-center">
-                                <small class="text-muted"><span id="payer_label_name">Parent</span>'s Remaining Debt:</small>
-                                <span class="fw-bold text-primary-custom" id="current_payer_balance_val">0.00/=</span>
-                                <input type="hidden" id="current_payer_balance_raw">
+                            <div class="col-12" id="overall_payment_details">
+                                <div class="sx-rec-stats">
+                                    <div class="sx-rec-stat">
+                                        <label class="form-label" for="record_amount_required">Total Required</label>
+                                        <input type="text" class="form-control" id="record_amount_required" readonly>
+                                    </div>
+                                    <div class="sx-rec-stat sx-rec-stat-balance">
+                                        <label class="form-label" for="record_balance">Total Balance</label>
+                                        <input type="text" class="form-control" id="record_balance" readonly>
+                                    </div>
+                                </div>
                             </div>
                         </div>
-                        <small class="text-muted">Specify who made this payment</small>
                     </div>
-                    <div class="mb-3" id="record_bank_name_container" style="display: none;">
-                        <label class="form-label fw-bold">Bank Name <span class="text-danger">*</span></label>
-                        <input type="text" name="bank_name" id="record_bank_name" class="form-control" placeholder="e.g., CRDB Bank, NMB Bank">
-                        <small class="text-muted">Enter bank name</small>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Paid Amount (TZS) <span class="text-danger">*</span></label>
-                        <input type="number" name="paid_amount" id="record_paid_amount" class="form-control" placeholder="0.00" step="0.01" min="0.01" required>
-                        <small class="text-muted">Enter the amount being paid</small>
-                    </div>
-                    <div class="mb-3" id="record_reference_number_container">
-                        <label class="form-label fw-bold">Reference Number <span class="text-danger" id="record_reference_required">*</span></label>
-                        <input type="text" name="reference_number" id="record_reference_number" class="form-control" placeholder="e.g., BANK123456">
-                        <small class="text-muted">Unique reference number (required for bank payments)</small>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Payment Date <span class="text-danger">*</span></label>
-                        <input type="date" name="payment_date" id="record_payment_date" class="form-control" required>
-                        <small class="text-muted">Date when payment was made</small>
-                    </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Notes</label>
-                        <textarea name="notes" id="record_notes" class="form-control" rows="3" placeholder="Optional notes (academic year is saved automatically)"></textarea>
+
+                    {{-- 2. Payment --}}
+                    <div class="sx-rec-section">
+                        <div class="sx-rec-section-title"><span class="sx-rec-step">2</span> Payment details</div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label class="form-label" for="record_payment_source">Payment Method <span class="sx-rec-req">*</span></label>
+                                <select name="payment_source" id="record_payment_source" class="form-select" required>
+                                    <option value="Cash">Cash</option>
+                                    <option value="Bank">Bank</option>
+                                </select>
+                                <div class="sx-rec-help">Select payment method</div>
+                            </div>
+                            <div class="col-md-6" id="record_payment_by_container">
+                                <label class="form-label" for="record_payment_by">Paid By <span class="sx-rec-req">*</span></label>
+                                <select name="payment_by" id="record_payment_by" class="form-select" required>
+                                    <option value="Parent">Parent / Student</option>
+                                    <option value="Sponsor">Sponsor</option>
+                                </select>
+                                <div class="sx-rec-help">Specify who made this payment</div>
+                            </div>
+                            <div class="col-12" id="payer_balance_detail_section">
+                                <div class="sx-rec-payer">
+                                    <span><span id="payer_label_name">Parent</span>'s Remaining Debt:</span>
+                                    <strong id="current_payer_balance_val">0.00/=</strong>
+                                    <input type="hidden" id="current_payer_balance_raw">
+                                </div>
+                            </div>
+                            <div class="col-md-6" id="record_bank_name_container" style="display: none;">
+                                <label class="form-label" for="record_bank_name">Bank Name <span class="sx-rec-req">*</span></label>
+                                <input type="text" name="bank_name" id="record_bank_name" class="form-control" placeholder="e.g., CRDB Bank, NMB Bank">
+                                <div class="sx-rec-help">Enter bank name</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="record_paid_amount">Paid Amount (TZS) <span class="sx-rec-req">*</span></label>
+                                <input type="number" name="paid_amount" id="record_paid_amount" class="form-control sx-rec-amount" placeholder="0.00" step="0.01" min="0.01" required>
+                                <div class="sx-rec-help">Enter the amount being paid</div>
+                            </div>
+                            <div class="col-md-6" id="record_reference_number_container">
+                                <label class="form-label" for="record_reference_number">Reference Number <span class="sx-rec-req" id="record_reference_required">*</span></label>
+                                <input type="text" name="reference_number" id="record_reference_number" class="form-control" placeholder="e.g., BANK123456">
+                                <div class="sx-rec-help">Unique reference number (required for bank payments)</div>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label" for="record_payment_date">Payment Date <span class="sx-rec-req">*</span></label>
+                                <input type="date" name="payment_date" id="record_payment_date" class="form-control" required>
+                                <div class="sx-rec-help">Date when payment was made</div>
+                            </div>
+                            <div class="col-12">
+                                <label class="form-label" for="record_notes">Notes</label>
+                                <textarea name="notes" id="record_notes" class="form-control" rows="2" placeholder="Optional notes (academic year is saved automatically)"></textarea>
+                            </div>
+                        </div>
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-light text-primary-custom border" data-dismiss="modal" data-bs-dismiss="modal">
+                    <button type="button" class="btn btn-light border" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
                     <button type="submit" class="btn btn-primary-custom">
