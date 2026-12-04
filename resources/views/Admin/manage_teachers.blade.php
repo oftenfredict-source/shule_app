@@ -596,6 +596,24 @@
         color: #dc3545 !important;
     }
 
+    /* Add New Teacher — typed/selected values pure black; empty placeholders keep their original look */
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) #section-add-teacher :is(
+        input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="color"]):not([type="submit"]):not([type="button"]):not([type="file"]):not([type="hidden"]):not(:placeholder-shown),
+        textarea:not(:placeholder-shown),
+        select:not(:has(option:checked[value=""]))
+    ) {
+        color: #000 !important;
+        -webkit-text-fill-color: #000 !important;
+        opacity: 1;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) #section-add-teacher :is(.form-label, label, .section-title, small, .text-muted, option, .card-body) {
+        color: #000 !important;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) #section-add-teacher :is(.form-label, label) .text-danger,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) #section-add-teacher .text-danger {
+        color: #dc3545 !important;
+    }
+
     /* Assign Position to Staff — pure black text */
     #section-assign-position,
     #section-assign-position .section-title,

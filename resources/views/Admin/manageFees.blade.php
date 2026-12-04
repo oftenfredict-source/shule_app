@@ -191,6 +191,8 @@
 
     /* Premium modals */
     .sx-fees-modal { z-index: 1080 !important; }
+    /* SweetAlert (success/error/confirm) must always sit above the fee modals */
+    .swal2-container { z-index: 30000 !important; }
     .sx-fees-modal,
     .sx-fees-modal .btn,
     .sx-fees-modal .form-control,
