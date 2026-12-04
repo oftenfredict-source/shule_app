@@ -969,8 +969,8 @@
                                         <i class="bi bi-file-earmark-text action-icon" style="color:#940000;"></i>
                                         {{ __('teacher.subjects.past_papers') }}
                                     </div>
-                                    <div class="sx-action-btn" role="button" tabindex="0">
-                                        <i class="bi bi-people-fill action-icon view-students" onclick="viewStudents({{ $classSubject->class_subjectID }})"></i>
+                                    <div class="sx-action-btn" role="button" tabindex="0" onclick="viewStudents({{ $classSubject->class_subjectID }})">
+                                        <i class="bi bi-people-fill action-icon view-students"></i>
                                         {{ __('teacher.subjects.students') }}
                                     </div>
                                     @if(!empty($classSubject->is_duo_subject))
@@ -983,25 +983,25 @@
                                         {{ __('teacher.subjects.papers') }}
                                     </div>
                                     @endif
-                                    <div class="sx-action-btn" role="button" tabindex="0">
-                                        <i class="bi bi-clock-history action-icon" style="color:#17a2b8;" onclick="viewSessionAttendance({{ $classSubject->class_subjectID }})"></i>
+                                    <div class="sx-action-btn" role="button" tabindex="0" onclick="viewSessionAttendance({{ $classSubject->class_subjectID }})">
+                                        <i class="bi bi-clock-history action-icon" style="color:#17a2b8;"></i>
                                         {{ __('teacher.subjects.session_att') }}
                                     </div>
-                                    <div class="sx-action-btn" role="button" tabindex="0">
-                                        <i class="bi bi-calendar-check action-icon" style="color:#940000;" onclick="viewExamAttendance({{ $classSubject->class_subjectID }}, {{ $classSubject->subject->subjectID ?? 0 }})"></i>
+                                    <div class="sx-action-btn" role="button" tabindex="0" onclick="viewExamAttendance({{ $classSubject->class_subjectID }}, {{ $classSubject->subject->subjectID ?? 0 }})">
+                                        <i class="bi bi-calendar-check action-icon" style="color:#940000;"></i>
                                         {{ __('teacher.subjects.exam_att') }}
                                     </div>
-                                    <div class="sx-action-btn" role="button" tabindex="0">
-                                        <i class="bi bi-clipboard-check action-icon view-results" onclick="viewResults({{ $classSubject->class_subjectID }})"></i>
+                                    <div class="sx-action-btn" role="button" tabindex="0" onclick="viewResults({{ $classSubject->class_subjectID }})">
+                                        <i class="bi bi-clipboard-check action-icon view-results"></i>
                                         {{ __('teacher.subjects.view_results') }}
                                     </div>
                                     @if($resultButtonStatus)
-                                    <div class="sx-action-btn" role="button" tabindex="0">
-                                        <i class="bi bi-pencil-square action-icon edit-results" onclick="editResults({{ $classSubject->class_subjectID }})"></i>
+                                    <div class="sx-action-btn" role="button" tabindex="0" onclick="editResults({{ $classSubject->class_subjectID }})">
+                                        <i class="bi bi-pencil-square action-icon edit-results"></i>
                                         {{ __('teacher.subjects.edit_result') }}
                                     </div>
-                                    <div class="sx-action-btn" role="button" tabindex="0">
-                                        <i class="bi bi-plus-circle-fill action-icon add-results" onclick="addResults({{ $classSubject->class_subjectID }})"></i>
+                                    <div class="sx-action-btn" role="button" tabindex="0" onclick="addResults({{ $classSubject->class_subjectID }})">
+                                        <i class="bi bi-plus-circle-fill action-icon add-results"></i>
                                         {{ __('teacher.subjects.add_result') }}
                                     </div>
                                     @endif
@@ -2500,7 +2500,7 @@ function viewResults(classSubjectID) {
     }
     window._bulkResultsLaunch = false;
     // Get subject name and class from the card
-    const card = jQuery(`i.view-results[onclick="viewResults(${classSubjectID})"]`).closest('.card');
+    const card = jQuery(`.sx-action-btn[onclick="viewResults(${classSubjectID})"]`).closest('.card');
     const item = card.closest('.subject-item');
     let subjectName = card.length ? card.find('.card-title').text().trim().replace(/\s*DUO\s*$/i, '').trim() : (window.currentViewSubject || 'Subject');
     let className = card.length ? card.find('strong').first().text().trim() : (window.currentViewClass || '');

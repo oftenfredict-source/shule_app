@@ -120,6 +120,18 @@
 
 <script>
 (function() {
+    // Switch a Bootstrap tab without relying on the jQuery "tab" plugin (the page is Bootstrap 5,
+    // and the jQuery instance captured by bootSn() may not carry the BS4 plugin).
+    function snShowTab(selector) {
+        var el = document.querySelector(selector);
+        if (!el) return;
+        if (window.bootstrap && bootstrap.Tab) {
+            bootstrap.Tab.getOrCreateInstance(el).show();
+        } else if (window.jQuery && jQuery.fn && typeof jQuery.fn.tab === 'function') {
+            jQuery(el).tab('show');
+        }
+    }
+
     function bootSn($) {
         if (!$) return;
         const SN_URLS = {
@@ -311,7 +323,7 @@
             setApplyAll(false);
             resetUploadForm();
             loadNotes();
-            $('#sn-list-tab').tab('show');
+            snShowTab('#sn-list-tab');
             if (typeof sxShowModal === 'function') { sxShowModal('#subjectNotesModal'); } else { $('#subjectNotesModal').modal('show'); }
         };
 
@@ -368,7 +380,7 @@
 
         $(document).off('click.snadd', '#snAddFirst').on('click.snadd', '#snAddFirst', function() {
             resetUploadForm();
-            $('#sn-upload-tab').tab('show');
+            snShowTab('#sn-upload-tab');
         });
 
         $('#sn-list-tab').off('shown.bs.tab.sn').on('shown.bs.tab.sn', loadNotes);
@@ -440,7 +452,7 @@
                 Swal.fire('Success', res.message || 'Saved successfully', 'success');
                 resetUploadForm();
                 loadNotes();
-                $('#sn-list-tab').tab('show');
+                snShowTab('#sn-list-tab');
             }).fail(function(xhr) {
                 let msg = 'Failed to save';
                 if (xhr.responseJSON) {
@@ -471,7 +483,7 @@
                 fileRequired: false
             });
             $('#snSaveBtn').text('Update');
-            $('#sn-upload-tab').tab('show');
+            snShowTab('#sn-upload-tab');
         });
 
         $(document).off('click.sn', '.sn-del-btn').on('click.sn', '.sn-del-btn', function() {
