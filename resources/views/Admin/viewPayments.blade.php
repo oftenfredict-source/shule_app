@@ -733,6 +733,300 @@
         text-align: right;
     }
 
+    /* ===== Student Payment Details: premium look, high-contrast text ===== */
+    #viewMoreModal {
+        --vm-ink: #000;
+        --vm-sub: #262626;
+        --vm-surface: #fff;
+        --vm-soft: #faf5f5;
+        --vm-head: #f6ecec;
+        --vm-line: #e6d6d6;
+        --vm-brand: #940000;
+        --vm-ok: #0a6b3a;
+        --vm-bad: #b3001b;
+        --vm-warn: #8a4b00;
+    }
+    html[data-sx-theme="dark"] #viewMoreModal,
+    html[data-bs-theme="dark"] #viewMoreModal {
+        --vm-ink: #f3e9eb;
+        --vm-sub: #dcccd0;
+        --vm-surface: #24181c;
+        --vm-soft: #2b1e22;
+        --vm-head: #33242a;
+        --vm-line: rgba(255, 180, 180, 0.18);
+        --vm-brand: #ffb4b4;
+        --vm-ok: #6ee7a8;
+        --vm-bad: #ff9aa5;
+        --vm-warn: #ffc27a;
+    }
+    #viewMoreModal .modal-header {
+        padding: 1.1rem 1.5rem;
+        background: linear-gradient(180deg, var(--vm-surface) 0%, var(--vm-soft) 100%) !important;
+    }
+    #viewMoreModal .modal-title {
+        font-size: 1.3rem;
+        letter-spacing: 0.01em;
+    }
+    #viewMoreModal .modal-body {
+        padding: 1.4rem 1.5rem;
+        background: var(--vm-soft) !important;
+    }
+    #viewMoreModal .modal-body,
+    #viewMoreModal .modal-body :is(p, span, div, td, th, li, label, h1, h2, h3, h4, h5, h6, strong, b, small):not(.badge):not(.btn):not(.btn *):not([class*="text-success"]):not([class*="text-danger"]):not([class*="text-primary-custom"]):not([class*="text-warning"]):not([class*="text-white"]) {
+        color: var(--vm-ink);
+    }
+    #viewMoreModal .text-muted,
+    #viewMoreModal small.text-muted,
+    #viewMoreModal .modal-body .text-muted {
+        color: var(--vm-sub) !important;
+        opacity: 1 !important;
+    }
+    #viewMoreModal .text-success { color: var(--vm-ok) !important; font-weight: 700; }
+    #viewMoreModal .text-danger { color: var(--vm-bad) !important; font-weight: 700; }
+    #viewMoreModal .text-warning { color: var(--vm-warn) !important; }
+    #viewMoreModal .text-primary-custom { color: var(--vm-brand) !important; }
+
+    /* Student identity card */
+    #viewMoreModal .view-more-student-row {
+        margin: 0 0 1.1rem !important;
+        padding: 1.1rem 0.75rem;
+        background: var(--vm-surface);
+        border: 1px solid var(--vm-line);
+        border-left: 5px solid var(--vm-brand);
+        box-shadow: 0 6px 18px rgba(80, 0, 0, 0.06);
+    }
+    #viewMoreModal #view_student_name {
+        font-size: 1.45rem;
+        font-weight: 800;
+        letter-spacing: 0.01em;
+        color: var(--vm-brand) !important;
+    }
+    #viewMoreModal .view-more-student-row p {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: var(--vm-ink) !important;
+    }
+    #viewMoreModal .view-more-student-row p i { color: var(--vm-brand); }
+    #viewMoreModal #view_student_enrollment_badges .badge {
+        font-size: 0.74rem;
+        font-weight: 700;
+        padding: 0.4em 0.7em;
+        border-radius: 0;
+        letter-spacing: 0.02em;
+    }
+    #viewMoreModal #view_student_enrollment_badges .badge.bg-light,
+    #viewMoreModal #view_student_enrollment_badges .badge[class*="bg-light"] {
+        background: var(--vm-head) !important;
+        color: var(--vm-ink) !important;
+        border: 1px solid var(--vm-line) !important;
+    }
+    #viewMoreModal #singleAccountCnWrap .stat-card-accent {
+        background: var(--vm-head) !important;
+        border: 1px solid var(--vm-line) !important;
+        border-top: 4px solid var(--vm-brand) !important;
+        padding: 0.7rem 0.9rem !important;
+        text-align: center;
+    }
+    #viewMoreModal #singleAccountCnWrap small {
+        text-transform: uppercase;
+        letter-spacing: 0.07em;
+        font-size: 0.68rem;
+        font-weight: 800;
+        color: var(--vm-ink) !important;
+    }
+    #viewMoreModal #view_control_number {
+        font-size: 1.45rem;
+        letter-spacing: 0.04em;
+        color: var(--vm-brand) !important;
+    }
+
+    /* KPI tiles */
+    #viewMoreModal .view-more-stats-row .stat-card-accent {
+        background: var(--vm-surface) !important;
+        border: 1px solid var(--vm-line) !important;
+        border-top: 4px solid var(--vm-brand) !important;
+        box-shadow: 0 4px 14px rgba(80, 0, 0, 0.06) !important;
+    }
+    #viewMoreModal .view-more-stats-row .card-body {
+        padding: 0.85rem 0.6rem !important;
+    }
+    #viewMoreModal .view-more-stats-row small {
+        text-transform: uppercase;
+        letter-spacing: 0.06em;
+        font-size: 0.68rem !important;
+        font-weight: 800 !important;
+        color: var(--vm-sub) !important;
+    }
+    #viewMoreModal .view-more-stats-row h6 {
+        font-size: 1.12rem !important;
+        font-weight: 800 !important;
+        letter-spacing: 0 !important;
+        text-transform: none !important;
+        color: var(--vm-ink) !important;
+        margin-top: 0.15rem;
+    }
+    #viewMoreModal .view-more-stats-row .col:last-child .stat-card-accent {
+        background: var(--vm-head) !important;
+        border-color: var(--vm-brand) !important;
+    }
+    #viewMoreModal .view-more-stats-row .col:last-child h6,
+    #viewMoreModal .view-more-stats-row .col:last-child small {
+        color: var(--vm-brand) !important;
+    }
+
+    /* Section cards */
+    #viewMoreModal .modal-body .card {
+        background: var(--vm-surface);
+        border: 1px solid var(--vm-line) !important;
+        border-radius: 0 !important;
+        box-shadow: 0 4px 14px rgba(80, 0, 0, 0.05) !important;
+    }
+    #viewMoreModal .modal-body .card-header {
+        background: var(--vm-head) !important;
+        border-bottom: 1px solid var(--vm-line) !important;
+    }
+    #viewMoreModal .modal-body .card-header:not(.p-0) { padding: 0.8rem 1rem !important; }
+    #viewMoreModal .modal-body .card-header.p-0 { border-bottom: 0 !important; }
+    #viewMoreModal .modal-body .card-header .fw-bold,
+    #viewMoreModal .modal-body .card-header > span,
+    #viewMoreModal .modal-body .card-header > small.fw-bold {
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        font-size: 0.8rem;
+        font-weight: 800 !important;
+        color: var(--vm-ink) !important;
+    }
+    #viewMoreModal .modal-body .card-header i { color: var(--vm-brand); }
+    #viewMoreModal #sponsorInfoSection .card-header-gradient {
+        background: var(--vm-head) !important;
+    }
+    #viewMoreModal #view_sponsor_name { font-size: 1.1rem; font-weight: 800; }
+    #viewMoreModal #view_sponsor_percentage { color: var(--vm-brand) !important; }
+
+    /* Sponsor / Parent portions */
+    #viewMoreModal #splitBillPortionsSection .card { border-top: 4px solid var(--vm-brand) !important; }
+    #viewMoreModal #splitBillPortionsSection .card-header {
+        background: var(--vm-brand) !important;
+        border-bottom: 0 !important;
+    }
+    #viewMoreModal #splitBillPortionsSection .card-header,
+    #viewMoreModal #splitBillPortionsSection .card-header small {
+        color: #fff !important;
+        -webkit-text-fill-color: #fff !important;
+    }
+    html[data-sx-theme="dark"] #viewMoreModal #splitBillPortionsSection .card-header,
+    html[data-bs-theme="dark"] #viewMoreModal #splitBillPortionsSection .card-header,
+    html[data-sx-theme="dark"] #viewMoreModal #splitBillPortionsSection .card-header small,
+    html[data-bs-theme="dark"] #viewMoreModal #splitBillPortionsSection .card-header small {
+        background: #5a0f18 !important;
+    }
+    #viewMoreModal #splitBillPortionsSection .col-md-6:first-child .card-header { background: #1f1f1f !important; }
+    #viewMoreModal #splitBillPortionsSection .col-md-6:first-child .card { border-top-color: #1f1f1f !important; }
+    #viewMoreModal #splitBillPortionsSection .card,
+    #viewMoreModal #splitBillPortionsSection .card-body { background: var(--vm-surface) !important; }
+    #viewMoreModal #splitBillPortionsSection .card-body { padding: 0.8rem 1rem !important; }
+    #viewMoreModal #splitBillPortionsSection .card-body .d-flex { font-size: 0.9rem; }
+    #viewMoreModal #splitBillPortionsSection .card-body .d-flex span:first-child {
+        font-weight: 600;
+        color: var(--vm-ink) !important;
+    }
+
+    /* Tables */
+    #viewMoreModal .modal-body .table {
+        margin-bottom: 0;
+        border-color: var(--vm-line);
+        --bs-table-bg: transparent;
+        --bs-table-hover-bg: var(--vm-soft);
+    }
+    #viewMoreModal .modal-body .table > thead > tr > th,
+    #viewMoreModal .modal-body .table > thead.bg-light > tr > th {
+        background: var(--vm-head) !important;
+        color: var(--vm-ink) !important;
+        font-size: 0.72rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.05em;
+        border-color: var(--vm-line) !important;
+        border-bottom: 2px solid var(--vm-brand) !important;
+        padding: 0.65rem 0.75rem;
+        vertical-align: middle;
+    }
+    #viewMoreModal .modal-body .table > tbody > tr > td {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: var(--vm-ink);
+        border-color: var(--vm-line) !important;
+        padding: 0.65rem 0.75rem;
+        vertical-align: middle;
+        background: transparent;
+    }
+    #viewMoreModal .modal-body .table > tbody > tr:hover > td { background: var(--vm-soft); }
+    #viewMoreModal .modal-body .table > tbody > tr.table-danger > td,
+    #viewMoreModal .modal-body .table > tbody > tr.table-danger:hover > td {
+        background: rgba(179, 0, 27, 0.07) !important;
+        color: var(--vm-ink) !important;
+    }
+    #viewMoreModal .modal-body .table > tbody > tr.table-success > td {
+        background: rgba(10, 107, 58, 0.08) !important;
+    }
+    #viewMoreModal .modal-body .table .badge {
+        font-weight: 700;
+        border-radius: 0;
+        letter-spacing: 0.02em;
+    }
+    #viewMoreModal .modal-body .table .badge.bg-info {
+        background: var(--vm-brand) !important;
+        color: var(--vm-on-brand, #fff) !important;
+        -webkit-text-fill-color: var(--vm-on-brand, #fff) !important;
+        border: 0 !important;
+    }
+    html[data-sx-theme="dark"] #viewMoreModal,
+    html[data-bs-theme="dark"] #viewMoreModal { --vm-on-brand: #24181c; }
+    #viewMoreModal .modal-body .table .badge.bg-light {
+        background: var(--vm-head) !important;
+        color: var(--vm-ink) !important;
+        border: 1px solid var(--vm-line) !important;
+    }
+
+    /* Buttons inside the modal */
+    #viewMoreModal .btn-outline-info {
+        color: var(--vm-brand) !important;
+        border: 1px solid var(--vm-brand) !important;
+        background: transparent !important;
+    }
+    #viewMoreModal .btn-outline-info:hover {
+        background: var(--vm-brand) !important;
+        color: #fff !important;
+    }
+    #viewMoreModal .btn-success {
+        background: var(--vm-ok) !important;
+        border-color: var(--vm-ok) !important;
+        color: #fff !important;
+    }
+    #viewMoreModal #modalRecordPaymentContainer { padding: 0.25rem 0 0.5rem; }
+    #viewMoreModal #modalRecordPaymentContainer .btn {
+        padding: 0.6rem 1.25rem;
+        font-size: 0.9rem;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+    }
+
+    /* Collapsible sections */
+    #viewMoreModal .modal-body .btn-link {
+        color: var(--vm-ink) !important;
+        font-size: 0.85rem;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+    }
+    #viewMoreModal .modal-body .btn-link:hover { background: var(--vm-soft); }
+    #viewMoreModal .modal-body .btn-link i.bi-chevron-down { color: var(--vm-brand) !important; }
+    #viewMoreModal #allTransactionsContent > .border {
+        border: 1px solid var(--vm-line) !important;
+        background: var(--vm-surface);
+    }
+    #viewMoreModal #allTransactionsContent .btn-link strong { letter-spacing: 0.04em; }
+    #viewMoreModal .modal-footer { background: var(--vm-surface) !important; }
+
     @media (max-width: 767.98px) {
         .view-more-modal-dialog {
             max-width: calc(100% - 0.5rem) !important;
@@ -4767,9 +5061,10 @@
             $('#quickRecordFeeEmpty').hide();
             $('#quickRecordContinueBtn').prop('disabled', true);
 
+            // Do NOT force one header year: O-level and A-level students have bills in different
+            // academic years. The server picks the student's own year (class-aware) from the header.
             $.get('{{ url("quick_record_student_fees") }}/' + s.studentID, {
-                academic_year_id: headerAcademicYearID || '',
-                use_request_year: headerAcademicYearID ? 1 : 0
+                use_request_year: 0
             }).done(function(res) {
                 quickRecordState.fees = (res && res.fees) ? res.fees : [];
                 quickRecordState.multiAccounts = (res && res.multi_accounts) ? res.multi_accounts : [];
@@ -4949,12 +5244,25 @@
                 data: formData,
                 success: function(response) {
                     if (response.success) {
+                        // Every payment gets a receipt: offer to print it right away
+                        const hasReceipt = !!response.receipt_url;
+                        const receiptNo = response.receipt_number ? String(response.receipt_number) : '';
                         Swal.fire({
                             icon: 'success',
-                            title: 'Success!',
-                            text: response.message,
-                            confirmButtonColor: '#940000'
-                        }).then(() => {
+                            title: 'Payment recorded',
+                            html: $('<div>').text(response.message || '').html() +
+                                (hasReceipt ? '<div style="margin-top:10px;color:#000;"><i class="bi bi-receipt"></i> Receipt No: <strong>' +
+                                    $('<span>').text(receiptNo).html() + '</strong></div>' : ''),
+                            showCancelButton: hasReceipt,
+                            confirmButtonText: hasReceipt ? '<i class="bi bi-printer"></i> Print Receipt' : 'OK',
+                            cancelButtonText: 'Close',
+                            confirmButtonColor: '#940000',
+                            cancelButtonColor: '#6c757d',
+                            allowOutsideClick: false
+                        }).then((result) => {
+                            if (hasReceipt && result.isConfirmed) {
+                                window.open(response.receipt_url, '_blank');
+                            }
                             $('#recordPaymentModal').modal('hide');
                             $('#viewMoreModal').modal('hide');
                             loadPaymentsData(); // Reload payments table
@@ -5033,6 +5341,7 @@
                             html += '<thead style="background-color: #940000; color: white;">';
                             html += '<tr>';
                             html += '<th>#</th>';
+                            html += '<th>Receipt No</th>';
                             html += '<th>Payment Date</th>';
                             html += '<th>Paid Amount (TZS)</th>';
                             html += '<th>Payment Method</th>';
@@ -5050,6 +5359,7 @@
                                 totalPaid += parseFloat(record.paid_amount || 0);
                                 html += '<tr>';
                                 html += '<td>' + (index + 1) + '</td>';
+                                html += '<td class="text-nowrap"><small>' + $('<span>').text(record.receipt_number || '-').html() + '</small></td>';
                                 html += '<td>' + (record.payment_date || 'N/A') + '</td>';
                                 html += '<td class="text-end text-success fw-bold">' + parseFloat(record.paid_amount || 0).toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0}) + '/=</td>';
                                 html += '<td><span class="badge ' + (record.payment_source === 'Bank' ? 'bg-primary' : 'bg-success') + '">' + (record.payment_source || 'N/A') + '</span></td>';
@@ -5065,6 +5375,12 @@
                                 html += '<td>' + (record.notes || '-') + '</td>';
                                 html += '<td class="text-center">';
                                 html += '<div class="btn-group btn-group-sm" role="group">';
+
+                                if (record.receipt_url) {
+                                    html += '<a class="btn btn-sm btn-outline-dark" href="' + record.receipt_url + '" target="_blank" rel="noopener" title="Print receipt ' + $('<span>').text(record.receipt_number || '').html() + '">';
+                                    html += '<i class="bi bi-printer"></i> Receipt';
+                                    html += '</a>';
+                                }
                                 
                                 if (!record.is_verified) {
                                     html += '<button class="btn btn-sm btn-success verify-payment-record-btn" ';
@@ -5113,7 +5429,7 @@
                             html += '</tbody>';
                             html += '<tfoot style="background-color: #f8f9fa;">';
                             html += '<tr>';
-                            html += '<th colspan="2" class="text-end">Total Paid:</th>';
+                            html += '<th colspan="3" class="text-end">Total Paid:</th>';
                             html += '<th class="text-end text-success fw-bold">' + totalPaid.toLocaleString('en-US', {minimumFractionDigits: 0, maximumFractionDigits: 0}) + '/=</th>';
                             html += '<th colspan="6"></th>';
                             html += '</tr>';

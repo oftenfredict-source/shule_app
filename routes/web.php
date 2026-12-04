@@ -4533,6 +4533,11 @@ Route::get("get_payment_records", [
     FeesController::class,
     "get_payment_records",
 ])->name("get_payment_records");
+// Receipt (PDF) of a single payment record
+Route::get("payment_receipt/{recordID}", [
+    \App\Http\Controllers\PaymentReceiptController::class,
+    "show",
+])->whereNumber("recordID")->name("payment.receipt");
 Route::post("update_payment_record", [
     FeesController::class,
     "update_payment_record",

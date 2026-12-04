@@ -3384,9 +3384,14 @@ class FeesController extends Controller
 
             DB::commit();
 
+            $paymentRecord->refresh();
+            $receipts = app(\App\Services\PaymentReceiptService::class);
+
             return response()->json([
                 'success' => true,
                 'message' => 'Payment received and allocated successfully.',
+                'receipt_number' => $receipts->numberFor($paymentRecord),
+                'receipt_url' => $receipts->urlFor($paymentRecord),
                 'payment' => $payment->fresh(['student'])
             ], 200);
 
@@ -3782,9 +3787,15 @@ class FeesController extends Controller
                 \Log::error('Failed to sync payment to Income: ' . $ex->getMessage());
             }
 
+            // Every recorded payment gets a receipt
+            $paymentRecord->refresh();
+            $receipts = app(\App\Services\PaymentReceiptService::class);
+
             return response()->json([
                 'success' => true,
                 'message' => 'Payment recorded and allocated.',
+                'receipt_number' => $receipts->numberFor($paymentRecord),
+                'receipt_url' => $receipts->urlFor($paymentRecord),
                 'payment_record' => $paymentRecord,
                 'academic_year' => $yearLabel,
                 'academic_year_id' => $payment->academic_yearID,
@@ -3893,6 +3904,24 @@ class FeesController extends Controller
         }
 
         $payments = $paymentsQuery->orderByDesc('paymentID')->get();
+
+        // Fallback: the student's bill may sit in the other selected header year (O-level vs A-level).
+        if ($payments->isEmpty() && !$request->boolean('use_request_year', false)) {
+            $headerYearIDs = array_values(array_filter(array_map(
+                'intval',
+                app(SelectedAcademicYearService::class)->selectedYearIds((int) $schoolID)
+            )));
+            $headerYearIDs = array_values(array_diff($headerYearIDs, $yearIDs));
+            if (!empty($headerYearIDs)) {
+                $payments = Payment::with(['academicYear', 'fee_payments'])
+                    ->where('schoolID', $schoolID)
+                    ->where('studentID', $studentID)
+                    ->whereIn('academic_yearID', $headerYearIDs)
+                    ->orderByDesc('paymentID')
+                    ->get();
+            }
+        }
+
         if ($payments->isEmpty()) {
             return response()->json([
                 'success' => true,
@@ -3906,7 +3935,7 @@ class FeesController extends Controller
                 'academic_year_id' => $resolved['academicYearID'] ?? null,
                 'is_closed_year' => (bool) ($resolved['isClosedYear'] ?? false),
                 'fees' => [],
-                'message' => 'No bill / control number found for this student in the selected academic year.',
+                'message' => 'No bill / control number found for this student in the academic year ' . ($resolved['yearLabel'] ?? '-') . '. Switch the header academic year to the year the bill was generated in.',
             ]);
         }
 
@@ -4228,9 +4257,12 @@ class FeesController extends Controller
                 ->orderBy('created_at', 'desc')
                 ->get();
 
-            $recordsData = $records->map(function($record) {
+            $receipts = app(\App\Services\PaymentReceiptService::class);
+            $recordsData = $records->map(function($record) use ($receipts) {
                 return [
                     'recordID' => $record->recordID,
+                    'receipt_number' => $receipts->numberFor($record),
+                    'receipt_url' => $receipts->urlFor($record),
                     'paid_amount' => $record->paid_amount,
                     'reference_number' => $record->reference_number,
                     'payment_date' => $record->payment_date ? $record->payment_date->format('Y-m-d') : null,
