@@ -2583,7 +2583,7 @@
 
 <!-- Edit Student Modal (same process format as Register Student) -->
 <div class="modal fade" id="editStudentModal" tabindex="-1" aria-labelledby="editStudentModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable" style="max-width: 95vw; width: 95vw;">
+    <div class="modal-dialog modal-xl" style="max-width: 95vw; width: 95vw;">
         <div class="modal-content">
             <div class="modal-header">
                 <div>
@@ -2939,11 +2939,11 @@
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light d-flex flex-wrap gap-2 justify-content-between">
+                <div class="modal-footer bg-light edit-student-footer">
                     <button type="button" class="btn btn-outline-secondary" id="editPrevBtn" style="display:none;">
                         <i class="bi bi-chevron-left"></i> Previous
                     </button>
-                    <div class="ms-auto d-flex gap-2">
+                    <div class="edit-student-footer-actions">
                         <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
                         <button type="button" class="btn btn-primary-custom text-white" id="editNextBtn" style="background:#940000;border-color:#940000;">
                             Next <i class="bi bi-chevron-right"></i>
@@ -2959,6 +2959,88 @@
 </div>
 
 <style>
+    /* Keep Cancel/Next/Save always visible on small screens */
+    #editStudentModal .modal-dialog {
+        max-height: calc(100dvh - 0.75rem);
+        margin: 0.4rem auto;
+        display: flex;
+    }
+    #editStudentModal .modal-content {
+        max-height: calc(100dvh - 0.75rem);
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        overflow: hidden;
+    }
+    #editStudentModal #editStudentForm {
+        display: flex;
+        flex-direction: column;
+        flex: 1 1 auto;
+        min-height: 0;
+        overflow: hidden;
+    }
+    #editStudentModal .modal-body.modal-body-scrollable {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
+    #editStudentModal .edit-student-footer {
+        flex: 0 0 auto;
+        position: sticky;
+        bottom: 0;
+        z-index: 6;
+        display: flex !important;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        justify-content: space-between;
+        align-items: center;
+        background: #fff !important;
+        border-top: 1px solid #f0e4e4 !important;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        padding: 0.65rem 0.85rem !important;
+    }
+    #editStudentModal .edit-student-footer-actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.5rem;
+        margin-left: auto;
+    }
+    @media (max-width: 576px) {
+        #editStudentModal .modal-dialog {
+            max-width: 100vw !important;
+            width: 100vw !important;
+            margin: 0;
+            max-height: 100dvh;
+        }
+        #editStudentModal .modal-content {
+            max-height: 100dvh;
+            border-radius: 0;
+            min-height: 100dvh;
+        }
+        #editStudentModal .edit-student-footer {
+            padding: 0.55rem 0.65rem !important;
+        }
+        #editStudentModal .edit-student-footer .btn {
+            flex: 1 1 auto;
+            min-width: 30%;
+            font-size: 0.86rem;
+            padding: 0.45rem 0.55rem;
+        }
+        #editStudentModal .edit-student-footer-actions {
+            width: 100%;
+            margin-left: 0;
+        }
+        #editStudentModal #editPrevBtn {
+            width: 100%;
+            order: 2;
+        }
+        #editStudentModal .edit-student-footer-actions {
+            order: 1;
+        }
+    }
+
     #editStudentModal .sx-wizard-steps {
         display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem;
         padding-bottom: 0.95rem; border-bottom: 1px solid #f0e4e4;

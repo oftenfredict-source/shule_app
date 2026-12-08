@@ -620,12 +620,58 @@
     #registrationModal .form-control[readonly] {
         background: #f8f8f8 !important;
     }
+    #registrationModal .modal-dialog {
+        max-height: calc(100dvh - 0.75rem);
+        margin: 0.4rem auto;
+        display: flex;
+    }
+    #registrationModal .modal-content,
+    #registrationModal .sx-reg-modal-content {
+        max-height: calc(100dvh - 0.75rem);
+        display: flex;
+        flex-direction: column;
+        width: 100%;
+        overflow: hidden;
+    }
+    #registrationModal .sx-reg-modal-body,
+    #registrationModal .modal-body {
+        flex: 1 1 auto;
+        min-height: 0;
+        max-height: none !important;
+        overflow-y: auto !important;
+        -webkit-overflow-scrolling: touch;
+    }
     #registrationModal .sx-reg-modal-footer {
+        flex: 0 0 auto;
+        position: sticky;
+        bottom: 0;
+        z-index: 6;
         background: #fff;
         border-top: 1px solid #f0e4e4;
         padding: 0.85rem 1.25rem;
         gap: 0.5rem;
         justify-content: flex-end;
+        flex-wrap: wrap;
+        box-shadow: 0 -4px 12px rgba(0,0,0,0.06);
+        display: flex !important;
+    }
+    @media (max-width: 576px) {
+        #registrationModal .modal-dialog {
+            max-width: 100vw !important;
+            width: 100vw !important;
+            margin: 0;
+            max-height: 100dvh;
+        }
+        #registrationModal .modal-content,
+        #registrationModal .sx-reg-modal-content {
+            max-height: 100dvh;
+            min-height: 100dvh;
+            border-radius: 0;
+        }
+        #registrationModal .sx-reg-modal-footer .btn {
+            flex: 1 1 auto;
+            min-width: 30%;
+        }
     }
     #registrationModal .sx-reg-btn-primary {
         border-radius: 0 !important;
