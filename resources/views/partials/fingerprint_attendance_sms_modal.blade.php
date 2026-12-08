@@ -107,7 +107,15 @@
         $('#fpAttSmsProgressArea').addClass('d-none');
         $('#fpAttSmsStartBtn').prop('disabled', true);
         $('#fingerprintAttendanceSmsList').empty();
-        $('#fingerprintAttendanceSmsModal').modal('show');
+        if (typeof window.sxShowModal === 'function') {
+            window.sxShowModal('#fingerprintAttendanceSmsModal');
+        } else if (window.bootstrap && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('fingerprintAttendanceSmsModal')).show();
+        } else if (window.jQuery && jQuery.fn && typeof jQuery.fn.modal === 'function') {
+            jQuery('#fingerprintAttendanceSmsModal').modal('show');
+        } else {
+            $('#fingerprintAttendanceSmsModal').modal('show');
+        }
 
         const params = {};
         if (fpAttSmsContext.subclassID) params.subclassID = fpAttSmsContext.subclassID;

@@ -42,6 +42,7 @@ class School extends Model
         'must_change_default_password',
         'senderID',
         'sms_enabled',
+        'sms_yearly_quota',
         'student_portal_enabled',
         'login_status',
         'suspension_reason',
@@ -53,6 +54,7 @@ class School extends Model
         'sms_enabled' => 'boolean',
         'student_portal_enabled' => 'boolean',
         'social_media' => 'array',
+        // sms_yearly_quota: leave uncast so DB null stays null (unlimited).
     ];
 
     /**
@@ -66,6 +68,48 @@ class School extends Model
         }
 
         return (bool) $this->sms_enabled;
+    }
+
+    /**
+     * Yearly SMS quota (calendar year). null = unlimited.
+     */
+    public function smsYearlyQuota(): ?int
+    {
+        if ($this->sms_yearly_quota === null) {
+            return null;
+        }
+
+        return max(0, (int) $this->sms_yearly_quota);
+    }
+
+    public function smsUsedInMonth(?string $yearMonth = null): int
+    {
+        return SmsUsageLog::countSentForSchoolMonth((int) $this->schoolID, $yearMonth);
+    }
+
+    public function smsUsedInYear(?string $yearOrMonth = null): int
+    {
+        return SmsUsageLog::countSentForSchoolYear((int) $this->schoolID, $yearOrMonth);
+    }
+
+    public function smsRemainingInYear(?string $yearOrMonth = null): ?int
+    {
+        $quota = $this->smsYearlyQuota();
+        if ($quota === null) {
+            return null;
+        }
+
+        return max(0, $quota - $this->smsUsedInYear($yearOrMonth));
+    }
+
+    public function hasSmsQuotaRemaining(?string $yearOrMonth = null): bool
+    {
+        $quota = $this->smsYearlyQuota();
+        if ($quota === null) {
+            return true;
+        }
+
+        return $this->smsUsedInYear($yearOrMonth) < $quota;
     }
 
     public function isStudentPortalEnabled(): bool

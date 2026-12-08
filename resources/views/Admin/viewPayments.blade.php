@@ -1020,6 +1020,45 @@
     }
     #viewMoreModal .modal-body .btn-link:hover { background: var(--vm-soft); }
     #viewMoreModal .modal-body .btn-link i.bi-chevron-down { color: var(--vm-brand) !important; }
+    #viewMoreModal .sx-enr-actions .sx-dots-btn {
+        width: 34px;
+        height: 34px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 0 !important;
+        background: #fff !important;
+        border-color: #e6e6e6 !important;
+        color: #333 !important;
+    }
+    #viewMoreModal .sx-enr-actions .sx-dots-btn:hover,
+    #viewMoreModal .sx-enr-actions .sx-dots-btn:focus,
+    #viewMoreModal .sx-enr-actions .sx-dots-btn.show {
+        background: #fff5f5 !important;
+        border-color: #940000 !important;
+        color: #940000 !important;
+    }
+    #viewMoreModal .sx-enr-actions .dropdown-menu {
+        border-radius: 0;
+        border: 1px solid #ebe4e2;
+        min-width: 220px;
+        padding: .35rem 0;
+        z-index: 1080;
+    }
+    #viewMoreModal .sx-enr-actions .dropdown-item {
+        font-size: .88rem;
+        font-weight: 600;
+        color: #222 !important;
+        padding: .55rem 1rem;
+    }
+    #viewMoreModal .sx-enr-actions .dropdown-item:hover {
+        background: #fff5f5;
+        color: #940000 !important;
+    }
+    #viewMoreModal #enrollmentYearsTableWrap {
+        overflow: visible;
+    }
     #viewMoreModal #allTransactionsContent > .border {
         border: 1px solid var(--vm-line) !important;
         background: var(--vm-surface);
@@ -1792,6 +1831,22 @@
                             </div>
                         </div>
                     </div>
+                    <div class="col-6 col-md">
+                        <div class="card border-0 stat-card-accent h-100">
+                            <div class="card-body p-2 text-center">
+                                <small class="text-muted d-block mb-1 font-weight-bold" style="font-size: 0.75rem;">Exceed Applied</small>
+                                <h6 class="mb-0 text-success fw-bold" id="view_advance_applied">0.00</h6>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md">
+                        <div class="card border-0 stat-card-accent h-100">
+                            <div class="card-body p-2 text-center">
+                                <small class="text-muted d-block mb-1 font-weight-bold" style="font-size: 0.75rem;">Exceed Balance</small>
+                                <h6 class="mb-0 text-primary-custom fw-bold" id="view_advance_credit">0.00</h6>
+                            </div>
+                        </div>
+                    </div>
                     <div class="col-12 col-md">
                         <div class="card border-0 h-100 stat-card-accent">
                             <div class="card-body p-2 text-center">
@@ -1804,11 +1859,16 @@
 
                 <!-- Academic Year / Enrollment Payment History -->
                 <div class="card border-0 shadow-sm mb-3">
-                    <div class="card-header bg-white border-bottom py-2 px-3 d-flex justify-content-between align-items-center enrollment-years-header">
+                    <div class="card-header bg-white border-bottom py-2 px-3 d-flex flex-wrap justify-content-between align-items-center gap-2 enrollment-years-header">
                         <span class="fw-bold text-dark">
                             <i class="bi bi-calendar3 me-2"></i> Academic Years &amp; Enrollment Payments
                         </span>
-                        <small class="text-muted" id="enrollmentYearsSummary">Loading…</small>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary d-none" id="enrollmentYearsTogglePast" style="border-radius:0;">
+                                Show past years
+                            </button>
+                            <small class="text-muted" id="enrollmentYearsSummary">Loading…</small>
+                        </div>
                     </div>
                     <div class="card-body p-0">
                         <div id="enrollmentYearsLoading" class="text-center py-3 text-muted small">
@@ -1825,6 +1885,7 @@
                                         <th class="text-end">Required</th>
                                         <th class="text-end">Paid</th>
                                         <th class="text-end">Owed</th>
+                                        <th class="text-end">Exceed Balance</th>
                                         <th>Status</th>
                                         <th class="text-center">Action</th>
                                     </tr>
@@ -4354,6 +4415,12 @@
             const priorFromList = parseFloat(btn.data('prior-years-owed') || totals.prior_years_owed || 0);
             const billDebt = parseFloat(payment.debt || 0);
             const oldDebt = Math.max(priorFromList, billDebt);
+            const advanceApplied = parseFloat(
+                totals.advance_applied != null ? totals.advance_applied : (payment.advance_applied || 0)
+            );
+            const advanceCredit = parseFloat(
+                totals.advance_credit != null ? totals.advance_credit : (payment.advance_credit || Math.max(0, parseFloat(payment.amount_paid || 0) - parseFloat(payment.amount_required || 0)))
+            );
             // Prefer aggregated totals (single + multi) when present
             const totalPaid = parseFloat(totals.total_paid != null ? totals.total_paid : (payment.amount_paid || 0));
             const totalRequired = parseFloat(totals.total_required != null ? totals.total_required : (payment.amount_required || 0));
@@ -4366,6 +4433,8 @@
             $('#view_bill_balance').text(currentBillBalance.toLocaleString() + '/=');
             $('#view_total_fee_required').text(totalRequired.toLocaleString() + '/=');
             $('#view_old_debt').text(oldDebt.toLocaleString() + '/=');
+            $('#view_advance_applied').text(advanceApplied.toLocaleString() + '/=');
+            $('#view_advance_credit').text(advanceCredit.toLocaleString() + '/=');
             $('#view_total_outstanding').text(totalOutstanding.toLocaleString() + '/=');
 
             // Multi account control numbers table
@@ -4777,7 +4846,22 @@
 
                     const fmt = (n) => parseFloat(n || 0).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }) + '/=';
                     let rows = '';
-                    res.years.forEach(function(y) {
+                    const years = res.years || [];
+                    // Prefer Active enrollment as current; else academic year marked current; else newest row.
+                    let currentIdx = years.findIndex(function(y) {
+                        return String(y.enrollment_status || '').toLowerCase() === 'active';
+                    });
+                    if (currentIdx < 0) {
+                        currentIdx = years.findIndex(function(y) {
+                            return y.year_status === 'Active' && (y.is_current === true || y.is_current === 1);
+                        });
+                    }
+                    if (currentIdx < 0) currentIdx = 0;
+                    let pastCount = 0;
+
+                    years.forEach(function(y, idx) {
+                        const isCurrent = idx === currentIdx;
+                        if (!isCurrent) pastCount++;
                         const owed = parseFloat(y.balance || 0);
                         const statusBadge = y.enrollment_status
                             ? '<span class="badge bg-secondary">' + y.enrollment_status + '</span>'
@@ -4786,16 +4870,24 @@
                         const promoBadge = promoLabel
                             ? '<span class="badge bg-light text-dark border">' + promoLabel + '</span>'
                             : '<span class="text-muted">-</span>';
+                        const advance = parseFloat(y.advance_credit || 0);
+                        const advanceApplied = parseFloat(y.advance_applied || 0);
                         const payBadge = owed > 0
                             ? '<span class="badge bg-danger">Owes</span>'
-                            : (y.source === 'none'
-                                ? '<span class="badge bg-light text-dark border">No Bill</span>'
-                                : '<span class="badge bg-success">Cleared</span>');
+                            : (advance > 0.004
+                                ? '<span class="badge bg-primary">Exceed Balance</span>'
+                                : (y.source === 'none'
+                                    ? '<span class="badge bg-light text-dark border">No Bill</span>'
+                                    : '<span class="badge bg-success">Cleared</span>'));
                         const yearBadge = (y.year_status === 'Closed')
                             ? ' <span class="badge bg-warning text-dark">Closed</span>'
-                            : ((y.enrollment_status === 'Active') ? ' <span class="badge bg-info text-white">Current</span>' : '');
+                            : (isCurrent ? ' <span class="badge bg-info text-white">Current</span>' : '');
 
-                        rows += '<tr' + (owed > 0 ? ' class="table-danger"' : '') + '>';
+                        const rowClass = [
+                            owed > 0 ? 'table-danger' : '',
+                            isCurrent ? 'sx-enr-current-year' : 'sx-enr-past-year d-none'
+                        ].filter(Boolean).join(' ');
+                        rows += '<tr class="' + rowClass + '">';
                         rows += '<td data-label="Academic Year"><strong>' + (y.year_name || 'N/A') + '</strong>' + yearBadge;
                         if (y.enrollmentID) {
                             rows += '<div class="small text-muted">Enr #' + y.enrollmentID + '</div>';
@@ -4804,11 +4896,25 @@
                         rows += '<td data-label="Main Class">' + (y.class_name || 'N/A') + '</td>';
                         rows += '<td data-label="Enrollment">' + statusBadge + '</td>';
                         rows += '<td data-label="Promotion">' + promoBadge + '</td>';
-                        rows += '<td class="text-end" data-label="Required">' + fmt(y.amount_required) + '</td>';
+                        rows += '<td class="text-end" data-label="Required">' + fmt(y.amount_required);
+                        const yearDebt = parseFloat(y.debt || 0);
+                        if (yearDebt > 0.004) {
+                            rows += '<div class="small text-danger">Prev. debt ' + fmt(yearDebt) + '</div>';
+                        }
+                        if (advanceApplied > 0.004) {
+                            rows += '<div class="small text-success">Exceed Applied ' + fmt(advanceApplied) + '</div>';
+                        }
+                        const debtCarried = parseFloat(y.debt_carried_amount || 0);
+                        if (debtCarried > 0.004) {
+                            rows += '<div class="small text-muted">Carried forward ' + fmt(debtCarried) + '</div>';
+                        }
+                        rows += '</td>';
                         rows += '<td class="text-end text-success" data-label="Paid">' + fmt(y.amount_paid) + '</td>';
                         rows += '<td class="text-end fw-bold' + (owed > 0 ? ' text-danger' : '') + '" data-label="Owed">' + fmt(owed) + '</td>';
+                        rows += '<td class="text-end text-primary-custom" data-label="Exceed Balance">' + (advance > 0.004 ? fmt(advance) : '—') + '</td>';
                         rows += '<td data-label="Status">' + payBadge + ' <small class="text-muted d-block">' + (y.payment_status || '') + '</small></td>';
-                        rows += '<td class="text-center" data-label="Action">';
+                        rows += '<td class="text-center text-nowrap" data-label="Action">';
+                        const menuItems = [];
                         if (y.can_record && y.paymentID) {
                             const payObj = y.payment || {
                                 paymentID: y.paymentID,
@@ -4817,11 +4923,15 @@
                                 amount_paid: y.amount_paid,
                                 balance: y.balance,
                                 debt: y.debt,
+                                advance_credit: y.advance_credit || 0,
+                                advance_applied: y.advance_applied || 0,
                                 fee_payments: y.fee_payments || [],
                                 sponsor_balance: (y.payment && y.payment.sponsor_balance) || 0,
                                 parent_balance: (y.payment && y.payment.parent_balance) || 0
                             };
-                            rows += '<button type="button" class="btn btn-sm btn-success record-payment-btn" ' +
+                            const payAttr = JSON.stringify(payObj).replace(/'/g, "&#39;");
+                            menuItems.push(
+                                '<button type="button" class="dropdown-item record-payment-btn" ' +
                                 'data-payment-id="' + y.paymentID + '" ' +
                                 'data-control-number="' + (y.control_number || '') + '" ' +
                                 'data-amount-required="' + (y.amount_required || 0) + '" ' +
@@ -4830,9 +4940,67 @@
                                 'data-is-sponsored="no" ' +
                                 'data-academic-year="' + (y.year_name || '') + '" ' +
                                 'data-academic-year-id="' + (y.academic_yearID || '') + '" ' +
-                                'data-payment=\'' + JSON.stringify(payObj).replace(/'/g, "&#39;") + '\' ' +
-                                'title="Record payment for ' + (y.year_name || 'this year') + '">' +
-                                '<i class="bi bi-cash-coin"></i></button>';
+                                'data-payment=\'' + payAttr + '\'>' +
+                                '<i class="bi bi-cash-coin me-2 text-success"></i>Record Payment</button>'
+                            );
+                        }
+
+                        if (advance > 0.004 && y.paymentID && y.source === 'live') {
+                            if (y.advance_disposition === 'pushed') {
+                                menuItems.push(
+                                    '<span class="dropdown-item-text small text-info">' +
+                                    '<i class="bi bi-arrow-right-circle me-2"></i>Pushed' +
+                                    (y.next_year_label ? (' · ' + y.next_year_label) : '') +
+                                    '</span>'
+                                );
+                            } else if (y.advance_disposition === 'refunded') {
+                                menuItems.push(
+                                    '<span class="dropdown-item-text small text-muted">' +
+                                    '<i class="bi bi-arrow-counterclockwise me-2"></i>Refunded</span>'
+                                );
+                            } else {
+                                if (menuItems.length) {
+                                    menuItems.push('<div class="dropdown-divider"></div>');
+                                }
+                                if (y.can_push_exceed) {
+                                    const pushLabel = y.next_year_label
+                                        ? ('Push to ' + y.next_year_label)
+                                        : 'Push to next year';
+                                    menuItems.push(
+                                        '<button type="button" class="dropdown-item sx-push-exceed-btn" ' +
+                                        'data-payment-id="' + y.paymentID + '" ' +
+                                        'data-amount="' + advance + '" ' +
+                                        'data-current-year="' + (y.current_year_label || y.year_name || '') + '" ' +
+                                        'data-next-year="' + (y.next_year_label || '') + '">' +
+                                        '<i class="bi bi-box-arrow-up-right me-2 text-primary"></i>' + pushLabel + '</button>'
+                                    );
+                                }
+                                if (y.can_refund_exceed) {
+                                    menuItems.push(
+                                        '<button type="button" class="dropdown-item sx-refund-exceed-btn" ' +
+                                        'data-payment-id="' + y.paymentID + '" ' +
+                                        'data-amount="' + advance + '">' +
+                                        '<i class="bi bi-cash-stack me-2 text-danger"></i>Refund Exceed Balance</button>'
+                                    );
+                                }
+                                if (!y.can_push_exceed && y.can_refund_exceed) {
+                                    menuItems.push(
+                                        '<span class="dropdown-item-text small text-muted">No next year enrollment — use Refund</span>'
+                                    );
+                                }
+                            }
+                        }
+
+                        if (menuItems.length) {
+                            const menuId = 'enrAct' + (y.paymentID || y.enrollmentID || Math.floor(Math.random() * 99999));
+                            rows += '<div class="dropdown d-inline-block sx-enr-actions">' +
+                                '<button class="btn btn-sm btn-light border sx-dots-btn" type="button" ' +
+                                'id="' + menuId + '" data-bs-toggle="dropdown" data-bs-popper-config=\'{"strategy":"fixed"}\' ' +
+                                'aria-expanded="false" title="Actions">' +
+                                '<i class="bi bi-three-dots-vertical"></i></button>' +
+                                '<ul class="dropdown-menu dropdown-menu-end shadow-sm" aria-labelledby="' + menuId + '">' +
+                                menuItems.map(function(item) { return '<li>' + item + '</li>'; }).join('') +
+                                '</ul></div>';
                         } else {
                             rows += '<span class="text-muted">-</span>';
                         }
@@ -4841,17 +5009,134 @@
                     });
                     $body.html(rows);
                     $wrap.show();
+                    $('#viewMoreModal').data('enrollment-student-id', studentID);
+                    $('#viewMoreModal').data('enrollment-past-visible', false);
+
+                    const $togglePast = $('#enrollmentYearsTogglePast');
+                    if (pastCount > 0) {
+                        $togglePast
+                            .removeClass('d-none')
+                            .text('Show past years (' + pastCount + ')')
+                            .data('past-count', pastCount);
+                    } else {
+                        $togglePast.addClass('d-none').text('Show past years');
+                    }
 
                     const s = res.summary || {};
-                    $summary.text((s.years_count || res.years.length) + ' year(s) · Owes ' + fmt(s.total_owed || 0) + ' across ' + (s.years_owing || 0) + ' year(s)');
+                    const currentYear = years[currentIdx] || {};
+                    $summary.text(
+                        'Current: ' + (currentYear.year_name || 'N/A') +
+                        (pastCount > 0 ? (' · ' + pastCount + ' past hidden') : '') +
+                        ' · Owes ' + fmt(s.total_owed || 0)
+                    );
                 },
                 error: function() {
                     $loading.hide();
                     $empty.show().text('Failed to load enrollment payment history.');
                     $summary.text('Error');
+                    $('#enrollmentYearsTogglePast').addClass('d-none');
                 }
             });
         }
+
+        $(document).off('click.enrPast', '#enrollmentYearsTogglePast').on('click.enrPast', '#enrollmentYearsTogglePast', function() {
+            const visible = !!$('#viewMoreModal').data('enrollment-past-visible');
+            const pastCount = $(this).data('past-count') || $('#enrollmentYearsBody tr.sx-enr-past-year').length;
+            if (visible) {
+                $('#enrollmentYearsBody tr.sx-enr-past-year').addClass('d-none');
+                $('#viewMoreModal').data('enrollment-past-visible', false);
+                $(this).text('Show past years (' + pastCount + ')');
+            } else {
+                $('#enrollmentYearsBody tr.sx-enr-past-year').removeClass('d-none');
+                $('#viewMoreModal').data('enrollment-past-visible', true);
+                $(this).text('Hide past years');
+            }
+        });
+
+        function reloadEnrollmentHistoryAfterExceedAction() {
+            const sid = $('#viewMoreModal').data('enrollment-student-id');
+            if (sid) loadEnrollmentPaymentHistory(sid);
+            if (typeof loadPayments === 'function') {
+                try { loadPayments(); } catch (e) {}
+            }
+        }
+
+        $(document).on('click', '.sx-push-exceed-btn', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const paymentID = $(this).data('payment-id');
+            const amount = parseFloat($(this).data('amount') || 0);
+            const currentYear = $(this).data('current-year') || '';
+            const nextYear = $(this).data('next-year') || 'next year';
+            const flowText = currentYear
+                ? ('<strong>' + currentYear + '</strong> → <strong>' + nextYear + '</strong>')
+                : ('<strong>' + nextYear + '</strong>');
+            Swal.fire({
+                title: 'Push to ' + nextYear + '?',
+                html: 'Exceed Balance <strong>TZS ' + amount.toLocaleString() + '</strong><br>' + flowText,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#940000',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Push to ' + nextYear,
+                cancelButtonText: 'Cancel'
+            }).then(function(result) {
+                if (!result.isConfirmed) return;
+                $.ajax({
+                    url: '{{ route("push_exceed_to_next_year") }}',
+                    method: 'POST',
+                    data: { paymentID: paymentID, _token: '{{ csrf_token() }}' },
+                    success: function(res) {
+                        if (!res.success) {
+                            Swal.fire('Failed', res.message || 'Could not push', 'error');
+                            return;
+                        }
+                        Swal.fire({ icon: 'success', title: 'Pushed', text: res.message, timer: 2200, showConfirmButton: false });
+                        reloadEnrollmentHistoryAfterExceedAction();
+                    },
+                    error: function(xhr) {
+                        const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Network error';
+                        Swal.fire('Failed', msg, 'error');
+                    }
+                });
+            });
+        });
+
+        $(document).on('click', '.sx-refund-exceed-btn', function(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const paymentID = $(this).data('payment-id');
+            const amount = parseFloat($(this).data('amount') || 0);
+            Swal.fire({
+                title: 'Refund Exceed Balance?',
+                html: 'TZS <strong>' + amount.toLocaleString() + '</strong> itarudishwa kwa mzazi.<br><small class="text-muted">Tumia hii hasa mwaka wa mwisho (mf. Form 4).</small>',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#940000',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Refund',
+                cancelButtonText: 'Cancel'
+            }).then(function(result) {
+                if (!result.isConfirmed) return;
+                $.ajax({
+                    url: '{{ route("refund_exceed_balance") }}',
+                    method: 'POST',
+                    data: { paymentID: paymentID, _token: '{{ csrf_token() }}' },
+                    success: function(res) {
+                        if (!res.success) {
+                            Swal.fire('Failed', res.message || 'Could not refund', 'error');
+                            return;
+                        }
+                        Swal.fire({ icon: 'success', title: 'Refunded', text: res.message, timer: 2200, showConfirmButton: false });
+                        reloadEnrollmentHistoryAfterExceedAction();
+                    },
+                    error: function(xhr) {
+                        const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Network error';
+                        Swal.fire('Failed', msg, 'error');
+                    }
+                });
+            });
+        });
 
 
         // Record Payment Button Click Handler

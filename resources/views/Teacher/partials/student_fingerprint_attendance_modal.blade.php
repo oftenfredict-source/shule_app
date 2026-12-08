@@ -33,13 +33,13 @@
                     <i class="bi bi-fingerprint"></i> Student Fingerprint Attendance
                     <small class="d-block" style="font-size:0.75rem;opacity:0.9;">Data from Local Agent (school LAN), {{ $subclassDisplayName ?? 'Your class' }}</small>
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal"><span>&times;</span></button>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" style="max-height: 82vh; overflow-y: auto;">
                 <ul class="nav nav-tabs mb-3" id="tcSfTabs">
-                    <li class="nav-item"><a class="nav-link active" data-toggle="tab" href="#tcSf-live"><i class="bi bi-broadcast"></i> Live Today</a></li>
-                    <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tcSf-records"><i class="bi bi-list-ul"></i> Saved Records</a></li>
-                    <li class="nav-item"><a class="nav-link" data-toggle="tab" href="#tcSf-report"><i class="bi bi-bar-chart"></i> Report</a></li>
+                    <li class="nav-item"><a class="nav-link active" data-bs-toggle="tab" data-toggle="tab" href="#tcSf-live"><i class="bi bi-broadcast"></i> Live Today</a></li>
+                    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" data-toggle="tab" href="#tcSf-records"><i class="bi bi-list-ul"></i> Saved Records</a></li>
+                    <li class="nav-item"><a class="nav-link" data-bs-toggle="tab" data-toggle="tab" href="#tcSf-report"><i class="bi bi-bar-chart"></i> Report</a></li>
                 </ul>
 
                 <div class="tab-content">
@@ -196,6 +196,39 @@
         fixedSubclassID: {!! json_encode($decryptedSubclassID ?? null) !!},
         classID: {!! json_encode($decryptedClassID ?? null) !!}
     };
+
+    // Prefer Bootstrap 5 / page helper — this partial can run before $.fn.modal is attached.
+    function tcSfShowModal(sel) {
+        if (typeof window.sxShowModal === 'function') {
+            window.sxShowModal(sel);
+            return;
+        }
+        var node = typeof sel === 'string' ? document.querySelector(sel) : sel;
+        if (!node) return;
+        if (window.bootstrap && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(node).show();
+            return;
+        }
+        if (window.jQuery && jQuery.fn && typeof jQuery.fn.modal === 'function') {
+            jQuery(node).modal('show');
+        }
+    }
+    function tcSfHideModal(sel) {
+        if (typeof window.sxHideModal === 'function') {
+            window.sxHideModal(sel);
+            return;
+        }
+        var node = typeof sel === 'string' ? document.querySelector(sel) : sel;
+        if (!node) return;
+        if (window.bootstrap && bootstrap.Modal) {
+            var inst = bootstrap.Modal.getInstance(node) || bootstrap.Modal.getOrCreateInstance(node);
+            inst.hide();
+            return;
+        }
+        if (window.jQuery && jQuery.fn && typeof jQuery.fn.modal === 'function') {
+            jQuery(node).modal('hide');
+        }
+    }
 
     function tcSfEscape(v) {
         return String(v ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
@@ -480,7 +513,7 @@
     }
 
     function tcSfDownloadPdf(url) {
-        $('#tcSfDownloadProgressModal').modal('show');
+        tcSfShowModal('#tcSfDownloadProgressModal');
         var progress = 0, interval = setInterval(function () {
             if (progress < 95) { progress += 3; $('#tcSfPdfProgressBar').css('width', progress + '%'); }
         }, 300);
@@ -494,10 +527,10 @@
             a.href = URL.createObjectURL(blob);
             a.download = 'Student_Fingerprint_Report.pdf';
             a.click();
-            setTimeout(function () { $('#tcSfDownloadProgressModal').modal('hide'); }, 600);
+            setTimeout(function () { tcSfHideModal('#tcSfDownloadProgressModal'); }, 600);
         }).catch(function (e) {
             clearInterval(interval);
-            $('#tcSfDownloadProgressModal').modal('hide');
+            tcSfHideModal('#tcSfDownloadProgressModal');
             alert('PDF failed: ' + e.message);
         });
     }
@@ -507,7 +540,7 @@
     $('#tcSfRefreshLive, #tcSfLiveClassFilter').on('click change', function (e) {
         if (e.type === 'change' || e.target.id === 'tcSfRefreshLive') tcSfLoadLive(true);
     });
-    $('#tcSfTabs a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
+    $('#tcSfTabs a[data-bs-toggle="tab"], #tcSfTabs a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
         var t = $(e.target).attr('href');
         if (t === '#tcSf-live') tcSfStartLivePoll();
         else tcSfStopLivePoll();
@@ -545,7 +578,7 @@
     });
 
     window.openTeacherFingerprintAttendanceModal = function () {
-        $('#fingerprintAttendanceModal').modal('show');
+        tcSfShowModal('#fingerprintAttendanceModal');
         tcSfStartLivePoll();
     };
 })(jQuery);

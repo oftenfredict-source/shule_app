@@ -214,7 +214,7 @@ class PaymentReceiptService
             }
         }
         if ($extra > 0.004) {
-            $lines[] = ['name' => 'Malipo ya Ziada (Overpayment)', 'amount' => round($extra, 2)];
+            $lines[] = ['name' => 'Kiasi kilichozidi (Exceed Balance)', 'amount' => round($extra, 2)];
         }
 
         return $lines ?: $fallback;

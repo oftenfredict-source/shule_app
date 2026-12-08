@@ -1453,6 +1453,12 @@
               </a>
             </li>
             <li class="menu-item">
+              <a class="menu-link {{ request()->routeIs('superadmin.sms_config*') ? 'active' : '' }}" href="{{ route('superadmin.sms_config') }}">
+                <i class="fi fi-rr-comment-sms"></i>
+                <span class="menu-label">{{ __('superadmin.nav.sms_config') }}</span>
+              </a>
+            </li>
+            <li class="menu-item">
               <a class="menu-link {{ request()->routeIs('superadmin.attendance_sms_schedule') ? 'active' : '' }}" href="{{ route('superadmin.attendance_sms_schedule') }}">
                 <i class="fi fi-rr-calendar"></i>
                 <span class="menu-label">{{ __('superadmin.nav.attendance_sms') }}</span>

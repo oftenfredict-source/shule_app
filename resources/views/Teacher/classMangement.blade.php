@@ -1,7 +1,16 @@
-@include('includes.teacher_nav')
+@extends('layouts.teacher_corp')
 
-<meta name="csrf-token" content="{{ csrf_token() }}">
+@php
+    $cmPageTitle = 'Class Management' . (!empty($subclassDisplayName) ? ' — ' . $subclassDisplayName : '');
+@endphp
+@section('title', 'Class Management - ShuleXpert')
+@section('page_title', $cmPageTitle)
+@section('page_breadcrumb', 'Class / Class Management')
 
+@push('styles')
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
 <style>
     /* Class Management, brand color scheme */
     .class-mgmt-page {
@@ -60,25 +69,110 @@
         box-shadow: 0 8px 25px rgba(148, 0, 0, 0.12) !important;
     }
 
-    .modal-header.bg-primary-custom,
+    /*
+     * Modals (outside .class-mgmt-page after corp migration):
+     * Solid maroon headers + white titles, black body text.
+     * Fixes white-on-pink titles and GXON grey body copy (151,161,192).
+     */
+    .modal .modal-header.bg-primary-custom,
+    .modal .modal-header.view-student-modal-header,
     .class-mgmt-page .modal-header.bg-primary-custom {
-        background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%) !important;
-        color: #940000 !important;
-        border-bottom: 1px solid #f0e0e0;
+        background: #940000 !important;
+        color: #ffffff !important;
+        border-bottom: none !important;
+        border-radius: 0 !important;
+    }
+    .modal .modal-header.bg-primary-custom .modal-title,
+    .modal .modal-header.bg-primary-custom.text-white,
+    .modal .modal-header.bg-primary-custom .text-white,
+    .modal .modal-header.bg-primary-custom i,
+    .modal .modal-header.view-student-modal-header .modal-title,
+    .modal .modal-header.view-student-modal-header .text-white,
+    .class-mgmt-page .modal-header.bg-primary-custom .modal-title,
+    .class-mgmt-page .modal-header.bg-primary-custom .close {
+        color: #ffffff !important;
+        -webkit-text-fill-color: #ffffff !important;
+    }
+    .modal .modal-header.bg-primary-custom .btn-close,
+    .modal .modal-header.view-student-modal-header .btn-close {
+        filter: invert(1) grayscale(100%);
+        opacity: 0.9;
+    }
+    .modal .modal-content {
+        border-radius: 0 !important;
+        border: 1px solid #e6e6e6;
+    }
+    .modal .modal-footer {
+        background: #fff;
+        border-top: 1px solid #eee;
     }
 
+    /* Body / table / form text must be readable (not GXON placeholder grey) */
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .modal .modal-body {
+        color: #111111 !important;
+        background: #ffffff !important;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .modal .modal-body :is(
+        p, span, div, li, td, label, .form-label, .col-form-label,
+        h1, h2, h3, h4, h5, h6, strong, b, dt, dd, legend
+    ):not(.btn):not(.btn *):not(.badge):not(.badge *):not(.alert):not(.alert *):not(i):not(.bi):not(.fa):not([class*="text-success"]):not([class*="text-danger"]):not([class*="text-warning"]):not([class*="text-info"]):not([class*="text-primary"]):not(.text-primary-custom):not(.bg-success):not(.bg-success *):not(.bg-info):not(.bg-info *):not(.bg-warning):not(.bg-warning *):not(.bg-danger):not(.bg-danger *):not(.bg-primary):not(.bg-primary *) {
+        color: #111111 !important;
+        -webkit-text-fill-color: #111111 !important;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .modal .modal-body :is(.text-muted, .form-text, small.text-muted, .help-block) {
+        color: #262626 !important;
+        -webkit-text-fill-color: #262626 !important;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .modal .table,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .modal .table td,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .modal .table th {
+        color: #111111 !important;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .modal :is(
+        .dataTables_wrapper, .dataTables_info, .dataTables_length, .dataTables_filter,
+        .dataTables_paginate, .paginate_button, .select2-selection__rendered,
+        .select2-results__option, .form-select, .form-control
+    ) {
+        color: #111111 !important;
+        -webkit-text-fill-color: #111111 !important;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .modal .form-control:not(:placeholder-shown),
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .modal .form-select:not(:has(option:checked[value=""])) {
+        color: #000000 !important;
+        -webkit-text-fill-color: #000000 !important;
+    }
+    .modal .table thead.bg-primary-custom th,
+    .modal .table thead.bg-primary-custom.text-white th,
+    .modal thead.bg-primary-custom th,
+    .class-mgmt-page thead.bg-primary-custom th {
+        background: #fff5f5 !important;
+        color: #940000 !important;
+        -webkit-text-fill-color: #940000 !important;
+        border-color: #f0e0e0 !important;
+        font-weight: 800 !important;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .modal .table thead:not(.bg-dark) th {
+        color: #940000 !important;
+        -webkit-text-fill-color: #940000 !important;
+        font-weight: 800 !important;
+        background: #fff5f5 !important;
+        border-color: #f0e0e0 !important;
+    }
+    .modal .nav-tabs .nav-link,
     .class-mgmt-page .nav-tabs .nav-link {
-        color: #940000;
+        color: #940000 !important;
     }
+    .modal .nav-tabs .nav-link.active,
     .class-mgmt-page .nav-tabs .nav-link.active {
-        background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%);
-        color: #940000;
-        font-weight: 600;
-        border-color: #f0e0e0 #f0e0e0 #FFFFFF;
+        background: #fff5f5 !important;
+        color: #940000 !important;
+        font-weight: 700;
+        border-color: #f0e0e0 #f0e0e0 #ffffff !important;
     }
+    .modal .nav-tabs .nav-link:hover,
     .class-mgmt-page .nav-tabs .nav-link:hover {
-        background: #FFF5F5;
-        color: #940000;
+        background: #fff5f5;
+        color: #940000 !important;
     }
     .class-mgmt-page .table thead th {
         background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%);
@@ -88,16 +182,26 @@
     .class-mgmt-page .table tbody tr:hover {
         background: #FFF5F5;
     }
-
-    .class-mgmt-page .modal-header.bg-primary-custom,
-    .class-mgmt-page .modal-header.bg-primary-custom .modal-title,
-    .class-mgmt-page .modal-header.bg-primary-custom .close {
-        color: #940000 !important;
-    }
-    .class-mgmt-page .card-header.bg-primary-custom,
-    .class-mgmt-page thead.bg-primary-custom th {
+    .class-mgmt-page .card-header.bg-primary-custom {
         color: #940000 !important;
         background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%) !important;
+    }
+
+    /* Dark theme: keep modal body readable */
+    html[data-sx-theme="dark"] .modal .modal-body,
+    html[data-bs-theme="dark"] .modal .modal-body {
+        background: #1a1a1a !important;
+        color: #f2eaea !important;
+    }
+    html[data-sx-theme="dark"] .modal .modal-body :is(p, span, div, li, td, th, label, h5, h6, small),
+    html[data-bs-theme="dark"] .modal .modal-body :is(p, span, div, li, td, th, label, h5, h6, small) {
+        color: #f2eaea !important;
+        -webkit-text-fill-color: #f2eaea !important;
+    }
+    html[data-sx-theme="dark"] .modal .modal-footer,
+    html[data-bs-theme="dark"] .modal .modal-footer {
+        background: #1a1a1a;
+        border-top-color: #3a2a2a;
     }
     .class-mgmt-page .attendance-device-bar {
         background: #FFF5F5;
@@ -113,17 +217,18 @@
         border-radius: 0;
     }
     .view-student-modal-header {
-        background: linear-gradient(135deg, #FFF5F5 0%, #FFFFFF 100%);
-        color: #940000;
-        border-bottom: 1px solid #f0e0e0;
+        background: #940000 !important;
+        color: #ffffff !important;
+        border-bottom: none;
         border-radius: 0;
     }
     .view-student-modal-header .modal-title {
-        color: #940000;
+        color: #ffffff !important;
         font-weight: 600;
     }
-    .view-student-modal-header .close {
-        color: #940000;
+    .view-student-modal-header .close,
+    .view-student-modal-header .btn-close {
+        color: #ffffff !important;
         opacity: 1;
     }
     .view-student-modal-body {
@@ -445,196 +550,171 @@
             display: none !important;
         }
     }
+
+    /* Corp action grid (replaces old shadow widget cards) */
+    .sx-teacher-classmgmt .sx-class-panel {
+        background: #fff !important;
+        border: 1px solid #e6e6e6 !important;
+        border-radius: 0 !important;
+        box-shadow: 0 1px 4px rgba(0, 0, 0, 0.06) !important;
+        border-top: 4px solid #940000 !important;
+        padding: 1rem 1.1rem;
+    }
+    .sx-teacher-classmgmt .sx-action-grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+        gap: 0.55rem;
+    }
+    .sx-teacher-classmgmt .sx-action-btn {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 0.3rem;
+        min-height: 92px;
+        padding: 0.85rem 0.95rem;
+        border: 1px solid #e6e6e6;
+        border-top: 3px solid #940000;
+        background: #fff;
+        color: #111;
+        text-align: left;
+        cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease;
+        width: 100%;
+    }
+    .sx-teacher-classmgmt .sx-action-btn:hover {
+        background: #fcf7f7;
+        border-color: #940000;
+    }
+    .sx-teacher-classmgmt .sx-action-btn i {
+        color: #940000;
+        font-size: 1.25rem;
+        line-height: 1;
+    }
+    .sx-teacher-classmgmt .sx-action-btn .t {
+        font-size: 0.88rem;
+        font-weight: 800;
+        color: #111;
+        line-height: 1.25;
+    }
+    .sx-teacher-classmgmt .sx-action-btn .d {
+        font-size: 0.72rem;
+        color: #666;
+        line-height: 1.3;
+        font-weight: 500;
+    }
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-teacher-classmgmt,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-teacher-classmgmt p,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-teacher-classmgmt small,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-teacher-classmgmt strong,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-teacher-classmgmt label,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-teacher-classmgmt td,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-teacher-classmgmt h5,
+    html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-teacher-classmgmt h6 {
+        color: #000 !important;
+    }
+    html[data-sx-theme="dark"] .sx-teacher-classmgmt .sx-class-panel,
+    html[data-bs-theme="dark"] .sx-teacher-classmgmt .sx-class-panel,
+    html[data-sx-theme="dark"] .sx-teacher-classmgmt .sx-action-btn,
+    html[data-bs-theme="dark"] .sx-teacher-classmgmt .sx-action-btn {
+        background: #1a1a1a !important;
+        border-color: #3a2a2a !important;
+        color: #f0eaea !important;
+    }
+    html[data-sx-theme="dark"] .sx-teacher-classmgmt .sx-action-btn:hover,
+    html[data-bs-theme="dark"] .sx-teacher-classmgmt .sx-action-btn:hover {
+        background: #241818 !important;
+        border-color: #940000 !important;
+    }
+    html[data-sx-theme="dark"] .sx-teacher-classmgmt .sx-action-btn .t,
+    html[data-bs-theme="dark"] .sx-teacher-classmgmt .sx-action-btn .t {
+        color: #fff !important;
+    }
+    html[data-sx-theme="dark"] .sx-teacher-classmgmt .sx-action-btn .d,
+    html[data-bs-theme="dark"] .sx-teacher-classmgmt .sx-action-btn .d {
+        color: #c9b4b8 !important;
+    }
+    .sx-teacher-classmgmt .modal-content { border-radius: 0 !important; }
+
 </style>
+@endpush
 
-<!-- Bootstrap Icons -->
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.1/font/bootstrap-icons.css">
-<!-- DataTables CSS -->
-<link rel="stylesheet" href="https://cdn.datatables.net/1.13.7/css/dataTables.bootstrap5.min.css">
-<!-- SweetAlert2 -->
-<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
-<!-- Select2 CSS -->
-<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
-<link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css"
-    rel="stylesheet" />
-<!-- Select2 JS -->
-<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
-
-<div class="container-fluid mt-3 class-mgmt-page">
-    <!-- Page Header -->
-    <div class="card border-0 shadow-sm mb-4">
-        <div class="card-header bg-primary-custom">
-            <div class="d-flex justify-content-between align-items-center">
-                <h5 class="mb-0 text-primary-custom">
-                    Class Management
-                    @if(isset($subclassDisplayName) && $subclassDisplayName)
-                        <span class="badge bg-light text-primary-custom ms-2">({{ $subclassDisplayName }})</span>
-                    @endif
-                </h5>
-            </div>
-        </div>
-    </div>
-
+@section('content')
+<div class="container-fluid mt-1 class-mgmt-page sx-teacher-classmgmt">
     <!-- Action Widgets -->
-    <div class="row mb-4 class-mgmt-widgets">
-        {{-- Class teacher (own stream): Quick Reg / Import auto-enrolls into this stream --}}
+    <div class="sx-class-panel mb-3">
         @if(!empty($decryptedSubclassID) && empty($isCoordinatorView))
-        <div class="col-6 col-md-3">
-            <div class="card shadow-sm widget-card h-100" id="quickRegisterStudentBtn" role="button" style="cursor:pointer;">
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <i class="bi bi-lightning-charge-fill text-primary-custom" style="font-size: 3rem;"></i>
-                    </div>
-                    <h6 class="card-title mb-0 fw-bold">Quick Registration</h6>
-                    <small class="text-muted">Register into {{ $subclassDisplayName ?? 'this stream' }}</small>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="card shadow-sm widget-card h-100" id="quickTemplateDownloadBtn" role="button" style="cursor:pointer;">
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <i class="bi bi-download text-primary-custom" style="font-size: 3rem;"></i>
-                    </div>
-                    <h6 class="card-title mb-0 fw-bold">Quick Template</h6>
-                    <small class="text-muted">Excel for this stream</small>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="card shadow-sm widget-card h-100" id="quickImportStudentBtn" role="button" style="cursor:pointer;">
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <i class="bi bi-file-earmark-excel text-primary-custom" style="font-size: 3rem;"></i>
-                    </div>
-                    <h6 class="card-title mb-0 fw-bold">Quick Import</h6>
-                    <small class="text-muted">Import &amp; enroll here</small>
-                </div>
-            </div>
-        </div>
-        <div class="col-6 col-md-3">
-            <div class="card shadow-sm widget-card h-100" id="teacherEnrollStudentBtn" role="button" style="cursor:pointer;">
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <i class="bi bi-person-check-fill text-primary-custom" style="font-size: 3rem;"></i>
-                    </div>
-                    <h6 class="card-title mb-0 fw-bold">Enroll Student</h6>
-                    <small class="text-muted">Enroll / manage class roster</small>
-                </div>
-            </div>
+        <div class="sx-action-grid mb-2">
+            <button type="button" class="sx-action-btn" id="quickRegisterStudentBtn">
+                <i class="bi bi-lightning-charge-fill"></i>
+                <span class="t">Quick Registration</span>
+                <span class="d">Register into {{ $subclassDisplayName ?? 'this stream' }}</span>
+            </button>
+            <button type="button" class="sx-action-btn" id="quickTemplateDownloadBtn">
+                <i class="bi bi-download"></i>
+                <span class="t">Quick Template</span>
+                <span class="d">Excel for this stream</span>
+            </button>
+            <button type="button" class="sx-action-btn" id="quickImportStudentBtn">
+                <i class="bi bi-file-earmark-excel"></i>
+                <span class="t">Quick Import</span>
+                <span class="d">Import &amp; enroll here</span>
+            </button>
+            <button type="button" class="sx-action-btn" id="teacherEnrollStudentBtn">
+                <i class="bi bi-person-check-fill"></i>
+                <span class="t">Enroll Student</span>
+                <span class="d">Enroll / manage class roster</span>
+            </button>
         </div>
         @endif
-
-        <!-- View Students Widget -->
-        <div class="col-6 col-md-3">
-            <div class="card shadow-sm widget-card h-100" id="viewStudentsBtn">
-                <div class="card-body text-center">
-                    <div class="mb-3">
-                        <i class="bi bi-people text-primary-custom" style="font-size: 3rem;"></i>
-                    </div>
-                    <h6 class="card-title mb-0 fw-bold">View Students</h6>
-                    <small class="text-muted">View all class students</small>
-                </div>
-            </div>
-        </div>
-
-    <!-- View Parents Widget -->
-    <div class="col-6 col-md-3">
-        <div class="card shadow-sm widget-card h-100" id="viewParentsBtn">
-            <div class="card-body text-center">
-                <div class="mb-3">
-                    <i class="bi bi-person-badge text-primary-custom" style="font-size: 3rem;"></i>
-                </div>
-                <h6 class="card-title mb-0 fw-bold">View Parents</h6>
-                <small class="text-muted">View all parents</small>
-            </div>
-        </div>
-    </div>
-
-    <!-- View Results Widget -->
-    <div class="col-6 col-md-3">
-        <div class="card shadow-sm widget-card h-100" id="viewResultsBtn">
-            <div class="card-body text-center">
-                <div class="mb-3">
-                    <i class="bi bi-clipboard-data text-primary-custom" style="font-size: 3rem;"></i>
-                </div>
-                <h6 class="card-title mb-0 fw-bold">View Results</h6>
-                <small class="text-muted">View student results</small>
-            </div>
-        </div>
-    </div>
-
-    <!-- System Attendance Widget -->
-    <div class="col-6 col-md-3">
-        <div class="card shadow-sm widget-card h-100" id="systemAttendanceBtn">
-            <div class="card-body text-center">
-                <div class="mb-3">
-                    <i class="bi bi-calendar-check text-primary-custom" style="font-size: 3rem;"></i>
-                </div>
-                <h6 class="card-title mb-0 fw-bold">System Attendance</h6>
-                <small class="text-muted">Manual attendance marking</small>
-            </div>
-        </div>
-    </div>
-
-    <!-- Fingerprint Attendance Widget -->
-    <div class="col-6 col-md-3">
-        <div class="card shadow-sm widget-card h-100" id="fingerprintAttendanceBtn">
-            <div class="card-body text-center">
-                <div class="mb-3">
-                    <i class="bi bi-fingerprint text-primary-custom" style="font-size: 3rem;"></i>
-                </div>
-                <h6 class="card-title mb-0 fw-bold">Fingerprint Attendance</h6>
-                <small class="text-muted">Live &amp; report from Local Agent</small>
-            </div>
-        </div>
-    </div>
-
-    <!-- Send Attendance SMS Widget -->
-    <div class="col-6 col-md-3">
-        <div class="card shadow-sm widget-card h-100" id="sendAttendanceSmsBtn">
-            <div class="card-body text-center">
-                <div class="mb-3">
-                    <i class="bi bi-chat-dots text-primary-custom" style="font-size: 3rem;"></i>
-                </div>
-                <h6 class="card-title mb-0 fw-bold">Send Attendance SMS</h6>
-                <small class="text-muted">Notify parents by SMS</small>
-            </div>
-        </div>
-    </div>
-
-    <!-- Subject Management Widget -->
-    <div class="col-6 col-md-3">
-        <div class="card shadow-sm widget-card h-100" id="subjectManagementBtn">
-            <div class="card-body text-center">
-                <div class="mb-3">
-                    <i class="bi bi-book text-primary-custom" style="font-size: 3rem;"></i>
-                </div>
-                <h6 class="card-title mb-0 fw-bold">Subject Management</h6>
-                <small class="text-muted">Manage class subjects</small>
-            </div>
-        </div>
-    </div>
-
-    <!-- Teacher Signature Widget -->
-    <div class="col-6 col-md-3">
-        <div class="card shadow-sm widget-card h-100" id="teacherSignatureBtn" role="button" style="cursor:pointer;">
-            <div class="card-body text-center">
-                <div class="mb-3">
-                    <i class="bi bi-pen text-primary-custom" style="font-size: 3rem;"></i>
-                </div>
-                <h6 class="card-title mb-0 fw-bold">Teacher Signature</h6>
-                <small class="text-muted" id="teacherSignatureWidgetHint">
+        <div class="sx-action-grid">
+            <button type="button" class="sx-action-btn" id="viewStudentsBtn">
+                <i class="bi bi-people"></i>
+                <span class="t">View Students</span>
+                <span class="d">View all class students</span>
+            </button>
+            <button type="button" class="sx-action-btn" id="viewParentsBtn">
+                <i class="bi bi-person-badge"></i>
+                <span class="t">View Parents</span>
+                <span class="d">View all parents</span>
+            </button>
+            <button type="button" class="sx-action-btn" id="viewResultsBtn">
+                <i class="bi bi-clipboard-data"></i>
+                <span class="t">View Results</span>
+                <span class="d">View student results</span>
+            </button>
+            <button type="button" class="sx-action-btn" id="systemAttendanceBtn">
+                <i class="bi bi-calendar-check"></i>
+                <span class="t">System Attendance</span>
+                <span class="d">Manual attendance marking</span>
+            </button>
+            <button type="button" class="sx-action-btn" id="fingerprintAttendanceBtn">
+                <i class="bi bi-fingerprint"></i>
+                <span class="t">Fingerprint Attendance</span>
+                <span class="d">Live &amp; report from Local Agent</span>
+            </button>
+            <button type="button" class="sx-action-btn" id="sendAttendanceSmsBtn">
+                <i class="bi bi-chat-dots"></i>
+                <span class="t">Send Attendance SMS</span>
+                <span class="d">Notify parents by SMS</span>
+            </button>
+            <button type="button" class="sx-action-btn" id="subjectManagementBtn">
+                <i class="bi bi-book"></i>
+                <span class="t">Subject Management</span>
+                <span class="d">Manage class subjects</span>
+            </button>
+            <button type="button" class="sx-action-btn" id="teacherSignatureBtn">
+                <i class="bi bi-pen"></i>
+                <span class="t">Teacher Signature</span>
+                <span class="d" id="teacherSignatureWidgetHint">
                     @if(!empty($teacherHasSignature))
                         Ready, View / Edit / Delete
                     @else
                         Add your signature for reports
                     @endif
-                </small>
-            </div>
+                </span>
+            </button>
         </div>
     </div>
-</div>
 </div>
 
 {{-- Teacher Signature Modal --}}
@@ -645,9 +725,7 @@
                 <h5 class="modal-title" id="teacherSignatureModalLabel">
                     <i class="bi bi-pen"></i> Teacher Signature
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div id="teacherSigViewBlock" style="{{ !empty($teacherHasSignature) ? '' : 'display:none;' }}">
@@ -694,9 +772,7 @@
                 <h5 class="modal-title" id="registerStudentModalLabel">
                     <i class="bi bi-person-plus-fill"></i> Register New Student
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="registerStudentForm">
                 <div class="modal-body">
@@ -711,19 +787,19 @@
                     <!-- Tabs Navigation -->
                     <ul class="nav nav-tabs mb-3" id="registerStudentTabs" role="tablist">
                         <li class="nav-item" role="presentation">
-                            <a class="nav-link active" id="student-info-tab" data-toggle="tab" href="#student-info"
+                            <a class="nav-link active" id="student-info-tab" data-bs-toggle="tab" href="#student-info"
                                 role="tab" aria-controls="student-info" aria-selected="true">
                                 <i class="bi bi-person-fill"></i> Student Information
                             </a>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <a class="nav-link" id="device-test-tab" data-toggle="tab" href="#device-test" role="tab"
+                            <a class="nav-link" id="device-test-tab" data-bs-toggle="tab" href="#device-test" role="tab"
                                 aria-controls="device-test" aria-selected="false">
                                 <i class="bi bi-router-fill"></i> Device Connection Test
                             </a>
                         </li>
                         <li class="nav-item" role="presentation">
-                            <a class="nav-link" id="retrieve-users-tab" data-toggle="tab" href="#retrieve-users"
+                            <a class="nav-link" id="retrieve-users-tab" data-bs-toggle="tab" href="#retrieve-users"
                                 role="tab" aria-controls="retrieve-users" aria-selected="false">
                                 <i class="bi bi-download"></i> Retrieve Users from Device
                             </a>
@@ -976,7 +1052,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                     <button type="submit" class="btn btn-primary-custom">Register Student</button>
                 </div>
             </form>
@@ -993,9 +1069,7 @@
                 <h5 class="modal-title" id="registerParentModalLabel">
                     <i class="bi bi-people-fill"></i> Register Parent/Guardian
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="registerParentForm">
                 <div class="modal-body">
@@ -1087,7 +1161,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                     <button type="submit" class="btn btn-primary-custom">Register Parent</button>
                 </div>
             </form>
@@ -1149,7 +1223,7 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" id="closeFingerprintModal"
-                    data-dismiss="modal">Close</button>
+                    data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -1173,9 +1247,7 @@
                         title="Export Students to Excel">
                         <i class="bi bi-file-excel"></i> Export Excel
                     </button>
-                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
             </div>
             <div class="modal-body">
@@ -1254,13 +1326,13 @@
                 <!-- Tabs (enrollment status for selected academic year) -->
                 <ul class="nav nav-tabs mb-3" id="studentsTabs" role="tablist">
                     <li class="nav-item" role="presentation">
-                        <a class="nav-link active" id="active-students-tab" data-toggle="tab" href="#active-students"
+                        <a class="nav-link active" id="active-students-tab" data-bs-toggle="tab" href="#active-students"
                             role="tab" aria-controls="active-students" aria-selected="true">
                             <i class="bi bi-check-circle"></i> Active Enrolled
                         </a>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <a class="nav-link" id="transferred-students-tab" data-toggle="tab" href="#transferred-students"
+                        <a class="nav-link" id="transferred-students-tab" data-bs-toggle="tab" href="#transferred-students"
                             role="tab" aria-controls="transferred-students" aria-selected="false">
                             <i class="bi bi-clock-history"></i> Other Enrollments
                         </a>
@@ -1331,7 +1403,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -1346,9 +1418,7 @@
                 <h5 class="modal-title" id="viewParentsModalLabel">
                     <i class="bi bi-person-badge"></i> Parents/Guardians
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="mb-3 text-end">
@@ -1378,7 +1448,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -1393,9 +1463,7 @@
                 <h5 class="modal-title" id="subjectManagementModalLabel">
                     <i class="bi bi-book"></i> Subject Management
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div id="teacherSubjectsContainer">
@@ -1408,7 +1476,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -1424,9 +1492,7 @@
                 <h5 class="modal-title" id="teacherSubjectElectionModalLabel">
                     <i class="bi bi-person-check"></i> <span id="teacherElectionSubjectTitle">Subject Election</span>
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div class="d-flex justify-content-between align-items-center mb-3 p-2 bg-light rounded border">
@@ -1452,7 +1518,7 @@
                 </div>
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">
                     <i class="bi bi-x-circle"></i> Cancel
                 </button>
                 <button type="button" class="btn btn-primary-custom" id="teacherSaveElectionBtn">
@@ -1475,16 +1541,14 @@
                 <h5 class="modal-title" id="editStudentModalLabel">
                     <i class="bi bi-pencil-square"></i> Edit Student
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editStudentForm">
                 <div class="modal-body" id="editStudentContent">
                     <!-- Edit form will be loaded here -->
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                     <button type="submit" class="btn btn-primary-custom">Update Student</button>
                 </div>
             </form>
@@ -1501,15 +1565,13 @@
                 <h5 class="modal-title" id="viewParentDetailsModalLabel">
                     <i class="bi bi-person-circle"></i> Parent Details
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="parentDetailsContent">
                 <!-- Parent details will be loaded here -->
             </div>
             <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
             </div>
         </div>
     </div>
@@ -1524,16 +1586,14 @@
                 <h5 class="modal-title" id="editParentModalLabel">
                     <i class="bi bi-pencil-square"></i> Edit Parent
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editParentForm">
                 <div class="modal-body" id="editParentContent">
                     <!-- Edit form will be loaded here -->
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                     <button type="submit" class="btn btn-primary-custom">Update Parent</button>
                 </div>
             </form>
@@ -1550,9 +1610,7 @@
                 <h5 class="modal-title" id="viewResultsModalLabel">
                     <i class="bi bi-clipboard-data"></i> Student Results
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="resultsModalBody" style="max-height: 80vh; overflow-y: auto;">
                 <!-- Search and Select Examination Section -->
@@ -1592,9 +1650,7 @@
                 <h5 class="modal-title" id="viewMoreResultsModalLabel">
                     <i class="bi bi-graph-up"></i> Student Detailed Results
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" id="moreResultsModalBody" style="max-height: 80vh; overflow-y: auto;">
                 <div class="text-center">
@@ -1616,28 +1672,26 @@
                 <h5 class="modal-title" id="attendanceModalLabel">
                     <i class="bi bi-calendar-check"></i> System Attendance
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body" style="max-height: 80vh; overflow-y: auto;">
                 <!-- Tabs -->
                 <ul class="nav nav-tabs mb-3" id="attendanceTabs" role="tablist">
                     <li class="nav-item" role="presentation">
-                        <a class="nav-link active" id="collect-attendance-tab" data-toggle="tab"
+                        <a class="nav-link active" id="collect-attendance-tab" data-bs-toggle="tab"
                             href="#collect-attendance" role="tab" aria-controls="collect-attendance"
                             aria-selected="true">
                             <i class="bi bi-plus-circle"></i> Collect Attendance
                         </a>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <a class="nav-link" id="collected-attendance-tab" data-toggle="tab" href="#collected-attendance"
+                        <a class="nav-link" id="collected-attendance-tab" data-bs-toggle="tab" href="#collected-attendance"
                             role="tab" aria-controls="collected-attendance" aria-selected="false">
                             <i class="bi bi-list-check"></i> Collected Attendance
                         </a>
                     </li>
                     <li class="nav-item" role="presentation">
-                        <a class="nav-link" id="attendance-overview-tab" data-toggle="tab" href="#attendance-overview"
+                        <a class="nav-link" id="attendance-overview-tab" data-bs-toggle="tab" href="#attendance-overview"
                             role="tab" aria-controls="attendance-overview" aria-selected="false">
                             <i class="bi bi-bar-chart"></i> Attendance Overview
                         </a>
@@ -1726,7 +1780,7 @@
                             </div>
 
                             <div class="mt-3 text-end">
-                                <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                                 <button type="submit" class="btn btn-primary-custom">
                                     <i class="bi bi-save"></i> Save Attendance
                                 </button>
@@ -1879,9 +1933,7 @@
                 <h5 class="modal-title" id="editAttendanceModalLabel">
                     <i class="bi bi-pencil-square"></i> Edit Attendance
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <form id="editAttendanceForm">
                 <div class="modal-body">
@@ -1906,7 +1958,7 @@
                     </div>
                 </div>
                 <div class="modal-footer">
-                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Close</button>
+                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
                     <button type="submit" class="btn btn-primary-custom">Update Attendance</button>
                 </div>
             </form>
@@ -1914,11 +1966,8 @@
     </div>
 </div>
 
-@include('includes.footer')
-
 <!-- Include Student Registration Modal (Steps) -->
 @include('student_registration.modal')
-
 {{-- Class teacher: Quick Reg/Import auto-enrolls into locked stream. Coordinator: enroll only (multi-stream). --}}
 @include('Admin.partials.quick_enroll_student_modals', [
     'qeMode' => 'teacher',
@@ -1927,6 +1976,32 @@
     'qeCanQuickRegister' => !empty($decryptedSubclassID) && empty($isCoordinatorView),
 ])
 
+@include('partials.attendance_sms_modal')
+@endsection
+
+@push('scripts')
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script>
+window.sxShowModal = window.sxShowModal || function(el) {
+    var node = typeof el === 'string' ? document.querySelector(el) : (el && el.jquery ? el[0] : el);
+    if (!node) return;
+    if (window.bootstrap && bootstrap.Modal) {
+        bootstrap.Modal.getOrCreateInstance(node).show();
+        return;
+    }
+    if (window.jQuery && jQuery.fn.modal) jQuery(node).modal('show');
+};
+window.sxHideModal = window.sxHideModal || function(el) {
+    var node = typeof el === 'string' ? document.querySelector(el) : (el && el.jquery ? el[0] : el);
+    if (!node) return;
+    if (window.bootstrap && bootstrap.Modal) {
+        var inst = bootstrap.Modal.getInstance(node) || bootstrap.Modal.getOrCreateInstance(node);
+        inst.hide();
+        return;
+    }
+    if (window.jQuery && jQuery.fn.modal) jQuery(node).modal('hide');
+};
+</script>
 <script>
     (function ($) {
         'use strict';
@@ -2221,7 +2296,7 @@
             }
 
             function initViewStudentModalTabs() {
-                var $tabs = $('#studentDetailsTabs a[data-toggle="tab"]');
+                var $tabs = $('#studentDetailsTabs a[data-bs-toggle="tab"]');
                 if ($tabs.length && typeof $tabs.tab === 'function') {
                     $tabs.off('click.viewStudentTab').on('click.viewStudentTab', function (e) {
                         e.preventDefault();
@@ -2419,7 +2494,7 @@
             });
 
             // Reinitialize DataTables when tab is switched
-            $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
+            $('a[data-bs-toggle="tab"]').on('shown.bs.tab', function (e) {
                 var target = $(e.target).attr("href");
                 if (target === '#active-students') {
                     if ($.fn.DataTable.isDataTable('#activeStudentsTable')) {
@@ -4832,12 +4907,12 @@
                             // Create tab structure
                             let html = '<ul class="nav nav-tabs mb-3" id="studentDetailsTabs" role="tablist" style="border-radius: 0;">';
                             html += '<li class="nav-item" role="presentation">';
-                            html += '<a class="nav-link active" id="particulars-tab" data-toggle="tab" href="#particulars-pane" role="tab" aria-controls="particulars-pane" aria-selected="true">';
+                            html += '<a class="nav-link active" id="particulars-tab" data-bs-toggle="tab" href="#particulars-pane" role="tab" aria-controls="particulars-pane" aria-selected="true">';
                             html += '<i class="bi bi-person-vcard"></i> Student Particulars';
                             html += '</a>';
                             html += '</li>';
                             html += '<li class="nav-item" role="presentation">';
-                            html += '<a class="nav-link" id="academic-tab" data-toggle="tab" href="#academic-pane" role="tab" aria-controls="academic-pane" aria-selected="false">';
+                            html += '<a class="nav-link" id="academic-tab" data-bs-toggle="tab" href="#academic-pane" role="tab" aria-controls="academic-pane" aria-selected="false">';
                             html += '<i class="bi bi-book"></i> Academic Details';
                             html += '</a>';
                             html += '</li>';
@@ -7047,7 +7122,7 @@
 
             $.get('{{ route("attendance_sms.schedule_info") }}', function (info) {
                 if (info && info.success && info.auto_enabled) {
-                    $('#sendAttendanceSmsBtn small.text-muted').text('Notify parents (auto + manual)');
+                    $('#sendAttendanceSmsBtn .d').text('Notify parents (auto + manual)');
                 }
             });
 
@@ -8854,9 +8929,4 @@
         document.head.appendChild(sheetJsScript);
     }
 </script>
-
-<!-- DataTables JS -->
-<script src="https://cdn.datatables.net/1.13.7/js/jquery.dataTables.min.js"></script>
-<script src="https://cdn.datatables.net/1.13.7/js/dataTables.bootstrap5.min.js"></script>
-
-@include('partials.attendance_sms_modal')
+@endpush

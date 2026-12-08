@@ -665,6 +665,24 @@ Route::post("super-admin/customer-care/send-sms", [
     "sendCustomerCareSms",
 ])->name("superadmin.customer_care.send_sms");
 
+// Super Admin: SMS configuration + monthly usage per school
+Route::get("super-admin/sms-config", [
+    \App\Http\Controllers\SuperAdminSmsConfigController::class,
+    "index",
+])->name("superadmin.sms_config");
+Route::get("super-admin/sms-config/{schoolID}", [
+    \App\Http\Controllers\SuperAdminSmsConfigController::class,
+    "show",
+])->whereNumber("schoolID")->name("superadmin.sms_config.get");
+Route::post("super-admin/sms-config", [
+    \App\Http\Controllers\SuperAdminSmsConfigController::class,
+    "save",
+])->name("superadmin.sms_config.save");
+Route::get("super-admin/sms-config/{schoolID}/history", [
+    \App\Http\Controllers\SuperAdminSmsConfigController::class,
+    "usageHistory",
+])->whereNumber("schoolID")->name("superadmin.sms_config.history");
+
 // Super Admin: Attendance SMS Schedule per school
 Route::get("super-admin/attendance-sms-schedule", [
     SuperAdminController::class,
@@ -4521,6 +4539,14 @@ Route::get("payments/report", function () {
 Route::post("record_payment", [FeesController::class, "record_payment"])->name(
     "record_payment",
 );
+Route::post("push_exceed_to_next_year", [
+    FeesController::class,
+    "push_exceed_to_next_year",
+])->name("push_exceed_to_next_year");
+Route::post("refund_exceed_balance", [
+    FeesController::class,
+    "refund_exceed_balance",
+])->name("refund_exceed_balance");
 Route::get("quick_record_search_students", [
     FeesController::class,
     "quick_record_search_students",

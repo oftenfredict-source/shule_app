@@ -21,6 +21,7 @@ use App\Models\FeeBreakdown;
 use App\Models\OtherFeeDetail;
 use App\Models\Payment;
 use App\Models\PaymentRecord;
+use App\Models\Expense;
 use App\Models\ParentModel;
 use App\Models\StudentFeePayment;
 use App\Models\StudentEnrollment;
@@ -176,14 +177,49 @@ class FeesController extends Controller
     }
 
     /**
-     * Get previous years outstanding balance (debt) for a student.
+     * Get previous years outstanding balance (debt) and unused advance credit for a student.
      * Prefers live payments for prior academic years + payments_history for closed years.
+     *
+     * Advance available = prior surplus (paid beyond required) minus advance already
+     * applied on other years' bills (so credit is not reused twice).
      */
     private function getPreviousYearBalance($studentID, $schoolID, $currentAcademicYearID = null)
     {
         $schoolFeeBalance = 0;
         $otherContributionBalance = 0;
+        $priorSurplus = 0;
+        $priorAdvanceApplied = 0;
         $seenYearIds = [];
+
+        $addFromPayment = function ($payment) use (&$schoolFeeBalance, &$priorSurplus, &$priorAdvanceApplied, &$seenYearIds, $currentAcademicYearID) {
+            $carriedTo = (int) ($payment->debt_carried_to_yearID ?? 0);
+            $carriedAmt = max(0, (float) ($payment->debt_carried_amount ?? 0));
+            $balance = (float) ($payment->balance ?? 0);
+
+            if ($currentAcademicYearID && $carriedTo === (int) $currentAcademicYearID && $carriedAmt > 0) {
+                // Debt already assigned to this target year
+                $schoolFeeBalance += $carriedAmt;
+            } elseif ($carriedTo > 0 && $carriedTo !== (int) $currentAcademicYearID) {
+                // Already rolled into another year — do not count again
+            } elseif ($balance > 0) {
+                $schoolFeeBalance += $balance;
+            }
+
+            $paid = (float) ($payment->amount_paid ?? 0);
+            $required = (float) ($payment->amount_required ?? 0);
+            $storedCredit = isset($payment->advance_credit)
+                ? (float) $payment->advance_credit
+                : max(0, $paid - $required);
+            $priorSurplus += max(0, $storedCredit);
+
+            if (isset($payment->advance_applied)) {
+                $priorAdvanceApplied += max(0, (float) $payment->advance_applied);
+            }
+
+            if (!empty($payment->academic_yearID)) {
+                $seenYearIds[] = (int) $payment->academic_yearID;
+            }
+        };
 
         // 1) Live payments from other academic years / enrollments
         $liveQuery = Payment::where('studentID', $studentID)
@@ -195,13 +231,7 @@ class FeesController extends Controller
             });
         }
         foreach ($liveQuery->get() as $payment) {
-            $balance = (float) $payment->balance;
-            if ($balance > 0) {
-                $schoolFeeBalance += $balance;
-            }
-            if ($payment->academic_yearID) {
-                $seenYearIds[] = (int) $payment->academic_yearID;
-            }
+            $addFromPayment($payment);
         }
 
         // 2) Closed-year history not already covered by live payments
@@ -218,15 +248,12 @@ class FeesController extends Controller
                 $historyQuery->whereNotIn('academic_yearID', array_unique($seenYearIds));
             }
             foreach ($historyQuery->get() as $payment) {
-                $balance = (float) $payment->balance;
-                if ($balance > 0) {
-                    $schoolFeeBalance += $balance;
-                }
+                $addFromPayment($payment);
             }
         }
 
         // Fallback: most recent closed year only (legacy) if nothing found yet
-        if ($schoolFeeBalance <= 0 && empty($seenYearIds) && Schema::hasTable('payments_history')) {
+        if ($schoolFeeBalance <= 0 && $priorSurplus <= 0 && empty($seenYearIds) && Schema::hasTable('payments_history')) {
             $closedAcademicYear = DB::table('academic_years')
                 ->where('schoolID', $schoolID)
                 ->where('status', 'Closed')
@@ -240,10 +267,7 @@ class FeesController extends Controller
                     ->get();
 
                 foreach ($previousYearPayments as $payment) {
-                    $balance = (float) $payment->balance;
-                    if ($balance > 0) {
-                        $schoolFeeBalance += $balance;
-                    }
+                    $addFromPayment($payment);
                 }
             }
         }
@@ -251,8 +275,154 @@ class FeesController extends Controller
         return [
             'school_fee_balance' => max(0, $schoolFeeBalance),
             'other_contribution_balance' => max(0, $otherContributionBalance),
+            'advance_credit' => max(0, $priorSurplus - $priorAdvanceApplied),
         ];
     }
+
+    /**
+     * Parse academic year label into start/end calendar years.
+     * Supports "2025/2026" (school year / A-Level style) and plain "2026".
+     *
+     * @return array{start:int,end:int,slash:bool}|null
+     */
+    private function parseAcademicYearSpan(?AcademicYear $year): ?array
+    {
+        if (!$year) {
+            return null;
+        }
+
+        $name = trim((string) ($year->year_name ?? ''));
+        if ($name !== '' && preg_match('/^(20\d{2})\s*[\/\-]\s*(20\d{2})$/', $name, $m)) {
+            $start = (int) $m[1];
+            $end = (int) $m[2];
+            if ($end === $start + 1) {
+                return ['start' => $start, 'end' => $end, 'slash' => true];
+            }
+        }
+
+        $start = (int) ($year->year ?? 0);
+        if ($start <= 0 && preg_match('/(20\d{2})/', $name, $m2)) {
+            $start = (int) $m2[1];
+        }
+        if ($start <= 0) {
+            return null;
+        }
+
+        return ['start' => $start, 'end' => $start, 'slash' => false];
+    }
+
+    /**
+     * Resolve the next academic year after a given year for a school.
+     * Slash years advance as 2025/2026 → 2026/2027 (same track for O-level / school years).
+     * Plain years advance as 2026 → 2027.
+     */
+    private function resolveNextAcademicYear(int $schoolID, ?int $fromYearID): ?AcademicYear
+    {
+        $from = $fromYearID
+            ? AcademicYear::where('schoolID', $schoolID)->where('academic_yearID', $fromYearID)->first()
+            : null;
+
+        $candidates = AcademicYear::where('schoolID', $schoolID)
+            ->where('status', '!=', 'Closed')
+            ->when($from, fn ($q) => $q->where('academic_yearID', '!=', (int) $from->academic_yearID))
+            ->orderBy('year', 'asc')
+            ->orderBy('academic_yearID', 'asc')
+            ->get();
+
+        if ($candidates->isEmpty()) {
+            return null;
+        }
+
+        $fromSpan = $this->parseAcademicYearSpan($from);
+        if (!$fromSpan) {
+            return $candidates->first();
+        }
+
+        // Prefer exact next label in the same format/track.
+        if ($fromSpan['slash']) {
+            $expectedName = ($fromSpan['start'] + 1) . '/' . ($fromSpan['end'] + 1);
+            $exact = $candidates->first(function ($y) use ($expectedName) {
+                return trim((string) ($y->year_name ?? '')) === $expectedName;
+            });
+            if ($exact) {
+                return $exact;
+            }
+
+            // Same slash track only: next start year = current start + 1
+            $slashNext = $candidates->first(function ($y) use ($fromSpan) {
+                $span = $this->parseAcademicYearSpan($y);
+                return $span
+                    && $span['slash']
+                    && $span['start'] === ($fromSpan['start'] + 1);
+            });
+            if ($slashNext) {
+                return $slashNext;
+            }
+
+            // Any later slash year on the same track
+            return $candidates->first(function ($y) use ($fromSpan) {
+                $span = $this->parseAcademicYearSpan($y);
+                return $span && $span['slash'] && $span['start'] > $fromSpan['start'];
+            });
+        }
+
+        // Plain calendar/O-Level year track: 2026 → 2027 (ignore slash years)
+        $expectedPlain = (string) ($fromSpan['start'] + 1);
+        $exactPlain = $candidates->first(function ($y) use ($expectedPlain, $fromSpan) {
+            $span = $this->parseAcademicYearSpan($y);
+            if (!$span || $span['slash']) {
+                return false;
+            }
+            $label = trim((string) ($y->year_name ?? ''));
+            return $label === $expectedPlain || (int) ($y->year ?? 0) === ($fromSpan['start'] + 1);
+        });
+        if ($exactPlain) {
+            return $exactPlain;
+        }
+
+        return $candidates->first(function ($y) use ($fromSpan) {
+            $span = $this->parseAcademicYearSpan($y);
+            return $span && !$span['slash'] && $span['start'] > $fromSpan['start'];
+        });
+    }
+
+    private function exceedMetaForPayment(?Payment $payment, int $schoolID): array
+    {
+        $credit = (float) ($payment->advance_credit ?? 0);
+        if (!$payment || $credit <= 0.004) {
+            return [
+                'advance_disposition' => null,
+                'can_push_exceed' => false,
+                'can_refund_exceed' => false,
+                'next_year_id' => null,
+                'next_year_label' => null,
+            ];
+        }
+
+        $disposition = $payment->advance_disposition ?: 'available';
+        $currentYear = $payment->academic_yearID
+            ? AcademicYear::find((int) $payment->academic_yearID)
+            : null;
+        $currentLabel = $currentYear
+            ? ($currentYear->year_name ?: (string) $currentYear->year)
+            : null;
+        $next = $this->resolveNextAcademicYear($schoolID, $payment->academic_yearID ? (int) $payment->academic_yearID : null);
+        $nextLabel = $next
+            ? ($next->year_name ?: (string) $next->year)
+            : null;
+
+        $open = !in_array($disposition, ['pushed', 'refunded'], true);
+
+        return [
+            'advance_disposition' => $disposition,
+            'can_push_exceed' => $open && (bool) $next,
+            'can_refund_exceed' => $open,
+            'current_year_label' => $currentLabel,
+            'next_year_id' => $next?->academic_yearID,
+            'next_year_label' => $nextLabel,
+        ];
+    }
+
     public function manage_fees()
     {
       $userType = Session::get('user_type');
@@ -773,7 +943,8 @@ class FeesController extends Controller
         $enrollmentID,
         $fees,
         $debt = 0,
-        $feeID = null
+        $feeID = null,
+        $advanceCredit = 0
     ) {
         $totalAmount = 0;
         $mustPayAmount = 0;
@@ -796,9 +967,15 @@ class FeesController extends Controller
             $mustPayAmount += max($requiredNow, $deadlineRequired);
         }
 
-        // Prior-year debt applies only to the unified single-account bill
+        // Prior-year debt / advance apply only to the unified single-account bill.
+        // Keep amount_required = fees + debt (full). Exceed is posted as a credit
+        // PaymentRecord so it appears under Paid on the next year.
         $applyDebt = $feeID === null ? (float) $debt : 0;
-        $totalRequiredAmount = $totalAmount + $applyDebt;
+        $grossRequired = $totalAmount + $applyDebt;
+        $applyAdvance = $feeID === null
+            ? min(max(0, (float) $advanceCredit), $grossRequired)
+            : 0;
+        $totalRequiredAmount = $grossRequired;
 
         $sponsorPercentage = (float) ($student->sponsorship_percentage ?? 0);
         $sponsorAmountReq = 0;
@@ -837,6 +1014,8 @@ class FeesController extends Controller
                 'amount_paid' => 0,
                 'balance' => $totalRequiredAmount,
                 'debt' => $applyDebt,
+                'advance_applied' => $applyAdvance,
+                'advance_credit' => 0,
                 'required_fees_amount' => $mustPayAmount,
                 'required_fees_paid' => 0,
                 'can_start_school' => $mustPayAmount <= 0,
@@ -854,6 +1033,7 @@ class FeesController extends Controller
                 'amount_required' => $totalRequiredAmount,
                 'balance' => max(0, $totalRequiredAmount - $payment->amount_paid),
                 'debt' => $applyDebt,
+                'advance_applied' => $applyAdvance,
                 'required_fees_amount' => $mustPayAmount,
                 'can_start_school' => ($payment->required_fees_paid >= $mustPayAmount),
                 'sponsor_amount_required' => $sponsorAmountReq,
@@ -916,6 +1096,61 @@ class FeesController extends Controller
         return $payment;
     }
 
+    private const EXCEED_APPLIED_MARKER = '[EXCEED APPLIED]';
+
+    /**
+     * Post (or update) a verified credit PaymentRecord for prior-year exceed balance
+     * so the amount shows as Paid on the destination year's bill.
+     */
+    private function syncExceedAppliedRecord(Payment $payment, float $advanceAmount, ?string $fromYearLabel = null): void
+    {
+        if (!empty($payment->feeID)) {
+            return;
+        }
+
+        $existing = PaymentRecord::where('paymentID', $payment->paymentID)
+            ->where('notes', 'like', self::EXCEED_APPLIED_MARKER . '%')
+            ->orderBy('recordID')
+            ->get();
+
+        $keep = $existing->first();
+        foreach ($existing->skip(1) as $dup) {
+            $dup->delete();
+        }
+
+        if ($advanceAmount <= 0.004) {
+            if ($keep) {
+                $keep->delete();
+            }
+            return;
+        }
+
+        $note = self::EXCEED_APPLIED_MARKER . ' Kiasi kilichozidi kutoka '
+            . ($fromYearLabel ?: 'mwaka uliopita')
+            . ' — TZS ' . number_format($advanceAmount, 0);
+
+        if ($keep) {
+            $keep->paid_amount = round($advanceAmount, 2);
+            $keep->notes = $note;
+            $keep->is_verified = true;
+            $keep->payment_date = $keep->payment_date ?: now()->toDateString();
+            $keep->save();
+            return;
+        }
+
+        PaymentRecord::create([
+            'paymentID' => $payment->paymentID,
+            'feeID' => null,
+            'paid_amount' => round($advanceAmount, 2),
+            'payment_date' => now()->toDateString(),
+            'payment_source' => 'Cash',
+            'payment_by' => 'Parent',
+            'notes' => $note,
+            'is_verified' => true,
+            'received_by' => 'System',
+        ]);
+    }
+
     /**
      * Helper to generate/update a specific student's bill.
      * Single-account fees share one control number; each multi-account fee gets its own.
@@ -955,9 +1190,33 @@ class FeesController extends Controller
             (int) $academicYearID
         );
         $debt = $previousYearBalance['school_fee_balance'] + $previousYearBalance['other_contribution_balance'];
+        $advanceCredit = (float) ($previousYearBalance['advance_credit'] ?? 0);
+
+        $fromYearLabel = null;
+        if ($advanceCredit > 0.004) {
+            $priorPay = Payment::with('academicYear')
+                ->where('studentID', $student->studentID)
+                ->where('schoolID', $schoolID)
+                ->where(function ($q) use ($academicYearID) {
+                    $q->whereNull('academic_yearID')
+                        ->orWhere('academic_yearID', '!=', (int) $academicYearID);
+                })
+                ->where(function ($q) {
+                    $q->whereNull('feeID')->orWhere('feeID', 0);
+                })
+                ->orderByDesc('academic_yearID')
+                ->get()
+                ->first(function ($p) {
+                    return (float) ($p->advance_credit ?? 0) > 0.004
+                        || max(0, (float) $p->amount_paid - (float) $p->amount_required) > 0.004;
+                });
+            if ($priorPay && $priorPay->academicYear) {
+                $fromYearLabel = $priorPay->academicYear->year_name ?: (string) $priorPay->academicYear->year;
+            }
+        }
 
         $primaryPayment = null;
-        if ($singleFees->count() > 0 || $debt > 0) {
+        if ($singleFees->count() > 0 || $debt > 0 || $advanceCredit > 0) {
             $primaryPayment = $this->upsertPaymentBill(
                 $student,
                 $academicYearID,
@@ -965,8 +1224,23 @@ class FeesController extends Controller
                 $enrollmentID,
                 $singleFees,
                 $debt,
-                null
+                null,
+                $advanceCredit
             );
+            if ($primaryPayment) {
+                $this->syncExceedAppliedRecord(
+                    $primaryPayment,
+                    (float) ($primaryPayment->advance_applied ?? 0),
+                    $fromYearLabel
+                );
+                // Roll prior unpaid into this year: fees + deni (e.g. 2M + 1M = 3M)
+                $this->markPriorDebtAsCarried(
+                    (int) $student->studentID,
+                    (int) $schoolID,
+                    (int) $academicYearID,
+                    (float) ($primaryPayment->debt ?? 0)
+                );
+            }
         }
 
         $activeMultiFeeIDs = [];
@@ -1007,7 +1281,52 @@ class FeesController extends Controller
             $this->allocatePayment($studentPayment);
         }
 
-        return $primaryPayment;
+        return $primaryPayment ? $primaryPayment->fresh() : null;
+    }
+
+    /**
+     * Mark prior-year unpaid balances as carried into $targetYearID so they are not
+     * double-counted, while next year's bill keeps debt = fees + deni.
+     */
+    private function markPriorDebtAsCarried(int $studentID, int $schoolID, int $targetYearID, float $debtApplied): void
+    {
+        if ($debtApplied <= 0.004 || !Schema::hasColumn('payments', 'debt_carried_to_yearID')) {
+            return;
+        }
+
+        $remaining = $debtApplied;
+        $priors = Payment::where('studentID', $studentID)
+            ->where('schoolID', $schoolID)
+            ->where(function ($q) use ($targetYearID) {
+                $q->whereNull('academic_yearID')
+                    ->orWhere('academic_yearID', '!=', $targetYearID);
+            })
+            ->orderBy('academic_yearID')
+            ->orderBy('paymentID')
+            ->get();
+
+        foreach ($priors as $prior) {
+            if ($remaining <= 0.004) {
+                break;
+            }
+
+            $carriedTo = (int) ($prior->debt_carried_to_yearID ?? 0);
+            if ($carriedTo > 0 && $carriedTo !== $targetYearID) {
+                continue;
+            }
+
+            $grossUnpaid = max(0, (float) $prior->amount_required - (float) $prior->amount_paid);
+            if ($grossUnpaid <= 0.004) {
+                continue;
+            }
+
+            $take = min($grossUnpaid, $remaining);
+            $prior->debt_carried_amount = round($take, 2);
+            $prior->debt_carried_to_yearID = $targetYearID;
+            $prior->balance = max(0, $grossUnpaid - $take);
+            $prior->save();
+            $remaining -= $take;
+        }
     }
 
 
@@ -2065,6 +2384,8 @@ class FeesController extends Controller
                         'original_total' => $originalTotal,
                         'sponsor_amount' => $sponsorAmount,
                         'prior_years_owed' => $displayPriorDebt,
+                        'advance_credit' => (float) ($payment?->advance_credit ?? $yearPayments->sum('advance_credit') ?? 0),
+                        'advance_applied' => (float) ($payment?->advance_applied ?? $yearPayments->sum('advance_applied') ?? 0),
                         'overall_status' => $aggregatedStatus,
                     ],
                     'payment_status' => $aggregatedStatus,
@@ -2072,6 +2393,8 @@ class FeesController extends Controller
                     'academic_year' => $rowYearLabel,
                     'academic_year_id' => $studentYearID ?: $academicYearID,
                     'prior_years_owed' => $displayPriorDebt,
+                    'advance_credit' => (float) ($payment?->advance_credit ?? $yearPayments->sum('advance_credit') ?? 0),
+                    'advance_applied' => (float) ($payment?->advance_applied ?? $yearPayments->sum('advance_applied') ?? 0),
                 ];
             }
             $totalRequired = 0;
@@ -2154,6 +2477,42 @@ class FeesController extends Controller
         }
 
         try {
+            // Heal / refresh bills so prior unpaid (deni) and exceed credit are applied.
+            $yearsNeedingHeal = Payment::where('studentID', $studentID)
+                ->where('schoolID', $schoolID)
+                ->where(function ($q) {
+                    $q->whereNull('feeID')->orWhere('feeID', 0);
+                })
+                ->where(function ($q) {
+                    $q->where('advance_applied', '>', 0)
+                        ->orWhere('debt', '>', 0);
+                })
+                ->pluck('academic_yearID')
+                ->filter()
+                ->unique()
+                ->values();
+
+            // Also refresh the newest/active enrollment year so deni from past years rolls in
+            $activeEnr = StudentEnrollment::where('studentID', $studentID)
+                ->where('schoolID', $schoolID)
+                ->where('status', 'Active')
+                ->orderByDesc('enrollmentID')
+                ->first();
+            if ($activeEnr && $activeEnr->academic_yearID) {
+                $yearsNeedingHeal = $yearsNeedingHeal
+                    ->push((int) $activeEnr->academic_yearID)
+                    ->unique()
+                    ->values();
+            }
+
+            foreach ($yearsNeedingHeal as $healYearID) {
+                try {
+                    $this->generateStudentBill($student, (int) $healYearID, (int) $schoolID);
+                } catch (\Throwable $healEx) {
+                    Log::warning('Bill heal failed for student ' . $studentID . ' year ' . $healYearID . ': ' . $healEx->getMessage());
+                }
+            }
+
             $enrollments = StudentEnrollment::with(['academicYear', 'classModel', 'subclass'])
                 ->where('studentID', $studentID)
                 ->where('schoolID', $schoolID)
@@ -2202,6 +2561,9 @@ class FeesController extends Controller
                 $amountPaid = (float) $yearPays->sum('amount_paid');
                 $balance = (float) $yearPays->sum('balance');
                 $debt = (float) $yearPays->sum('debt');
+                $debtCarriedAmount = (float) $yearPays->sum('debt_carried_amount');
+                $advanceCredit = (float) $yearPays->sum('advance_credit');
+                $advanceApplied = (float) $yearPays->sum('advance_applied');
                 $paymentStatus = 'No Bill';
                 $controlNumber = null;
                 $paymentID = null;
@@ -2209,9 +2571,17 @@ class FeesController extends Controller
 
                 if ($yearPays->isNotEmpty()) {
                     $source = 'live';
-                    $paymentStatus = $balance <= 0 && $amountPaid > 0
-                        ? ($amountPaid > $amountRequired ? 'Overpaid' : 'Paid')
-                        : ($amountPaid > 0 ? 'Incomplete Payment' : 'Pending');
+                    if ($balance <= 0 && $amountPaid > 0 && $amountPaid > $amountRequired) {
+                        $paymentStatus = 'Overpaid';
+                    } elseif ($balance <= 0 && $debtCarriedAmount > 0.004 && $amountPaid + 0.004 < $amountRequired) {
+                        $paymentStatus = 'Incomplete Payment';
+                    } elseif ($balance <= 0 && $amountPaid > 0) {
+                        $paymentStatus = 'Paid';
+                    } elseif ($amountPaid > 0) {
+                        $paymentStatus = 'Incomplete Payment';
+                    } else {
+                        $paymentStatus = 'Pending';
+                    }
                     $controlNumber = $payment->control_number ?? null;
                     $paymentID = $payment->paymentID ?? null;
                     $multiAccounts = $yearPays->filter(fn ($p) => !empty($p->feeID))->map(function ($mp) use ($feesMap) {
@@ -2225,6 +2595,8 @@ class FeesController extends Controller
                             'amount_required' => (float) $mp->amount_required,
                             'amount_paid' => (float) $mp->amount_paid,
                             'balance' => (float) $mp->balance,
+                            'advance_credit' => (float) ($mp->advance_credit ?? 0),
+                            'advance_applied' => (float) ($mp->advance_applied ?? 0),
                             'payment_status' => $mp->payment_status,
                         ];
                     })->values()->all();
@@ -2235,6 +2607,9 @@ class FeesController extends Controller
                     $amountPaid = (float) ($hist->amount_paid ?? 0);
                     $balance = (float) ($hist->balance ?? 0);
                     $debt = (float) ($hist->debt ?? 0);
+                    $debtCarriedAmount = (float) ($hist->debt_carried_amount ?? 0);
+                    $advanceCredit = (float) ($hist->advance_credit ?? max(0, $amountPaid - $amountRequired));
+                    $advanceApplied = (float) ($hist->advance_applied ?? 0);
                     $paymentStatus = $hist->payment_status ?? 'Archived';
                     $controlNumber = $hist->control_number ?? null;
                 }
@@ -2261,6 +2636,9 @@ class FeesController extends Controller
                     'amount_paid' => $amountPaid,
                     'balance' => $balance,
                     'debt' => $debt,
+                    'debt_carried_amount' => $debtCarriedAmount ?? 0,
+                    'advance_credit' => $advanceCredit,
+                    'advance_applied' => $advanceApplied,
                     'payment_status' => $paymentStatus,
                     'control_number' => $controlNumber,
                     'paymentID' => $paymentID,
@@ -2271,6 +2649,13 @@ class FeesController extends Controller
                     'multi_accounts' => $multiAccounts,
                     'payment' => $payment,
                 ];
+
+                $primaryForExceed = $payment
+                    ?: ($yearPays->first(fn ($p) => empty($p->feeID)) ?: $yearPays->first());
+                $years[array_key_last($years)] = array_merge(
+                    $years[array_key_last($years)],
+                    $this->exceedMetaForPayment($primaryForExceed instanceof Payment ? $primaryForExceed : null, (int) $schoolID)
+                );
 
                 $totalRequired += $amountRequired;
                 $totalPaid += $amountPaid;
@@ -2304,6 +2689,9 @@ class FeesController extends Controller
                     'amount_paid' => (float) $payment->amount_paid,
                     'balance' => (float) $payment->balance,
                     'debt' => (float) ($payment->debt ?? 0),
+                    'debt_carried_amount' => (float) ($payment->debt_carried_amount ?? 0),
+                    'advance_credit' => (float) ($payment->advance_credit ?? max(0, (float) $payment->amount_paid - (float) $payment->amount_required)),
+                    'advance_applied' => (float) ($payment->advance_applied ?? 0),
                     'payment_status' => $payment->payment_status ?: 'Pending',
                     'control_number' => $payment->control_number,
                     'paymentID' => $payment->paymentID,
@@ -2313,6 +2701,11 @@ class FeesController extends Controller
                     'fee_payments' => $payment->fee_payments ?? [],
                     'payment' => $payment,
                 ];
+
+                $years[array_key_last($years)] = array_merge(
+                    $years[array_key_last($years)],
+                    $this->exceedMetaForPayment($payment, (int) $schoolID)
+                );
 
                 $totalRequired += (float) $payment->amount_required;
                 $totalPaid += (float) $payment->amount_paid;
@@ -3789,14 +4182,24 @@ class FeesController extends Controller
 
             // Every recorded payment gets a receipt
             $paymentRecord->refresh();
+            $payment->refresh();
             $receipts = app(\App\Services\PaymentReceiptService::class);
+            $advanceCredit = (float) ($payment->advance_credit ?? 0);
+            $message = 'Payment recorded and allocated.';
+            if ($advanceCredit > 0.004) {
+                $message .= ' Kiasi kilichozidi (Exceed Balance): TZS ' . number_format($advanceCredit, 0) . '.';
+            }
 
             return response()->json([
                 'success' => true,
-                'message' => 'Payment recorded and allocated.',
+                'message' => $message,
                 'receipt_number' => $receipts->numberFor($paymentRecord),
                 'receipt_url' => $receipts->urlFor($paymentRecord),
                 'payment_record' => $paymentRecord,
+                'advance_credit' => $advanceCredit,
+                'advance_applied' => (float) ($payment->advance_applied ?? 0),
+                'payment_status' => $payment->payment_status,
+                'balance' => (float) $payment->balance,
                 'academic_year' => $yearLabel,
                 'academic_year_id' => $payment->academic_yearID,
             ]);
@@ -3804,6 +4207,244 @@ class FeesController extends Controller
         } catch (\Exception $e) {
             DB::rollBack();
             Log::error('Error recording payment: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Push exceed balance (overpayment) onto the next academic year's bill.
+     */
+    public function push_exceed_to_next_year(Request $request)
+    {
+        $userType = Session::get('user_type');
+        $schoolID = Session::get('schoolID');
+        if (!$userType || !$schoolID) {
+            return response()->json(['success' => false, 'message' => 'Access denied'], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'paymentID' => 'required|integer|exists:payments,paymentID',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
+        }
+
+        try {
+            $payment = Payment::where('paymentID', $request->paymentID)
+                ->where('schoolID', $schoolID)
+                ->first();
+            if (!$payment) {
+                return response()->json(['success' => false, 'message' => 'Payment not found'], 404);
+            }
+
+            $this->allocatePayment($payment);
+            $payment->refresh();
+
+            $exceed = (float) ($payment->advance_credit ?? 0);
+            if ($exceed <= 0.004) {
+                return response()->json(['success' => false, 'message' => 'Hakuna kiasi kilichozidi (Exceed Balance) cha kusukuma.'], 422);
+            }
+            if ($payment->advance_disposition === 'refunded') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Kiasi kilichozidi tayari kimerudishwa (refunded).',
+                ], 422);
+            }
+
+            $nextYear = null;
+            if ($payment->advance_target_yearID) {
+                $nextYear = AcademicYear::where('schoolID', $schoolID)
+                    ->where('academic_yearID', (int) $payment->advance_target_yearID)
+                    ->first();
+            }
+            if (!$nextYear) {
+                $nextYear = $this->resolveNextAcademicYear(
+                    (int) $schoolID,
+                    $payment->academic_yearID ? (int) $payment->academic_yearID : null
+                );
+            }
+            if (!$nextYear) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Hakuna academic year ijayo. Fungua mwaka mpya kwanza, au tumia Refund kama mwanafunzi amekamilisha masomo.',
+                ], 422);
+            }
+
+            $student = Student::find($payment->studentID);
+            if (!$student) {
+                return response()->json(['success' => false, 'message' => 'Student not found'], 404);
+            }
+
+            $enrollmentID = app(StudentEnrollmentService::class)->bestEnrollmentIDForYear(
+                $student->studentID,
+                (int) $schoolID,
+                (int) $nextYear->academic_yearID
+            );
+            if (!$enrollmentID) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Mwanafunzi hana enrollment ya mwaka ' . ($nextYear->year_name ?: $nextYear->year)
+                        . '. Enroll / promote kwanza, au tumia Refund (mf. Form 4 / mwaka wa mwisho).',
+                ], 422);
+            }
+
+            DB::beginTransaction();
+            $nextBill = $this->generateStudentBill($student, (int) $nextYear->academic_yearID, (int) $schoolID);
+            if (!$nextBill) {
+                DB::rollBack();
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Imeshindikana kutengeneza bili ya mwaka ujao. Hakikisha darasa/ada zipo.',
+                ], 422);
+            }
+
+            $payment->advance_disposition = 'pushed';
+            $payment->advance_target_yearID = (int) $nextYear->academic_yearID;
+            $payment->advance_disposed_at = now();
+            $payment->save();
+            DB::commit();
+
+            $nextBill->refresh();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Exceed Balance TZS ' . number_format($exceed, 0)
+                    . ' imesukumwa kwenda ' . ($nextYear->year_name ?: $nextYear->year)
+                    . '. Sasa inaonekana kama Paid kwenye mwaka huo.',
+                'exceed_amount' => $exceed,
+                'next_year_id' => (int) $nextYear->academic_yearID,
+                'next_year_label' => $nextYear->year_name ?: (string) $nextYear->year,
+                'next_bill' => [
+                    'paymentID' => $nextBill->paymentID,
+                    'amount_required' => (float) $nextBill->amount_required,
+                    'amount_paid' => (float) $nextBill->amount_paid,
+                    'advance_applied' => (float) ($nextBill->advance_applied ?? 0),
+                    'balance' => (float) $nextBill->balance,
+                ],
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('push_exceed_to_next_year: ' . $e->getMessage());
+            return response()->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
+        }
+    }
+
+    /**
+     * Refund exceed balance to parent (e.g. final-year / Form 4 student).
+     */
+    public function refund_exceed_balance(Request $request)
+    {
+        $userType = Session::get('user_type');
+        $schoolID = Session::get('schoolID');
+        if (!$userType || !$schoolID) {
+            return response()->json(['success' => false, 'message' => 'Access denied'], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'paymentID' => 'required|integer|exists:payments,paymentID',
+            'refund_amount' => 'nullable|numeric|min:0.01',
+            'refund_date' => 'nullable|date',
+            'notes' => 'nullable|string|max:500',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
+        }
+
+        try {
+            $payment = Payment::where('paymentID', $request->paymentID)
+                ->where('schoolID', $schoolID)
+                ->first();
+            if (!$payment) {
+                return response()->json(['success' => false, 'message' => 'Payment not found'], 404);
+            }
+
+            $this->allocatePayment($payment);
+            $payment->refresh();
+
+            $exceed = (float) ($payment->advance_credit ?? 0);
+            if ($exceed <= 0.004) {
+                return response()->json(['success' => false, 'message' => 'Hakuna kiasi kilichozidi cha kurefund.'], 422);
+            }
+            if ($payment->advance_disposition === 'refunded') {
+                return response()->json(['success' => false, 'message' => 'Tayari kimerudishwa (refunded).'], 422);
+            }
+            if ($payment->advance_disposition === 'pushed') {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Kiasi hiki tayari kimesukumwa mwaka ujao. Haiwezi kurefund moja kwa moja.',
+                ], 422);
+            }
+
+            $refundAmount = $request->filled('refund_amount')
+                ? (float) $request->input('refund_amount')
+                : $exceed;
+            if ($refundAmount > $exceed + 0.004) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Refund haiwezi kuzidi Exceed Balance (TZS ' . number_format($exceed, 0) . ').',
+                ], 422);
+            }
+
+            DB::beginTransaction();
+
+            $note = trim((string) $request->input('notes', ''));
+            $refundNote = '[EXCEED REFUND] Kiasi kilichozidi kimerudishwa kwa mzazi'
+                . ($note !== '' ? ' — ' . $note : '');
+
+            $refundRecord = PaymentRecord::create([
+                'paymentID' => $payment->paymentID,
+                'feeID' => null,
+                'paid_amount' => -1 * round($refundAmount, 2),
+                'payment_date' => $request->input('refund_date') ?: now()->toDateString(),
+                'payment_source' => 'Cash',
+                'payment_by' => 'Parent',
+                'reference_number' => $request->input('reference_number'),
+                'notes' => $refundNote,
+                'is_verified' => true,
+            ]);
+
+            $this->allocatePayment($payment);
+            $payment->refresh();
+
+            $payment->advance_disposition = 'refunded';
+            $payment->advance_target_yearID = null;
+            $payment->advance_disposed_at = now();
+            $payment->save();
+
+            DB::commit();
+
+            try {
+                $student = $payment->student;
+                $payerName = $student
+                    ? trim($student->first_name . ' ' . $student->last_name)
+                    : 'Parent/Student';
+                Expense::create([
+                    'schoolID' => $schoolID,
+                    'voucher_number' => 'REF-EXC-' . $payment->paymentID . '-' . now()->format('YmdHis'),
+                    'date' => $request->input('refund_date') ?: now()->toDateString(),
+                    'voucher_type' => 'Payment Voucher',
+                    'expense_category' => 'Fee Refund',
+                    'description' => 'Exceed Balance refund — ' . $payerName . ' (Payment #' . $payment->paymentID . ')',
+                    'amount' => round($refundAmount, 2),
+                    'payment_account' => 'Cash',
+                    'entered_by' => auth()->id() ?? Session::get('userID') ?? 1,
+                    'status' => 'Approved',
+                ]);
+            } catch (\Throwable $ex) {
+                Log::warning('Failed to sync exceed refund to Expense: ' . $ex->getMessage());
+            }
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Refund ya TZS ' . number_format($refundAmount, 0) . ' imefanikiwa (Exceed Balance).',
+                'refund_amount' => $refundAmount,
+                'remaining_exceed' => (float) ($payment->advance_credit ?? 0),
+                'payment_status' => $payment->payment_status,
+                'refund_record_id' => $refundRecord->recordID,
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            Log::error('refund_exceed_balance: ' . $e->getMessage());
             return response()->json(['success' => false, 'message' => 'Error: ' . $e->getMessage()], 500);
         }
     }
@@ -4197,11 +4838,24 @@ class FeesController extends Controller
             $requiredPaid = min((float) $totalPaid, $deadlineTarget);
         }
 
-        $totalBalance = max(0, $payment->amount_required - $totalPaid);
-        
+        $carriedAway = 0.0;
+        if (Schema::hasColumn('payments', 'debt_carried_amount')
+            && (int) ($payment->debt_carried_to_yearID ?? 0) > 0) {
+            $carriedAway = max(0, (float) ($payment->debt_carried_amount ?? 0));
+        }
+        $totalBalance = max(0, (float) $payment->amount_required - (float) $totalPaid - $carriedAway);
+        $advanceCredit = max(0, (float) $totalPaid - (float) $payment->amount_required);
+
         $paymentStatus = 'Pending';
         if ($totalBalance <= 0) {
-            $paymentStatus = $totalPaid > $payment->amount_required ? 'Overpaid' : 'Paid';
+            if ($advanceCredit > 0.004) {
+                $paymentStatus = 'Overpaid';
+            } elseif ($carriedAway > 0.004 && ((float) $totalPaid + 0.004) < (float) $payment->amount_required) {
+                // Unpaid remainder moved to next year — not "Paid" for this year
+                $paymentStatus = 'Incomplete Payment';
+            } else {
+                $paymentStatus = 'Paid';
+            }
         } elseif ($totalPaid > 0) {
             $paymentStatus = 'Incomplete Payment';
         }
@@ -4210,7 +4864,7 @@ class FeesController extends Controller
             ? true
             : ($requiredPaid + 0.00001 >= $deadlineTarget);
 
-        $payment->update([
+        $paymentUpdate = [
             'amount_paid' => $totalPaid,
             'balance' => $totalBalance,
             'required_fees_paid' => $requiredPaid,
@@ -4220,7 +4874,24 @@ class FeesController extends Controller
             'sponsor_balance' => max(0, $payment->sponsor_amount_required - $sponsorPaid),
             'parent_amount_paid' => $parentPaid,
             'parent_balance' => max(0, $payment->parent_amount_required - $parentPaid),
-        ]);
+        ];
+        if (Schema::hasColumn('payments', 'advance_credit')) {
+            $paymentUpdate['advance_credit'] = $advanceCredit;
+        }
+        if (Schema::hasColumn('payments', 'advance_disposition')) {
+            $currentDisposition = $payment->advance_disposition;
+            if ($advanceCredit <= 0.004) {
+                // Surplus cleared (e.g. after refund) — keep refunded marker if set
+                if ($currentDisposition !== 'refunded' && $currentDisposition !== 'pushed') {
+                    $paymentUpdate['advance_disposition'] = null;
+                }
+            } elseif ($currentDisposition === 'refunded' || $currentDisposition === null || $currentDisposition === '') {
+                // Fresh / new surplus after a prior refund becomes available again
+                $paymentUpdate['advance_disposition'] = 'available';
+            }
+        }
+
+        $payment->update($paymentUpdate);
     }
 
     /**

@@ -281,22 +281,57 @@
         display: none !important;
     }
 
-    .sx-teacher-subjects .sx-subjects-toolbar,
-    .sx-teacher-subjects .sx-subject-panel {
+    .sx-teacher-subjects .sx-subjects-toolbar {
         background: #fff !important;
         border: 1px solid #e6e6e6 !important;
         border-radius: 0 !important;
-        box-shadow: 0 1px 4px rgba(0,0,0,0.06) !important;
         border-top: 4px solid #940000 !important;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.05) !important;
+        padding: 1rem 1.15rem;
+        margin-bottom: 1rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.85rem 1.25rem;
+        align-items: flex-end;
+        justify-content: space-between;
     }
-    .sx-teacher-subjects .sx-subjects-toolbar {
-        padding: 0.9rem 1.1rem;
-        margin-bottom: 0.85rem;
+    .sx-teacher-subjects .sx-toolbar-search {
+        flex: 1 1 280px;
+        max-width: 420px;
+    }
+    .sx-teacher-subjects .sx-toolbar-meta {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.55rem;
+        align-items: center;
+    }
+    .sx-teacher-subjects .sx-count-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.45rem 0.75rem;
+        border: 1px solid #e6e6e6;
+        background: #fff5f5;
+        color: #940000 !important;
+        font-size: 0.78rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }
+    .sx-teacher-subjects .sx-hint-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.35rem;
+        padding: 0.45rem 0.75rem;
+        border: 1px solid #eee;
+        background: #fafafa;
+        color: #444 !important;
+        font-size: 0.78rem;
+        font-weight: 700;
     }
     .sx-teacher-subjects .form-label {
         font-size: 0.7rem;
         font-weight: 800;
-        letter-spacing: 0.04em;
+        letter-spacing: 0.05em;
         text-transform: uppercase;
         color: #666 !important;
         margin-bottom: 0.3rem;
@@ -306,88 +341,223 @@
     .sx-teacher-subjects .btn {
         border-radius: 0 !important;
     }
-    .sx-teacher-subjects .form-select,
     .sx-teacher-subjects .form-control {
-        min-height: 42px;
+        min-height: 46px;
         font-weight: 600;
         border: 1px solid #cfcfcf;
+        padding-left: 0.9rem;
     }
-    .sx-teacher-subjects .form-select:focus,
     .sx-teacher-subjects .form-control:focus {
         border-color: #940000;
         box-shadow: 0 0 0 0.18rem rgba(148,0,0,0.12);
     }
-    .sx-teacher-subjects .subject-item { display: none; }
-    .sx-teacher-subjects .subject-item.is-active { display: block; }
-    .sx-teacher-subjects .sx-subject-panel { padding: 1rem 1.1rem; }
-    .sx-teacher-subjects .sx-subject-head {
+    .sx-teacher-subjects #subjectsGrid {
         display: flex;
-        flex-wrap: wrap;
-        justify-content: space-between;
-        gap: 0.75rem;
-        align-items: flex-start;
-        margin-bottom: 0.85rem;
-        padding-bottom: 0.75rem;
-        border-bottom: 1px solid rgba(148,0,0,0.1);
+        flex-direction: column;
+        gap: 0.7rem;
     }
-    .sx-teacher-subjects .sx-subject-title {
-        font-size: 1.05rem;
-        font-weight: 800;
-        color: #940000 !important;
+    .sx-teacher-subjects .subject-item {
+        display: block;
         margin: 0;
     }
+    .sx-teacher-subjects .subject-item.is-search-hidden { display: none !important; }
+    .sx-teacher-subjects .sx-subject-panel,
+    .sx-teacher-subjects .subject-card {
+        background: #fff !important;
+        border: 1px solid #e6e6e6 !important;
+        border-radius: 0 !important;
+        box-shadow: none !important;
+        transform: none !important;
+        padding: 0 !important;
+        overflow: hidden;
+        position: relative;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .sx-teacher-subjects .sx-subject-panel::before {
+        content: "";
+        position: absolute;
+        left: 0; top: 0; bottom: 0;
+        width: 4px;
+        background: #940000;
+    }
+    .sx-teacher-subjects .subject-item.is-open .sx-subject-panel {
+        border-color: #940000 !important;
+        box-shadow: 0 8px 24px rgba(148, 0, 0, 0.08) !important;
+    }
+    .sx-teacher-subjects .sx-subject-head {
+        display: flex;
+        gap: 0.9rem;
+        align-items: center;
+        padding: 1rem 1.1rem 1rem 1.2rem;
+        cursor: pointer;
+        user-select: none;
+        background: #fff;
+        transition: background 0.15s ease;
+    }
+    .sx-teacher-subjects .sx-subject-head:hover {
+        background: #fcf7f7;
+    }
+    .sx-teacher-subjects .subject-item.is-open .sx-subject-head {
+        background: #fff8f8;
+    }
+    .sx-teacher-subjects .sx-subject-avatar {
+        width: 48px;
+        height: 48px;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: #940000;
+        color: #fff !important;
+        font-size: 1rem;
+        font-weight: 800;
+        letter-spacing: 0.02em;
+    }
+    .sx-teacher-subjects .sx-subject-main { flex: 1 1 auto; min-width: 0; }
+    .sx-teacher-subjects .sx-subject-title {
+        font-size: 1.08rem;
+        font-weight: 800;
+        color: #111 !important;
+        margin: 0 0 0.35rem;
+        line-height: 1.25;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 0.4rem;
+    }
+    .sx-teacher-subjects .sx-duo-badge {
+        display: inline-block;
+        background: #940000 !important;
+        color: #fff !important;
+        font-size: 0.62rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        padding: 0.18rem 0.4rem;
+        vertical-align: middle;
+    }
     .sx-teacher-subjects .sx-subject-meta {
-        font-size: 0.84rem;
-        color: #666 !important;
-        margin-top: 0.2rem;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.35rem;
+        margin: 0;
+    }
+    .sx-teacher-subjects .sx-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.25rem;
+        padding: 0.22rem 0.5rem;
+        border: 1px solid #ececec;
+        background: #fafafa;
+        color: #333 !important;
+        font-size: 0.74rem;
+        font-weight: 700;
+        line-height: 1.2;
+    }
+    .sx-teacher-subjects .sx-chip i { color: #940000; font-size: 0.78rem; }
+    .sx-teacher-subjects .sx-chip.is-count {
+        background: #fff5f5;
+        border-color: #f0dada;
+        color: #940000 !important;
+    }
+    .sx-teacher-subjects .sx-paper-row {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.3rem;
+        margin-top: 0.45rem;
+    }
+    .sx-teacher-subjects .sx-paper-row .badge {
+        border-radius: 0 !important;
+        font-weight: 700;
+        font-size: 0.68rem;
+        background: #fff !important;
+        color: #111 !important;
+        border: 1px solid #ddd !important;
+    }
+    .sx-teacher-subjects .sx-subject-toggle {
+        width: 36px;
+        height: 36px;
+        flex-shrink: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #e6e6e6;
+        background: #fff;
+        color: #940000;
+        font-size: 1rem;
+        transition: transform 0.18s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+    .sx-teacher-subjects .subject-item.is-open .sx-subject-toggle {
+        transform: rotate(180deg);
+        background: #940000;
+        border-color: #940000;
+        color: #fff;
+    }
+    .sx-teacher-subjects .sx-action-wrap {
+        display: none;
+        padding: 0 1.1rem 1.1rem 1.2rem;
+        background: linear-gradient(180deg, #fff8f8 0%, #ffffff 42%);
+        border-top: 1px solid #f0e0e0;
+    }
+    .sx-teacher-subjects .subject-item.is-open .sx-action-wrap {
+        display: block;
+        animation: sxSubjectOpen 0.18s ease;
+    }
+    @keyframes sxSubjectOpen {
+        from { opacity: 0; transform: translateY(-4px); }
+        to { opacity: 1; transform: translateY(0); }
+    }
+    .sx-teacher-subjects .sx-actions-label {
+        font-size: 0.68rem;
+        font-weight: 800;
+        letter-spacing: 0.06em;
+        text-transform: uppercase;
+        color: #940000 !important;
+        margin: 0.85rem 0 0.55rem;
     }
     .sx-teacher-subjects .sx-action-grid {
         display: grid;
-        grid-template-columns: repeat(auto-fill, minmax(110px, 1fr));
-        gap: 0.45rem;
+        grid-template-columns: repeat(auto-fill, minmax(148px, 1fr));
+        gap: 0.55rem;
     }
     .sx-teacher-subjects .sx-action-btn {
         display: flex;
         flex-direction: column;
-        align-items: center;
-        justify-content: center;
-        gap: 0.25rem;
-        min-height: 72px;
-        padding: 0.55rem 0.4rem;
+        align-items: flex-start;
+        justify-content: flex-start;
+        gap: 0.4rem;
+        min-height: 88px;
+        padding: 0.85rem 0.9rem;
         border: 1px solid #e6e6e6;
+        border-top: 3px solid #940000;
         background: #fff;
-        color: #940000;
-        font-size: 0.72rem;
+        color: #111;
+        font-size: 0.82rem;
         font-weight: 800;
-        text-align: center;
+        text-align: left;
         cursor: pointer;
+        transition: background 0.15s ease, border-color 0.15s ease, transform 0.12s ease;
     }
     .sx-teacher-subjects .sx-action-btn:hover {
         background: #fcf7f7;
         border-color: #940000;
+        transform: translateY(-1px);
     }
-    .sx-teacher-subjects .sx-action-btn i { font-size: 1.15rem; line-height: 1; }
-    .sx-teacher-subjects .stat-badge { border-radius: 0 !important; }
-    .sx-teacher-subjects .action-icon {
-        border-radius: 0 !important;
+    .sx-teacher-subjects .sx-action-btn i,
+    .sx-teacher-subjects .sx-action-btn .action-icon {
+        color: #940000 !important;
+        font-size: 1.2rem;
+        line-height: 1;
         width: auto;
         height: auto;
         padding: 0;
         background: transparent !important;
+        border-radius: 0 !important;
     }
     .sx-teacher-subjects .action-icon:hover {
         transform: none;
         background: transparent !important;
     }
-    .sx-teacher-subjects .subject-card {
-        box-shadow: none !important;
-        border: none !important;
-        transform: none !important;
-    }
-    .sx-teacher-subjects .subject-card:hover {
-        transform: none !important;
-        box-shadow: none !important;
-    }
+    .sx-teacher-subjects .stat-badge { display: none; }
     html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-teacher-subjects,
     html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-teacher-subjects p,
     html:not([data-sx-theme="dark"]):not([data-bs-theme="dark"]) .sx-teacher-subjects small,
@@ -553,10 +723,17 @@
     html[data-sx-theme="dark"] .sx-teacher-subjects .sx-subjects-toolbar,
     html[data-bs-theme="dark"] .sx-teacher-subjects .sx-subjects-toolbar,
     html[data-sx-theme="dark"] .sx-teacher-subjects .sx-subject-panel,
-    html[data-bs-theme="dark"] .sx-teacher-subjects .sx-subject-panel {
+    html[data-bs-theme="dark"] .sx-teacher-subjects .sx-subject-panel,
+    html[data-sx-theme="dark"] .sx-teacher-subjects .subject-card,
+    html[data-bs-theme="dark"] .sx-teacher-subjects .subject-card,
+    html[data-sx-theme="dark"] .sx-teacher-subjects .sx-subject-head,
+    html[data-bs-theme="dark"] .sx-teacher-subjects .sx-subject-head,
+    html[data-sx-theme="dark"] .sx-teacher-subjects .sx-action-btn,
+    html[data-bs-theme="dark"] .sx-teacher-subjects .sx-action-btn {
         background: #24181c !important;
         border-color: #3a2a2e !important;
         box-shadow: none !important;
+        color: #f3e9eb !important;
     }
     html[data-sx-theme="dark"] .sx-teacher-subjects .form-label,
     html[data-bs-theme="dark"] .sx-teacher-subjects .form-label,
@@ -579,15 +756,44 @@
     }
     html[data-sx-theme="dark"] .sx-teacher-subjects .sx-subject-title,
     html[data-bs-theme="dark"] .sx-teacher-subjects .sx-subject-title {
+        color: #fff !important;
+    }
+    html[data-sx-theme="dark"] .sx-teacher-subjects .sx-chip,
+    html[data-bs-theme="dark"] .sx-teacher-subjects .sx-chip,
+    html[data-sx-theme="dark"] .sx-teacher-subjects .sx-hint-pill,
+    html[data-bs-theme="dark"] .sx-teacher-subjects .sx-hint-pill,
+    html[data-sx-theme="dark"] .sx-teacher-subjects .sx-count-pill,
+    html[data-bs-theme="dark"] .sx-teacher-subjects .sx-count-pill,
+    html[data-sx-theme="dark"] .sx-teacher-subjects .sx-subject-toggle,
+    html[data-bs-theme="dark"] .sx-teacher-subjects .sx-subject-toggle {
+        background: #1c1417 !important;
+        border-color: #4a383c !important;
+        color: #f3e9eb !important;
+    }
+    html[data-sx-theme="dark"] .sx-teacher-subjects .sx-chip.is-count,
+    html[data-bs-theme="dark"] .sx-teacher-subjects .sx-chip.is-count,
+    html[data-sx-theme="dark"] .sx-teacher-subjects .sx-count-pill,
+    html[data-bs-theme="dark"] .sx-teacher-subjects .sx-count-pill {
         color: #ffb4b4 !important;
     }
-    html[data-sx-theme="dark"] .sx-teacher-subjects .sx-subject-meta,
-    html[data-bs-theme="dark"] .sx-teacher-subjects .sx-subject-meta {
-        color: #d7c4c8 !important;
+    html[data-sx-theme="dark"] .sx-teacher-subjects .sx-subject-head:hover,
+    html[data-bs-theme="dark"] .sx-teacher-subjects .sx-subject-head:hover,
+    html[data-sx-theme="dark"] .sx-teacher-subjects .subject-item.is-open .sx-subject-head,
+    html[data-bs-theme="dark"] .sx-teacher-subjects .subject-item.is-open .sx-subject-head,
+    html[data-sx-theme="dark"] .sx-teacher-subjects .sx-action-btn:hover,
+    html[data-bs-theme="dark"] .sx-teacher-subjects .sx-action-btn:hover {
+        background: #2a1c20 !important;
     }
-    html[data-sx-theme="dark"] .sx-teacher-subjects .sx-subject-head,
-    html[data-bs-theme="dark"] .sx-teacher-subjects .sx-subject-head {
-        border-bottom-color: rgba(255, 180, 180, 0.18) !important;
+    html[data-sx-theme="dark"] .sx-teacher-subjects .sx-action-wrap,
+    html[data-bs-theme="dark"] .sx-teacher-subjects .sx-action-wrap {
+        background: #1c1417 !important;
+        border-top-color: #3a2a2e !important;
+    }
+    html[data-sx-theme="dark"] .sx-teacher-subjects .subject-item.is-open .sx-subject-toggle,
+    html[data-bs-theme="dark"] .sx-teacher-subjects .subject-item.is-open .sx-subject-toggle {
+        background: #940000 !important;
+        border-color: #940000 !important;
+        color: #fff !important;
     }
     html[data-sx-theme="dark"] .sx-teacher-subjects .stat-badge,
     html[data-bs-theme="dark"] .sx-teacher-subjects .stat-badge {
@@ -856,44 +1062,33 @@
                 $activeSubjects = ($classSubjects ?? collect())->filter(function ($cs) {
                     return $cs->subject && $cs->subject->status === 'Active' && $cs->status === 'Active';
                 })->values();
-                $firstSubjectId = optional($activeSubjects->first())->class_subjectID;
             @endphp
 
             <div class="sx-subjects-toolbar">
-                <div class="row g-3 align-items-end">
-                    <div class="col-lg-8">
-                        <label class="form-label" for="subjectSelect">{{ __('teacher.subjects.select_subject') }}</label>
-                        <select id="subjectSelect" class="form-select">
-                            @if($activeSubjects->isEmpty())
-                                <option value="">{{ __('teacher.subjects.no_subjects_assigned') }}</option>
-                            @else
-                                @foreach($activeSubjects as $classSubject)
-                                    @php
-                                        $allSubLabel = __('teacher.subjects.all_subclasses');
-                                        $labelClass = $classSubject->subclass
-                                            ? trim((optional(optional($classSubject->subclass)->class)->class_name ?? '') . ' - ' . ($classSubject->subclass->subclass_name ?? ''), ' -')
-                                            : (optional($classSubject->class)->class_name ? (optional($classSubject->class)->class_name . ' - ' . $allSubLabel) : $allSubLabel);
-                                        $optLabel = ($classSubject->subject->subject_name ?? 'N/A')
-                                            . ($classSubject->subject->subject_code ? ' (' . $classSubject->subject->subject_code . ')' : '')
-                                            . ' · ' . $labelClass
-                                            . (!empty($classSubject->is_duo_subject) ? ' · DUO' : '');
-                                    @endphp
-                                    <option value="{{ $classSubject->class_subjectID }}" @selected($classSubject->class_subjectID == $firstSubjectId)>
-                                        {{ $optLabel }}
-                                    </option>
-                                @endforeach
-                            @endif
-                        </select>
+                <div class="sx-toolbar-search">
+                    <label class="form-label" for="subjectSearchInput">{{ __('teacher.subjects.quick_filter') }}</label>
+                    <div class="input-group">
+                        <input type="text" class="form-control" id="subjectSearchInput" placeholder="{{ __('teacher.subjects.filter_placeholder') }}">
+                        <button class="btn btn-outline-secondary" type="button" id="clearSearchBtn" style="display:none;">
+                            <i class="bi bi-x-circle"></i>
+                        </button>
                     </div>
-                    <div class="col-lg-4">
-                        <label class="form-label" for="subjectSearchInput">{{ __('teacher.subjects.quick_filter') }}</label>
-                        <div class="input-group">
-                            <input type="text" class="form-control" id="subjectSearchInput" placeholder="{{ __('teacher.subjects.filter_placeholder') }}">
-                            <button class="btn btn-outline-secondary" type="button" id="clearSearchBtn" style="display:none;">
-                                <i class="bi bi-x-circle"></i>
-                            </button>
-                        </div>
-                    </div>
+                </div>
+                <div class="sx-toolbar-meta">
+                    <span class="sx-count-pill" id="sxSubjectCountPill"
+                          data-label-one="{{ __('teacher.subjects.subject_count_label', ['count' => '__N__']) }}"
+                          data-label-many="{{ __('teacher.subjects.subjects_count_label', ['count' => '__N__']) }}">
+                        <i class="bi bi-journal-bookmark-fill"></i>
+                        <span id="sxSubjectCountText">
+                            {{ $activeSubjects->count() === 1
+                                ? __('teacher.subjects.subject_count_label', ['count' => $activeSubjects->count()])
+                                : __('teacher.subjects.subjects_count_label', ['count' => $activeSubjects->count()]) }}
+                        </span>
+                    </span>
+                    <span class="sx-hint-pill">
+                        <i class="bi bi-hand-index-thumb" style="color:#940000;"></i>
+                        {{ __('teacher.subjects.click_to_open_actions') }}
+                    </span>
                 </div>
             </div>
 
@@ -920,40 +1115,47 @@
                             $studentsLabel = $studentsCount === 1
                                 ? __('teacher.subjects.student_count', ['count' => $studentsCount])
                                 : __('teacher.subjects.students_count', ['count' => $studentsCount]);
+                            $subjectTitle = $classSubject->subject->subject_name ?? 'N/A';
+                            $subjectInitial = mb_strtoupper(mb_substr(trim($subjectTitle), 0, 1));
                         @endphp
-                        <div class="subject-item {{ $classSubject->class_subjectID == $firstSubjectId ? 'is-active' : '' }}"
+                        <div class="subject-item"
                              data-subject-id="{{ $classSubject->class_subjectID }}"
                              data-subject-name="{{ $subjectName }}"
                              data-subject-code="{{ $subjectCode }}"
                              data-class-name="{{ $className }}"
+                             data-display-label="{{ strtolower(($classSubject->subject->subject_name ?? '') . ' ' . ($classSubject->subject->subject_code ?? '') . ' ' . $displayClass) }}"
                              data-main-class="{{ optional(optional($classSubject->subclass)->class)->class_name ?? optional($classSubject->class)->class_name }}"
                              data-is-duo="{{ !empty($classSubject->is_duo_subject) ? '1' : '0' }}">
-                            <div class="sx-subject-panel subject-card card border-0">
-                                <div class="sx-subject-head">
-                                    <div>
+                            <div class="sx-subject-panel subject-card">
+                                <div class="sx-subject-head" role="button" tabindex="0" aria-expanded="false">
+                                    <div class="sx-subject-avatar" aria-hidden="true">{{ $subjectInitial }}</div>
+                                    <div class="sx-subject-main">
                                         <h5 class="sx-subject-title">
-                                            {{ $classSubject->subject->subject_name ?? 'N/A' }}
+                                            {{ $subjectTitle }}
                                             @if(!empty($classSubject->is_duo_subject))
-                                                <span class="badge bg-danger" style="background:#940000 !important;font-size:0.65rem;vertical-align:middle;">DUO</span>
+                                                <span class="sx-duo-badge">DUO</span>
                                             @endif
                                         </h5>
                                         <div class="sx-subject-meta">
                                             @if($classSubject->subject->subject_code)
-                                                {{ __('teacher.subjects.code') }}: {{ $classSubject->subject->subject_code }} ·
+                                                <span class="sx-chip"><i class="bi bi-hash"></i> {{ $classSubject->subject->subject_code }}</span>
                                             @endif
-                                            {{ $displayClass }} ·
-                                            <span class="stat-badge">{{ $studentsLabel }}</span>
+                                            <span class="sx-chip"><i class="bi bi-mortarboard"></i> {{ $displayClass }}</span>
+                                            <span class="sx-chip is-count"><i class="bi bi-people"></i> {{ $studentsLabel }}</span>
                                         </div>
                                         @if(!empty($classSubject->is_duo_subject) && !empty($classSubject->my_assigned_papers) && $classSubject->my_assigned_papers->count())
-                                            <div class="mt-1">
+                                            <div class="sx-paper-row">
                                                 @foreach($classSubject->my_assigned_papers as $paper)
-                                                    <span class="badge bg-light text-dark border me-1">{{ $paper['component_name'] }}</span>
+                                                    <span class="badge">{{ $paper['component_name'] }}</span>
                                                 @endforeach
                                             </div>
                                         @endif
                                     </div>
+                                    <span class="sx-subject-toggle" aria-hidden="true"><i class="bi bi-chevron-down"></i></span>
                                 </div>
 
+                                <div class="sx-action-wrap">
+                                <div class="sx-actions-label">{{ __('teacher.subjects.actions') }}</div>
                                 <div class="sx-action-grid">
                                     <div class="sx-action-btn" role="button" tabindex="0"
                                         data-class-subject-id="{{ $classSubject->class_subjectID }}"
@@ -1006,12 +1208,13 @@
                                     </div>
                                     @endif
                                     @if($classSubject->student_status === 'Optional')
-                                    <div class="sx-action-btn" role="button" tabindex="0">
-                                        <i class="bi bi-person-check action-icon" style="color:#007bff;"
-                                           onclick="openElectionModal({{ $classSubject->class_subjectID }}, '{{ addslashes($classSubject->subject->subject_name) }}', {{ $classSubject->subclassID ?? 0 }})"></i>
+                                    <div class="sx-action-btn" role="button" tabindex="0"
+                                         onclick="openElectionModal({{ $classSubject->class_subjectID }}, '{{ addslashes($classSubject->subject->subject_name) }}', {{ $classSubject->subclassID ?? 0 }})">
+                                        <i class="bi bi-person-check action-icon" style="color:#007bff;"></i>
                                         {{ __('teacher.subjects.election') }}
                                     </div>
                                     @endif
+                                </div>
                                 </div>
                             </div>
                         </div>
@@ -1560,61 +1763,76 @@ jQuery(document).ready(function($) {
     initializeSubjectSearch();
 });
 
-function showSelectedSubjectPanel(subjectId) {
-    jQuery('.subject-item').removeClass('is-active');
-    if (!subjectId) return;
-    jQuery('.subject-item[data-subject-id="' + subjectId + '"]').addClass('is-active');
+function toggleSubjectActions($item, forceOpen) {
+    if (!$item || !$item.length) return;
+    var willOpen = typeof forceOpen === 'boolean' ? forceOpen : !$item.hasClass('is-open');
+    jQuery('.subject-item.is-open').not($item).each(function() {
+        jQuery(this).removeClass('is-open');
+        jQuery(this).find('.sx-subject-head').attr('aria-expanded', 'false');
+    });
+    $item.toggleClass('is-open', willOpen);
+    $item.find('.sx-subject-head').attr('aria-expanded', willOpen ? 'true' : 'false');
 }
 
 function initializeSubjectSearch() {
-    var $select = jQuery('#subjectSelect');
-
-    function filterSelectOptions(term) {
+    function filterSubjectCards(term) {
         term = (term || '').toLowerCase().trim();
-        var firstVisible = null;
-        $select.find('option').each(function() {
-            var text = (jQuery(this).text() || '').toLowerCase();
-            var match = !term || text.indexOf(term) !== -1;
-            jQuery(this).prop('disabled', !match).toggle(match);
-            if (match && firstVisible === null && jQuery(this).val()) {
-                firstVisible = jQuery(this).val();
+        var visible = 0;
+        jQuery('#noResultsMessage').remove();
+        jQuery('.subject-item').each(function() {
+            var $item = jQuery(this);
+            var hay = (
+                ($item.data('display-label') || '') + ' ' +
+                ($item.data('subject-name') || '') + ' ' +
+                ($item.data('subject-code') || '') + ' ' +
+                ($item.data('class-name') || '') + ' ' +
+                ($item.data('main-class') || '')
+            ).toLowerCase();
+            var match = !term || hay.indexOf(term) !== -1;
+            $item.toggleClass('is-search-hidden', !match);
+            if (match) visible++;
+            if (!match) {
+                $item.removeClass('is-open');
+                $item.find('.sx-subject-head').attr('aria-expanded', 'false');
             }
         });
+        var $pill = jQuery('#sxSubjectCountPill');
+        var one = ($pill.data('label-one') || '__N__ subject').replace('__N__', String(visible));
+        var many = ($pill.data('label-many') || '__N__ subjects').replace('__N__', String(visible));
+        jQuery('#sxSubjectCountText').text(visible === 1 ? one : many);
+
         if (term) {
             jQuery('#clearSearchBtn').show();
-            if (firstVisible) {
-                $select.val(firstVisible);
-                showSelectedSubjectPanel(firstVisible);
-            } else {
-                showSelectedSubjectPanel(null);
-                jQuery('#noResultsMessage').remove();
+            if (!visible) {
                 jQuery('#subjectsGrid').append(
-                    '<div id="noResultsMessage" class="alert alert-info text-center mt-2">' +
-                    '<i class="bi bi-info-circle"></i> No subjects match "' + term + '".</div>'
+                    '<div id="noResultsMessage" class="alert alert-info text-center mt-2 mb-0">' +
+                    '<i class="bi bi-info-circle"></i> No subjects match "' + jQuery('<div>').text(term).html() + '".</div>'
                 );
             }
         } else {
             jQuery('#clearSearchBtn').hide();
-            jQuery('#noResultsMessage').remove();
-            $select.find('option').prop('disabled', false).show();
-            showSelectedSubjectPanel($select.val());
         }
     }
 
-    $select.on('change', function() {
-        showSelectedSubjectPanel(jQuery(this).val());
+    jQuery(document).off('click.sxSubjectToggle').on('click.sxSubjectToggle', '.sx-subject-head', function(e) {
+        if (jQuery(e.target).closest('a,button,.sx-action-btn').length) return;
+        toggleSubjectActions(jQuery(this).closest('.subject-item'));
+    });
+    jQuery(document).off('keydown.sxSubjectToggle').on('keydown.sxSubjectToggle', '.sx-subject-head', function(e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            toggleSubjectActions(jQuery(this).closest('.subject-item'));
+        }
     });
 
     jQuery('#subjectSearchInput').on('keyup', function() {
-        filterSelectOptions(jQuery(this).val());
+        filterSubjectCards(jQuery(this).val());
     });
 
     jQuery('#clearSearchBtn').on('click', function() {
         jQuery('#subjectSearchInput').val('');
-        filterSelectOptions('');
+        filterSubjectCards('');
     });
-
-    showSelectedSubjectPanel($select.val());
 }
 
 // Show student photo in larger view

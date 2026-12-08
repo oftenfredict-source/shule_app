@@ -6,9 +6,7 @@
                 <h5 class="modal-title" id="attendanceSmsModalLabel">
                     <i class="bi bi-chat-dots"></i> Send Attendance SMS
                 </h5>
-                <button type="button" class="close text-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
+                <button type="button" class="btn-close btn-close-white" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
                 <div id="attendanceSmsDisabledAlert" class="alert alert-warning d-none">
@@ -107,7 +105,15 @@
         $('#attSmsProgressArea').addClass('d-none');
         $('#attSmsStartBtn').prop('disabled', true);
         $('#attendanceSmsList').empty();
-        $('#attendanceSmsModal').modal('show');
+        if (typeof window.sxShowModal === 'function') {
+            window.sxShowModal('#attendanceSmsModal');
+        } else if (window.bootstrap && bootstrap.Modal) {
+            bootstrap.Modal.getOrCreateInstance(document.getElementById('attendanceSmsModal')).show();
+        } else if (window.jQuery && jQuery.fn && typeof jQuery.fn.modal === 'function') {
+            jQuery('#attendanceSmsModal').modal('show');
+        } else {
+            $('#attendanceSmsModal').modal('show');
+        }
 
         const params = {};
         if (attSmsContext.subclassID) params.subclassID = attSmsContext.subclassID;

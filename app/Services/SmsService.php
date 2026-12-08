@@ -56,20 +56,33 @@ class SmsService
      * @param int|null $schoolID Optional school ID (falls back to session('schoolID'))
      * @return array Response with success status and message
      */
-    public function sendSms($phoneNumber, $message, $senderID = null, $schoolID = null)
+    public function sendSms($phoneNumber, $message, $senderID = null, $schoolID = null, array $meta = [])
     {
+        $resolvedSchoolID = null;
+        $normalizedPhone = null;
         try {
             $resolvedSchoolID = $schoolID ?: session('schoolID');
             $school = null;
+            $source = isset($meta['source']) ? substr((string) $meta['source'], 0, 50) : null;
 
             if ($resolvedSchoolID) {
                 $school = \App\Models\School::find($resolvedSchoolID);
                 if ($school && !$school->isSmsEnabled()) {
                     Log::info("SmsService: SMS blocked - disabled for school {$resolvedSchoolID}");
+                    $this->logUsage($resolvedSchoolID, 'blocked', $source, null);
                     return [
                         'success' => false,
                         'message' => 'SMS is disabled for this school.',
                         'disabled' => true,
+                    ];
+                }
+                if ($school && !$school->hasSmsQuotaRemaining()) {
+                    Log::info("SmsService: SMS blocked - yearly quota reached for school {$resolvedSchoolID}");
+                    $this->logUsage($resolvedSchoolID, 'blocked', $source, null);
+                    return [
+                        'success' => false,
+                        'message' => 'Yearly SMS quota reached for this school.',
+                        'quota_exceeded' => true,
                     ];
                 }
             }
@@ -106,6 +119,7 @@ class SmsService
             }
             // 3. Prepend 255 (gateway expects 2557XXXXXXXX or 2556XXXXXXXX)
             $phoneNumber = '255' . $phoneNumber;
+            $normalizedPhone = $phoneNumber;
 
             // Log the attempt for debugging (mask part of the phone for privacy)
             $maskedPhone = substr($phoneNumber, 0, 5) . '...' . substr($phoneNumber, -3);
@@ -140,6 +154,7 @@ class SmsService
 
             if ($error) {
                 Log::error("SmsService CURL Error: {$error}");
+                $this->logUsage($resolvedSchoolID, 'failed', $source, $normalizedPhone);
                 return [
                     'success' => false,
                     'message' => 'CURL Connection error: ' . $error,
@@ -173,6 +188,8 @@ class SmsService
                 Log::info("SmsService: SMS sent successfully. Raw Response: " . $response);
             }
 
+            $this->logUsage($resolvedSchoolID, $isSuccess ? 'sent' : 'failed', $source, $normalizedPhone);
+
             return [
                 'success'    => $isSuccess,
                 'message'    => $errorMessage,
@@ -183,10 +200,29 @@ class SmsService
 
         } catch (\Exception $e) {
             Log::error("SmsService Exception: " . $e->getMessage());
+            $this->logUsage($resolvedSchoolID ?? ($schoolID ?: session('schoolID')), 'failed', $meta['source'] ?? null, $normalizedPhone);
             return [
                 'success' => false,
                 'message' => 'Exception: ' . $e->getMessage()
             ];
+        }
+    }
+
+    private function logUsage($schoolID, string $status, ?string $source = null, ?string $phone = null): void
+    {
+        try {
+            if (!$schoolID) {
+                return;
+            }
+            \App\Models\SmsUsageLog::create([
+                'schoolID' => (int) $schoolID,
+                'status' => $status,
+                'source' => $source ? substr((string) $source, 0, 50) : null,
+                'recipient_phone' => $phone ? substr((string) $phone, 0, 20) : null,
+                'created_at' => now(),
+            ]);
+        } catch (\Throwable $e) {
+            Log::warning('SmsService: failed to write usage log: ' . $e->getMessage());
         }
     }
 

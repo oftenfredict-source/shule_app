@@ -24,6 +24,13 @@ class Payment extends Model
         'amount_paid',
         'balance',
         'debt', // NEW
+        'debt_carried_amount', // Unpaid portion transferred to a later year
+        'debt_carried_to_yearID',
+        'advance_credit', // Surplus carried to next year
+        'advance_applied', // Prior-year advance applied to this bill
+        'advance_disposition', // available|pushed|refunded
+        'advance_target_yearID',
+        'advance_disposed_at',
         'required_fees_amount', // NEW
         'required_fees_paid', // NEW
         'can_start_school', // NEW
@@ -46,6 +53,10 @@ class Payment extends Model
         'amount_paid' => 'decimal:2',
         'balance' => 'decimal:2',
         'debt' => 'decimal:2',
+        'debt_carried_amount' => 'decimal:2',
+        'advance_credit' => 'decimal:2',
+        'advance_applied' => 'decimal:2',
+        'advance_disposed_at' => 'datetime',
         'required_fees_amount' => 'decimal:2',
         'required_fees_paid' => 'decimal:2',
         'can_start_school' => 'boolean',
