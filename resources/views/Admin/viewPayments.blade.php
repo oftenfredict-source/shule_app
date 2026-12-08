@@ -1834,6 +1834,14 @@
                     <div class="col-6 col-md">
                         <div class="card border-0 stat-card-accent h-100">
                             <div class="card-body p-2 text-center">
+                                <small class="text-muted d-block mb-1 font-weight-bold" style="font-size: 0.75rem;">Deadline Paid</small>
+                                <h6 class="mb-0 text-dark fw-bold" id="view_deadline_progress">-</h6>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md">
+                        <div class="card border-0 stat-card-accent h-100">
+                            <div class="card-body p-2 text-center">
                                 <small class="text-muted d-block mb-1 font-weight-bold" style="font-size: 0.75rem;">Exceed Applied</small>
                                 <h6 class="mb-0 text-success fw-bold" id="view_advance_applied">0.00</h6>
                             </div>
@@ -2146,7 +2154,7 @@
                 </div>
                 <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form id="recordPaymentForm">
+            <form id="recordPaymentForm" enctype="multipart/form-data">
                 @csrf
                 <input type="hidden" name="paymentID" id="record_payment_id">
                 <div class="modal-body">
@@ -2228,8 +2236,18 @@
                             </div>
                             <div class="col-md-6" id="record_bank_name_container" style="display: none;">
                                 <label class="form-label" for="record_bank_name">Bank Name <span class="sx-rec-req">*</span></label>
-                                <input type="text" name="bank_name" id="record_bank_name" class="form-control" placeholder="e.g., CRDB Bank, NMB Bank">
-                                <div class="sx-rec-help">Enter bank name</div>
+                                <select name="bank_name" id="record_bank_name" class="form-select" data-placeholder="Search bank...">
+                                    <option value=""></option>
+                                    @foreach(($banks ?? collect()) as $bank)
+                                        <option value="{{ $bank->bank_name }}">{{ $bank->bank_name }}@if(!empty($bank->bank_code)) ({{ $bank->bank_code }})@endif</option>
+                                    @endforeach
+                                    <option value="__other__">Other</option>
+                                </select>
+                                <div id="record_bank_other_wrap" class="mt-2" style="display: none;">
+                                    <input type="text" id="record_bank_other" class="form-control" maxlength="200" placeholder="Andika jina la bank...">
+                                    <div class="sx-rec-help">Andika jina la bank (custom)</div>
+                                </div>
+                                <div class="sx-rec-help" id="record_bank_help">Chagua bank au Other kwa custom</div>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label" for="record_paid_amount">Paid Amount (TZS) <span class="sx-rec-req">*</span></label>
@@ -2245,6 +2263,11 @@
                                 <label class="form-label" for="record_payment_date">Payment Date <span class="sx-rec-req">*</span></label>
                                 <input type="date" name="payment_date" id="record_payment_date" class="form-control" required>
                                 <div class="sx-rec-help">Date when payment was made</div>
+                            </div>
+                            <div class="col-md-6" id="record_payment_slip_container" style="display: none;">
+                                <label class="form-label" for="record_payment_slip">Upload Risiti / Bank Slip</label>
+                                <input type="file" name="payment_slip" id="record_payment_slip" class="form-control" accept=".jpg,.jpeg,.png,.pdf,image/jpeg,image/png,application/pdf">
+                                <div class="sx-rec-help">JPG, PNG au PDF (max 5MB)</div>
                             </div>
                             <div class="col-12">
                                 <label class="form-label" for="record_notes">Notes</label>
@@ -2499,8 +2522,26 @@
 </div>
 @endsection
 
+@push('styles')
+<link href="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/css/select2.min.css" rel="stylesheet" />
+<link href="https://cdn.jsdelivr.net/npm/select2-bootstrap-5-theme@1.3.0/dist/select2-bootstrap-5-theme.min.css" rel="stylesheet" />
+<style>
+    #recordPaymentModal .select2-container { width: 100% !important; }
+    #recordPaymentModal .select2-container--default .select2-selection--single {
+        min-height: 38px; border-radius: 0 !important; border-color: #ced4da;
+    }
+    #recordPaymentModal .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 36px; color: #000;
+    }
+    #recordPaymentModal .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 36px;
+    }
+</style>
+@endpush
+
 @push('scripts')
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
 <script>
 (function() {
     [
@@ -2735,6 +2776,16 @@
         @endphp
         var headerAcademicYearID = {!! json_encode($__vpDefaultAyId) !!};
         var headerAcademicYearLabel = {!! json_encode($__vpDefaultAyLabel) !!};
+        var sxStorageBaseUrl = {!! json_encode(rtrim(asset('storage'), '/')) !!};
+
+        function recordSlipUrl(record) {
+            if (!record) return null;
+            if (record.slip_url) return record.slip_url;
+            if (record.slip_path) {
+                return sxStorageBaseUrl + '/' + String(record.slip_path).replace(/^\/+/, '');
+            }
+            return null;
+        }
 
         function paymentIsMobile() {
             return window.matchMedia('(max-width: 767.98px)').matches;
@@ -3060,11 +3111,6 @@
             if (overallStatus === 'Paid' || overallStatus === 'Overpaid') statusCls += ' is-paid';
             else if ((overallStatus + '').indexOf('Incomplete') !== -1 || overallStatus === 'Partial' || overallStatus === 'Pending') statusCls += ' is-warn';
 
-            var notes = '';
-            var priorOwed = parseFloat(item.prior_years_owed || totals.prior_years_owed || 0);
-            if (priorOwed > 0) {
-                notes += '<span class="sx-pay-note">Prev years ' + priorOwed.toLocaleString() + '/=</span>';
-            }
             var deadlineRequired = parseFloat(totals.required_amount || 0);
             var deadlinePaid = parseFloat(totals.required_paid || 0);
             var deadlineMet = !!totals.deadline_met;
@@ -3077,9 +3123,6 @@
                 deadlineMet = deadlinePaid + 0.00001 >= deadlineRequired;
             } else {
                 deadlineMet = true;
-            }
-            if (deadlineRequired > 0 && !deadlineMet) {
-                notes += '<span class="sx-pay-note">Deadline ' + deadlinePaid.toLocaleString() + ' / ' + deadlineRequired.toLocaleString() + '</span>';
             }
 
             var deadlineOverdue = item.focus_fee
@@ -3095,7 +3138,7 @@
                 '<td data-label="Type">' + colType + '</td>' +
                 '<td data-label="Required" class="text-end"><span class="sx-pay-amt">' + required.toLocaleString() + '/=</span></td>' +
                 '<td data-label="Paid" class="text-end"><span class="sx-pay-amt">' + paid.toLocaleString() + '/=</span></td>' +
-                '<td data-label="Balance" class="text-end"><span class="sx-pay-amt is-balance">' + balance.toLocaleString() + '/=</span>' + notes + '</td>' +
+                '<td data-label="Balance" class="text-end"><span class="sx-pay-amt is-balance">' + balance.toLocaleString() + '/=</span></td>' +
                 '<td data-label="Status"><span class="' + statusCls + '">' + overallStatus + '</span></td>' +
                 '<td data-label="Actions" class="text-end payment-actions-cell">' + buildPaymentActionsDropdown(item, isClosedYear) + '</td>' +
                 '</tr>';
@@ -3118,7 +3161,6 @@
             var enrStatus = student.enrollment_status || '';
             var promoLabel = student.promotion_status_label || student.promotion_status || '';
             var overallStatus = totals.overall_status || 'Pending';
-            var priorOwed = parseFloat(item.prior_years_owed || totals.prior_years_owed || 0);
 
             var photoBlock = student.photo
                 ? '<img src="' + student.photo + '" alt="" onerror="this.style.display=\'none\'; this.nextElementSibling.style.display=\'flex\';">' +
@@ -3163,12 +3205,6 @@
                             '<div class="d-flex justify-content-between"><span>Required</span><strong>' + parseFloat(totals.total_required || 0).toLocaleString() + '/=</strong></div>' +
                             '<div class="d-flex justify-content-between"><span>Paid</span><strong>' + parseFloat(totals.total_paid || 0).toLocaleString() + '/=</strong></div>' +
                             '<div class="d-flex justify-content-between"><span>Balance</span><strong style="color:#940000 !important;">' + parseFloat(totals.total_balance || 0).toLocaleString() + '/=</strong></div>' +
-                            (function() {
-                                if (drCheck <= 0 || metCheck) return '';
-                                return '<div class="small mt-1" style="color:#dc3545 !important;"><i class="bi bi-clock-history"></i> Deadline: ' +
-                                    dpCheck.toLocaleString() + ' / ' + drCheck.toLocaleString() + '</div>';
-                            })() +
-                            (priorOwed > 0 ? '<div class="small mt-1"><i class="bi bi-exclamation-triangle"></i> Prev years: ' + priorOwed.toLocaleString() + '/=</div>' : '') +
                             '<div class="mt-1"><span class="badge" style="background:#f5f5f5;color:#000;border:1px solid #ddd;">' + overallStatus + '</span></div>' +
                         '</div>' +
                         '<div class="payment-student-widget-actions">' +
@@ -4433,6 +4469,29 @@
             $('#view_bill_balance').text(currentBillBalance.toLocaleString() + '/=');
             $('#view_total_fee_required').text(totalRequired.toLocaleString() + '/=');
             $('#view_old_debt').text(oldDebt.toLocaleString() + '/=');
+            var deadlineRequired = parseFloat(totals.required_amount || 0);
+            var deadlinePaid = parseFloat(totals.required_paid || 0);
+            if (multiAccounts && multiAccounts.length) {
+                deadlineRequired = 0;
+                deadlinePaid = 0;
+                multiAccounts.forEach(function(ma) {
+                    deadlineRequired += parseFloat(ma.deadline_required || 0);
+                    deadlinePaid += parseFloat(ma.deadline_paid || 0);
+                });
+            }
+            if (deadlineRequired > 0) {
+                var deadlineMetNow = deadlinePaid + 0.00001 >= deadlineRequired;
+                $('#view_deadline_progress')
+                    .text(deadlinePaid.toLocaleString() + ' / ' + deadlineRequired.toLocaleString())
+                    .toggleClass('text-danger', !deadlineMetNow)
+                    .toggleClass('text-success', deadlineMetNow)
+                    .toggleClass('text-dark', false);
+            } else {
+                $('#view_deadline_progress')
+                    .text('-')
+                    .removeClass('text-danger text-success')
+                    .addClass('text-dark');
+            }
             $('#view_advance_applied').text(advanceApplied.toLocaleString() + '/=');
             $('#view_advance_credit').text(advanceCredit.toLocaleString() + '/=');
             $('#view_total_outstanding').text(totalOutstanding.toLocaleString() + '/=');
@@ -4699,7 +4758,7 @@
                 }
                 let html = '<div class="table-responsive"><table class="table table-sm table-bordered table-hover mb-0">';
                 html += '<thead class="bg-light"><tr>';
-                html += '<th>Date</th><th class="text-end">Amount (TZS)</th><th>Method</th><th>Reference</th>';
+                html += '<th>Date</th><th class="text-end">Amount (TZS)</th><th>Method</th><th>Reference</th><th>Slip</th>';
                 html += '<th class="text-center">Status</th><th class="text-center">Actions</th>';
                 html += '</tr></thead><tbody>';
 
@@ -4720,6 +4779,14 @@
                     html += '<td class="text-end fw-bold text-success">' + parseFloat(record.paid_amount || 0).toLocaleString() + '/=</td>';
                     html += '<td><span class="badge ' + (record.payment_source === 'Bank' ? 'bg-primary' : 'bg-success') + '">' + (record.payment_source || 'N/A') + '</span></td>';
                     html += '<td>' + (record.reference_number || 'N/A') + '</td>';
+                    html += '<td class="text-center">';
+                    var slipLink = recordSlipUrl(record);
+                    if (slipLink) {
+                        html += '<a href="' + slipLink + '" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary" title="View slip"><i class="bi bi-file-earmark-image"></i></a>';
+                    } else {
+                        html += '<span class="text-muted">-</span>';
+                    }
+                    html += '</td>';
                     html += '<td class="text-center">';
                     html += isVerified
                         ? '<span class="badge bg-success" title="Verified"><i class="bi bi-patch-check-fill"></i></span>'
@@ -5193,7 +5260,8 @@
             $('#record_payment_date').val(new Date().toISOString().split('T')[0]);
             $('#record_payment_source').val('Cash');
             $('#record_payment_by').val('Parent');
-            $('#record_bank_name').val('');
+            $('#record_payment_slip').val('');
+            resetRecordBankFields();
             $('#record_notes').val(academicYearLabel ? ('[Academic Year: ' + academicYearLabel + '] ') : '');
 
             if (isSponsored === 'yes') {
@@ -5268,7 +5336,8 @@
             $('#record_payment_date').val(new Date().toISOString().split('T')[0]);
             $('#record_payment_source').val('Cash');
             $('#record_payment_by').val('Parent');
-            $('#record_bank_name').val('');
+            $('#record_payment_slip').val('');
+            resetRecordBankFields();
             $('#record_notes').val(academicYearLabel ? ('[Academic Year: ' + academicYearLabel + '] ') : '');
 
             if (isSponsored === 'yes') {
@@ -5480,6 +5549,47 @@
             }
         });
 
+        function initRecordBankSelect() {
+            const $bank = $('#record_bank_name');
+            if (!$bank.length || typeof $.fn.select2 !== 'function') {
+                return;
+            }
+            if ($bank.hasClass('select2-hidden-accessible')) {
+                $bank.select2('destroy');
+            }
+            $bank.select2({
+                theme: 'bootstrap-5',
+                width: '100%',
+                placeholder: $bank.data('placeholder') || 'Search bank...',
+                allowClear: true,
+                dropdownParent: $('#recordPaymentModal')
+            });
+        }
+
+        function toggleRecordBankOther() {
+            const selected = $('#record_bank_name').val();
+            const $wrap = $('#record_bank_other_wrap');
+            const $other = $('#record_bank_other');
+            if (selected === '__other__') {
+                $wrap.show();
+                $other.prop('required', true).focus();
+            } else {
+                $wrap.hide();
+                $other.prop('required', false).val('');
+            }
+        }
+
+        function resetRecordBankFields() {
+            const $bank = $('#record_bank_name');
+            if ($bank.hasClass('select2-hidden-accessible')) {
+                $bank.val(null).trigger('change');
+            } else {
+                $bank.val('');
+            }
+            $('#record_bank_other').val('').prop('required', false);
+            $('#record_bank_other_wrap').hide();
+        }
+
         // Toggle payment method fields
         function togglePaymentMethodFields(paymentMethod) {
             const referenceField = $('#record_reference_number');
@@ -5487,23 +5597,30 @@
             const referenceRequired = $('#record_reference_required');
             const bankNameContainer = $('#record_bank_name_container');
             const bankNameField = $('#record_bank_name');
+            const slipContainer = $('#record_payment_slip_container');
+            const slipField = $('#record_payment_slip');
             
             if (paymentMethod === 'Bank') {
-                // Bank: Reference number required, show bank name
+                // Bank: Reference number required, show bank name + slip upload
                 referenceContainer.show();
                 referenceField.prop('required', true);
                 referenceRequired.show();
                 bankNameContainer.show();
                 bankNameField.prop('required', true);
+                slipContainer.show();
+                initRecordBankSelect();
+                toggleRecordBankOther();
             } else {
-                // Cash: Reference number hidden completely, hide bank name
+                // Cash: Reference number hidden completely, hide bank name + slip
                 referenceContainer.hide();
                 referenceField.prop('required', false);
                 referenceField.val(''); // Clear value
                 referenceRequired.hide();
                 bankNameContainer.hide();
                 bankNameField.prop('required', false);
-                bankNameField.val('');
+                resetRecordBankFields();
+                slipContainer.hide();
+                slipField.val('');
             }
         }
         
@@ -5513,12 +5630,36 @@
             togglePaymentMethodFields(paymentMethod);
         });
 
+        $(document).on('change', '#record_bank_name', function() {
+            toggleRecordBankOther();
+        });
+
         // Record Payment Form Submission
         $(document).on('submit', '#recordPaymentForm', function(e) {
             e.preventDefault();
             
-            const formData = $(this).serialize();
-            const submitBtn = $(this).find('button[type="submit"]');
+            const formEl = this;
+            const bankSelectVal = $('#record_bank_name').val();
+            const customBank = ($('#record_bank_other').val() || '').trim();
+
+            if ($('#record_payment_source').val() === 'Bank') {
+                if (!bankSelectVal) {
+                    Swal.fire({ icon: 'error', title: 'Bank Name required', text: 'Chagua bank au Other.', confirmButtonColor: '#940000' });
+                    return;
+                }
+                if (bankSelectVal === '__other__' && !customBank) {
+                    Swal.fire({ icon: 'error', title: 'Custom bank required', text: 'Andika jina la bank.', confirmButtonColor: '#940000' });
+                    $('#record_bank_other').focus();
+                    return;
+                }
+            }
+
+            const formData = new FormData(formEl);
+            if (bankSelectVal === '__other__') {
+                formData.set('bank_name', customBank);
+            }
+
+            const submitBtn = $(formEl).find('button[type="submit"]');
             const originalText = submitBtn.html();
             
             submitBtn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Recording...');
@@ -5527,6 +5668,8 @@
                 url: '/record_payment',
                 method: 'POST',
                 data: formData,
+                processData: false,
+                contentType: false,
                 success: function(response) {
                     if (response.success) {
                         // Every payment gets a receipt: offer to print it right away
@@ -5632,6 +5775,7 @@
                             html += '<th>Payment Method</th>';
                             html += '<th>Paid By</th>';
                             html += '<th>Reference Number</th>';
+                            html += '<th>Slip</th>';
                             html += '<th>Status</th>';
                             html += '<th>Notes</th>';
                             html += '<th class="text-center">Actions</th>';
@@ -5650,6 +5794,14 @@
                                 html += '<td><span class="badge ' + (record.payment_source === 'Bank' ? 'bg-primary' : 'bg-success') + '">' + (record.payment_source || 'N/A') + '</span></td>';
                                 html += '<td><span class="badge ' + (record.payment_by === 'Sponsor' ? 'bg-info' : 'bg-light text-dark border') + '">' + (record.payment_by || 'Parent') + '</span></td>';
                                 html += '<td>' + (record.reference_number || 'N/A') + '</td>';
+                                html += '<td class="text-center">';
+                                var slipLink = recordSlipUrl(record);
+                                if (slipLink) {
+                                    html += '<a href="' + slipLink + '" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary" title="View bank slip"><i class="bi bi-file-earmark-image"></i></a>';
+                                } else {
+                                    html += '<span class="text-muted">-</span>';
+                                }
+                                html += '</td>';
                                 html += '<td class="text-center">';
                                 if (record.is_verified) {
                                     html += '<span class="badge bg-success" title="Verified"><i class="bi bi-patch-check-fill"></i> Verified</span>';

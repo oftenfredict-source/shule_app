@@ -14,6 +14,8 @@ use App\Services\SelectedAcademicYearService;
 use App\Services\StudentEnrollmentService;
 use App\Services\StudentMoveService;
 use App\Support\SafeErrorMessage;
+use App\Support\ParentPhone;
+use App\Support\ParentUserAccount;
 use App\Services\SmsService;
 use App\Services\ZKTecoService;
 use App\Libraries\ZKLib;
@@ -593,9 +595,22 @@ class ManageStudentController extends Controller
                 'parentID' => $student->parentID,
                 'subclassID' => $student->subclassID,
                 'old_subclassID' => $student->old_subclassID,
-                'parent_name' => $student->parent ?
-                    $student->parent->first_name . ' ' . $student->parent->last_name : 'Not Assigned',
+                'parent_name' => $student->parent
+                    ? trim(($student->parent->first_name ?? '') . ' ' . ($student->parent->middle_name ?? '') . ' ' . ($student->parent->last_name ?? ''))
+                    : 'Not Assigned',
+                'parent_first_name' => $student->parent->first_name ?? null,
+                'parent_middle_name' => $student->parent->middle_name ?? null,
+                'parent_last_name' => $student->parent->last_name ?? null,
                 'parent_phone' => $student->parent ? $student->parent->phone : null,
+                'parent_email' => $student->parent ? ($student->parent->email ?? null) : null,
+                'parent_occupation' => $student->parent->occupation ?? null,
+                'parent_address' => $student->parent->address ?? null,
+                'parent_photo' => ($student->parent && $student->parent->photo)
+                    ? asset('userImages/' . $student->parent->photo)
+                    : null,
+                'parent_relationship' => $student->parent
+                    ? ($student->parent->relationship_to_student ?? 'Parent/Guardian')
+                    : null,
                 'photo' => $studentImgPath,
                 // Additional fields
                 'birth_certificate_number' => $student->birth_certificate_number,
@@ -677,8 +692,16 @@ class ManageStudentController extends Controller
             'date_of_birth' => 'nullable|date',
             'admission_date' => 'nullable|date',
             'parentID' => 'nullable|exists:parents,parentID',
+            'parent_phone' => 'nullable|string|max:20',
+            'parent_first_name' => 'nullable|string|max:100',
+            'parent_middle_name' => 'nullable|string|max:100',
+            'parent_last_name' => 'nullable|string|max:100',
+            'parent_relationship' => 'nullable|string|max:100',
+            'parent_occupation' => 'nullable|string|max:150',
+            'parent_email' => 'nullable|email|max:150',
+            'parent_address' => 'nullable|string|max:255',
             'address' => 'nullable|string|max:255',
-            'status' => 'nullable|in:Active,Transferred,Graduated,Inactive',
+            'status' => 'nullable|in:Active,Transferred,Graduated,Inactive,Applied',
             'photo' => 'nullable|image|mimes:jpg,jpeg,png|max:10240',
             'subclassID' => 'nullable|exists:subclasses,subclassID',
             'sponsor_id' => 'nullable|exists:sponsors,sponsorID',
@@ -758,6 +781,124 @@ class ManageStudentController extends Controller
                 $request->file('photo')->move($uploadPath, $imageName);
             }
 
+            // Resolve parent: update existing, switch parentID, or create/link by phone
+            $resolvedParentID = $request->filled('parentID') ? (int) $request->parentID : null;
+            $updateParentDetails = $request->boolean('update_parent_details');
+
+            if ($resolvedParentID) {
+                $existingParent = ParentModel::where('parentID', $resolvedParentID)
+                    ->where('schoolID', $schoolID)
+                    ->first();
+                if (!$existingParent) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Selected parent not found in this school.'
+                    ], 404);
+                }
+
+                // Edit current/selected parent details (names, phone, etc.)
+                if ($updateParentDetails || $request->filled('parent_first_name') || $request->filled('parent_phone')) {
+                    $phone = ParentPhone::normalize($request->parent_phone);
+                    if ($phone) {
+                        $phoneOwner = ParentPhone::findInSchool((int) $schoolID, $phone);
+                        if ($phoneOwner && (int) $phoneOwner->parentID !== $resolvedParentID) {
+                            return response()->json([
+                                'success' => false,
+                                'message' => 'This phone number already belongs to another parent in this school.',
+                                'errors' => [
+                                    'parent_phone' => ['This phone number already belongs to another parent in this school.']
+                                ]
+                            ], 422);
+                        }
+                        $inOtherSchool = ParentPhone::findAnywhere($phone, (int) $schoolID);
+                        if ($inOtherSchool) {
+                            return response()->json([
+                                'success' => false,
+                                'message' => 'This phone number already exists in another school. Please try another number.',
+                                'errors' => [
+                                    'parent_phone' => ['This phone number already exists in another school.']
+                                ]
+                            ], 422);
+                        }
+                    }
+
+                    $parentUpdate = [
+                        'first_name' => $request->parent_first_name ?: $existingParent->first_name,
+                        'middle_name' => $request->parent_middle_name ?: null,
+                        'last_name' => $request->parent_last_name ?: $existingParent->last_name,
+                        'occupation' => $request->parent_occupation ?: null,
+                        'address' => $request->parent_address ?: null,
+                        'email' => $request->parent_email ?: null,
+                    ];
+                    if ($phone) {
+                        $parentUpdate['phone'] = $phone;
+                    }
+                    if (Schema::hasColumn('parents', 'relationship_to_student')) {
+                        $parentUpdate['relationship_to_student'] = $request->parent_relationship
+                            ?: ($existingParent->relationship_to_student ?? null);
+                    }
+
+                    $existingParent->update($parentUpdate);
+
+                    try {
+                        ParentUserAccount::ensure($existingParent->fresh());
+                    } catch (\Throwable $e) {
+                        Log::warning('Parent user account ensure failed on student edit: ' . $e->getMessage());
+                    }
+                }
+            } elseif ($request->filled('parent_phone') || $request->filled('parent_first_name')) {
+                $phone = ParentPhone::normalize($request->parent_phone);
+                $parent = $phone ? ParentPhone::findInSchool((int) $schoolID, $phone) : null;
+
+                if (!$parent && $phone) {
+                    $inOtherSchool = ParentPhone::findAnywhere($phone, (int) $schoolID);
+                    if ($inOtherSchool) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'This phone number already exists in another school. Please try another number.',
+                            'errors' => [
+                                'parent_phone' => ['This phone number already exists in another school.']
+                            ]
+                        ], 422);
+                    }
+
+                    if (!$request->parent_first_name || !$request->parent_last_name) {
+                        return response()->json([
+                            'success' => false,
+                            'message' => 'Parent first and last name are required when creating a new parent.'
+                        ], 422);
+                    }
+
+                    $createData = [
+                        'schoolID' => $schoolID,
+                        'first_name' => $request->parent_first_name,
+                        'middle_name' => $request->parent_middle_name ?: null,
+                        'last_name' => $request->parent_last_name,
+                        'phone' => $phone,
+                        'occupation' => $request->parent_occupation ?: null,
+                        'address' => $request->parent_address ?: null,
+                        'email' => $request->parent_email ?: null,
+                    ];
+                    if (Schema::hasColumn('parents', 'relationship_to_student')) {
+                        $createData['relationship_to_student'] = $request->parent_relationship ?: null;
+                    }
+
+                    $parent = ParentModel::create($createData);
+
+                    try {
+                        ParentUserAccount::ensure($parent);
+                    } catch (\Throwable $e) {
+                        Log::warning('Parent user account ensure failed on student edit: ' . $e->getMessage());
+                    }
+                }
+
+                if ($parent) {
+                    $resolvedParentID = (int) $parent->parentID;
+                }
+            } else {
+                $resolvedParentID = $student->parentID;
+            }
+
             // Update student
             $student->update([
                 'first_name' => $request->first_name,
@@ -768,7 +909,7 @@ class ManageStudentController extends Controller
                 'date_of_birth' => $request->date_of_birth ?: null,
                 'admission_date' => $request->admission_date ?: null,
                 'address' => $request->address ?: null,
-                'parentID' => $request->parentID ?: null,
+                'parentID' => $resolvedParentID ?: null,
                 'subclassID' => $request->subclassID ?: null,
                 'photo' => $imageName,
                 'status' => $request->status ?: 'Active',

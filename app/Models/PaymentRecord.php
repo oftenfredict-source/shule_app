@@ -24,6 +24,7 @@ class PaymentRecord extends Model
         'payment_source',
         'payment_by',
         'bank_name',
+        'slip_path',
         'notes',
         'received_by',
         'is_verified',

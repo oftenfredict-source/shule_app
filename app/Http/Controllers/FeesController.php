@@ -38,6 +38,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Carbon\Carbon;
 use Barryvdh\DomPDF\Facade\Pdf as PDF;
@@ -1695,6 +1696,8 @@ class FeesController extends Controller
             ->orderBy('subclass_name')
             ->get();
 
+        $banks = Bank::orderBy('bank_name')->get(['bankID', 'bank_name', 'bank_code', 'status']);
+
         return view('Admin.viewPayments', compact(
             'school',
             'availableYears',
@@ -1703,7 +1706,8 @@ class FeesController extends Controller
             'currentYear',
             'nextYear',
             'classes',
-            'subclasses'
+            'subclasses',
+            'banks'
         ));
     }
 
@@ -4104,7 +4108,8 @@ class FeesController extends Controller
 
             if ($request->payment_source === 'Bank') {
                 $rules['reference_number'] = 'required|string';
-                $rules['bank_name'] = 'required|string|max:200';
+                $rules['bank_name'] = 'required|string|max:200|not_in:__other__';
+                $rules['payment_slip'] = 'nullable|file|mimes:jpg,jpeg,png,pdf|max:5120';
             }
 
             $validator = Validator::make($request->all(), $rules);
@@ -4135,6 +4140,18 @@ class FeesController extends Controller
                 }
             }
 
+            $bankName = $request->payment_source === 'Bank'
+                ? trim((string) $request->bank_name)
+                : null;
+
+            $slipPath = null;
+            if ($request->payment_source === 'Bank' && $request->hasFile('payment_slip')) {
+                $slipPath = $request->file('payment_slip')->store(
+                    'payment_slips/' . $schoolID,
+                    'public'
+                );
+            }
+
             DB::beginTransaction();
 
             $paymentRecord = PaymentRecord::create([
@@ -4145,7 +4162,8 @@ class FeesController extends Controller
                 'payment_source' => $request->payment_source,
                 'payment_by' => $request->payment_by ?? 'Parent',
                 'reference_number' => $request->reference_number,
-                'bank_name' => $request->bank_name,
+                'bank_name' => $bankName,
+                'slip_path' => $slipPath,
                 'notes' => $notes !== '' ? $notes : null,
                 'is_verified' => true, // Assuming auto-verified on manual entry
             ]);
@@ -4930,6 +4948,10 @@ class FeesController extends Controller
 
             $receipts = app(\App\Services\PaymentReceiptService::class);
             $recordsData = $records->map(function($record) use ($receipts) {
+                $slipUrl = null;
+                if (!empty($record->slip_path) && Storage::disk('public')->exists($record->slip_path)) {
+                    $slipUrl = asset('storage/' . ltrim($record->slip_path, '/'));
+                }
                 return [
                     'recordID' => $record->recordID,
                     'receipt_number' => $receipts->numberFor($record),
@@ -4940,6 +4962,8 @@ class FeesController extends Controller
                     'payment_source' => $record->payment_source,
                     'payment_by' => $record->payment_by,
                     'bank_name' => $record->bank_name,
+                    'slip_path' => $record->slip_path,
+                    'slip_url' => $slipUrl,
                     'notes' => $record->notes,
                     'is_verified' => $record->is_verified,
                 ];
@@ -6645,9 +6669,10 @@ class FeesController extends Controller
 
     public function list_active_banks()
     {
-        [, , $deny] = $this->ensureSchoolAdmin();
-        if ($deny) {
-            return $deny;
+        $userType = Session::get('user_type');
+        $schoolID = Session::get('schoolID');
+        if (!$userType || !$schoolID) {
+            return response()->json(['success' => false, 'message' => 'Access denied'], 403);
         }
 
         $banks = Bank::active()->orderBy('bank_name')->get(['bankID', 'bank_name', 'bank_code']);

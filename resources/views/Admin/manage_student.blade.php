@@ -2581,9 +2581,9 @@
     </div>
 </div>
 
-<!-- Edit Student Modal -->
+<!-- Edit Student Modal (same process format as Register Student) -->
 <div class="modal fade" id="editStudentModal" tabindex="-1" aria-labelledby="editStudentModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">
-    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable" style="max-width: 95vw; width: 95vw;">
         <div class="modal-content">
             <div class="modal-header">
                 <div>
@@ -2596,240 +2596,403 @@
             </div>
             <form id="editStudentForm" enctype="multipart/form-data">
                 @csrf
+                <input type="hidden" id="editStudentID" name="studentID">
+                <input type="hidden" id="edit_parentID" name="parentID" value="">
                 <div class="modal-body modal-body-scrollable">
-                    <input type="hidden" id="editStudentID" name="studentID">
-
-                    <!-- Photo Preview -->
-                    <div class="mb-3 text-center" id="editPhotoPreview"></div>
-
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <label for="edit_first_name" class="form-label">First Name</label>
-                            <input type="text" class="form-control" id="edit_first_name" name="first_name">
+                    <div class="sx-wizard-steps mb-3" role="list" id="editStudentWizardSteps">
+                        <div class="sx-wizard-step is-active" data-edit-step-indicator="1" role="listitem">
+                            <span class="sx-wizard-num">1</span>
+                            <span class="sx-wizard-label">Student Particulars</span>
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label for="edit_middle_name" class="form-label">Middle Name</label>
-                            <input type="text" class="form-control" id="edit_middle_name" name="middle_name">
+                        <div class="sx-wizard-step" data-edit-step-indicator="2" role="listitem">
+                            <span class="sx-wizard-num">2</span>
+                            <span class="sx-wizard-label">Parent / Guardian</span>
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label for="edit_last_name" class="form-label">Last Name</label>
-                            <input type="text" class="form-control" id="edit_last_name" name="last_name">
+                        <div class="sx-wizard-step" data-edit-step-indicator="3" role="listitem">
+                            <span class="sx-wizard-num">3</span>
+                            <span class="sx-wizard-label">Health</span>
                         </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <label for="edit_gender" class="form-label">Gender</label>
-                            <select class="form-select" id="edit_gender" name="gender">
-                                <option value="">Select Gender</option>
-                                <option value="Male">Male</option>
-                                <option value="Female">Female</option>
-                            </select>
+                        <div class="sx-wizard-step" data-edit-step-indicator="4" role="listitem">
+                            <span class="sx-wizard-num">4</span>
+                            <span class="sx-wizard-label">Emergency Contact</span>
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label for="edit_date_of_birth" class="form-label">Date of Birth</label>
-                            <input type="date" class="form-control" id="edit_date_of_birth" name="date_of_birth">
+                        <div class="sx-wizard-step" data-edit-step-indicator="5" role="listitem">
+                            <span class="sx-wizard-num">5</span>
+                            <span class="sx-wizard-label">Review &amp; Save</span>
                         </div>
-                        <div class="col-md-4 mb-3">
-                            <label for="edit_admission_date" class="form-label">Admission Date</label>
-                            <input type="date" class="form-control" id="edit_admission_date" name="admission_date">
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="edit_subclassID" class="form-label">Class</label>
-                            <select class="form-select" id="edit_subclassID" name="subclassID">
-                                <option value="">Choose a class...</option>
-                                <!-- Will be loaded via AJAX -->
-                            </select>
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="edit_parentID" class="form-label">Parent</label>
-                            <select class="form-select" id="edit_parentID" name="parentID">
-                                <option value="">Choose a parent...</option>
-                                <!-- Will be loaded via AJAX -->
-                            </select>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="edit_admission_number" class="form-label">Admission Number</label>
-                            <input type="text" class="form-control" id="edit_admission_number" name="admission_number">
-                        </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="edit_status" class="form-label">Status</label>
-                            <select class="form-select" id="edit_status" name="status">
-                                <option value="Active">Active</option>
-                                <option value="Inactive">Inactive</option>
-                                <option value="Graduated">Graduated</option>
-                                <option value="Transferred">Transferred</option>
-                                <option value="Applied">Applied</option>
-                            </select>
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label for="edit_address" class="form-label">Address</label>
-                        <textarea class="form-control" id="edit_address" name="address" rows="2"></textarea>
-                    </div>
-                    
-                    <!-- Photo Section -->
-                    <div class="mb-3">
-                        <label for="edit_photo" class="form-label">Update Photo</label>
-                        <input type="file" class="form-control" id="edit_photo" name="photo" accept="image/*">
-                        <small class="text-muted">Max size: 10MB (jpg, jpeg, png). Leave empty to keep current photo.</small>
                     </div>
 
-                    <!-- Additional Particulars Section -->
-                    <hr class="my-4">
-                    <h6 class="mb-3 text-primary-custom"><i class="bi bi-person-vcard"></i> Additional Particulars</h6>
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <label for="edit_birth_certificate_number" class="form-label">Birth Certificate Number</label>
-                            <input type="text" class="form-control" id="edit_birth_certificate_number" name="birth_certificate_number">
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label for="edit_religion" class="form-label">Religion</label>
-                            <input type="text" class="form-control" id="edit_religion" name="religion">
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label for="edit_nationality" class="form-label">Nationality</label>
-                            <input type="text" class="form-control" id="edit_nationality" name="nationality">
-                        </div>
-                    </div>
-                    
-                    <!-- Sponsorship Information Section -->
-                    <hr class="my-4">
-                    <h6 class="mb-3 text-primary-custom"><i class="bi bi-handshake-fill"></i> Sponsorship Information</h6>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="edit_payment_type" class="form-label">Payment Type</label>
-                            <select class="form-select" id="edit_payment_type" name="payment_type">
-                                <option value="own">Own Payment</option>
-                                <option value="sponsor">Sponsor Payment</option>
-                            </select>
-                        </div>
-                        <div class="col-md-6 mb-3" id="editSponsorSelectContainer" style="display: none;">
-                            <label for="edit_sponsor_id" class="form-label">Select Sponsor</label>
-                            <select class="form-select" id="edit_sponsor_id" name="sponsor_id">
-                                <option value="">Choose a sponsor...</option>
-                                <!-- Will be loaded via AJAX -->
-                            </select>
-                        </div>
-                    </div>
-                    <div class="mb-3" id="editSponsorshipPercentageContainer" style="display: none;">
-                        <label for="edit_sponsorship_percentage" class="form-label">Sponsorship Percentage (%)</label>
-                        <input type="number" class="form-control" id="edit_sponsorship_percentage" name="sponsorship_percentage" min="0" max="100" step="any" onfocus="this.select()" placeholder="e.g., 50.00">
-                        <small class="text-muted">Enter the percentage of fees covered by the sponsor (0-100)</small>
-                    </div>
-
-                    <!-- Health Information Section -->
-                    <hr class="my-4">
-                    <h6 class="mb-3 text-primary-custom"><i class="bi bi-heart-pulse"></i> Health Information</h6>
-                    <div class="mb-3">
-                        <label for="edit_general_health_condition" class="form-label">General Health Condition</label>
-                        <textarea class="form-control" id="edit_general_health_condition" name="general_health_condition" rows="2" placeholder="Describe general health condition"></textarea>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="edit_has_disability" name="has_disability" value="1">
-                                <label class="form-check-label" for="edit_has_disability">Has Disability</label>
+                    {{-- Step 1: Student Particulars --}}
+                    <div class="edit-step-content" data-edit-step="1">
+                        <h6 class="mb-3 fw-bold text-primary-custom"><i class="bi bi-person-lines-fill"></i> Student Particulars</h6>
+                        <div class="mb-3 text-center" id="editPhotoPreview"></div>
+                        <div class="row g-3">
+                            <div class="col-md-6">
+                                <label for="edit_subclassID" class="form-label fw-bold">Class</label>
+                                <select class="form-select" id="edit_subclassID" name="subclassID">
+                                    <option value="">Choose a class...</option>
+                                </select>
                             </div>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="edit_has_chronic_illness" name="has_chronic_illness" value="1">
-                                <label class="form-check-label" for="edit_has_chronic_illness">Has Chronic Illness</label>
+                            <div class="col-md-6">
+                                <label for="edit_admission_number" class="form-label fw-bold">Admission Number</label>
+                                <input type="text" class="form-control" id="edit_admission_number" name="admission_number">
                             </div>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="edit_is_disabled" name="is_disabled" value="1">
-                                <label class="form-check-label" for="edit_is_disabled">Disabled</label>
+                            <div class="col-md-4">
+                                <label for="edit_first_name" class="form-label fw-bold">First Name</label>
+                                <input type="text" class="form-control" id="edit_first_name" name="first_name">
                             </div>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="edit_has_epilepsy" name="has_epilepsy" value="1">
-                                <label class="form-check-label" for="edit_has_epilepsy">Epilepsy</label>
+                            <div class="col-md-4">
+                                <label for="edit_middle_name" class="form-label fw-bold">Middle Name</label>
+                                <input type="text" class="form-control" id="edit_middle_name" name="middle_name">
                             </div>
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <div class="form-check">
-                                <input class="form-check-input" type="checkbox" id="edit_has_allergies" name="has_allergies" value="1">
-                                <label class="form-check-label" for="edit_has_allergies">Allergies</label>
+                            <div class="col-md-4">
+                                <label for="edit_last_name" class="form-label fw-bold">Last Name</label>
+                                <input type="text" class="form-control" id="edit_last_name" name="last_name">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="edit_gender" class="form-label fw-bold">Gender</label>
+                                <select class="form-select" id="edit_gender" name="gender">
+                                    <option value="">Select Gender</option>
+                                    <option value="Male">Male</option>
+                                    <option value="Female">Female</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="edit_date_of_birth" class="form-label fw-bold">Date of Birth</label>
+                                <input type="date" class="form-control" id="edit_date_of_birth" name="date_of_birth">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="edit_age_display" class="form-label fw-bold">Age (Auto)</label>
+                                <input type="text" class="form-control" id="edit_age_display" readonly style="background:#f8f9fa;">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="edit_admission_date" class="form-label fw-bold">Admission Date</label>
+                                <input type="date" class="form-control" id="edit_admission_date" name="admission_date">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="edit_status" class="form-label fw-bold">Status</label>
+                                <select class="form-select" id="edit_status" name="status">
+                                    <option value="Active">Active</option>
+                                    <option value="Inactive">Inactive</option>
+                                    <option value="Graduated">Graduated</option>
+                                    <option value="Transferred">Transferred</option>
+                                    <option value="Applied">Applied</option>
+                                </select>
+                            </div>
+                            <div class="col-md-4">
+                                <label for="edit_birth_certificate_number" class="form-label fw-bold">Birth Certificate No.</label>
+                                <input type="text" class="form-control" id="edit_birth_certificate_number" name="birth_certificate_number">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="edit_religion" class="form-label fw-bold">Religion</label>
+                                <input type="text" class="form-control" id="edit_religion" name="religion">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="edit_nationality" class="form-label fw-bold">Nationality</label>
+                                <input type="text" class="form-control" id="edit_nationality" name="nationality">
+                            </div>
+                            <div class="col-12">
+                                <label for="edit_address" class="form-label fw-bold">Address</label>
+                                <textarea class="form-control" id="edit_address" name="address" rows="2"></textarea>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="edit_photo" class="form-label fw-bold">Update Photo</label>
+                                <input type="file" class="form-control" id="edit_photo" name="photo" accept="image/*">
+                                <small class="text-muted">Max 10MB. Leave empty to keep current photo.</small>
+                            </div>
+                            <div class="col-12 mt-2">
+                                <hr class="my-2">
+                                <h6 class="fw-bold mb-3" style="color:#940000;"><i class="bi bi-handshake"></i> Sponsorship Payment</h6>
+                            </div>
+                            <div class="col-md-6">
+                                <label for="edit_payment_type" class="form-label fw-bold">Payment Type</label>
+                                <select class="form-select" id="edit_payment_type" name="payment_type">
+                                    <option value="own">Own Payment</option>
+                                    <option value="sponsor">Sponsor Payment</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6" id="editSponsorSelectContainer" style="display:none;">
+                                <label for="edit_sponsor_id" class="form-label fw-bold">Select Sponsor</label>
+                                <select class="form-select" id="edit_sponsor_id" name="sponsor_id">
+                                    <option value="">Choose a sponsor...</option>
+                                </select>
+                            </div>
+                            <div class="col-md-6" id="editSponsorshipPercentageContainer" style="display:none;">
+                                <label for="edit_sponsorship_percentage" class="form-label fw-bold">Sponsorship Percentage (%)</label>
+                                <input type="number" class="form-control" id="edit_sponsorship_percentage" name="sponsorship_percentage" min="0" max="100" step="any" onfocus="this.select()" placeholder="e.g., 50.00">
                             </div>
                         </div>
                     </div>
 
-                    <div id="editHealthDetailsSection">
-                        <div class="mb-3" id="editDisabilityDetailsContainer" style="display: none;">
-                            <label for="edit_disability_details" class="form-label">Disability Details</label>
-                            <textarea class="form-control" id="edit_disability_details" name="disability_details" rows="2"></textarea>
+                    {{-- Step 2: Parent / Guardian --}}
+                    <div class="edit-step-content d-none" data-edit-step="2">
+                        <h6 class="mb-3 fw-bold text-primary-custom"><i class="bi bi-people-fill"></i> Parent / Guardian</h6>
+
+                        <input type="hidden" id="edit_update_parent_details" name="update_parent_details" value="1">
+                        <input type="hidden" id="edit_parent_phone_full" name="parent_phone" value="">
+
+                        {{-- Default: edit current parent details --}}
+                        <div id="editParentDetailsSection">
+                            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                                <div class="small text-muted" id="editCurrentParentHint">Hariri taarifa za parent (jina, namba, n.k.)</div>
+                                <button type="button" class="btn btn-sm btn-outline-danger" id="editChangeParentBtn">
+                                    <i class="bi bi-arrow-left-right"></i> Change Parent
+                                </button>
+                            </div>
+
+                            <div id="editNoParentAlert" class="alert alert-warning d-none mb-3">
+                                Student hana parent. Tumia <strong>Change Parent</strong> kutafuta au kusajili parent.
+                            </div>
+
+                            <div id="editParentDetailsForm" class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold" for="edit_parent_phone_local">Phone Number</label>
+                                    <div class="input-group">
+                                        <span class="input-group-text">255</span>
+                                        <input type="text" class="form-control" id="edit_parent_phone_local" placeholder="7XXXXXXXX" pattern="[0-9]{9}" maxlength="9">
+                                    </div>
+                                    <small class="text-muted">Format: 7XXXXXXXX (9 digits after 255)</small>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold" for="edit_parent_relationship">Relationship</label>
+                                    <input type="text" class="form-control" id="edit_parent_relationship" name="parent_relationship" placeholder="e.g., Father, Mother">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-bold" for="edit_parent_first_name">First Name</label>
+                                    <input type="text" class="form-control" id="edit_parent_first_name" name="parent_first_name">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-bold" for="edit_parent_middle_name">Middle Name</label>
+                                    <input type="text" class="form-control" id="edit_parent_middle_name" name="parent_middle_name">
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label fw-bold" for="edit_parent_last_name">Last Name</label>
+                                    <input type="text" class="form-control" id="edit_parent_last_name" name="parent_last_name">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold" for="edit_parent_occupation">Occupation</label>
+                                    <input type="text" class="form-control" id="edit_parent_occupation" name="parent_occupation">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label fw-bold" for="edit_parent_email">Email</label>
+                                    <input type="email" class="form-control" id="edit_parent_email" name="parent_email">
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label fw-bold" for="edit_parent_address">Address</label>
+                                    <textarea class="form-control" id="edit_parent_address" name="parent_address" rows="2"></textarea>
+                                </div>
+                            </div>
                         </div>
-                        <div class="mb-3" id="editChronicIllnessDetailsContainer" style="display: none;">
-                            <label for="edit_chronic_illness_details" class="form-label">Chronic Illness Details</label>
-                            <textarea class="form-control" id="edit_chronic_illness_details" name="chronic_illness_details" rows="2"></textarea>
+
+                        {{-- Optional: switch to another parent --}}
+                        <div id="editParentSearchSection" style="display:none;">
+                            <div class="alert alert-info py-2 small mb-3">
+                                Tafuta parent kwa namba ya simu ili uchague parent mwingine. Ukikuta, bonyeza <strong>Use This Parent</strong>.
+                            </div>
+                            <div class="mb-3">
+                                <label class="form-label fw-bold" for="edit_parent_phone">Search Parent Phone <span class="text-danger">*</span></label>
+                                <div class="input-group">
+                                    <span class="input-group-text">255</span>
+                                    <input type="text" class="form-control" id="edit_parent_phone" placeholder="7XXXXXXXX" pattern="[0-9]{9}" maxlength="9">
+                                    <button class="btn btn-outline-secondary" type="button" id="editSearchParentBtn">Search</button>
+                                </div>
+                                <small class="text-muted d-block mt-1">Format: 7XXXXXXXX (9 digits after 255)</small>
+                                <div id="editPhoneExistsError" class="d-none mt-2"></div>
+                            </div>
+
+                            <div id="editParentNotFoundWarning" class="alert alert-warning d-none mb-3">
+                                <i class="bi bi-exclamation-triangle"></i> <strong>Parent Not Found!</strong> Ingiza taarifa za parent mpya hapa chini.
+                            </div>
+
+                            <div id="editFoundParentDiv" class="d-none mb-3 p-3 border rounded" style="background-color:#f5f5f5;">
+                                <h6 class="mb-2">Found Parent:</h6>
+                                <div class="row">
+                                    <div class="col-md-3 text-center">
+                                        <img id="editFoundParentImage" src="" alt="Parent Photo" style="width:100%;max-width:120px;height:120px;object-fit:cover;border-radius:8px;">
+                                    </div>
+                                    <div class="col-md-9">
+                                        <p class="mb-1"><strong>Name:</strong> <span id="editFoundParentName"></span></p>
+                                        <p class="mb-1"><strong>Phone:</strong> <span id="editFoundParentPhone"></span></p>
+                                        <p class="mb-1"><strong>Relationship:</strong> <span id="editFoundParentRelationship"></span></p>
+                                        <p class="mb-2"><strong>Email:</strong> <span id="editFoundParentEmail"></span></p>
+                                        <button type="button" class="btn btn-sm btn-success" id="editUseFoundParentBtn">Use This Parent</button>
+                                        <button type="button" class="btn btn-sm btn-secondary" id="editCancelFoundParentBtn">Enter Different Parent</button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div id="editNewParentDiv" class="row g-3 d-none">
+                                <div class="col-12">
+                                    <div class="alert alert-secondary py-2 small mb-0">
+                                        Parent mpya: jaza majina hapa chini, kisha endelea. (Phone inatokana na search hapo juu.)
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="mt-3">
+                                <button type="button" class="btn btn-sm btn-outline-secondary" id="editKeepCurrentParentBtn">
+                                    <i class="bi bi-arrow-counterclockwise"></i> Back to Edit Current Parent
+                                </button>
+                            </div>
                         </div>
-                        <div class="mb-3" id="editAllergiesDetailsContainer" style="display: none;">
-                            <label for="edit_allergies_details" class="form-label">Allergies Details</label>
-                            <textarea class="form-control" id="edit_allergies_details" name="allergies_details" rows="2"></textarea>
-                        </div>
-                    </div>
-                    <div class="mb-3">
-                        <label for="edit_immunization_details" class="form-label">Immunization Details</label>
-                        <textarea class="form-control" id="edit_immunization_details" name="immunization_details" rows="2"></textarea>
-                    </div>
-                    
-                    <!-- Emergency Contact Section -->
-                    <hr class="my-4">
-                    <h6 class="mb-3 text-primary-custom"><i class="bi bi-telephone"></i> Emergency Contact</h6>
-                    <div class="row">
-                        <div class="col-md-4 mb-3">
-                            <label for="edit_emergency_contact_name" class="form-label">Contact Name</label>
-                            <input type="text" class="form-control" id="edit_emergency_contact_name" name="emergency_contact_name">
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label for="edit_emergency_contact_relationship" class="form-label">Relationship</label>
-                            <input type="text" class="form-control" id="edit_emergency_contact_relationship" name="emergency_contact_relationship">
-                        </div>
-                        <div class="col-md-4 mb-3">
-                            <label for="edit_emergency_contact_phone" class="form-label">Phone Number</label>
-                            <input type="text" class="form-control" id="edit_emergency_contact_phone" name="emergency_contact_phone">
+
+                        <div id="editSelectedParentBanner" class="alert alert-success py-2 small mt-3 mb-0" style="display:none;">
+                            <i class="bi bi-check-circle"></i> Linked parent: <strong id="editSelectedParentLabel">-</strong>
                         </div>
                     </div>
 
-                    <!-- Official Use Section -->
-                    <hr class="my-4">
-                    <h6 class="mb-3 text-primary-custom"><i class="bi bi-person-badge"></i> Official Use & Declaration</h6>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="edit_declaration_date" class="form-label">Declaration Date</label>
-                            <input type="date" class="form-control" id="edit_declaration_date" name="declaration_date">
+                    {{-- Step 3: Health --}}
+                    <div class="edit-step-content d-none" data-edit-step="3">
+                        <h6 class="mb-3 fw-bold text-primary-custom"><i class="bi bi-heart-pulse"></i> Health Information</h6>
+                        <div class="mb-3">
+                            <label for="edit_general_health_condition" class="form-label fw-bold">General Health Condition</label>
+                            <textarea class="form-control" id="edit_general_health_condition" name="general_health_condition" rows="2"></textarea>
                         </div>
-                        <div class="col-md-6 mb-3">
-                            <label for="edit_registering_officer_name" class="form-label">Registering Officer</label>
-                            <input type="text" class="form-control" id="edit_registering_officer_name" name="registering_officer_name">
+                        <div class="row">
+                            <div class="col-md-4 mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="edit_has_disability" name="has_disability" value="1">
+                                    <label class="form-check-label" for="edit_has_disability">Has Disability</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="edit_has_chronic_illness" name="has_chronic_illness" value="1">
+                                    <label class="form-check-label" for="edit_has_chronic_illness">Has Chronic Illness</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="edit_is_disabled" name="is_disabled" value="1">
+                                    <label class="form-check-label" for="edit_is_disabled">Disabled</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="edit_has_epilepsy" name="has_epilepsy" value="1">
+                                    <label class="form-check-label" for="edit_has_epilepsy">Epilepsy</label>
+                                </div>
+                            </div>
+                            <div class="col-md-4 mb-3">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="checkbox" id="edit_has_allergies" name="has_allergies" value="1">
+                                    <label class="form-check-label" for="edit_has_allergies">Allergies</label>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="editHealthDetailsSection">
+                            <div class="mb-3" id="editDisabilityDetailsContainer" style="display:none;">
+                                <label for="edit_disability_details" class="form-label">Disability Details</label>
+                                <textarea class="form-control" id="edit_disability_details" name="disability_details" rows="2"></textarea>
+                            </div>
+                            <div class="mb-3" id="editChronicIllnessDetailsContainer" style="display:none;">
+                                <label for="edit_chronic_illness_details" class="form-label">Chronic Illness Details</label>
+                                <textarea class="form-control" id="edit_chronic_illness_details" name="chronic_illness_details" rows="2"></textarea>
+                            </div>
+                            <div class="mb-3" id="editAllergiesDetailsContainer" style="display:none;">
+                                <label for="edit_allergies_details" class="form-label">Allergies Details</label>
+                                <textarea class="form-control" id="edit_allergies_details" name="allergies_details" rows="2"></textarea>
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label for="edit_immunization_details" class="form-label fw-bold">Immunization Details</label>
+                            <textarea class="form-control" id="edit_immunization_details" name="immunization_details" rows="2"></textarea>
                         </div>
                     </div>
-                    <div class="row">
-                        <div class="col-md-6 mb-3">
-                            <label for="edit_registering_officer_title" class="form-label">Officer Title</label>
-                            <input type="text" class="form-control" id="edit_registering_officer_title" name="registering_officer_title">
+
+                    {{-- Step 4: Emergency Contact --}}
+                    <div class="edit-step-content d-none" data-edit-step="4">
+                        <h6 class="mb-3 fw-bold text-primary-custom"><i class="bi bi-telephone"></i> Emergency Contact</h6>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label for="edit_emergency_contact_name" class="form-label fw-bold">Contact Name</label>
+                                <input type="text" class="form-control" id="edit_emergency_contact_name" name="emergency_contact_name">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="edit_emergency_contact_relationship" class="form-label fw-bold">Relationship</label>
+                                <input type="text" class="form-control" id="edit_emergency_contact_relationship" name="emergency_contact_relationship">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="edit_emergency_contact_phone" class="form-label fw-bold">Phone Number</label>
+                                <input type="text" class="form-control" id="edit_emergency_contact_phone" name="emergency_contact_phone">
+                            </div>
+                        </div>
+                    </div>
+
+                    {{-- Step 5: Review & Save --}}
+                    <div class="edit-step-content d-none" data-edit-step="5">
+                        <h6 class="mb-3 fw-bold text-primary-custom"><i class="bi bi-clipboard-check"></i> Review &amp; Save</h6>
+                        <div id="editReviewSummary" class="p-3 border rounded mb-3" style="background:#f8f9fa;"></div>
+                        <div class="row g-3">
+                            <div class="col-md-4">
+                                <label for="edit_declaration_date" class="form-label fw-bold">Declaration Date</label>
+                                <input type="date" class="form-control" id="edit_declaration_date" name="declaration_date">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="edit_registering_officer_name" class="form-label fw-bold">Registering Officer</label>
+                                <input type="text" class="form-control" id="edit_registering_officer_name" name="registering_officer_name">
+                            </div>
+                            <div class="col-md-4">
+                                <label for="edit_registering_officer_title" class="form-label fw-bold">Officer Title</label>
+                                <input type="text" class="form-control" id="edit_registering_officer_title" name="registering_officer_title">
+                            </div>
                         </div>
                     </div>
                 </div>
-                <div class="modal-footer bg-light">
-                    <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
-                    <button type="submit" class="btn btn-warning px-4">
-                        <i class="bi bi-check-circle"></i> Save Changes
+                <div class="modal-footer bg-light d-flex flex-wrap gap-2 justify-content-between">
+                    <button type="button" class="btn btn-outline-secondary" id="editPrevBtn" style="display:none;">
+                        <i class="bi bi-chevron-left"></i> Previous
                     </button>
+                    <div class="ms-auto d-flex gap-2">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+                        <button type="button" class="btn btn-primary-custom text-white" id="editNextBtn" style="background:#940000;border-color:#940000;">
+                            Next <i class="bi bi-chevron-right"></i>
+                        </button>
+                        <button type="submit" class="btn btn-warning px-4" id="editSubmitBtn" style="display:none;">
+                            <i class="bi bi-check-circle"></i> Save Changes
+                        </button>
+                    </div>
                 </div>
             </form>
         </div>
     </div>
 </div>
+
+<style>
+    #editStudentModal .sx-wizard-steps {
+        display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1rem;
+        padding-bottom: 0.95rem; border-bottom: 1px solid #f0e4e4;
+    }
+    #editStudentModal .sx-wizard-step {
+        flex: 1 1 120px; min-width: 110px; border: 1px solid #eee; background: #fff;
+        padding: 0.55rem 0.7rem; display: flex; align-items: center; gap: 0.55rem; color: #666;
+    }
+    #editStudentModal .sx-wizard-step .sx-wizard-num {
+        width: 26px; height: 26px; border-radius: 50%; border: 1px solid #ddd;
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 0.78rem; font-weight: 800; flex: 0 0 auto; background: #fff; color: #666;
+    }
+    #editStudentModal .sx-wizard-step .sx-wizard-label {
+        font-size: 0.76rem; font-weight: 700; line-height: 1.25; color: inherit;
+    }
+    #editStudentModal .sx-wizard-step.is-active {
+        border-color: #f0dada; background: #fff5f5; color: #940000;
+    }
+    #editStudentModal .sx-wizard-step.is-active .sx-wizard-num {
+        background: #940000; border-color: #940000; color: #fff;
+    }
+    #editStudentModal .sx-wizard-step.is-done {
+        border-color: #d8efd8; background: #f4fbf4; color: #1f6b2e;
+    }
+    #editStudentModal .sx-wizard-step.is-done .sx-wizard-num {
+        background: #198754; border-color: #198754; color: #fff;
+    }
+    #editStudentModal .edit-step-content > h6 {
+        color: #940000 !important; font-size: 0.82rem; font-weight: 800 !important;
+        letter-spacing: 0.04em; text-transform: uppercase;
+        border-bottom: 1px solid #f0dada; padding-bottom: 0.55rem;
+    }
+</style>
 
 <!-- Student ID Card Modal -->
 <div class="modal fade" id="studentIdCardModal" tabindex="-1" aria-labelledby="studentIdCardModalLabel" aria-hidden="true" data-bs-backdrop="static" data-bs-keyboard="false">

@@ -21,6 +21,7 @@ class ParentModel extends Model
         'occupation',
         'national_id',
         'phone',
+        'relationship_to_student',
         'email',
         'address',
         'photo',

@@ -2898,6 +2898,317 @@
             });
         });
 
+        var editWizardStep = 1;
+        var editWizardTotal = 5;
+        var editOriginalParent = {
+            id: null, name: '', phone: '', email: '',
+            first_name: '', middle_name: '', last_name: '',
+            relationship: '', occupation: '', address: ''
+        };
+        var editFoundParentId = null;
+        var editParentMode = 'edit'; // edit | change
+
+        function updateEditAgeDisplay() {
+            var dob = $('#edit_date_of_birth').val();
+            if (!dob) {
+                $('#edit_age_display').val('');
+                return;
+            }
+            var birth = new Date(dob);
+            if (isNaN(birth.getTime())) {
+                $('#edit_age_display').val('');
+                return;
+            }
+            var today = new Date();
+            var age = today.getFullYear() - birth.getFullYear();
+            var m = today.getMonth() - birth.getMonth();
+            if (m < 0 || (m === 0 && today.getDate() < birth.getDate())) age--;
+            $('#edit_age_display').val(age >= 0 ? (age + ' years') : '');
+        }
+
+        function phoneLocal9(fullPhone) {
+            var digits = String(fullPhone || '').replace(/[^0-9]/g, '');
+            if (digits.indexOf('255') === 0 && digits.length >= 12) return digits.substring(3, 12);
+            if (digits.indexOf('0') === 0 && digits.length === 10) return digits.substring(1);
+            if (digits.length === 9) return digits;
+            return digits.slice(-9);
+        }
+
+        function syncEditParentPhoneFull() {
+            var local = ($('#edit_parent_phone_local').val() || '').replace(/[^0-9]/g, '');
+            if (/^[0-9]{9}$/.test(local)) {
+                $('#edit_parent_phone_full').val('255' + local);
+            } else if (editOriginalParent.phone && !local) {
+                $('#edit_parent_phone_full').val(String(editOriginalParent.phone).replace(/[^0-9+]/g, ''));
+            } else {
+                $('#edit_parent_phone_full').val(local ? ('255' + local) : '');
+            }
+        }
+
+        function fillEditParentDetailsForm(data) {
+            data = data || {};
+            $('#edit_parent_first_name').val(data.first_name || '');
+            $('#edit_parent_middle_name').val(data.middle_name || '');
+            $('#edit_parent_last_name').val(data.last_name || '');
+            $('#edit_parent_relationship').val(data.relationship || '');
+            $('#edit_parent_occupation').val(data.occupation || '');
+            $('#edit_parent_email').val(data.email || '');
+            $('#edit_parent_address').val(data.address || '');
+            $('#edit_parent_phone_local').val(phoneLocal9(data.phone || ''));
+            syncEditParentPhoneFull();
+        }
+
+        function showEditWizardStep(step) {
+            editWizardStep = step;
+            $('#editStudentModal .edit-step-content').addClass('d-none');
+            $('#editStudentModal .edit-step-content[data-edit-step="' + step + '"]').removeClass('d-none');
+            $('#editStudentWizardSteps .sx-wizard-step').each(function() {
+                var n = parseInt($(this).attr('data-edit-step-indicator'), 10);
+                $(this).removeClass('is-active is-done');
+                if (n === step) $(this).addClass('is-active');
+                else if (n < step) $(this).addClass('is-done');
+            });
+            $('#editPrevBtn').toggle(step > 1);
+            $('#editNextBtn').toggle(step < editWizardTotal);
+            $('#editSubmitBtn').toggle(step === editWizardTotal);
+            if (step === editWizardTotal) {
+                buildEditReviewSummary();
+            }
+        }
+
+        function buildEditReviewSummary() {
+            var parentName = [$('#edit_parent_first_name').val(), $('#edit_parent_middle_name').val(), $('#edit_parent_last_name').val()]
+                .filter(Boolean).join(' ').replace(/\s+/g, ' ').trim();
+            var parentPhone = $('#edit_parent_phone_full').val() || $('#edit_parent_phone_local').val() || '';
+            var parentLabel = parentName
+                ? (parentName + (parentPhone ? ' (' + parentPhone + ')' : ''))
+                : ($('#editSelectedParentLabel').text() || '-');
+            var html = '<div class="row g-2 small">' +
+                '<div class="col-md-6"><strong>Student:</strong> ' +
+                [$('#edit_first_name').val(), $('#edit_middle_name').val(), $('#edit_last_name').val()].filter(Boolean).join(' ') +
+                '</div>' +
+                '<div class="col-md-6"><strong>Admission:</strong> ' + ($('#edit_admission_number').val() || '-') + '</div>' +
+                '<div class="col-md-6"><strong>Class:</strong> ' + ($('#edit_subclassID option:selected').text() || '-') + '</div>' +
+                '<div class="col-md-6"><strong>Status:</strong> ' + ($('#edit_status').val() || '-') + '</div>' +
+                '<div class="col-md-6"><strong>Gender:</strong> ' + ($('#edit_gender').val() || '-') + '</div>' +
+                '<div class="col-md-6"><strong>DOB:</strong> ' + ($('#edit_date_of_birth').val() || '-') + '</div>' +
+                '<div class="col-12"><strong>Parent:</strong> ' + parentLabel + '</div>' +
+                '<div class="col-md-6"><strong>Emergency:</strong> ' + ($('#edit_emergency_contact_name').val() || '-') + '</div>' +
+                '<div class="col-md-6"><strong>Emergency Phone:</strong> ' + ($('#edit_emergency_contact_phone').val() || '-') + '</div>' +
+                '</div>';
+            $('#editReviewSummary').html(html);
+        }
+
+        function setEditSelectedParent(id, label) {
+            $('#edit_parentID').val(id || '');
+            if (id) {
+                $('#editSelectedParentLabel').text(label || ('Parent #' + id));
+                $('#editSelectedParentBanner').show();
+            } else {
+                $('#editSelectedParentBanner').hide();
+            }
+        }
+
+        function showEditKeepCurrentParent() {
+            editParentMode = 'edit';
+            editFoundParentId = null;
+            $('#editParentDetailsSection').show();
+            $('#editParentSearchSection').hide();
+            $('#editFoundParentDiv').addClass('d-none');
+            $('#editNewParentDiv').addClass('d-none');
+            $('#editParentNotFoundWarning').addClass('d-none');
+            $('#editPhoneExistsError').addClass('d-none').empty();
+            $('#edit_parent_phone').val('');
+            $('#edit_update_parent_details').val('1');
+
+            fillEditParentDetailsForm(editOriginalParent);
+
+            if (editOriginalParent.id) {
+                $('#editNoParentAlert').addClass('d-none');
+                $('#editParentDetailsForm').show();
+                setEditSelectedParent(
+                    editOriginalParent.id,
+                    editOriginalParent.name + (editOriginalParent.phone ? ' (' + editOriginalParent.phone + ')' : '')
+                );
+            } else {
+                $('#editNoParentAlert').removeClass('d-none');
+                $('#editParentDetailsForm').hide();
+                setEditSelectedParent('', '');
+            }
+        }
+
+        function showEditChangeParentMode() {
+            editParentMode = 'change';
+            $('#editParentDetailsSection').hide();
+            $('#editParentSearchSection').show();
+            $('#editFoundParentDiv').addClass('d-none');
+            $('#editNewParentDiv').addClass('d-none');
+            $('#editParentNotFoundWarning').addClass('d-none');
+            $('#editPhoneExistsError').addClass('d-none').empty();
+            $('#edit_parent_phone').val('').focus();
+            $('#edit_update_parent_details').val('0');
+        }
+
+        $(document).on('change input', '#edit_parent_phone_local', syncEditParentPhoneFull);
+        $(document).on('change', '#edit_date_of_birth', updateEditAgeDisplay);
+
+        $(document).on('click', '#editNextBtn', function() {
+            if (editWizardStep === 2) {
+                syncEditParentPhoneFull();
+                var parentId = $('#edit_parentID').val();
+                if (editParentMode === 'edit') {
+                    if (!parentId && !editOriginalParent.id) {
+                        Swal.fire({ icon: 'warning', title: 'Parent required', text: 'Tumia Change Parent kutafuta au kusajili parent.', confirmButtonColor: '#940000' });
+                        return;
+                    }
+                    if (parentId) {
+                        if (!$('#edit_parent_first_name').val().trim() || !$('#edit_parent_last_name').val().trim()) {
+                            Swal.fire({ icon: 'warning', title: 'Parent details', text: 'Jaza first name na last name ya parent.', confirmButtonColor: '#940000' });
+                            return;
+                        }
+                        var localPhone = ($('#edit_parent_phone_local').val() || '').replace(/[^0-9]/g, '');
+                        if (localPhone && !/^[0-9]{9}$/.test(localPhone)) {
+                            Swal.fire({ icon: 'warning', title: 'Invalid phone', text: 'Parent phone: weka tarakimu 9 baada ya 255.', confirmButtonColor: '#940000' });
+                            return;
+                        }
+                    }
+                } else {
+                    var creatingNew = !$('#editNewParentDiv').hasClass('d-none');
+                    if (!parentId && !creatingNew) {
+                        Swal.fire({ icon: 'warning', title: 'Parent required', text: 'Tafuta na uchague parent, au andika parent mpya.', confirmButtonColor: '#940000' });
+                        return;
+                    }
+                    if (!parentId && creatingNew) {
+                        if (!$('#edit_parent_first_name').val().trim() || !$('#edit_parent_last_name').val().trim() || !$('#edit_parent_phone_full').val()) {
+                            Swal.fire({ icon: 'warning', title: 'Parent details', text: 'Jaza jina na phone ya parent mpya.', confirmButtonColor: '#940000' });
+                            return;
+                        }
+                    }
+                }
+            }
+            if (editWizardStep < editWizardTotal) showEditWizardStep(editWizardStep + 1);
+        });
+
+        $(document).on('click', '#editPrevBtn', function() {
+            if (editWizardStep > 1) showEditWizardStep(editWizardStep - 1);
+        });
+
+        $(document).on('click', '#editChangeParentBtn', function() {
+            showEditChangeParentMode();
+        });
+
+        $(document).on('click', '#editKeepCurrentParentBtn', function() {
+            showEditKeepCurrentParent();
+        });
+
+        $(document).on('click', '#editSearchParentBtn', function() {
+            var phone = ($('#edit_parent_phone').val() || '').replace(/[^0-9]/g, '');
+            if (!/^[0-9]{9}$/.test(phone)) {
+                Swal.fire({ icon: 'warning', title: 'Invalid Phone', text: 'Enter 9 digits after 255', confirmButtonColor: '#940000' });
+                return;
+            }
+            var fullPhone = '255' + phone;
+            $('#edit_parent_phone_full').val(fullPhone);
+            $('#editSearchParentBtn').prop('disabled', true).text('Searching...');
+
+            $.ajax({
+                url: {!! json_encode(route('student.registration.search-parent')) !!},
+                type: 'POST',
+                data: JSON.stringify({ phone: fullPhone }),
+                contentType: 'application/json',
+                headers: {
+                    'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content'),
+                    'Accept': 'application/json'
+                },
+                dataType: 'json'
+            }).done(function(data) {
+                $('#editPhoneExistsError').addClass('d-none').empty();
+                if (data.success && data.parent) {
+                    editFoundParentId = data.parent.parentID;
+                    var fullName = [(data.parent.first_name || ''), (data.parent.middle_name || ''), (data.parent.last_name || '')].join(' ').replace(/\s+/g, ' ').trim();
+                    $('#editFoundParentName').text(fullName);
+                    $('#editFoundParentPhone').text(data.parent.phone || fullPhone);
+                    $('#editFoundParentRelationship').text(data.parent.relationship_to_student || 'Parent/Guardian');
+                    $('#editFoundParentEmail').text(data.parent.email || '(not provided)');
+                    var img = data.parent.image || ((data.parent.gender === 'Female') ? '/images/female.png' : '/images/male.png');
+                    $('#editFoundParentImage').attr('src', img).data('parent', data.parent);
+                    $('#editFoundParentDiv').removeClass('d-none').css({ borderColor: '', backgroundColor: '' });
+                    $('#editNewParentDiv').addClass('d-none');
+                    $('#editParentNotFoundWarning').addClass('d-none');
+                    setEditSelectedParent(data.parent.parentID, fullName + ' (' + (data.parent.phone || fullPhone) + ')');
+                } else if (data.in_other_school) {
+                    editFoundParentId = null;
+                    $('#editFoundParentDiv').addClass('d-none');
+                    $('#editNewParentDiv').addClass('d-none');
+                    $('#editParentNotFoundWarning').addClass('d-none');
+                    $('#editPhoneExistsError').removeClass('d-none').addClass('alert alert-danger')
+                        .html('<i class="bi bi-exclamation-triangle"></i> ' + (data.message || 'Phone exists in another school.'));
+                    setEditSelectedParent('', '');
+                } else {
+                    editFoundParentId = null;
+                    $('#editFoundParentDiv').addClass('d-none');
+                    $('#editParentNotFoundWarning').removeClass('d-none');
+                    $('#editNewParentDiv').removeClass('d-none');
+                    // Prepare empty editable fields for creating a new parent
+                    fillEditParentDetailsForm({
+                        phone: fullPhone,
+                        first_name: '',
+                        middle_name: '',
+                        last_name: '',
+                        relationship: '',
+                        occupation: '',
+                        email: '',
+                        address: ''
+                    });
+                    $('#editParentDetailsSection').show();
+                    $('#editNoParentAlert').addClass('d-none');
+                    $('#editParentDetailsForm').show();
+                    $('#edit_update_parent_details').val('0');
+                    setEditSelectedParent('', '');
+                }
+            }).fail(function(xhr) {
+                var msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to search parent.';
+                $('#editPhoneExistsError').removeClass('d-none').addClass('alert alert-danger')
+                    .html('<i class="bi bi-exclamation-triangle"></i> ' + msg);
+            }).always(function() {
+                $('#editSearchParentBtn').prop('disabled', false).text('Search');
+            });
+        });
+
+        $(document).on('click', '#editUseFoundParentBtn', function() {
+            if (!editFoundParentId) {
+                Swal.fire({ icon: 'error', title: 'Error', text: 'Search parent first.', confirmButtonColor: '#940000' });
+                return;
+            }
+            var p = $('#editFoundParentImage').data('parent') || {};
+            editOriginalParent = {
+                id: editFoundParentId,
+                name: [$('#editFoundParentName').text()].join(' '),
+                phone: p.phone || $('#editFoundParentPhone').text() || '',
+                email: p.email || '',
+                first_name: p.first_name || '',
+                middle_name: p.middle_name || '',
+                last_name: p.last_name || '',
+                relationship: p.relationship_to_student || $('#editFoundParentRelationship').text() || '',
+                occupation: p.occupation || '',
+                address: p.address || ''
+            };
+            showEditKeepCurrentParent();
+            Swal.fire({ icon: 'success', title: 'Parent selected', text: 'Unaweza kuhariri taarifa zake kabla ya Save.', timer: 1600, showConfirmButton: false });
+        });
+
+        $(document).on('click', '#editCancelFoundParentBtn', function() {
+            editFoundParentId = null;
+            $('#editFoundParentDiv').addClass('d-none').css({ borderColor: '', backgroundColor: '' });
+            $('#editNewParentDiv').removeClass('d-none');
+            $('#editParentNotFoundWarning').removeClass('d-none');
+            $('#editParentDetailsSection').show();
+            $('#editNoParentAlert').addClass('d-none');
+            $('#editParentDetailsForm').show();
+            $('#edit_update_parent_details').val('0');
+            setEditSelectedParent('', '');
+        });
+
         // Edit Student Button Click
         $(document).on('click', '.edit-student-btn', function(e) {
             e.preventDefault();
@@ -2922,11 +3233,11 @@
                         $('#edit_last_name').val(student.last_name || '');
                         $('#edit_gender').val(student.gender || '');
                         $('#edit_date_of_birth').val(student.date_of_birth || '');
+                        updateEditAgeDisplay();
                         $('#edit_admission_date').val(student.admission_date || '');
                         $('#edit_admission_number').val(student.admission_number || '');
                         $('#edit_address').val(student.address || '');
                         $('#edit_status').val(student.status || 'Active');
-                        $('#edit_parentID').val(student.parentID || '');
                         $('#edit_subclassID').val(student.subclassID || '');
 
                         // Set additional particulars
@@ -2999,8 +3310,23 @@
                         }
                         $('#editPhotoPreview').html(photoPreview);
 
-                        // Load subclasses and parents
-                        loadEditFormData(student.subclassID, student.parentID);
+                        editOriginalParent = {
+                            id: student.parentID || null,
+                            name: student.parent_name || 'Not Assigned',
+                            phone: student.parent_phone || '',
+                            email: student.parent_email || '',
+                            first_name: student.parent_first_name || '',
+                            middle_name: student.parent_middle_name || '',
+                            last_name: student.parent_last_name || '',
+                            relationship: student.parent_relationship || '',
+                            occupation: student.parent_occupation || '',
+                            address: student.parent_address || ''
+                        };
+                        showEditKeepCurrentParent();
+
+                        // Load subclasses and sponsors
+                        loadEditFormData(student.subclassID);
+                        showEditWizardStep(1);
 
                         // Show modal
                         showModal('editStudentModal');
@@ -3023,7 +3349,7 @@
         });
 
         // Load form data for edit modal
-        function loadEditFormData(targetSubclassID = null, targetParentID = null) {
+        function loadEditFormData(targetSubclassID = null) {
             // Load subclasses
             $.ajax({
                 url: {!! json_encode(route("get_subclasses_for_school")) !!},
@@ -3057,45 +3383,6 @@
 
                         if (targetSubclassID) {
                             subclassSelect.val(targetSubclassID).trigger('change');
-                        }
-                    }
-                }
-            });
-
-            // Load parents
-            $.ajax({
-                url: {!! json_encode(route("get_parents")) !!},
-                type: 'GET',
-                dataType: 'json',
-                success: function(response) {
-                    if (response.success) {
-                        let parentSelect = $('#edit_parentID');
-                        
-                        if (parentSelect.hasClass('select2-hidden-accessible')) {
-                            parentSelect.select2('destroy');
-                        }
-
-                        parentSelect.html('<option value="">Choose a parent...</option>');
-                        response.parents.forEach(function(parent) {
-                            let fullName = (parent.first_name || '') + ' ' + (parent.middle_name || '') + ' ' + (parent.last_name || '');
-                            fullName = fullName.trim().replace(/\s+/g, ' ');
-                            let displayText = fullName + (parent.phone ? ' (' + parent.phone + ')' : '');
-                            let selected = (parent.parentID == targetParentID) ? 'selected' : '';
-                            parentSelect.append('<option value="' + parent.parentID + '" ' + selected + '>' + displayText + '</option>');
-                        });
-
-                        if (typeof parentSelect.select2 === 'function') {
-                            parentSelect.select2({
-                                theme: 'bootstrap-5',
-                                placeholder: 'Search and select a parent...',
-                                allowClear: true,
-                                width: '100%',
-                                dropdownParent: $('#editStudentModal')
-                            });
-                        }
-
-                        if (targetParentID) {
-                            parentSelect.val(targetParentID).trigger('change');
                         }
                     }
                 }
@@ -3859,18 +4146,19 @@ Would you like to try direct registration anyway, or use the manual method?`;
         $('#editStudentForm').on('submit', function(e) {
             e.preventDefault();
 
-            // Client-side validation
-            let first_name = $('#edit_first_name').val().trim();
-            let last_name = $('#edit_last_name').val().trim();
-            let gender = $('#edit_gender').val();
-            let subclassID = $('#edit_subclassID').val();
-            let admission_number = $('#edit_admission_number').val().trim();
-
             // Clear previous error messages
             $('#editStudentModal .text-danger.validation-error').remove();
             $('#editStudentModal .form-control, #editStudentModal .form-select').removeClass('is-invalid');
 
+            syncEditParentPhoneFull();
             let formData = new FormData(this);
+            formData.set('parent_phone', $('#edit_parent_phone_full').val() || '');
+            formData.set('update_parent_details', ($('#edit_parentID').val() && editParentMode === 'edit') ? '1' : ($('#edit_update_parent_details').val() || '0'));
+            // Creating brand-new parent (no parentID yet)
+            if (!$('#edit_parentID').val()) {
+                formData.delete('update_parent_details');
+            }
+
             let submitBtn = $(this).find('button[type="submit"]');
             let originalBtnText = submitBtn.html();
 
@@ -3902,12 +4190,6 @@ Would you like to try direct registration anyway, or use the manual method?`;
                             text: response.message || 'Student updated successfully',
                             confirmButtonColor: '#940000'
                         }).then(() => {
-                            // Destroy Select2 before hiding modal
-                            if ($('#edit_parentID').hasClass('select2-hidden-accessible')) {
-                                if (typeof $('#edit_parentID').select2 === 'function') {
-                                    $('#edit_parentID').select2('destroy');
-                                }
-                            }
                             if ($('#edit_subclassID').hasClass('select2-hidden-accessible')) {
                                 if (typeof $('#edit_subclassID').select2 === 'function') {
                                     $('#edit_subclassID').select2('destroy');
@@ -3915,6 +4197,8 @@ Would you like to try direct registration anyway, or use the manual method?`;
                             }
                             hideModal('editStudentModal');
                             $('#editStudentForm')[0].reset();
+                            showEditWizardStep(1);
+                            showEditKeepCurrentParent();
                             $('.is-invalid').removeClass('is-invalid');
                             $('.validation-error').remove();
                             // Reload active students table
