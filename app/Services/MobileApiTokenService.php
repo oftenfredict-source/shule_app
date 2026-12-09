@@ -134,8 +134,21 @@ class MobileApiTokenService
 
     public function revokeOtherTokens(int $userId, int $keepTokenId): void
     {
+        if (!$this->tableExists()) {
+            return;
+        }
+
         MobileApiToken::where('user_id', $userId)
             ->where('id', '!=', $keepTokenId)
             ->delete();
+    }
+
+    public function revokeAllForUser(int $userId): void
+    {
+        if (!$this->tableExists()) {
+            return;
+        }
+
+        MobileApiToken::where('user_id', $userId)->delete();
     }
 }

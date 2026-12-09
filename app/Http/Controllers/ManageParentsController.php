@@ -253,30 +253,53 @@ class ManageParentsController extends Controller
         $isCoordinatorView = $request->input('coordinator') === 'true';
         $filterBySubclass = $request->input('filterBySubclass', false); // New parameter to control filtering
 
-        // Always get all parents in school, but optionally filter by subclass if requested
+        // Always get all parents in school, but optionally filter by subclass if requested.
+        // Enrollment-first: resolve Active studentIDs via enrollments (students.subclassID often null).
         $query = ParentModel::where('schoolID', $schoolID);
+        $scopedStudentIds = null;
 
-        // If coordinator view, get parents for all subclasses in the main class
         if ($isCoordinatorView && $classID) {
-            // Get all subclasses for this main class
             $subclassIDs = \App\Models\Subclass::where('classID', $classID)
                 ->where('status', 'Active')
                 ->pluck('subclassID')
-                ->toArray();
-            
-            if (!empty($subclassIDs)) {
-                $query->whereHas('students', function($q) use ($subclassIDs) {
-                    $q->whereIn('subclassID', $subclassIDs);
-                });
+                ->map(fn ($id) => (int) $id)
+                ->all();
+
+            $scopedStudentIds = [];
+            $enrollmentService = app(\App\Services\StudentEnrollmentService::class);
+            foreach ($subclassIDs as $sid) {
+                $scopedStudentIds = array_merge(
+                    $scopedStudentIds,
+                    $enrollmentService->studentIDsInSubclass((int) $sid, (int) $schoolID, 'Active')
+                );
             }
+            $scopedStudentIds = array_values(array_unique(array_map('intval', $scopedStudentIds)));
+
+            if (empty($scopedStudentIds)) {
+                return response()->json(['success' => true, 'parents' => [], 'total' => 0]);
+            }
+
+            $query->whereHas('students', function ($q) use ($scopedStudentIds) {
+                $q->whereIn('studentID', $scopedStudentIds);
+            });
         } elseif ($filterBySubclass && $subclassID) {
-            // Only filter by subclass if explicitly requested (e.g., for PDF report)
-            $query->whereHas('students', function($q) use ($subclassID) {
-                $q->where('subclassID', $subclassID);
+            $scopedStudentIds = app(\App\Services\StudentEnrollmentService::class)
+                ->studentIDsInSubclass((int) $subclassID, (int) $schoolID, 'Active');
+
+            if (empty($scopedStudentIds)) {
+                return response()->json(['success' => true, 'parents' => [], 'total' => 0]);
+            }
+
+            $query->whereHas('students', function ($q) use ($scopedStudentIds) {
+                $q->whereIn('studentID', $scopedStudentIds);
             });
         }
 
-        $parents = $query->with('students')
+        $parents = $query->with(['students' => function ($q) use ($scopedStudentIds) {
+                if (is_array($scopedStudentIds) && !empty($scopedStudentIds)) {
+                    $q->whereIn('studentID', $scopedStudentIds);
+                }
+            }])
             ->orderBy('first_name')
             ->orderBy('last_name')
             ->get();
@@ -285,14 +308,18 @@ class ManageParentsController extends Controller
         $parentPhones = $parents->pluck('phone')->toArray();
         $existingUsernames = User::whereIn('name', $parentPhones)->pluck('name')->toArray();
 
-        $parents = $parents->map(function($parent) use ($subclassID, $existingUsernames) {
+        $parents = $parents->map(function($parent) use ($subclassID, $existingUsernames, $scopedStudentIds) {
             // Count all students for this parent
             $studentCount = $parent->students ? $parent->students->count() : 0;
             
-            // Count students in this subclass if subclassID is provided
+            // Count students in this class scope (enrollment studentIDs when available)
             $studentCountInClass = 0;
-            if ($subclassID && $parent->students) {
-                $studentCountInClass = $parent->students->where('subclassID', $subclassID)->count();
+            if ($parent->students) {
+                if (is_array($scopedStudentIds) && !empty($scopedStudentIds)) {
+                    $studentCountInClass = $parent->students->whereIn('studentID', $scopedStudentIds)->count();
+                } elseif ($subclassID) {
+                    $studentCountInClass = $parent->students->where('subclassID', $subclassID)->count();
+                }
             }
 
             // Get student names for parent_of

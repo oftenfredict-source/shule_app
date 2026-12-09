@@ -45,36 +45,15 @@ Quick index: `GET /sessions?week=` → collect/update attendance → assign task
 
 ## 2. Tasks
 
+Full hand-off (web `/teacher/my-tasks`): **`docs/TEACHER_MY_TASKS_API.md`**.
+
 | Action | Method | Path | Notes |
 |---|---|---|---|
+| Hub | `GET` | `/tasks/hub` | Stats + filter options + preview |
 | My tasks list | `GET` | `/tasks` | Query: `status=pending\|approved\|rejected`, `date=YYYY-MM-DD` |
-
-```json
-{
-  "success": true,
-  "data": {
-    "filters": { "status": null, "date": null },
-    "tasks": [
-      {
-        "session_taskID": 9,
-        "session_timetableID": 12,
-        "task_date": "2026-11-17",
-        "status": "rejected",
-        "topic": "...",
-        "subtopic": "...",
-        "task_description": "...",
-        "admin_comment": "...",
-        "can_edit": true,
-        "subject_name": "Mathematics",
-        "class_name": "FORM ONE A",
-        "session_start": "08:00:00",
-        "session_end": "08:40:00",
-        "approver_name": "Admin Name"
-      }
-    ]
-  }
-}
-```
+| Detail | `GET` | `/tasks/{session_taskID}` | Description + admin comment |
+| Edit form | `GET` | `/tasks/{session_taskID}/edit` | Rejected only |
+| Resubmit | `POST` | `/tasks/{session_taskID}/resubmit` | Alias `POST /sessions/tasks/{id}` |
 
 Show **Edit & resubmit** only when `can_edit` is true (rejected). New tasks are created from Sessions.
 
@@ -105,12 +84,13 @@ Show **Edit & resubmit** only when `can_edit` is true (rejected). New tasks are 
 | Upload Excel | `POST` | `/results/upload-excel` | multipart `file`, `class_subject_id`, `exam_id` |
 | Preview Excel | `POST` | `/results/parse-excel` | multipart |
 | Exam attendance | `GET` | `/subjects/{classSubjectID}/exam-attendance` | `examID`, `subjectID` |
-| Session attendance report | `GET` | `/subjects/{classSubjectID}/session-attendance` | `filter_type=date\|month`, `attendance_date` or `month=YYYY-MM` |
+| Session attendance report | `GET` | `/session-attendance` (+ `/session-attendance/subjects`) | Full hand-off: **`docs/TEACHER_SESSION_ATTENDANCE_REPORT_API.md`**. Alias `/subjects/{classSubjectID}/session-attendance`. `filter_type=date\|month`, `attendance_date` or `month=YYYY-MM` |
 | Duo papers | `GET` | `/subjects/{classSubjectID}/papers` | |
 | All streams (bulk) | `GET` | `/results/all-streams/{classID}/{subjectID}` | |
 | Resolve class-subject | `GET` | `/resolve-class-subject` | `classID`, `subjectID`, `subclassID` |
 | Term helpers | `GET` | `/results/exams-for-term`, `/results/tests-for-term`, `/results/school-exams-for-term` | |
 | Bulk add results page | `GET` | `/add-results` | Only when `capabilities.can_add_results` |
+| My Subjects Add Results | `GET`/`POST` | `/subject-results/*` | Full hand-off: **`docs/TEACHER_SUBJECT_ADD_RESULTS_API.md`** |
 
 #### `POST /results/save`
 
@@ -185,7 +165,7 @@ Only the HOD of the department that owns the subject may sign. Signing triggers 
 
 | Action | Method | Path | Doc |
 |---|---|---|---|
-| My class | `GET` | `/my-class` | — |
+| My class | `GET` | `/my-class` | Full: `docs/TEACHER_MY_CLASS_API.md` |
 | My timetable | `GET` | `/timetable` | **`docs/TEACHER_TIMETABLE_API.md`** |
 
 ---
@@ -196,7 +176,8 @@ Only the HOD of the department that owns the subject may sign. Signing triggers 
 Teaching
  ├─ Sessions  → GET /sessions
  │               Collect → students + POST /sessions/attendance
- │               Task    → POST /sessions/tasks
+ │               Task    → GET /sessions/tasks/form + POST /sessions/tasks
+ │                         (docs/TEACHER_SESSION_ASSIGN_TASK_API.md)
  │               Plan    → Lesson Plans flow
  ├─ Tasks     → GET /tasks
  ├─ Subjects  → GET /subjects → students / exams / results / attendance

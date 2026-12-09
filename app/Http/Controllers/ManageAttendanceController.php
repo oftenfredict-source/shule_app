@@ -18,6 +18,9 @@ use App\Models\TeacherFingerprintAttendance;
 use App\Models\StaffFingerprintAttendance;
 use App\Models\TeacherStaffWorkTimeSetting;
 use App\Models\StudentWorkTimeSetting;
+use App\Models\SchoolGpsAttendanceSetting;
+use App\Models\GpsStaffAttendanceLog;
+use App\Services\GpsStaffAttendanceService;
 use App\Services\FingerprintAttendanceSetupService;
 use App\Services\SchoolWorkingDaysService;
 use App\Services\TeacherStaffPermissionAttendanceService;
@@ -266,13 +269,15 @@ class ManageAttendanceController extends Controller
         $teacherCount = Teacher::where('schoolID', $schoolID)->where('status', 'Active')->count();
         $staffCount = OtherStaff::where('schoolID', $schoolID)->where('status', 'Active')->count();
         $workTime = TeacherStaffWorkTimeSetting::forSchool((int) $schoolID);
+        $gpsSettings = SchoolGpsAttendanceSetting::forSchool((int) $schoolID);
         $setupData = $this->fingerprintSetupViewData();
 
         return view('Admin.manage_teacher_staff_attendance', compact(
             'school_details',
             'teacherCount',
             'staffCount',
-            'workTime'
+            'workTime',
+            'gpsSettings'
         ) + $setupData);
     }
 
@@ -3028,6 +3033,161 @@ class ManageAttendanceController extends Controller
             'message' => 'Working time saved successfully.',
             'work_start_time' => substr((string) $settings->work_start_time, 0, 5),
             'work_end_time' => substr((string) $settings->work_end_time, 0, 5),
+        ]);
+    }
+
+    public function getTeacherStaffGpsSettings(GpsStaffAttendanceService $gps)
+    {
+        $schoolID = Session::get('schoolID');
+        if (!$schoolID) {
+            return response()->json(['success' => false, 'message' => 'Access denied'], 403);
+        }
+
+        $settings = SchoolGpsAttendanceSetting::forSchool((int) $schoolID);
+
+        return response()->json([
+            'success' => true,
+            'settings' => $gps->settingsPayload($settings),
+        ]);
+    }
+
+    public function saveTeacherStaffGpsSettings(Request $request, GpsStaffAttendanceService $gps)
+    {
+        $schoolID = Session::get('schoolID');
+        if (!$schoolID) {
+            return response()->json(['success' => false, 'message' => 'Access denied'], 403);
+        }
+
+        $request->validate([
+            'latitude' => 'nullable|numeric|between:-90,90',
+            'longitude' => 'nullable|numeric|between:-180,180',
+            'radius_meters' => 'required|integer|min:20|max:5000',
+            'is_enabled' => 'nullable|boolean',
+            'reject_mock_location' => 'nullable|boolean',
+            'location_name' => 'nullable|string|max:255',
+        ]);
+
+        $isEnabled = $request->boolean('is_enabled');
+        if ($isEnabled && (!$request->filled('latitude') || !$request->filled('longitude'))) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Set campus latitude and longitude before enabling GPS attendance.',
+            ], 422);
+        }
+
+        $lat = $request->filled('latitude') ? (float) $request->input('latitude') : null;
+        $lng = $request->filled('longitude') ? (float) $request->input('longitude') : null;
+        $locationName = $request->filled('location_name')
+            ? trim((string) $request->input('location_name'))
+            : null;
+
+        if ($lat !== null && $lng !== null && ($locationName === null || $locationName === '')) {
+            $locationName = $gps->reverseGeocode($lat, $lng);
+        }
+
+        $settings = SchoolGpsAttendanceSetting::forSchool((int) $schoolID);
+        $settings->update([
+            'latitude' => $lat,
+            'longitude' => $lng,
+            'location_name' => $locationName,
+            'radius_meters' => (int) $request->input('radius_meters'),
+            'is_enabled' => $isEnabled,
+            'reject_mock_location' => $request->has('reject_mock_location')
+                ? $request->boolean('reject_mock_location')
+                : true,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'GPS campus settings saved.',
+            'settings' => $gps->settingsPayload($settings->fresh()),
+        ]);
+    }
+
+    public function reverseGeocodeTeacherStaffGps(Request $request, GpsStaffAttendanceService $gps)
+    {
+        $schoolID = Session::get('schoolID');
+        if (!$schoolID) {
+            return response()->json(['success' => false, 'message' => 'Access denied'], 403);
+        }
+
+        $request->validate([
+            'latitude' => 'required|numeric|between:-90,90',
+            'longitude' => 'required|numeric|between:-180,180',
+        ]);
+
+        $name = $gps->reverseGeocode(
+            (float) $request->input('latitude'),
+            (float) $request->input('longitude')
+        );
+
+        return response()->json([
+            'success' => true,
+            'location_name' => $name,
+        ]);
+    }
+
+    public function listTeacherStaffGpsLogs(Request $request)
+    {
+        $schoolID = Session::get('schoolID');
+        if (!$schoolID) {
+            return response()->json(['success' => false, 'message' => 'Access denied'], 403);
+        }
+
+        $request->validate([
+            'date' => 'nullable|date',
+            'result' => 'nullable|in:accepted,rejected,all',
+        ]);
+
+        $date = $request->input('date') ?: Carbon::today()->toDateString();
+        $result = $request->input('result', 'all');
+
+        $query = GpsStaffAttendanceLog::where('schoolID', (int) $schoolID)
+            ->whereDate('attendance_date', $date)
+            ->orderByDesc('punched_at')
+            ->limit(200);
+
+        if ($result !== 'all') {
+            $query->where('result', $result);
+        }
+
+        $logs = $query->get()->map(function (GpsStaffAttendanceLog $log) {
+            $name = '—';
+            if ($log->person_type === 'teacher') {
+                $t = Teacher::find($log->person_id);
+                if ($t) {
+                    $name = trim(($t->first_name ?? '') . ' ' . ($t->last_name ?? ''));
+                }
+            } else {
+                $s = OtherStaff::find($log->person_id);
+                if ($s) {
+                    $name = trim(($s->first_name ?? '') . ' ' . ($s->last_name ?? ''));
+                }
+            }
+
+            return [
+                'id' => (int) $log->id,
+                'person_type' => $log->person_type,
+                'person_id' => (int) $log->person_id,
+                'person_name' => $name,
+                'action' => $log->action,
+                'punched_at' => optional($log->punched_at)->format('Y-m-d H:i:s'),
+                'latitude' => $log->latitude,
+                'longitude' => $log->longitude,
+                'distance_m' => $log->distance_m,
+                'radius_m' => $log->radius_m,
+                'is_mock_location' => (bool) $log->is_mock_location,
+                'is_within_geofence' => (bool) $log->is_within_geofence,
+                'result' => $log->result,
+                'reject_reason' => $log->reject_reason,
+                'was_offline' => (bool) $log->was_offline,
+            ];
+        });
+
+        return response()->json([
+            'success' => true,
+            'date' => $date,
+            'logs' => $logs,
         ]);
     }
 

@@ -717,6 +717,15 @@ Route::post("super-admin/parent-fingerprint-portal", [
     "saveParentFingerprintPortalSettings",
 ])->name("superadmin.parent_fingerprint_portal.save");
 
+Route::get("super-admin/gps-device-locks", [
+    SuperAdminController::class,
+    "gpsDeviceLocks",
+])->name("superadmin.gps_device_locks");
+Route::post("super-admin/gps-device-locks/unlock", [
+    SuperAdminController::class,
+    "unlockGpsDevice",
+])->name("superadmin.gps_device_locks.unlock");
+
 Route::get("super-admin/fingerprint-attendance-setup", [
     FingerprintAttendanceSetupController::class,
     "index",
@@ -1747,7 +1756,10 @@ Route::post("teacher/lesson-plan/download-bulk-pdf", [
     TeachersController::class,
     "downloadBulkLessonPlansPDF",
 ])->name("teacher.download_bulk_lesson_plans_pdf");
-// Route::get('teacher/exam-attendance/{classSubjectID}', [TeachersController::class, 'examAttendance'])->name('teacher.exam_attendance');
+Route::get("teacher/exam-attendance/{classSubjectID}", [
+    TeachersController::class,
+    "examAttendance",
+])->name("teacher.exam_attendance_by_subject");
 Route::get("teacher/get-terms-for-year", [
     TeachersController::class,
     "getTermsForYear",
@@ -2587,6 +2599,10 @@ Route::get("teacher/duty-book/report", [
     TeacherDutyController::class,
     "getDailyReport",
 ])->name("teacher.duty_book.report");
+Route::get("teacher/duty-book/sick-students", [
+    TeacherDutyController::class,
+    "sickStudents",
+])->name("teacher.duty_book.sick_students");
 Route::get("duty-book/parent-permissions", [
     TeacherDutyController::class,
     "parentPermissions",
@@ -4431,6 +4447,9 @@ Route::get("manage_fees", [FeesController::class, "manage_fees"])->name(
 Route::post("store_fee", [FeesController::class, "store_fee"])->name(
     "store_fee",
 );
+Route::post("fees/services", [FeesController::class, "storeFeeService"])->name(
+    "fees.services.store",
+);
 Route::post("update_fee/{feeID}", [FeesController::class, "update_fee"])->name(
     "update_fee",
 );
@@ -4438,6 +4457,10 @@ Route::delete("delete_fee/{feeID}", [
     FeesController::class,
     "delete_fee",
 ])->name("delete_fee");
+Route::delete("delete_service_fee_group", [
+    FeesController::class,
+    "delete_service_fee_group",
+])->name("delete_service_fee_group");
 Route::post("toggle_fee_status/{feeID}", [
     FeesController::class,
     "toggle_fee_status",
@@ -4700,6 +4723,172 @@ Route::get("hostel-sick-reports", [
     "hostelReports",
 ])->name("admin.hostel.sick_reports");
 
+// Transport module (Phase 1: routes, pickup points, fee structure)
+Route::get("admin/transport/setup", [
+    \App\Http\Controllers\TransportController::class,
+    "setup",
+])->name("admin.transport.setup");
+Route::post("admin/transport/routes", [
+    \App\Http\Controllers\TransportController::class,
+    "storeRoute",
+])->name("admin.transport.routes.store");
+Route::post("admin/transport/routes/{id}/update", [
+    \App\Http\Controllers\TransportController::class,
+    "updateRoute",
+])->name("admin.transport.routes.update");
+Route::post("admin/transport/routes/{id}/delete", [
+    \App\Http\Controllers\TransportController::class,
+    "destroyRoute",
+])->name("admin.transport.routes.destroy");
+Route::post("admin/transport/pickup-points", [
+    \App\Http\Controllers\TransportController::class,
+    "storePickupPoint",
+])->name("admin.transport.pickup_points.store");
+Route::post("admin/transport/pickup-points/{id}/update", [
+    \App\Http\Controllers\TransportController::class,
+    "updatePickupPoint",
+])->name("admin.transport.pickup_points.update");
+Route::post("admin/transport/pickup-points/{id}/delete", [
+    \App\Http\Controllers\TransportController::class,
+    "destroyPickupPoint",
+])->name("admin.transport.pickup_points.destroy");
+Route::post("admin/transport/fees/save", [
+    \App\Http\Controllers\TransportController::class,
+    "saveFeeStructure",
+])->name("admin.transport.fees.save");
+Route::post("admin/transport/fees/route/delete", [
+    \App\Http\Controllers\TransportController::class,
+    "destroyRouteFeeStructure",
+])->name("admin.transport.fees.route.destroy");
+Route::post("admin/transport/terms", [
+    \App\Http\Controllers\TransportController::class,
+    "storeTerm",
+])->name("admin.transport.terms.store");
+Route::post("admin/transport/vehicles", [
+    \App\Http\Controllers\TransportController::class,
+    "storeVehicle",
+])->name("admin.transport.vehicles.store");
+Route::post("admin/transport/vehicles/{id}/update", [
+    \App\Http\Controllers\TransportController::class,
+    "updateVehicle",
+])->name("admin.transport.vehicles.update");
+Route::post("admin/transport/vehicles/{id}/delete", [
+    \App\Http\Controllers\TransportController::class,
+    "destroyVehicle",
+])->name("admin.transport.vehicles.destroy");
+
+// Transport student registration
+Route::get("admin/transport/students", [
+    \App\Http\Controllers\TransportStudentController::class,
+    "index",
+])->name("admin.transport.students");
+Route::get("admin/transport/students/lookup", [
+    \App\Http\Controllers\TransportStudentController::class,
+    "lookupStudent",
+])->name("admin.transport.students.lookup");
+Route::get("admin/transport/students/route-fee", [
+    \App\Http\Controllers\TransportStudentController::class,
+    "routeFee",
+])->name("admin.transport.students.route_fee");
+Route::post("admin/transport/students", [
+    \App\Http\Controllers\TransportStudentController::class,
+    "store",
+])->name("admin.transport.students.store");
+Route::post("admin/transport/students/{id}/update", [
+    \App\Http\Controllers\TransportStudentController::class,
+    "update",
+])->name("admin.transport.students.update");
+Route::post("admin/transport/students/{id}/delete", [
+    \App\Http\Controllers\TransportStudentController::class,
+    "destroy",
+])->name("admin.transport.students.destroy");
+Route::post("admin/transport/students/{id}/pass/issue", [
+    \App\Http\Controllers\TransportStudentController::class,
+    "issuePass",
+])->name("admin.transport.students.pass.issue");
+Route::post("admin/transport/students/{id}/pass/activate", [
+    \App\Http\Controllers\TransportStudentController::class,
+    "activatePass",
+])->name("admin.transport.students.pass.activate");
+Route::post("admin/transport/students/{id}/pass/suspend", [
+    \App\Http\Controllers\TransportStudentController::class,
+    "suspendPass",
+])->name("admin.transport.students.pass.suspend");
+Route::get("admin/transport/students/{id}/pass/print", [
+    \App\Http\Controllers\TransportStudentController::class,
+    "printPass",
+])->name("admin.transport.students.pass.print");
+
+Route::get("admin/transport/boarding", [
+    \App\Http\Controllers\TransportBoardingController::class,
+    "index",
+])->name("admin.transport.boarding");
+Route::get("admin/transport/boarding/list", [
+    \App\Http\Controllers\TransportBoardingController::class,
+    "list",
+])->name("admin.transport.boarding.list");
+Route::get("admin/transport/boarding/vehicles", [
+    \App\Http\Controllers\TransportBoardingController::class,
+    "vehicles",
+])->name("admin.transport.boarding.vehicles");
+Route::post("admin/transport/boarding", [
+    \App\Http\Controllers\TransportBoardingController::class,
+    "store",
+])->name("admin.transport.boarding.store");
+Route::post("admin/transport/boarding/scan", [
+    \App\Http\Controllers\TransportBoardingController::class,
+    "scan",
+])->name("admin.transport.boarding.scan");
+Route::get("admin/transport/boarding/search", [
+    \App\Http\Controllers\TransportBoardingController::class,
+    "searchStudents",
+])->name("admin.transport.boarding.search");
+Route::get("admin/transport/boarding/on-bus", [
+    \App\Http\Controllers\TransportBoardingController::class,
+    "onBus",
+])->name("admin.transport.boarding.on_bus");
+Route::get("admin/transport/boarding/live", [
+    \App\Http\Controllers\TransportBoardingController::class,
+    "liveLocations",
+])->name("admin.transport.boarding.live");
+Route::post("admin/transport/boarding/location", [
+    \App\Http\Controllers\TransportBoardingController::class,
+    "pingLocation",
+])->name("admin.transport.boarding.location");
+Route::get("admin/transport/boarding/trips", [
+    \App\Http\Controllers\TransportBoardingController::class,
+    "listTrips",
+])->name("admin.transport.boarding.trips");
+Route::post("admin/transport/boarding/trips", [
+    \App\Http\Controllers\TransportBoardingController::class,
+    "storeTrip",
+])->name("admin.transport.boarding.trips.store");
+Route::get("admin/transport/boarding/trips/{id}", [
+    \App\Http\Controllers\TransportBoardingController::class,
+    "showTrip",
+])->name("admin.transport.boarding.trips.show");
+Route::post("admin/transport/boarding/trips/{id}/open", [
+    \App\Http\Controllers\TransportBoardingController::class,
+    "openTrip",
+])->name("admin.transport.boarding.trips.open");
+Route::post("admin/transport/boarding/trips/{id}/complete", [
+    \App\Http\Controllers\TransportBoardingController::class,
+    "completeTrip",
+])->name("admin.transport.boarding.trips.complete");
+
+Route::get("admin/transport/reports", [
+    \App\Http\Controllers\TransportReportController::class,
+    "index",
+])->name("admin.transport.reports");
+Route::get("admin/transport/reports/excel", [
+    \App\Http\Controllers\TransportReportController::class,
+    "exportExcel",
+])->name("admin.transport.reports.excel");
+Route::get("admin/transport/reports/pdf", [
+    \App\Http\Controllers\TransportReportController::class,
+    "exportPdf",
+])->name("admin.transport.reports.pdf");
+
 // ZKTeco Push SDK Routes (No authentication required - called by device)
 // These routes must be accessible from the device network
 Route::get("iclock/getrequest", [
@@ -4868,6 +5057,22 @@ Route::post("attendance/teacher-staff-work-time", [
     ManageAttendanceController::class,
     "saveTeacherStaffWorkTime",
 ])->name("attendance.teacher_staff_work_time.save");
+Route::get("attendance/teacher-staff-gps-settings", [
+    ManageAttendanceController::class,
+    "getTeacherStaffGpsSettings",
+])->name("attendance.teacher_staff_gps_settings");
+Route::post("attendance/teacher-staff-gps-settings", [
+    ManageAttendanceController::class,
+    "saveTeacherStaffGpsSettings",
+])->name("attendance.teacher_staff_gps_settings.save");
+Route::get("attendance/teacher-staff-gps-reverse", [
+    ManageAttendanceController::class,
+    "reverseGeocodeTeacherStaffGps",
+])->name("attendance.teacher_staff_gps_reverse");
+Route::get("attendance/teacher-staff-gps-logs", [
+    ManageAttendanceController::class,
+    "listTeacherStaffGpsLogs",
+])->name("attendance.teacher_staff_gps_logs");
 
 // User Management Routes
 Route::post("zkteco/user/check-device-status", [

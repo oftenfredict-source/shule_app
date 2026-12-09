@@ -1350,22 +1350,50 @@ class Auth extends Controller
 
     public function forgotPassword(Request $request)
     {
+        $lang = strtolower((string) $request->header('Accept-Language', 'sw'));
+        $en = str_starts_with($lang, 'en');
+
         $validator = Validator::make($request->all(), [
-            'username' => 'required|string',
+            'username' => 'required|string|max:255',
+        ], [
+            'username.required' => $en
+                ? 'Username is required.'
+                : 'Username inahitajika (required).',
         ]);
 
         if ($validator->fails()) {
-            return response()->json(['success' => false, 'message' => 'Username inahitajika (required).'], 422);
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first('username')
+                    ?: ($en ? 'Username is required.' : 'Username inahitajika (required).'),
+                'errors' => $validator->errors(),
+            ], 422);
         }
 
-        $username = $request->username;
+        $username = trim((string) $request->input('username'));
+        $rateKey = 'forgot_password.' . $request->ip() . '.' . strtolower($username);
+
+        if (RateLimiter::tooManyAttempts($rateKey, 3)) {
+            $seconds = RateLimiter::availableIn($rateKey);
+
+            return response()->json([
+                'success' => false,
+                'message' => $en
+                    ? "Too many reset attempts. Try again in {$seconds} seconds."
+                    : "Jaribio limetimia. Jaribu tena baada ya sekunde {$seconds}.",
+                'retry_after' => $seconds,
+            ], 429);
+        }
+
         $user = User::where('name', $username)->first();
 
         if (!$user && preg_match('/^(?:0|255|)\d{9}$/', $username)) {
             $purePhone = substr($username, -9);
             $formats = ['255' . $purePhone, '0' . $purePhone, $purePhone];
             foreach ($formats as $fmt) {
-                if ($fmt === $username) continue;
+                if ($fmt === $username) {
+                    continue;
+                }
                 $user = User::where('name', $fmt)->first();
                 if ($user) {
                     $username = $fmt;
@@ -1375,25 +1403,45 @@ class Auth extends Controller
         }
 
         if (!$user) {
-            return response()->json(['success' => false, 'message' => 'Hatujaona akaunti yenye username hii.'], 404);
+            RateLimiter::hit($rateKey, 600);
+
+            return response()->json([
+                'success' => false,
+                'message' => $en
+                    ? 'No account found for this username.'
+                    : 'Hatujaona akaunti yenye username hii.',
+            ], 404);
         }
 
         $phone = null;
         if ($user->user_type === 'Admin') {
             $school = School::where('registration_number', $username)->first();
-            if ($school) $phone = $school->phone;
+            if ($school) {
+                $phone = $school->phone;
+            }
         } elseif ($user->user_type === 'Teacher') {
             $teacher = Teacher::where('employee_number', $username)->first();
-            if ($teacher) $phone = $teacher->phone_number;
+            if ($teacher) {
+                $phone = $teacher->phone_number;
+            }
         } elseif ($user->user_type === 'Staff') {
             $staff = OtherStaff::where('employee_number', $username)->first();
-            if ($staff) $phone = $staff->phone_number;
-        } elseif (strtolower($user->user_type) === 'parent' || $user->user_type === 'Watchman') {
+            if ($staff) {
+                $phone = $staff->phone_number;
+            }
+        } elseif (strtolower((string) $user->user_type) === 'parent' || $user->user_type === 'Watchman') {
             $phone = $username;
         }
 
         if (!$phone) {
-            return response()->json(['success' => false, 'message' => 'Namba ya simu haijapatikana kwa akaunti hii. Wasiliana na msimamizi (Admin).'], 422);
+            RateLimiter::hit($rateKey, 600);
+
+            return response()->json([
+                'success' => false,
+                'message' => $en
+                    ? 'Phone number not found for this account. Contact your school admin.'
+                    : 'Namba ya simu haijapatikana kwa akaunti hii. Wasiliana na msimamizi (Admin).',
+            ], 422);
         }
 
         $characters = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ';
@@ -1405,16 +1453,34 @@ class Auth extends Controller
         $user->password = Hash::make($newPassword);
         $user->save();
 
+        // Invalidate mobile API tokens so old sessions cannot stay logged in
+        if (class_exists(\App\Services\MobileApiTokenService::class)) {
+            try {
+                app(\App\Services\MobileApiTokenService::class)->revokeAllForUser((int) $user->id);
+            } catch (\Throwable $e) {
+                // Non-fatal: password already reset + SMS still goes out
+            }
+        }
+
         $sms = new SmsService();
-        $msg = "Habari, password yako mpya ya ShuleXpert ni: {$newPassword}. Tafadhali ingia na ubadilishe uweke mpya.";
+        $msg = $en
+            ? "Hello, your new ShuleXpert password is: {$newPassword}. Please log in and change it."
+            : "Habari, password yako mpya ya ShuleXpert ni: {$newPassword}. Tafadhali ingia na ubadilishe uweke mpya.";
         $sms->sendSms($phone, $msg);
 
-        $digits = preg_replace('/\D+/', '', $phone);
+        RateLimiter::clear($rateKey);
+
+        $digits = preg_replace('/\D+/', '', (string) $phone);
         $maskedPhone = substr($digits, -4);
 
         return response()->json([
             'success' => true,
-            'message' => "Password mpya imetumwa kwenye namba yako ya simu ********{$maskedPhone}"
+            'message' => $en
+                ? "A new password was sent to your phone ********{$maskedPhone}"
+                : "Password mpya imetumwa kwenye namba yako ya simu ********{$maskedPhone}",
+            'masked_phone' => '********' . $maskedPhone,
+            'user_type' => $user->user_type,
+            'next_step' => 'login_then_change_password',
         ]);
     }
 

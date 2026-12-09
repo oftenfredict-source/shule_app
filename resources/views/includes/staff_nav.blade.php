@@ -585,6 +585,7 @@
                                 $hasFeedbackPermission = false;
                                 $hasStaffFeedbackPermission = false;
                                 $hasPerformancePermission = false;
+                                $hasTransportPermission = false;
 
                                 if (isset($staffPermissionsByCategory) && $staffPermissionsByCategory->count() > 0) {
                                     $hasExaminationPermission = $staffPermissionsByCategory->has('examination');
@@ -630,10 +631,11 @@
                                     $hasFeedbackPermission = $staffPermissionsByCategory->has('feedback');
                                     $hasStaffFeedbackPermission = $staffPermissionsByCategory->has('staff_feedback');
                                     $hasPerformancePermission = $staffPermissionsByCategory->has('performance');
+                                    $hasTransportPermission = $staffPermissionsByCategory->has('transport');
                                 }
                             @endphp
 
-                            @if($hasExaminationPermission || $hasSubjectPermission || $hasClassesPermission || $hasResultPermission || $hasAttendancePermission || $hasStudentPermission || $hasParentPermission || $hasTimetablePermission || $hasFeesPermission || $hasAccommodationPermission || $hasLibraryPermission || $hasCalendarPermission || $hasFingerprintPermission || $hasTaskPermission || $hasSmsPermission || $hasTeacherPermission || $hasRevenuePermission || $hasExpensesPermission || $hasResourcesPermission || $hasSubjectAnalysisPermission || $hasPrintingUnitPermission || $hasWatchmanPermission || $hasSchoolVisitorsPermission || $hasSchemeOfWorkPermission || $hasLessonPlansPermission || $hasAcademicYearsPermission || $hasStaffPermission || $hasAccountantPermission || $hasGoalPermission || $hasHRPermission || $hasSchoolPermission || $hasSponsorPermission || $hasDepartmentPermission || $hasStudentIDCardPermission || $hasTeacherDutyPermission || $hasFeedbackPermission || $hasStaffFeedbackPermission || $hasPerformancePermission)
+                            @if($hasExaminationPermission || $hasSubjectPermission || $hasClassesPermission || $hasResultPermission || $hasAttendancePermission || $hasStudentPermission || $hasParentPermission || $hasTimetablePermission || $hasFeesPermission || $hasAccommodationPermission || $hasLibraryPermission || $hasCalendarPermission || $hasFingerprintPermission || $hasTaskPermission || $hasSmsPermission || $hasTeacherPermission || $hasRevenuePermission || $hasExpensesPermission || $hasResourcesPermission || $hasSubjectAnalysisPermission || $hasPrintingUnitPermission || $hasWatchmanPermission || $hasSchoolVisitorsPermission || $hasSchemeOfWorkPermission || $hasLessonPlansPermission || $hasAcademicYearsPermission || $hasStaffPermission || $hasAccountantPermission || $hasGoalPermission || $hasHRPermission || $hasSchoolPermission || $hasSponsorPermission || $hasDepartmentPermission || $hasStudentIDCardPermission || $hasTeacherDutyPermission || $hasFeedbackPermission || $hasStaffFeedbackPermission || $hasPerformancePermission || $hasTransportPermission)
                                 <li class="dropdown-nav-item">
                                     <a href="#" class="nav-link dropdown-toggle" data-toggle="collapse"
                                         data-target="#management" aria-expanded="false">
@@ -839,6 +841,16 @@
                                         @if($hasAcademicYearsPermission)
                                             <li><a href="{{ route('admin.academicYears') }}" class="nav-link"><i
                                                         class="fa fa-calendar-check-o"></i> Academic Years</a></li>
+                                        @endif
+                                        @if($hasTransportPermission)
+                                            <li><a href="{{ route('admin.transport.setup') }}" class="nav-link"><i
+                                                        class="fa fa-bus"></i> Transport Setup</a></li>
+                                            <li><a href="{{ route('admin.transport.students') }}" class="nav-link"><i
+                                                        class="fa fa-id-card"></i> Transport Students</a></li>
+                                            <li><a href="{{ route('admin.transport.boarding') }}" class="nav-link"><i
+                                                        class="fa fa-bus"></i> Transport Boarding</a></li>
+                                            <li><a href="{{ route('admin.transport.reports') }}" class="nav-link"><i
+                                                        class="fa fa-bar-chart"></i> Transport Reports</a></li>
                                         @endif
                                     </ul>
                                 </li>

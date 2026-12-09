@@ -1239,6 +1239,7 @@ html[data-sx-theme="dark"] #header .admin-header-brand img {
                             $hasAccountantPermission = false;
                             $hasGoalPermission = false;
                             $hasDepartmentPermission = false;
+                            $hasTransportPermission = false;
 
                             if (isset($teacherPermissionsByCategory) && $teacherPermissionsByCategory->count() > 0) {
                                 // Check examination category
@@ -1504,11 +1505,16 @@ html[data-sx-theme="dark"] #header .admin-header-brand img {
                                 if ($teacherPermissionsByCategory->has('department')) {
                                     $hasDepartmentPermission = $teacherPermissionsByCategory->get('department')->count() > 0;
                                 }
+
+                                // Check transport category
+                                if ($teacherPermissionsByCategory->has('transport')) {
+                                    $hasTransportPermission = $teacherPermissionsByCategory->get('transport')->count() > 0;
+                                }
                             }
                         @endphp
 
                         <!-- Management (Permission-based) -->
-                        @if($hasExaminationPermission || $hasSubjectPermission || $hasClassesPermission || $hasResultPermission || $hasAttendancePermission || $hasStudentPermission || $hasTimetablePermission || $hasFeesPermission || $hasAccommodationPermission || $hasLibraryPermission || $hasCalendarPermission || $hasFingerprintPermission || $hasTaskPermission || $hasSmsPermission || $hasTeacherPermission || $hasSubjectAnalysisPermission || $hasPrintingUnitPermission || $hasWatchmanPermission || $hasSchoolVisitorsPermission || $hasSchemeOfWorkPermission || $hasLessonPlansPermission || $hasAcademicYearsPermission || $hasSchoolPermission || $hasSponsorPermission || $hasStudentIdCardPermission || $hasHrPermission || $hasTeacherDutyPermission || $hasFeedbackPermission || $hasStaffFeedbackPermission || $hasPerformancePermission || $hasAccountantPermission || $hasGoalPermission || $hasDepartmentPermission)
+                        @if($hasExaminationPermission || $hasSubjectPermission || $hasClassesPermission || $hasResultPermission || $hasAttendancePermission || $hasStudentPermission || $hasTimetablePermission || $hasFeesPermission || $hasAccommodationPermission || $hasLibraryPermission || $hasCalendarPermission || $hasFingerprintPermission || $hasTaskPermission || $hasSmsPermission || $hasTeacherPermission || $hasSubjectAnalysisPermission || $hasPrintingUnitPermission || $hasWatchmanPermission || $hasSchoolVisitorsPermission || $hasSchemeOfWorkPermission || $hasLessonPlansPermission || $hasAcademicYearsPermission || $hasSchoolPermission || $hasSponsorPermission || $hasStudentIdCardPermission || $hasHrPermission || $hasTeacherDutyPermission || $hasFeedbackPermission || $hasStaffFeedbackPermission || $hasPerformancePermission || $hasAccountantPermission || $hasGoalPermission || $hasDepartmentPermission || $hasTransportPermission)
                         <li class="dropdown-nav-item">
                             <a href="#" class="nav-link dropdown-toggle" data-toggle="collapse" data-target="#management" aria-expanded="false">
                                 <i class="fa fa-cogs"></i> Management <i class="fa fa-chevron-down float-right"></i>
@@ -1650,6 +1656,13 @@ html[data-sx-theme="dark"] #header .admin-header-brand img {
 
                                 @if($hasDepartmentPermission)
                                     <li><a href="{{ route('sgpm.departments.index') }}" class="nav-link"><i class="fa fa-sitemap"></i> Departments</a></li>
+                                @endif
+
+                                @if($hasTransportPermission)
+                                    <li><a href="{{ route('admin.transport.setup') }}" class="nav-link"><i class="fa fa-bus"></i> Transport Setup</a></li>
+                                    <li><a href="{{ route('admin.transport.students') }}" class="nav-link"><i class="fa fa-id-card"></i> Transport Students</a></li>
+                                    <li><a href="{{ route('admin.transport.boarding') }}" class="nav-link"><i class="fa fa-bus"></i> Transport Boarding</a></li>
+                                    <li><a href="{{ route('admin.transport.reports') }}" class="nav-link"><i class="fa fa-bar-chart"></i> Transport Reports</a></li>
                                 @endif
                             </ul>
                         </li>

@@ -1,0 +1,34 @@
+{
+    "schoolID": 18,
+    "school_name": "TRANSPORT DEMO SECONDARY SCHOOL",
+    "registration_number": "TRN261201130816",
+    "admin_username": "TRN261201130816",
+    "admin_password": "Admin@3345",
+    "environment": "Demo",
+    "school_type": "Secondary",
+    "academic_yearID": 26,
+    "year_name": "2026",
+    "termID": 13,
+    "teachers": 3,
+    "classes": 3,
+    "subclasses": 4,
+    "parents": 24,
+    "students": 24,
+    "teacher_logins": [
+        {
+            "username": "TTRN26120113081601",
+            "password": "teacher123",
+            "name": "Asha Mwangi"
+        },
+        {
+            "username": "TTRN26120113081602",
+            "password": "teacher123",
+            "name": "Juma Kimaro"
+        },
+        {
+            "username": "TTRN26120113081603",
+            "password": "teacher123",
+            "name": "Neema Said"
+        }
+    ]
+}

@@ -25,6 +25,8 @@ use App\Models\BlockedIp;
 use App\Models\Bank;
 use App\Models\SchoolBankAccount;
 use App\Models\CustomerRequest;
+use App\Models\GpsAttendanceDeviceLock;
+use App\Services\GpsStaffAttendanceService;
 use App\Services\SmsService;
 use App\Support\CenturyGothicPdfFont;
 use Illuminate\Http\Request;
@@ -3012,6 +3014,88 @@ class SuperAdminController extends Controller
             'success' => true,
             'unread' => $unread,
             'items' => $recent,
+        ]);
+    }
+
+    public function gpsDeviceLocks(Request $request)
+    {
+        if ($resp = $this->ensureSuperAdmin()) {
+            return $resp;
+        }
+
+        $schools = School::orderBy('school_name', 'asc')->get(['schoolID', 'school_name']);
+        $schoolID = $request->filled('schoolID') ? (int) $request->input('schoolID') : null;
+
+        $query = GpsAttendanceDeviceLock::query()
+            ->where('is_locked', true)
+            ->whereNotNull('device_key')
+            ->orderByDesc('bound_at');
+
+        if ($schoolID) {
+            $query->where('schoolID', $schoolID);
+        }
+
+        $locks = $query->limit(300)->get()->map(function (GpsAttendanceDeviceLock $lock) {
+            $name = '—';
+            if ($lock->person_type === 'teacher') {
+                $t = Teacher::find($lock->person_id);
+                if ($t) {
+                    $name = trim(($t->first_name ?? '') . ' ' . ($t->last_name ?? ''));
+                }
+            } else {
+                $s = OtherStaff::find($lock->person_id);
+                if ($s) {
+                    $name = trim(($s->first_name ?? '') . ' ' . ($s->last_name ?? ''));
+                }
+            }
+
+            $school = School::find($lock->schoolID);
+
+            return [
+                'id' => (int) $lock->id,
+                'schoolID' => (int) $lock->schoolID,
+                'school_name' => $school->school_name ?? '—',
+                'person_type' => $lock->person_type,
+                'person_id' => (int) $lock->person_id,
+                'person_name' => $name,
+                'device_name' => $lock->device_name,
+                'device_info' => $lock->device_info,
+                'device_key_short' => $lock->device_key
+                    ? substr((string) $lock->device_key, 0, 8) . '…'
+                    : null,
+                'bound_at' => optional($lock->bound_at)->format('Y-m-d H:i'),
+                'last_seen_at' => optional($lock->last_seen_at)->format('Y-m-d H:i'),
+            ];
+        });
+
+        return view('SuperAdmin.gps_device_locks', compact('schools', 'schoolID', 'locks'));
+    }
+
+    public function unlockGpsDevice(Request $request, GpsStaffAttendanceService $gps)
+    {
+        if ($resp = $this->ensureSuperAdmin()) {
+            return $resp;
+        }
+
+        $request->validate([
+            'lock_id' => 'required|integer',
+            'reason' => 'nullable|string|max:255',
+        ]);
+
+        $lock = GpsAttendanceDeviceLock::where('id', (int) $request->input('lock_id'))
+            ->where('is_locked', true)
+            ->first();
+
+        if (!$lock) {
+            return response()->json(['success' => false, 'message' => 'Locked device not found.'], 404);
+        }
+
+        $userId = (int) (Session::get('userID') ?: Session::get('user_id') ?: Session::get('id') ?: 0);
+        $gps->unlockDevice($lock, $userId, $request->input('reason'));
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Device unlocked. The teacher can bind a new phone on the next GPS punch.',
         ]);
     }
 }

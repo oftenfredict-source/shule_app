@@ -231,6 +231,96 @@ class HomePackageController extends Controller
     }
 
     /**
+     * Subjects the teacher can open Home Package for (picker — same cards as /teacherSubjects).
+     */
+    public function teacherSubjects(Request $request)
+    {
+        $schoolID = (int) Session::get('schoolID');
+        $teacherID = (int) Session::get('teacherID');
+        if (!$schoolID || !$teacherID) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $yearIds = $this->ayService()->selectedYearIds($schoolID);
+
+        $classSubjects = ClassSubject::with([
+            'subject',
+            'class',
+            'subclass.class',
+        ])
+            ->where('status', 'Active')
+            ->where(function ($q) use ($teacherID) {
+                $q->where('teacherID', $teacherID)
+                    ->orWhereHas('componentTeachers', function ($cq) use ($teacherID) {
+                        $cq->where('teacherID', $teacherID);
+                    });
+            })
+            ->whereHas('subject', function ($q) {
+                $q->where('status', 'Active');
+            })
+            ->orderBy('class_subjectID')
+            ->get()
+            ->filter(fn ($cs) => $cs->subject !== null)
+            ->values();
+
+        $packageCounts = [];
+        if ($classSubjects->isNotEmpty()) {
+            $ids = $classSubjects->pluck('class_subjectID')->map(fn ($id) => (int) $id)->all();
+            $countQuery = HomePackage::where('schoolID', $schoolID)
+                ->where('teacherID', $teacherID)
+                ->whereIn('class_subjectID', $ids);
+            if (!empty($yearIds)) {
+                $countQuery->whereIn('academic_yearID', $yearIds);
+            }
+            $packageCounts = $countQuery
+                ->selectRaw('class_subjectID, COUNT(*) as packages_count')
+                ->groupBy('class_subjectID')
+                ->pluck('packages_count', 'class_subjectID')
+                ->map(fn ($n) => (int) $n)
+                ->all();
+        }
+
+        $subjects = $classSubjects->map(function (ClassSubject $cs) use ($schoolID, $packageCounts) {
+            $className = null;
+            if ($cs->subclass && $cs->subclass->class) {
+                $className = $cs->subclass->class->class_name.' - '.$cs->subclass->subclass_name;
+            } elseif ($cs->class) {
+                $className = $cs->class->class_name.' - All subclasses';
+            } else {
+                $className = 'N/A';
+            }
+
+            $level = $this->normalizeLevel(
+                $this->levelFromClassName(
+                    optional(optional($cs->subclass)->class)->class_name ?? optional($cs->class)->class_name,
+                    $schoolID
+                ),
+                $schoolID
+            );
+
+            return [
+                'class_subjectID' => (int) $cs->class_subjectID,
+                'subjectID' => (int) $cs->subjectID,
+                'subject_name' => $cs->subject->subject_name ?? 'N/A',
+                'subject_code' => $cs->subject->subject_code ?? '',
+                'class_label' => $className,
+                'classID' => $cs->classID ? (int) $cs->classID : null,
+                'subclassID' => $cs->subclassID ? (int) $cs->subclassID : null,
+                'level' => $level,
+                'packages_count' => (int) ($packageCounts[(int) $cs->class_subjectID] ?? 0),
+            ];
+        })->values();
+
+        return response()->json([
+            'success' => true,
+            'subjects' => $subjects,
+            'message' => $subjects->isEmpty()
+                ? 'No teaching subjects assigned'
+                : 'Select a subject to manage Home Package',
+        ]);
+    }
+
+    /**
      * Holidays for teacher Home Package modal (by subject + level → header academic year).
      */
     public function holidaysForLevel(Request $request)
@@ -241,19 +331,29 @@ class HomePackageController extends Controller
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
-        $classSubjectID = (int) $request->input('class_subjectID', 0);
-        $classSubject = $classSubjectID
-            ? $this->ownedClassSubject($classSubjectID, $teacherID)
-            : null;
+        $classSubjectID = (int) ($request->input('class_subjectID') ?: $request->route('classSubjectID') ?: 0);
 
-        $className = $classSubject
-            ? (optional(optional($classSubject->subclass)->class)->class_name
-                ?? optional($classSubject->class)->class_name)
-            : null;
+        // Mobile (and preferred web): subject must be selected first.
+        if ($classSubjectID <= 0) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Select a subject first (class_subjectID is required).',
+                'error_code' => 'subject_required',
+            ], 422);
+        }
 
-        $level = $classSubject
-            ? $this->normalizeLevel($this->levelFromClassName($className, $schoolID), $schoolID)
-            : $this->normalizeLevel($request->input('level'), $schoolID);
+        $classSubject = $this->ownedClassSubject($classSubjectID, $teacherID);
+        if (!$classSubject) {
+            return response()->json([
+                'success' => false,
+                'error' => 'You do not have permission for this subject',
+            ], 403);
+        }
+
+        $className = optional(optional($classSubject->subclass)->class)->class_name
+            ?? optional($classSubject->class)->class_name;
+
+        $level = $this->normalizeLevel($this->levelFromClassName($className, $schoolID), $schoolID);
 
         $yearId = $this->resolveYearIdForLevel($level, $schoolID);
         if (!$yearId) {
@@ -273,13 +373,13 @@ class HomePackageController extends Controller
             ->orderBy('start_date')
             ->get(['holidayID', 'holiday_name', 'start_date', 'end_date', 'type', 'academic_yearID']);
 
-        $existingQuery = HomePackage::where('schoolID', $schoolID)
+        $existing = HomePackage::where('schoolID', $schoolID)
             ->where('teacherID', $teacherID)
-            ->where('academic_yearID', $yearId);
-        if ($classSubjectID > 0) {
-            $existingQuery->where('class_subjectID', $classSubjectID);
-        }
-        $existing = $existingQuery->pluck('holidayID')->map(fn ($id) => (int) $id)->all();
+            ->where('academic_yearID', $yearId)
+            ->where('class_subjectID', $classSubjectID)
+            ->pluck('holidayID')
+            ->map(fn ($id) => (int) $id)
+            ->all();
 
         $items = $holidays->map(function ($h) use ($existing) {
             return [
@@ -315,11 +415,28 @@ class HomePackageController extends Controller
 
         $yearIds = $this->ayService()->selectedYearIds($schoolID);
         $holidayID = (int) $request->input('holidayID', 0);
-        $classSubjectID = (int) $request->input('class_subjectID', 0);
+        $classSubjectID = (int) ($request->input('class_subjectID') ?: $request->route('classSubjectID') ?: 0);
+
+        if ($classSubjectID <= 0) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Select a subject first (class_subjectID is required).',
+                'error_code' => 'subject_required',
+            ], 422);
+        }
+
+        $classSubject = $this->ownedClassSubject($classSubjectID, $teacherID);
+        if (!$classSubject) {
+            return response()->json([
+                'success' => false,
+                'error' => 'You do not have permission for this subject',
+            ], 403);
+        }
 
         $query = HomePackage::with(['holiday', 'academicYear', 'subject', 'classSubject.subclass.class', 'classSubject.class'])
             ->where('schoolID', $schoolID)
-            ->where('teacherID', $teacherID);
+            ->where('teacherID', $teacherID)
+            ->where('class_subjectID', $classSubjectID);
 
         if (!empty($yearIds)) {
             $query->whereIn('academic_yearID', $yearIds);
@@ -327,10 +444,6 @@ class HomePackageController extends Controller
 
         if ($holidayID > 0) {
             $query->where('holidayID', $holidayID);
-        }
-
-        if ($classSubjectID > 0) {
-            $query->where('class_subjectID', $classSubjectID);
         }
 
         $packages = $query->orderByDesc('created_at')->get()->map(function (HomePackage $p) {
@@ -362,8 +475,8 @@ class HomePackageController extends Controller
                     ?? ($p->academicYear->year ?? '-'),
                 'mime_type' => $p->mime_type,
                 'created_at' => optional($p->created_at)->format('d/m/Y H:i'),
-                'view_url' => route('home_packages.view', $p->home_packageID),
-                'download_url' => route('home_packages.download', $p->home_packageID),
+                'view_url' => MobileApi::packageViewUrl((int) $p->home_packageID),
+                'download_url' => MobileApi::packageDownloadUrl((int) $p->home_packageID),
             ];
         });
 

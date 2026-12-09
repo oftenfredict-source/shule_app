@@ -1,0 +1,342 @@
+{
+    "examination": {
+        "examID": 45,
+        "exam_name": "Midterm",
+        "exam_category": "school_exams",
+        "term": "first_term",
+        "year": 2025,
+        "approval_status": "Approved",
+        "start_date": "2026-03-09",
+        "end_date": "2026-03-23"
+    },
+    "current_approval": {
+        "result_approvalID": 48,
+        "approval_order": 1,
+        "role_id": 14,
+        "role_name": "Academic",
+        "special_role_type": null,
+        "status": "pending",
+        "rejection_reason": null
+    },
+    "can_approve": true,
+    "chain": [
+        {
+            "result_approvalID": 48,
+            "approval_order": 1,
+            "role_id": 14,
+            "role_name": "Academic",
+            "special_role_type": null,
+            "status": "pending",
+            "approved_by": null,
+            "approved_at": null,
+            "rejection_reason": null
+        },
+        {
+            "result_approvalID": 49,
+            "approval_order": 2,
+            "role_id": 17,
+            "role_name": "Headmaster",
+            "special_role_type": null,
+            "status": "pending",
+            "approved_by": null,
+            "approved_at": null,
+            "rejection_reason": null
+        }
+    ],
+    "results_total_count": 19,
+    "results_filters": {
+        "main_class_id": "all",
+        "subclass_id": "all"
+    },
+    "results_group_count": 1,
+    "results_groups": [
+        {
+            "class": "FORM THREE",
+            "subclass": "A",
+            "students": 19,
+            "sample_student": {
+                "name": "MWAJUMA ZUBERY IBRAHIM",
+                "subjects": 1,
+                "subject_names": [
+                    "PHYISICS"
+                ]
+            }
+        }
+    ],
+    "results_statistics": {
+        "grade_stats": {
+            "A": 0,
+            "B": 0,
+            "C": 0,
+            "D": 0,
+            "E": 0,
+            "F": 0
+        },
+        "division_stats": {
+            "I": 0,
+            "II": 0,
+            "III": 0,
+            "IV": 0,
+            "0": 19
+        },
+        "grade_gender_stats": {
+            "A": {
+                "Male": 0,
+                "Female": 0
+            },
+            "B": {
+                "Male": 0,
+                "Female": 0
+            },
+            "C": {
+                "Male": 0,
+                "Female": 0
+            },
+            "D": {
+                "Male": 0,
+                "Female": 0
+            },
+            "E": {
+                "Male": 0,
+                "Female": 0
+            },
+            "F": {
+                "Male": 0,
+                "Female": 0
+            }
+        },
+        "division_gender_stats": {
+            "I": {
+                "Male": 0,
+                "Female": 0
+            },
+            "II": {
+                "Male": 0,
+                "Female": 0
+            },
+            "III": {
+                "Male": 0,
+                "Female": 0
+            },
+            "IV": {
+                "Male": 0,
+                "Female": 0
+            },
+            "0": {
+                "Male": 14,
+                "Female": 5
+            }
+        },
+        "class_stats": {
+            "FORM THREE - A": {
+                "class_name": "FORM THREE",
+                "subclass_name": "A",
+                "grades": {
+                    "A": 0,
+                    "B": 0,
+                    "C": 0,
+                    "D": 0,
+                    "E": 0,
+                    "F": 0
+                },
+                "divisions": {
+                    "I": 0,
+                    "II": 0,
+                    "III": 0,
+                    "IV": 0,
+                    "0": 19
+                },
+                "total_students": 19
+            }
+        },
+        "class_pass_rates": [
+            {
+                "class_name": "FORM THREE",
+                "subclass_name": "A",
+                "pass_rate": 48.79,
+                "average_marks": 48.79,
+                "passed": 19,
+                "total": 19
+            }
+        ],
+        "subject_stats": [
+            {
+                "subject_name": "PHYISICS",
+                "grade_counts": {
+                    "A": 3,
+                    "B": 2,
+                    "C": 4,
+                    "D": 4,
+                    "E": 0,
+                    "F": 6
+                },
+                "grade_gender_counts": {
+                    "A": {
+                        "Male": 2,
+                        "Female": 1
+                    },
+                    "B": {
+                        "Male": 2,
+                        "Female": 0
+                    },
+                    "C": {
+                        "Male": 3,
+                        "Female": 1
+                    },
+                    "D": {
+                        "Male": 4,
+                        "Female": 0
+                    },
+                    "E": {
+                        "Male": 0,
+                        "Female": 0
+                    },
+                    "F": {
+                        "Male": 3,
+                        "Female": 3
+                    }
+                },
+                "total_students": 19
+            }
+        ],
+        "school_type": "Secondary"
+    },
+    "overall_statistics": {
+        "total_students": 19,
+        "total_results": 19,
+        "average_marks": 48.78947368421053,
+        "male_average": 50.714285714285715,
+        "female_average": 43.4,
+        "grade_stats": {
+            "A": 0,
+            "B": 0,
+            "C": 0,
+            "D": 0,
+            "E": 0,
+            "F": 0
+        },
+        "division_stats": {
+            "I": 0,
+            "II": 0,
+            "III": 0,
+            "IV": 0,
+            "0": 19
+        },
+        "male_grade_stats": {
+            "A": 0,
+            "B": 0,
+            "C": 0,
+            "D": 0,
+            "E": 0,
+            "F": 0
+        },
+        "female_grade_stats": {
+            "A": 0,
+            "B": 0,
+            "C": 0,
+            "D": 0,
+            "E": 0,
+            "F": 0
+        },
+        "male_division_stats": {
+            "I": 0,
+            "II": 0,
+            "III": 0,
+            "IV": 0,
+            "0": 14
+        },
+        "female_division_stats": {
+            "I": 0,
+            "II": 0,
+            "III": 0,
+            "IV": 0,
+            "0": 5
+        },
+        "pass_rate": 0,
+        "fail_rate": 100
+    },
+    "attendance_stats": {
+        "expected": 63,
+        "present": 0,
+        "absent": 63,
+        "by_subject": [
+            {
+                "subjectID": 7,
+                "subject_name": "BIOLOGY",
+                "expected": 63,
+                "present": 0,
+                "absent": 63
+            },
+            {
+                "subjectID": 10,
+                "subject_name": "BOOK-KEEPING",
+                "expected": 30,
+                "present": 0,
+                "absent": 30
+            },
+            {
+                "subjectID": 8,
+                "subject_name": "CHEMISTRY",
+                "expected": 33,
+                "present": 0,
+                "absent": 33
+            },
+            {
+                "subjectID": 6,
+                "subject_name": "CIVICS",
+                "expected": 63,
+                "present": 0,
+                "absent": 63
+            },
+            {
+                "subjectID": 11,
+                "subject_name": "COMMERCE",
+                "expected": 30,
+                "present": 0,
+                "absent": 30
+            },
+            {
+                "subjectID": 4,
+                "subject_name": "ENGLISH",
+                "expected": 63,
+                "present": 0,
+                "absent": 63
+            },
+            {
+                "subjectID": 1,
+                "subject_name": "GEOGRAPHY",
+                "expected": 63,
+                "present": 0,
+                "absent": 63
+            },
+            {
+                "subjectID": 5,
+                "subject_name": "HISTORY",
+                "expected": 63,
+                "present": 0,
+                "absent": 63
+            },
+            {
+                "subjectID": 3,
+                "subject_name": "KISWAHILI",
+                "expected": 63,
+                "present": 0,
+                "absent": 63
+            },
+            {
+                "subjectID": 2,
+                "subject_name": "MATHEMATICS",
+                "expected": 63,
+                "present": 0,
+                "absent": 63
+            },
+            {
+                "subjectID": 9,
+                "subject_name": "PHYISICS",
+                "expected": 33,
+                "present": 0,
+                "absent": 33
+            }
+        ]
+    }
+}

@@ -322,7 +322,7 @@
         <div class="sx-ts-toolbar-row">
             <div>
                 <h2 class="section-title">Teacher and staff attendance</h2>
-                <p class="section-hint">Fingerprint attendance synced from the ZKTeco device.</p>
+                <p class="section-hint">Fingerprint attendance from ZKTeco, plus GPS System Attendance for schools without biometric devices.</p>
             </div>
             <div class="sx-ts-stats">
                 <div class="sx-ts-stat">
@@ -349,6 +349,9 @@
         </button>
         <button type="button" class="sx-ts-tab" id="ts-worktime-tab" data-toggle="tab" data-bs-toggle="tab" data-target="#ts-worktime" data-bs-target="#ts-worktime" role="tab">
             <i class="bi bi-clock"></i> Working time
+        </button>
+        <button type="button" class="sx-ts-tab" id="ts-gps-tab" data-toggle="tab" data-bs-toggle="tab" data-target="#ts-gps" data-bs-target="#ts-gps" role="tab">
+            <i class="bi bi-geo-alt"></i> GPS campus
         </button>
     </div>
 
@@ -498,12 +501,14 @@
                     <div class="card border-0">
                         <div class="card-body p-4">
                             <h5 class="text-primary-custom mb-3"><i class="bi bi-clock"></i> Official Working Time</h5>
-                            <p class="text-muted small">Set the official work start and end times. These are used to calculate late and early arrivals in reports.</p>
+                            <p class="text-muted small">Set the official work start and end times. These are used for late/early reports and for <strong>GPS System Attendance</strong> sign-in / sign-out windows.</p>
                             <div class="alert alert-light border small mb-3">
                                 <strong><i class="bi bi-info-circle"></i> Check-in window:</strong>
                                 From 3 hours before start time until 2 hours after start time
-                                (e.g. start 8:00 AM → window 5:00 AM-10:00 AM), any fingerprint punch is recorded as <strong>Sign In</strong> only,
-                                even if the person punches more than once. After that window, punches are recorded as <strong>Sign Out</strong>.
+                                (e.g. start 8:00 AM → window 5:00 AM-10:00 AM). Fingerprint punches in that window = <strong>Sign In</strong>;
+                                after that window = <strong>Sign Out</strong>.
+                                GPS mobile sign-in and sign-out are allowed at any time on working days; these hours are for late/early reports only.
+                                Weekends and public holidays block GPS punches. Missing sign-outs are auto-closed at work end the next day.
                             </div>
                             <div class="form-group">
                                 <label>Work Start Time</label>
@@ -519,6 +524,125 @@
                                 <i class="bi bi-save"></i> Save Working Time
                             </button>
                             <div id="tsWorkTimeMsg" class="mt-3"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- GPS Campus (System Attendance) -->
+        <div class="tab-pane fade" id="ts-gps" role="tabpanel">
+            <div class="row g-3">
+                <div class="col-lg-6">
+                    <div class="card border-0">
+                        <div class="card-body p-4">
+                            <h5 class="text-primary-custom mb-2"><i class="bi bi-geo-alt-fill"></i> Campus geofence</h5>
+                            <p class="text-muted small mb-3">
+                                Configure school coordinates and allowed radius. Staff using the mobile app must be inside this radius to check in or out.
+                            </p>
+                            <div class="form-check form-switch mb-3">
+                                <input class="form-check-input" type="checkbox" id="tsGpsEnabled"
+                                    {{ !empty($gpsSettings->is_enabled) ? 'checked' : '' }}>
+                                <label class="form-check-label" for="tsGpsEnabled">Enable GPS System Attendance</label>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <label class="form-label">Campus latitude</label>
+                                    <input type="number" step="0.0000001" class="form-control" id="tsGpsLatitude"
+                                        value="{{ $gpsSettings->latitude ?? '' }}" placeholder="-6.1630000">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Campus longitude</label>
+                                    <input type="number" step="0.0000001" class="form-control" id="tsGpsLongitude"
+                                        value="{{ $gpsSettings->longitude ?? '' }}" placeholder="35.7516000">
+                                </div>
+                                <div class="col-12">
+                                    <div id="tsGpsLocationNameBox" class="small mt-1"
+                                         style="min-height:1.4em;color:#333;">
+                                        @if(!empty($gpsSettings->location_name))
+                                            <i class="bi bi-geo"></i>
+                                            <span id="tsGpsLocationNameText">{{ $gpsSettings->location_name }}</span>
+                                        @else
+                                            <span id="tsGpsLocationNameText" class="text-muted">Location name will appear here after coordinates are set.</span>
+                                        @endif
+                                    </div>
+                                    <input type="hidden" id="tsGpsLocationName" value="{{ $gpsSettings->location_name ?? '' }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Allowed radius (meters)</label>
+                                    <input type="number" min="20" max="5000" class="form-control" id="tsGpsRadius"
+                                        value="{{ (int) ($gpsSettings->radius_meters ?? 150) }}">
+                                </div>
+                                <div class="col-md-6 d-flex align-items-end">
+                                    <div class="form-check mb-2">
+                                        <input class="form-check-input" type="checkbox" id="tsGpsRejectMock"
+                                            {{ ($gpsSettings->reject_mock_location ?? true) ? 'checked' : '' }}>
+                                        <label class="form-check-label" for="tsGpsRejectMock">Reject mock / fake GPS</label>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr class="my-4">
+                            <h6 class="text-primary-custom mb-2"><i class="bi bi-clock"></i> Sign-in / sign-out times</h6>
+                            <p class="text-muted small mb-3">
+                                Same official hours used for GPS windows and reports. Also editable under the Working time tab.
+                            </p>
+                            <div class="row g-2">
+                                <div class="col-md-6">
+                                    <label class="form-label">Work start (sign-in reference)</label>
+                                    <input type="time" class="form-control" id="tsGpsWorkStartTime"
+                                        value="{{ substr($workTime->work_start_time ?? '08:00:00', 0, 5) }}">
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label">Work end (sign-out reference)</label>
+                                    <input type="time" class="form-control" id="tsGpsWorkEndTime"
+                                        value="{{ substr($workTime->work_end_time ?? '15:00:00', 0, 5) }}">
+                                </div>
+                                <div class="col-12">
+                                    <div id="tsGpsWindowPreview" class="small border rounded p-2 bg-light" style="color:#222;">
+                                        <!-- filled by JS -->
+                                    </div>
+                                </div>
+                                <div class="col-12">
+                                    <div class="small text-muted">
+                                        <i class="bi bi-calendar-event"></i>
+                                        Weekends are blocked automatically.
+                                        School / public holidays:
+                                        <a href="{{ route('admin.calendar') }}" target="_blank" rel="noopener">open Calendar</a>
+                                        to add or edit them.
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="d-flex flex-wrap gap-2 mt-3">
+                                <button type="button" class="btn btn-outline-secondary" id="tsGpsUseMyLocation">
+                                    <i class="bi bi-crosshair"></i> Use my current location
+                                </button>
+                                <button type="button" class="btn btn-primary-custom" id="tsSaveGpsSettings">
+                                    <i class="bi bi-save"></i> Save GPS settings
+                                </button>
+                            </div>
+                            <div id="tsGpsSettingsMsg" class="mt-3"></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-lg-6">
+                    <div class="card border-0">
+                        <div class="card-body p-4">
+                            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                                <h5 class="text-primary-custom mb-0"><i class="bi bi-list-check"></i> GPS punch log</h5>
+                                <div class="d-flex align-items-center gap-2">
+                                    <input type="date" class="form-control form-control-sm" id="tsGpsLogsDate" value="{{ date('Y-m-d') }}" style="width:160px;">
+                                    <button type="button" class="btn btn-sm btn-primary-custom" id="tsRefreshGpsLogs">
+                                        <i class="bi bi-arrow-repeat"></i> Refresh
+                                    </button>
+                                </div>
+                            </div>
+                            <div id="tsGpsLogsContent">
+                                <div class="alert alert-info mb-0">
+                                    <i class="bi bi-info-circle"></i> Open this tab and click <strong>Refresh</strong> to load today's GPS check-in / check-out attempts.
+                                </div>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -1858,6 +1982,7 @@
             data: { _token: getCsrf(), work_start_time: start, work_end_time: end },
             success: function (res) {
                 if (res.success) {
+                    syncGpsWorkTimesFromMain();
                     $msg.html('<div class="alert alert-success mb-0">' + (res.message || 'Saved.') + '</div>');
                 } else {
                     $msg.html('<div class="alert alert-danger mb-0">' + (res.message || 'Failed.') + '</div>');
@@ -1869,6 +1994,250 @@
             },
             complete: function () {
                 $('#tsSaveWorkTime').prop('disabled', false);
+            }
+        });
+    }
+
+    var tsGpsGeocodeTimer = null;
+
+    function setTsGpsLocationName(name) {
+        var text = (name || '').trim();
+        $('#tsGpsLocationName').val(text);
+        if (text) {
+            $('#tsGpsLocationNameText').removeClass('text-muted').html('<i class="bi bi-geo"></i> ' + $('<div>').text(text).html());
+        } else {
+            $('#tsGpsLocationNameText').addClass('text-muted').text('Location name will appear here after coordinates are set.');
+        }
+    }
+
+    function lookupTsGpsLocationName() {
+        var lat = $('#tsGpsLatitude').val();
+        var lng = $('#tsGpsLongitude').val();
+        if (!lat || !lng) {
+            setTsGpsLocationName('');
+            return;
+        }
+        $('#tsGpsLocationNameText').removeClass('text-muted').html('<i class="bi bi-hourglass-split"></i> Looking up location…');
+        $.ajax({
+            url: '{{ route("attendance.teacher_staff_gps_reverse") }}',
+            type: 'GET',
+            data: { latitude: lat, longitude: lng },
+            success: function (res) {
+                if (res.success && res.location_name) {
+                    setTsGpsLocationName(res.location_name);
+                } else {
+                    $('#tsGpsLocationNameText').addClass('text-muted').text('No place name found for these coordinates.');
+                    $('#tsGpsLocationName').val('');
+                }
+            },
+            error: function () {
+                $('#tsGpsLocationNameText').addClass('text-muted').text('Could not resolve location name.');
+            }
+        });
+    }
+
+    function scheduleTsGpsLocationLookup() {
+        if (tsGpsGeocodeTimer) clearTimeout(tsGpsGeocodeTimer);
+        tsGpsGeocodeTimer = setTimeout(lookupTsGpsLocationName, 600);
+    }
+
+    function minutesToClock(totalMins) {
+        var h = Math.floor(((totalMins % (24 * 60)) + (24 * 60)) % (24 * 60) / 60);
+        var m = ((totalMins % 60) + 60) % 60;
+        return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+    }
+
+    function parseTimeToMinutes(val) {
+        if (!val || val.indexOf(':') < 0) return null;
+        var p = val.split(':');
+        return (parseInt(p[0], 10) * 60) + parseInt(p[1], 10);
+    }
+
+    function refreshTsGpsWindowPreview() {
+        var start = parseTimeToMinutes($('#tsGpsWorkStartTime').val());
+        var end = parseTimeToMinutes($('#tsGpsWorkEndTime').val());
+        var $box = $('#tsGpsWindowPreview');
+        if (start === null || end === null) {
+            $box.html('<span class="text-muted">Set work start and end to preview GPS windows.</span>');
+            return;
+        }
+        var winStart = minutesToClock(start - (3 * 60));
+        var winEnd = minutesToClock(start + (2 * 60));
+        var outDeadline = minutesToClock(end + (3 * 60));
+        $box.html(
+            '<strong>Official hours:</strong> start ' + minutesToClock(start) + ' · end ' + minutesToClock(end) + '<br>' +
+            '<span class="text-muted">GPS sign-in and sign-out are allowed at any time on working days. ' +
+            'These hours are used for late/early reports only (reference window ' + winStart + '–' + winEnd +
+            ', checkout reference ' + outDeadline + ').</span>'
+        );
+    }
+
+    function syncGpsWorkTimesFromMain() {
+        $('#tsGpsWorkStartTime').val($('#tsWorkStartTime').val());
+        $('#tsGpsWorkEndTime').val($('#tsWorkEndTime').val());
+        refreshTsGpsWindowPreview();
+    }
+
+    function syncMainWorkTimesFromGps() {
+        $('#tsWorkStartTime').val($('#tsGpsWorkStartTime').val());
+        $('#tsWorkEndTime').val($('#tsGpsWorkEndTime').val());
+    }
+
+    function saveTsGpsSettings() {
+        var $msg = $('#tsGpsSettingsMsg');
+        var lat = $('#tsGpsLatitude').val();
+        var lng = $('#tsGpsLongitude').val();
+        var radius = $('#tsGpsRadius').val();
+        var enabled = $('#tsGpsEnabled').is(':checked') ? 1 : 0;
+        var rejectMock = $('#tsGpsRejectMock').is(':checked') ? 1 : 0;
+        var locationName = $('#tsGpsLocationName').val();
+        var workStart = $('#tsGpsWorkStartTime').val();
+        var workEnd = $('#tsGpsWorkEndTime').val();
+
+        if (enabled && (!lat || !lng)) {
+            $msg.html('<div class="alert alert-warning mb-0">Set latitude and longitude before enabling GPS attendance.</div>');
+            return;
+        }
+        if (!workStart || !workEnd) {
+            $msg.html('<div class="alert alert-warning mb-0">Set work start and end times.</div>');
+            return;
+        }
+        if (workEnd <= workStart) {
+            $msg.html('<div class="alert alert-warning mb-0">Work end must be after work start.</div>');
+            return;
+        }
+
+        syncMainWorkTimesFromGps();
+        $('#tsSaveGpsSettings').prop('disabled', true);
+
+        var gpsDone = false;
+        var timeDone = false;
+        var gpsOk = false;
+        var timeOk = false;
+        var errMsg = '';
+
+        function finish() {
+            if (!gpsDone || !timeDone) return;
+            $('#tsSaveGpsSettings').prop('disabled', false);
+            if (gpsOk && timeOk) {
+                refreshTsGpsWindowPreview();
+                $msg.html('<div class="alert alert-success mb-0">GPS campus and sign-in / sign-out times saved.</div>');
+            } else {
+                $msg.html('<div class="alert alert-danger mb-0">' + (errMsg || 'Failed to save.') + '</div>');
+            }
+        }
+
+        $.ajax({
+            url: '{{ route("attendance.teacher_staff_gps_settings.save") }}',
+            type: 'POST',
+            data: {
+                _token: getCsrf(),
+                latitude: lat || null,
+                longitude: lng || null,
+                location_name: locationName || null,
+                radius_meters: radius,
+                is_enabled: enabled,
+                reject_mock_location: rejectMock
+            },
+            success: function (res) {
+                gpsOk = !!(res && res.success);
+                if (gpsOk && res.settings && res.settings.location_name) {
+                    setTsGpsLocationName(res.settings.location_name);
+                }
+                if (!gpsOk) errMsg = (res && res.message) || 'Failed to save GPS settings.';
+            },
+            error: function (xhr) {
+                errMsg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Error saving GPS settings.';
+                if (xhr.responseJSON && xhr.responseJSON.errors) {
+                    var first = Object.values(xhr.responseJSON.errors)[0];
+                    if (first && first[0]) errMsg = first[0];
+                }
+            },
+            complete: function () {
+                gpsDone = true;
+                finish();
+            }
+        });
+
+        $.ajax({
+            url: '{{ route("attendance.teacher_staff_work_time.save") }}',
+            type: 'POST',
+            data: {
+                _token: getCsrf(),
+                work_start_time: workStart,
+                work_end_time: workEnd
+            },
+            success: function (res) {
+                timeOk = !!(res && res.success);
+                if (!timeOk) errMsg = errMsg || (res && res.message) || 'Failed to save work times.';
+            },
+            error: function (xhr) {
+                errMsg = errMsg || ((xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Error saving work times.');
+            },
+            complete: function () {
+                timeDone = true;
+                finish();
+            }
+        });
+    }
+
+    function useMyLocationForGps() {
+        var $msg = $('#tsGpsSettingsMsg');
+        if (!navigator.geolocation) {
+            $msg.html('<div class="alert alert-warning mb-0">Geolocation is not supported in this browser.</div>');
+            return;
+        }
+        $msg.html('<div class="alert alert-info mb-0">Reading your current location…</div>');
+        navigator.geolocation.getCurrentPosition(function (pos) {
+            $('#tsGpsLatitude').val(pos.coords.latitude.toFixed(7));
+            $('#tsGpsLongitude').val(pos.coords.longitude.toFixed(7));
+            $msg.html('<div class="alert alert-success mb-0">Coordinates filled from your device. Review radius, then save.</div>');
+            lookupTsGpsLocationName();
+        }, function (err) {
+            $msg.html('<div class="alert alert-danger mb-0">Could not read location: ' + (err.message || 'permission denied') + '</div>');
+        }, { enableHighAccuracy: true, timeout: 15000 });
+    }
+
+    function loadTsGpsLogs() {
+        var $box = $('#tsGpsLogsContent');
+        var date = $('#tsGpsLogsDate').val() || '';
+        $box.html('<div class="text-muted small"><i class="bi bi-hourglass-split"></i> Loading…</div>');
+        $.ajax({
+            url: '{{ route("attendance.teacher_staff_gps_logs") }}',
+            type: 'GET',
+            data: { date: date },
+            success: function (res) {
+                if (!res.success) {
+                    $box.html('<div class="alert alert-danger mb-0">' + (res.message || 'Failed.') + '</div>');
+                    return;
+                }
+                var logs = res.logs || [];
+                if (!logs.length) {
+                    $box.html('<div class="alert alert-light border mb-0">No GPS punches for ' + (res.date || date) + '.</div>');
+                    return;
+                }
+                var html = '<div class="table-responsive"><table class="table table-sm table-hover mb-0"><thead><tr>' +
+                    '<th>Time</th><th>Name</th><th>Action</th><th>Distance</th><th>Result</th><th></th></tr></thead><tbody>';
+                logs.forEach(function (log) {
+                    var badge = log.result === 'accepted'
+                        ? '<span class="badge bg-success">Accepted</span>'
+                        : '<span class="badge bg-danger">Rejected</span>';
+                    if (log.is_mock_location) badge += ' <span class="badge bg-warning text-dark">Mock GPS</span>';
+                    if (log.was_offline) badge += ' <span class="badge bg-secondary">Offline sync</span>';
+                    html += '<tr>' +
+                        '<td>' + (log.punched_at || '—') + '</td>' +
+                        '<td>' + (log.person_name || '—') + ' <small class="text-muted">(' + log.person_type + ')</small></td>' +
+                        '<td>' + (log.action === 'check_in' ? 'Check in' : 'Check out') + '</td>' +
+                        '<td>' + (log.distance_m != null ? Math.round(log.distance_m) + ' m / ' + (log.radius_m || '—') + ' m' : '—') + '</td>' +
+                        '<td>' + badge + '</td>' +
+                        '<td class="small text-muted">' + (log.reject_reason || '') + '</td>' +
+                        '</tr>';
+                });
+                html += '</tbody></table></div>';
+                $box.html(html);
+            },
+            error: function () {
+                $box.html('<div class="alert alert-danger mb-0">Failed to load GPS logs.</div>');
             }
         });
     }
@@ -1944,6 +2313,26 @@
         });
         $('#tsSendSmsBtn').on('click', sendTsAttendanceSms);
         $('#tsSaveWorkTime').on('click', saveTsWorkTime);
+        $('#tsSaveGpsSettings').on('click', saveTsGpsSettings);
+        $('#tsGpsUseMyLocation').on('click', useMyLocationForGps);
+        $('#tsGpsLatitude, #tsGpsLongitude').on('change input', scheduleTsGpsLocationLookup);
+        $('#tsGpsWorkStartTime, #tsGpsWorkEndTime').on('change input', function () {
+            syncMainWorkTimesFromGps();
+            refreshTsGpsWindowPreview();
+        });
+        $('#tsWorkStartTime, #tsWorkEndTime').on('change input', syncGpsWorkTimesFromMain);
+        $('#tsRefreshGpsLogs').on('click', loadTsGpsLogs);
+        refreshTsGpsWindowPreview();
+        $('#ts-gps-tab').on('shown.bs.tab shown', function () {
+            syncGpsWorkTimesFromMain();
+            loadTsGpsLogs();
+            var existing = ($('#tsGpsLocationName').val() || '').trim();
+            var lat = $('#tsGpsLatitude').val();
+            var lng = $('#tsGpsLongitude').val();
+            if (lat && lng && !existing) {
+                lookupTsGpsLocationName();
+            }
+        });
 
         // Non-critical initialisation, guarded so any runtime error here does
         // not stop the handlers above from working.

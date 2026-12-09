@@ -192,7 +192,10 @@
     /* Premium modals */
     .sx-fees-modal { z-index: 1080 !important; }
     /* SweetAlert (success/error/confirm) must always sit above the fee modals */
-    .swal2-container { z-index: 30000 !important; }
+    .swal2-container,
+    .swal2-container.sx-swal-on-top {
+        z-index: 30000 !important;
+    }
     .sx-fees-modal,
     .sx-fees-modal .btn,
     .sx-fees-modal .form-control,
@@ -728,6 +731,7 @@
                                 <i class="bi bi-three-dots-vertical"></i>
                             </button>
                             <div class="sx-fees-more-menu" role="menu">
+                                <button type="button" class="dropdown-item" id="openRegisterServiceModalBtn"><i class="bi bi-grid"></i> Register service</button>
                                 <button type="button" class="dropdown-item" id="openConditionModalBtn_Exp"><i class="bi bi-tags"></i> Discounts</button>
                                 <button type="button" class="dropdown-item" id="openAgreementModalBtn_Exp"><i class="bi bi-handshake"></i> Agreements</button>
                                 <button type="button" class="dropdown-item" id="openSponsorModalBtn_Exp"><i class="bi bi-person-badge"></i> Assign sponsors</button>
@@ -746,10 +750,16 @@
             </div>
 
             <!-- Fees Structure Tabs -->
-            @if(count($classes) > 0)
             @php
                 $singleFeesByClass = $singleFeesByClass ?? $fees->filter(fn($f) => ($f->account_mode ?? 'single') !== 'multi')->groupBy('classID');
                 $multiFeesByClass = $multiFeesByClass ?? $fees->filter(fn($f) => ($f->account_mode ?? 'single') === 'multi')->groupBy('classID');
+                $transportRoutes = $transportRoutes ?? collect();
+                $transportTerms = $transportTerms ?? collect();
+                $transportFeeMatrix = $transportFeeMatrix ?? [];
+                $selectedYearID = $selectedYearID ?? null;
+                $selectedYear = $selectedYear ?? null;
+                $feeServices = $feeServices ?? collect();
+                $serviceFeeGroups = $serviceFeeGroups ?? collect();
             @endphp
                 <div class="sx-fees-panel mb-3">
                     <div class="px-3 border-bottom" style="border-color:#f0e4e4 !important;">
@@ -760,10 +770,17 @@
                             <li class="nav-item">
                                 <a class="nav-link" id="multiAccountTab" data-bs-toggle="tab" data-toggle="tab" href="#multiAccountPane" role="tab">Multi account</a>
                             </li>
+                            <li class="nav-item">
+                                <a class="nav-link" id="serviceFeeTab" data-bs-toggle="tab" data-toggle="tab" href="#serviceFeePane" role="tab">Service fees</a>
+                            </li>
+                            <li class="nav-item">
+                                <a class="nav-link" id="transportFeeTab" data-bs-toggle="tab" data-toggle="tab" href="#transportFeePane" role="tab">Transport</a>
+                            </li>
                         </ul>
                     </div>
                     <div class="tab-content">
                     <div class="tab-pane fade show active" id="singleAccountPane" role="tabpanel">
+                    @if(count($classes) > 0)
                     <div class="table-responsive">
                             <table id="feesStructureTable" class="table table-hover align-middle mb-0">
                                 <thead>
@@ -847,9 +864,16 @@
                                 </tfoot>
                             </table>
                     </div>
+                    @else
+                        <div class="p-4 text-center">
+                            <p class="mb-2"><strong>No classes yet</strong></p>
+                            <p class="small mb-0">Create classes first, then add class fees here.</p>
+                        </div>
+                    @endif
                     </div>{{-- /singleAccountPane --}}
 
                     <div class="tab-pane fade" id="multiAccountPane" role="tabpanel">
+                        @if(count($classes) > 0)
                         <div class="table-responsive">
                             <table id="multiFeesStructureTable" class="table table-hover align-middle mb-0">
                                 <thead>
@@ -926,15 +950,171 @@
                                 </tbody>
                             </table>
                         </div>
+                        @else
+                            <div class="p-4 text-center">
+                                <p class="mb-2"><strong>No classes yet</strong></p>
+                                <p class="small mb-0">Create classes first, then add multi-account fees here.</p>
+                            </div>
+                        @endif
                     </div>{{-- /multiAccountPane --}}
+
+                    <div class="tab-pane fade" id="serviceFeePane" role="tabpanel">
+                        @if(($serviceFeeGroups ?? collect())->isEmpty())
+                            <div class="p-4 text-center">
+                                <p class="mb-2"><strong>No service fees yet</strong></p>
+                                <p class="small mb-0">Create a fee with Fee Type “Service Fee” (e.g. Transport). Service fees are listed here, separate from class/form fees.</p>
+                            </div>
+                        @else
+                            <div class="table-responsive">
+                                <table class="table table-hover align-middle mb-0" id="serviceFeesTable">
+                                    <thead>
+                                        <tr>
+                                            <th style="width:16%;">Service</th>
+                                            <th>Fee</th>
+                                            <th style="width:22%;">Applies to</th>
+                                            <th style="width:14%;" class="text-end">Amount</th>
+                                            <th style="width:14%;">Deadline</th>
+                                            <th style="width:12%;" class="text-end">Actions</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($serviceFeeGroups as $group)
+                                            <tr>
+                                                <td><strong>{{ $group->service_name }}</strong></td>
+                                                <td>
+                                                    <strong>{{ $group->fee_name }}</strong>
+                                                    @if($group->bankAccount)
+                                                        <div class="small">{{ $group->bankAccount->displayLabel() }}</div>
+                                                    @endif
+                                                    @if($group->description)
+                                                        <div class="small">{{ $group->description }}</div>
+                                                    @endif
+                                                </td>
+                                                <td>
+                                                    <span class="small">{{ $group->class_label }}</span>
+                                                </td>
+                                                <td class="text-end"><strong>{{ number_format($group->amount, 0) }}/=</strong></td>
+                                                <td>
+                                                    @if($group->payment_deadline_amount || $group->payment_deadline_date)
+                                                        @if($group->payment_deadline_amount)
+                                                            <div class="small" style="color:#dc3545 !important;font-weight:700;">{{ number_format($group->payment_deadline_amount, 0) }}/=</div>
+                                                        @endif
+                                                        @if($group->payment_deadline_date)
+                                                            <div class="small">{{ \Carbon\Carbon::parse($group->payment_deadline_date)->format('d/m/Y') }}</div>
+                                                        @endif
+                                                    @else
+                                                        <span class="small">—</span>
+                                                    @endif
+                                                </td>
+                                                <td class="text-end">
+                                                    <div class="btn-group btn-group-sm sx-fees-actions" role="group">
+                                                        <button type="button" class="btn btn-sm view-installment-btn" data-fee-id="{{ $group->primary_feeID }}" title="Installments"><i class="bi bi-calendar3"></i></button>
+                                                        <button type="button" class="btn btn-sm edit-fee-btn" data-fee-id="{{ $group->primary_feeID }}" title="Edit"><i class="bi bi-pencil"></i></button>
+                                                        <button type="button"
+                                                            class="btn btn-sm btn-outline-danger delete-service-fee-group-btn"
+                                                            data-fee-ids="{{ implode(',', $group->feeIDs) }}"
+                                                            data-fee-name="{{ $group->fee_name }}"
+                                                            title="Delete">
+                                                            <i class="bi bi-trash"></i>
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            </tr>
+                                        @endforeach
+                                    </tbody>
+                                    <tfoot>
+                                        <tr>
+                                            <td colspan="3"><strong>Total</strong></td>
+                                            <td class="text-end" colspan="3">
+                                                <strong style="color:#940000 !important;font-size:1.15rem;">
+                                                    {{ number_format(collect($serviceFeeGroups)->sum('amount'), 0) }}/=
+                                                </strong>
+                                            </td>
+                                        </tr>
+                                    </tfoot>
+                                </table>
+                            </div>
+                        @endif
+                    </div>{{-- /serviceFeePane --}}
+
+                    <div class="tab-pane fade" id="transportFeePane" role="tabpanel">
+                        @if($transportRoutes->isEmpty())
+                            <div class="alert alert-warning m-3">
+                                Register transport routes first in
+                                <a href="{{ route('admin.transport.setup') }}" class="fw-bold">Transport Setup</a>,
+                                then set route fees in Fee Installments.
+                            </div>
+                        @elseif(!$selectedYearID)
+                            <div class="alert alert-warning m-3">Select an academic year in the header first.</div>
+                        @elseif($transportTerms->isEmpty())
+                            <div class="alert alert-warning m-3">
+                                No terms registered for this academic year.
+                            </div>
+                        @else
+                            <div class="table-responsive px-3 pb-3 pt-3">
+                                <table class="table table-bordered table-hover align-middle mb-0 text-center">
+                                    <thead>
+                                        <tr>
+                                            <th class="text-start">Term</th>
+                                            <th>Period</th>
+                                            @foreach($transportRoutes as $route)
+                                                <th>{{ $route->name }}</th>
+                                            @endforeach
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        @foreach($transportTerms as $term)
+                                            <tr>
+                                                <td class="fw-bold text-start">{{ $term->term_name }}</td>
+                                                <td>{{ $term->period_label }}</td>
+                                                @foreach($transportRoutes as $route)
+                                                    @php $existing = $transportFeeMatrix[$route->id][$term->termID] ?? null; @endphp
+                                                    <td>{{ $existing ? number_format((float) $existing->amount, 0) . '/=' : '—' }}</td>
+                                                @endforeach
+                                            </tr>
+                                        @endforeach
+                                        <tr class="fw-bold">
+                                            <td colspan="2" class="text-start">Annual Total</td>
+                                            @foreach($transportRoutes as $route)
+                                                <td style="color:#940000 !important;">
+                                                    {{ number_format(collect($transportFeeMatrix[$route->id] ?? [])->sum(fn($f) => (float) $f->amount), 0) }}/=
+                                                </td>
+                                            @endforeach
+                                        </tr>
+                                        <tr>
+                                            <td colspan="2" class="text-start fw-bold">Actions</td>
+                                            @foreach($transportRoutes as $route)
+                                                @php
+                                                    $routeHasFees = collect($transportFeeMatrix[$route->id] ?? [])->isNotEmpty();
+                                                @endphp
+                                                <td>
+                                                    <div class="d-flex justify-content-center gap-1 flex-wrap">
+                                                        <button type="button"
+                                                            class="btn btn-sm btn-outline-dark edit-transport-route-fees-btn"
+                                                            data-route-id="{{ $route->id }}"
+                                                            data-route-name="{{ $route->name }}"
+                                                            title="Edit">
+                                                            <i class="bi bi-pencil"></i> Edit
+                                                        </button>
+                                                        <button type="button"
+                                                            class="btn btn-sm btn-outline-danger delete-transport-route-fees-btn"
+                                                            data-route-id="{{ $route->id }}"
+                                                            data-route-name="{{ $route->name }}"
+                                                            @disabled(!$routeHasFees)
+                                                            title="Delete">
+                                                            <i class="bi bi-trash"></i> Delete
+                                                        </button>
+                                                    </div>
+                                                </td>
+                                            @endforeach
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        @endif
+                    </div>{{-- /transportFeePane --}}
                     </div>{{-- /tab-content --}}
                 </div>
-            @else
-                <div class="sx-fees-panel p-4 text-center">
-                    <p class="mb-2"><strong>No classes yet</strong></p>
-                    <p class="small mb-0">Create classes first, then add fees here.</p>
-                </div>
-            @endif
         </div>
     </div>
 </div>
@@ -951,11 +1131,11 @@
                 <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <p class="text-muted mb-3">Choose fee account type:</p>
+                <p class="text-muted mb-3">Choose account mode:</p>
                 <div class="fee-type-chooser-options">
                     <button type="button" class="btn fee-type-choice-btn text-start" id="chooseSingleAccountFeeBtn">
                         <div class="fee-type-choice-title"><i class="bi bi-wallet2"></i> Single Account Fee</div>
-                        <div class="fee-type-choice-desc">One school account receives all fee payments (current logic).</div>
+                        <div class="fee-type-choice-desc">One school account receives all fee payments. Choose a service inside the form.</div>
                     </button>
                     <button type="button" class="btn fee-type-choice-btn text-start" id="chooseMultiAccountFeeBtn">
                         <div class="fee-type-choice-title"><i class="bi bi-bank"></i> Multi Account Fee</div>
@@ -963,6 +1143,171 @@
                     </button>
                 </div>
             </div>
+        </div>
+    </div>
+</div>
+
+{{-- Register Fee Service --}}
+<div class="modal fade sx-fees-modal" id="registerServiceModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="registerServiceForm">
+                <div class="modal-header">
+                    <div>
+                        <div class="sx-reg-kicker">Fees</div>
+                        <h5 class="modal-title"><i class="bi bi-grid"></i> Register Service</h5>
+                    </div>
+                    <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Service Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="service_name" placeholder="e.g. Transport, Meals, Hostel" required>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label fw-bold">Service Type <span class="text-danger">*</span></label>
+                        <select class="form-select" name="service_type" required>
+                            <option value="general">General</option>
+                            <option value="transport">Transport</option>
+                        </select>
+                        <small class="text-muted">Transport services use route &amp; term fee amounts.</small>
+                    </div>
+                    <div id="registerServiceModalError" class="alert alert-danger mt-3 d-none mb-0"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-custom text-white">
+                        <i class="bi bi-save"></i> Save Service
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- Transport Term Modal --}}
+<div class="modal fade sx-fees-modal" id="transportTermModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form id="transportTermForm">
+                <div class="modal-header">
+                    <div>
+                        <div class="sx-reg-kicker">Fees</div>
+                        <h5 class="modal-title"><i class="bi bi-calendar-plus"></i> Register Term</h5>
+                    </div>
+                    <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="academic_yearID" value="{{ $selectedYearID }}">
+                    <p class="mb-3 text-muted">
+                        Academic Year:
+                        <strong style="color:#000;">
+                            {{ optional($selectedYear)->year_name ?: optional($selectedYear)->year ?: '—' }}
+                        </strong>
+                    </p>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Term Name <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" name="term_name" placeholder="e.g. Term 1" required>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Term Number <span class="text-danger">*</span></label>
+                        <input type="number" class="form-control" name="term_number" min="1" max="12" value="{{ ($transportTerms->max('term_number') ?? 0) + 1 }}" required>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">Start Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" name="start_date" required>
+                        </div>
+                        <div class="col-md-6 mb-3">
+                            <label class="form-label fw-bold">End Date <span class="text-danger">*</span></label>
+                            <input type="date" class="form-control" name="end_date" required>
+                        </div>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label fw-bold">Status</label>
+                        <select class="form-select" name="status">
+                            <option value="Active">Active</option>
+                            <option value="Closed">Closed</option>
+                        </select>
+                    </div>
+                    <div id="transportTermModalError" class="alert alert-danger mt-3 d-none mb-0"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-custom text-white">
+                        <i class="bi bi-save"></i> Save Term
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{{-- Edit single-route Transport Fee Structure Modal --}}
+<div class="modal fade sx-fees-modal" id="transportRouteFeeEditModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <form id="transportRouteFeeEditForm">
+                <div class="modal-header">
+                    <div>
+                        <div class="sx-reg-kicker">Fees</div>
+                        <h5 class="modal-title">
+                            <i class="bi bi-pencil"></i> Edit Route Fees —
+                            <span id="transportRouteFeeEditName">Route</span>
+                        </h5>
+                    </div>
+                    <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" name="academic_yearID" value="{{ $selectedYearID }}">
+                    <input type="hidden" name="transport_route_id" id="transportRouteFeeEditRouteId" value="">
+                    @if($transportTerms->isNotEmpty())
+                        <div class="table-responsive">
+                            <table class="table table-bordered align-middle mb-0">
+                                <thead class="bg-light">
+                                    <tr>
+                                        <th>Term</th>
+                                        <th>Period</th>
+                                        <th style="width:180px;">Amount (TZS)</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="transportRouteFeeEditBody">
+                                    @foreach($transportTerms as $term)
+                                        <tr data-term-id="{{ $term->termID }}">
+                                            <td class="fw-bold">{{ $term->term_name }}</td>
+                                            <td>{{ $term->period_label }}</td>
+                                            <td>
+                                                <input type="text"
+                                                    inputmode="numeric"
+                                                    class="form-control form-control-sm transport-route-edit-amount text-start"
+                                                    data-term-id="{{ $term->termID }}"
+                                                    value=""
+                                                    placeholder="0">
+                                            </td>
+                                        </tr>
+                                    @endforeach
+                                </tbody>
+                                <tfoot>
+                                    <tr class="fw-bold">
+                                        <td colspan="2">Annual Total</td>
+                                        <td id="transportRouteFeeEditTotal">0</td>
+                                    </tr>
+                                </tfoot>
+                            </table>
+                        </div>
+                    @else
+                        <div class="alert alert-warning mb-0">No terms available for this academic year.</div>
+                    @endif
+                    <div id="transportRouteFeeEditError" class="alert alert-danger mt-3 d-none mb-0"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
+                    <button type="submit" class="btn btn-primary-custom text-white"
+                        @disabled($transportTerms->isEmpty() || !$selectedYearID)>
+                        <i class="bi bi-save"></i> Save Route Fees
+                    </button>
+                </div>
+            </form>
         </div>
     </div>
 </div>
@@ -1055,7 +1400,7 @@
 
 {{-- Installment Manager --}}
 <div class="modal fade sx-fees-modal" id="installmentManagerModal" tabindex="-1" aria-hidden="true">
-    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
         <div class="modal-content">
             <div class="modal-header">
                 <div>
@@ -1065,15 +1410,16 @@
                 <button type="button" class="btn-close" data-dismiss="modal" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body">
-                <div class="alert alert-info">
-                    Installments are saved for the academic year selected in the header. The fee total does not change.
+                <div class="alert alert-info" id="installmentHelpText">
+                    Installments are saved for the academic year selected in the header. Edit names and amounts, add more terms, and optionally set from/to dates.
                 </div>
                 <div class="row">
                     <div class="col-md-6 mb-3">
                         <label class="form-label fw-bold">Class <span class="text-danger">*</span></label>
                         <select class="form-select" id="installmentClassSelect">
                             <option value="">Select class...</option>
-                            @foreach($classes as $class)
+                            <option value="all">All Classes</option>
+                            @foreach(($classes ?? []) as $class)
                                 <option value="{{ $class->classID }}">{{ $class->class_name }}</option>
                             @endforeach
                         </select>
@@ -1085,33 +1431,106 @@
                         </select>
                     </div>
                 </div>
+                <div class="row" id="installmentRouteWrap" style="display:none;">
+                    <div class="col-md-6 mb-3">
+                        <label class="form-label fw-bold">Transport Route <span class="text-danger">*</span></label>
+                        <select class="form-select" id="installmentRouteSelect">
+                            <option value="">Select route...</option>
+                            @foreach(($transportRoutes ?? []) as $route)
+                                <option value="{{ $route->id }}">{{ $route->name }}@if($route->code) ({{ $route->code }})@endif</option>
+                            @endforeach
+                        </select>
+                        <small class="text-muted" id="installmentRouteHint">Installments are configured per route. Fee total stays the service fee amount.</small>
+                    </div>
+                </div>
                 <div id="installmentConfiguration" style="display:none;">
                     <div class="p-3 border mb-3" style="background:whitesmoke;border-left:4px solid #940000 !important;">
-                        <div class="d-flex justify-content-between">
+                        <div class="d-flex justify-content-between flex-wrap gap-2">
                             <span class="fw-bold">Fee Total</span>
-                            <strong id="installmentFeeTotal" style="color:#940000;">TZS 0.00</strong>
+                            <strong id="installmentFeeTotal" style="color:#940000;">TZS 0</strong>
+                        </div>
+                        <div class="d-flex justify-content-between flex-wrap gap-2 mt-1 small">
+                            <span>Installments Total</span>
+                            <strong id="installmentPreviewTotalLabel">TZS 0</strong>
+                        </div>
+                        <div id="installmentTotalHint" class="small text-muted mt-1"></div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-end flex-wrap gap-2 mb-3">
+                        <div class="flex-grow-1" style="min-width:220px;">
+                            <label class="form-label fw-bold">Installment Cycle <span class="text-danger">*</span></label>
+                            <select class="form-select" id="installmentTypeSelect">
+                                <option value="Quarter">Quarter (starts with 4)</option>
+                                <option value="Term">Term (starts with 2, add more as needed)</option>
+                                <option value="Month">Month (starts with 12)</option>
+                            </select>
+                        </div>
+                        <div class="d-flex gap-2">
+                            <button type="button" class="btn btn-sm btn-outline-secondary" id="resetInstallmentRowsBtn" title="Rebuild from cycle">
+                                <i class="bi bi-arrow-counterclockwise"></i> Reset
+                            </button>
+                            <button type="button" class="btn btn-sm btn-outline-dark" id="addInstallmentRowBtn">
+                                <i class="bi bi-plus-lg"></i> Add more
+                            </button>
                         </div>
                     </div>
-                    <div class="mb-3">
-                        <label class="form-label fw-bold">Installment Cycle <span class="text-danger">*</span></label>
-                        <select class="form-select" id="installmentTypeSelect">
-                            <option value="Quarter">Quarter, 4 installments per year</option>
-                            <option value="Term">Term, 2 installments per year</option>
-                            <option value="Month">Month, 12 installments per year</option>
-                        </select>
-                    </div>
                     <div class="table-responsive">
-                        <table class="table table-bordered table-sm mb-0">
+                        <table class="table table-bordered table-sm align-middle mb-0" id="installmentEditorTable">
                             <thead class="bg-light">
-                                <tr><th>#</th><th>Installment</th><th class="text-end">Amount (TZS)</th></tr>
+                                <tr>
+                                    <th style="width:44px;">#</th>
+                                    <th>Installment</th>
+                                    <th style="width:150px;">Amount (TZS)</th>
+                                    <th style="width:70px;" class="text-center">From</th>
+                                    <th style="width:70px;" class="text-center">To</th>
+                                    <th style="width:52px;"></th>
+                                </tr>
                             </thead>
                             <tbody id="installmentPreviewBody"></tbody>
                             <tfoot style="background:whitesmoke;">
-                                <tr><th colspan="2">Total</th><th class="text-end" id="installmentPreviewTotal">0.00</th></tr>
+                                <tr>
+                                    <th colspan="2">Total</th>
+                                    <th id="installmentPreviewTotal">0</th>
+                                    <th colspan="3"></th>
+                                </tr>
                             </tfoot>
                         </table>
                     </div>
                 </div>
+<style>
+    #installmentEditorTable .inst-amount {
+        text-align: left !important;
+        -moz-appearance: textfield;
+    }
+    #installmentEditorTable .inst-amount::-webkit-outer-spin-button,
+    #installmentEditorTable .inst-amount::-webkit-inner-spin-button {
+        -webkit-appearance: none;
+        margin: 0;
+    }
+    #installmentEditorTable .inst-date-btn {
+        width: 38px;
+        height: 31px;
+        padding: 0;
+        border-radius: 0 !important;
+        position: relative;
+    }
+    #installmentEditorTable .inst-date-btn.has-value {
+        border-color: #198754;
+        color: #198754;
+        background: #e8f8ef;
+    }
+    #installmentEditorTable .inst-date-btn.has-value i {
+        color: #198754;
+    }
+    #installmentEditorTable .inst-date-input {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none;
+        width: 1px;
+        height: 1px;
+        left: 0;
+        top: 0;
+    }
+</style>
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">Cancel</button>
@@ -1286,11 +1705,35 @@
             <form id="addFeeForm">
                 @csrf
                 <div class="modal-body">
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Fee Type <span class="text-danger">*</span></label>
+                        <select name="fee_kind" id="fee_kind_select" class="form-select" required>
+                            <option value="general">General Fee</option>
+                            <option value="service">Service Fee</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3 d-none" id="fee_service_wrap">
+                        <label class="form-label fw-bold">Service <span class="text-danger">*</span></label>
+                        <select name="serviceID" id="fee_service_select" class="form-select">
+                            <option value="">Select service...</option>
+                            @foreach($feeServices as $service)
+                                <option value="{{ $service->serviceID }}"
+                                    data-service-type="{{ $service->service_type }}"
+                                    data-service-name="{{ $service->service_name }}">
+                                    {{ $service->service_name }}
+                                </option>
+                            @endforeach
+                        </select>
+                        <small class="text-muted">Choose a registered service (e.g. Transport). Add more via More → Register service.</small>
+                    </div>
+
                     <!-- Select Class -->
                     <div class="mb-3">
                         <label class="form-label fw-bold">Select Class <span class="text-danger">*</span></label>
                         <select name="classID" id="fee_class_select" class="form-select" required>
                             <option value="">Select class...</option>
+                            <option value="all">All Classes</option>
                             @foreach($classes as $class)
                                 @php
                                     $hasMultiFees = $multiFeesByClass->get($class->classID, collect())->isNotEmpty();
@@ -1317,7 +1760,7 @@
                     </div>
 
                     <hr>
-                    
+
                     <!-- Fees List Container -->
                     <div id="fees_list_container">
                         <div class="d-flex justify-content-between align-items-center mb-3">
@@ -1326,29 +1769,30 @@
                                 <i class="bi bi-plus-circle"></i> Add Fee
                             </button>
                         </div>
-                        
+
                         <!-- Fees will be added here dynamically -->
                         <div id="fees_rows">
                             <!-- Initial fee row will be added by JavaScript -->
                         </div>
                     </div>
-                    
+
                     <hr>
-                    
+
                     <div class="p-3 mb-0 border" style="background:#fff8f8;border-color:#f0e4e4 !important;border-left:4px solid #940000 !important;">
                         <div class="d-flex justify-content-between align-items-center">
                             <strong>Total Fees</strong>
                             <strong style="color:#940000 !important;font-size:1.15rem;" id="total_fees_display">TZS 0.00</strong>
                         </div>
                     </div>
-                    
+
                     <input type="hidden" name="duration" id="fee_duration_select" value="Year">
+                    <div id="addFeeFormError" class="alert alert-danger mt-3 d-none mb-0"></div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal" data-bs-dismiss="modal">
                         <i class="bi bi-x-circle"></i> Cancel
                     </button>
-                    <button type="submit" class="btn btn-primary-custom">
+                    <button type="submit" class="btn btn-primary-custom" id="addFeeSaveBtn">
                         <i class="bi bi-save"></i> Save Fee
                     </button>
                 </div>
@@ -2008,10 +2452,282 @@
             }, 320);
         });
 
+        function activateFeesTab(tabId) {
+            const el = document.getElementById(tabId);
+            if (!el) return;
+            if (typeof bootstrap !== 'undefined' && bootstrap.Tab) {
+                new bootstrap.Tab(el).show();
+            } else {
+                $(el).tab('show');
+            }
+        }
+
+        function applyAddFeeKindSelection() {
+            const kind = $('#fee_kind_select').val();
+            if (kind === 'service') {
+                $('#fee_service_wrap').removeClass('d-none');
+                $('#fee_service_select').prop('required', true);
+            } else {
+                $('#fee_service_wrap').addClass('d-none');
+                $('#fee_service_select').prop('required', false).val('');
+            }
+        }
+
+        $(document).on('change', '#fee_kind_select', applyAddFeeKindSelection);
+
+        $(document).on('change', '#fee_service_select', function() {
+            const serviceName = $('#fee_service_select option:selected').data('service-name') || '';
+            const firstName = $('#fees_rows .fee-name').first();
+            if (serviceName && firstName.length && !firstName.val()) {
+                firstName.val(serviceName);
+            }
+        });
+
+        $(document).on('click', '#openRegisterServiceModalBtn', function() {
+            $('#registerServiceModalError').addClass('d-none');
+            $('#registerServiceForm')[0].reset();
+            $('#registerServiceModal').modal('show');
+        });
+
+        $('#registerServiceForm').on('submit', function(e) {
+            e.preventDefault();
+            const errBox = $('#registerServiceModalError');
+            errBox.addClass('d-none');
+            const payload = Object.fromEntries(new FormData(this).entries());
+            $.ajax({
+                url: @json(route('fees.services.store')),
+                method: 'POST',
+                data: payload,
+                success: function(res) {
+                    if (!res.success) {
+                        errBox.text(res.message || 'Failed to register service.').removeClass('d-none');
+                        return;
+                    }
+                    $('#registerServiceModal').modal('hide');
+                    if (window.Swal) {
+                        Swal.fire({ icon: 'success', title: 'Service registered', text: res.message || 'Service registered successfully.', confirmButtonColor: '#940000', timer: 1400 })
+                            .then(function() { location.reload(); });
+                    } else {
+                        location.reload();
+                    }
+                },
+                error: function(xhr) {
+                    const res = xhr.responseJSON || {};
+                    let msg = res.message || 'Failed to register service.';
+                    if (res.errors) {
+                        const key = Object.keys(res.errors)[0];
+                        msg = (res.errors[key] && res.errors[key][0]) || msg;
+                    }
+                    errBox.text(msg).removeClass('d-none');
+                }
+            });
+        });
+
+        $(document).on('click', '#openTransportTermModalBtn', function() {
+            activateFeesTab('transportFeeTab');
+            $('#transportTermModalError').addClass('d-none');
+            $('#transportTermModal').modal('show');
+        });
+
+        $('#transportTermForm').on('submit', function(e) {
+            e.preventDefault();
+            const errBox = $('#transportTermModalError');
+            errBox.addClass('d-none');
+            const payload = {};
+            $(this).serializeArray().forEach(function(item) {
+                payload[item.name] = item.value;
+            });
+            $.ajax({
+                url: @json(route('admin.transport.terms.store')),
+                method: 'POST',
+                data: JSON.stringify(payload),
+                contentType: 'application/json',
+                headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+                success: function(res) {
+                    if (!res.success) {
+                        errBox.text(res.message || 'Failed to save term.').removeClass('d-none');
+                        return;
+                    }
+                    $('#transportTermModal').modal('hide');
+                    if (window.Swal) {
+                        Swal.fire({ icon: 'success', title: 'Term registered', text: res.message || 'Term registered successfully.', confirmButtonColor: '#940000', timer: 1400 })
+                            .then(function() { location.reload(); });
+                    } else {
+                        location.reload();
+                    }
+                },
+                error: function(xhr) {
+                    const res = xhr.responseJSON || {};
+                    let msg = res.message || 'Failed to save term.';
+                    if (res.errors) {
+                        const key = Object.keys(res.errors)[0];
+                        msg = (res.errors[key] && res.errors[key][0]) || msg;
+                    }
+                    errBox.text(msg).removeClass('d-none');
+                }
+            });
+        });
+
+        @php
+            $transportFeeMatrixJs = [];
+            foreach (($transportFeeMatrix ?? []) as $routeId => $byTerm) {
+                foreach ($byTerm as $termKey => $feeRow) {
+                    $transportFeeMatrixJs[$routeId][(string) ($feeRow->termID ?? $termKey)] = (int) round((float) $feeRow->amount);
+                }
+            }
+        @endphp
+        const transportFeeMatrixData = @json($transportFeeMatrixJs);
+        const transportSelectedYearID = @json($selectedYearID);
+
+        function updateTransportRouteEditTotal() {
+            let total = 0;
+            $('#transportRouteFeeEditBody .transport-route-edit-amount').each(function() {
+                total += parseInt(String($(this).val() || '0').replace(/[^\d]/g, ''), 10) || 0;
+            });
+            $('#transportRouteFeeEditTotal').text(total.toLocaleString());
+        }
+
+        $(document).on('click', '.edit-transport-route-fees-btn', function() {
+            const routeId = String($(this).data('route-id'));
+            const routeName = $(this).data('route-name') || 'Route';
+            $('#transportRouteFeeEditName').text(routeName);
+            $('#transportRouteFeeEditRouteId').val(routeId);
+            $('#transportRouteFeeEditError').addClass('d-none').text('');
+            const amounts = transportFeeMatrixData[routeId] || {};
+            $('#transportRouteFeeEditBody .transport-route-edit-amount').each(function() {
+                const termId = String($(this).data('term-id'));
+                const amount = amounts[termId];
+                $(this).val(amount != null ? amount : '');
+            });
+            updateTransportRouteEditTotal();
+            $('#transportRouteFeeEditModal').modal('show');
+        });
+
+        $(document).on('input', '.transport-route-edit-amount', function() {
+            const cleaned = String($(this).val() || '').replace(/[^\d]/g, '');
+            if ($(this).val() !== cleaned) $(this).val(cleaned);
+            updateTransportRouteEditTotal();
+        });
+
+        $('#transportRouteFeeEditForm').on('submit', function(e) {
+            e.preventDefault();
+            const errBox = $('#transportRouteFeeEditError');
+            errBox.addClass('d-none');
+            const routeId = $('#transportRouteFeeEditRouteId').val();
+            const academicYearID = $(this).find('input[name="academic_yearID"]').val();
+            if (!routeId || !academicYearID) {
+                errBox.text('Route or academic year is missing.').removeClass('d-none');
+                return;
+            }
+            const fees = [];
+            $('#transportRouteFeeEditBody .transport-route-edit-amount').each(function() {
+                fees.push({
+                    transport_route_id: Number(routeId),
+                    termID: Number($(this).data('term-id')),
+                    amount: parseInt(String($(this).val() || '0').replace(/[^\d]/g, ''), 10) || 0,
+                    status: 'Active'
+                });
+            });
+            $.ajax({
+                url: @json(route('admin.transport.fees.save')),
+                method: 'POST',
+                data: JSON.stringify({ academic_yearID: Number(academicYearID), fees: fees }),
+                contentType: 'application/json',
+                headers: { 'X-CSRF-TOKEN': $('meta[name="csrf-token"]').attr('content') },
+                success: function(res) {
+                    if (!res.success) {
+                        errBox.text(res.message || 'Failed to save route fees.').removeClass('d-none');
+                        return;
+                    }
+                    $('#transportRouteFeeEditModal').modal('hide');
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Route Fees Saved',
+                        text: res.message || 'Route fee structure updated.',
+                        confirmButtonColor: '#940000',
+                        heightAuto: false,
+                        didOpen: function() {
+                            const container = document.querySelector('.swal2-container');
+                            if (container) container.style.zIndex = '20050';
+                        }
+                    }).then(function() { location.reload(); });
+                },
+                error: function(xhr) {
+                    const res = xhr.responseJSON || {};
+                    let msg = res.message || 'Failed to save route fees.';
+                    if (res.errors) {
+                        const key = Object.keys(res.errors)[0];
+                        msg = (res.errors[key] && res.errors[key][0]) || msg;
+                    }
+                    errBox.text(msg).removeClass('d-none');
+                }
+            });
+        });
+
+        $(document).on('click', '.delete-transport-route-fees-btn', function() {
+            const routeId = $(this).data('route-id');
+            const routeName = $(this).data('route-name') || 'this route';
+            if (!transportSelectedYearID) {
+                bankAccountError('Select an academic year in the header first.');
+                return;
+            }
+            Swal.fire({
+                icon: 'warning',
+                title: 'Delete route fees?',
+                text: 'Remove the fee structure for "' + routeName + '" in the selected academic year?',
+                showCancelButton: true,
+                confirmButtonColor: '#940000',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Yes, delete',
+                heightAuto: false,
+                didOpen: function() {
+                    const container = document.querySelector('.swal2-container');
+                    if (container) container.style.zIndex = '20050';
+                }
+            }).then(function(result) {
+                if (!result.isConfirmed) return;
+                $.ajax({
+                    url: @json(route('admin.transport.fees.route.destroy')),
+                    method: 'POST',
+                    data: {
+                        _token: '{{ csrf_token() }}',
+                        academic_yearID: transportSelectedYearID,
+                        transport_route_id: routeId
+                    },
+                    success: function(res) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Deleted',
+                            text: res.message || 'Route fee structure deleted.',
+                            confirmButtonColor: '#940000',
+                            heightAuto: false,
+                            didOpen: function() {
+                                const container = document.querySelector('.swal2-container');
+                                if (container) container.style.zIndex = '20050';
+                            }
+                        }).then(function() { location.reload(); });
+                    },
+                    error: function(xhr) {
+                        bankAccountError(xhr.responseJSON?.message || 'Failed to delete route fees.');
+                    }
+                });
+            });
+        });
+
         function validateFeeClassMode(selectSelector, requestedMode, messageSelector, formSelector) {
             const $select = $(selectSelector);
-            const conflictMode = $select.find('option:selected').data('mode-conflict') || '';
+            const selectedValue = String($select.val() || '');
             const $message = $(messageSelector);
+
+            // "All Classes" is validated on the server (compatible classes only)
+            if (selectedValue === 'all') {
+                $message.hide().text('');
+                $select.removeClass('is-invalid');
+                $(formSelector).find('button[type="submit"]').prop('disabled', false);
+                return true;
+            }
+
+            const conflictMode = $select.find('option:selected').data('mode-conflict') || '';
             const hasConflict = conflictMode !== '';
 
             if (hasConflict) {
@@ -2082,6 +2798,18 @@
 
         // ── Installment Manager ───────────────────────────────────────────
         let installmentSelectedFee = null;
+        let installmentFeeGroups = [];
+        let installmentRows = [];
+        let installmentSkipTypeChange = false;
+        let installmentTerms = [];
+        let installmentRouteFees = {};
+        let installmentIsTransport = false;
+        @php
+            $installmentAllClassIDs = ($classes ?? collect())->pluck('classID')->map(function ($id) {
+                return (string) $id;
+            })->values();
+        @endphp
+        const installmentAllClassIDs = @json($installmentAllClassIDs);
 
         function money(value) {
             return Number(value || 0).toLocaleString(undefined, {
@@ -2090,88 +2818,478 @@
             });
         }
 
+        function moneyInt(value) {
+            return Math.round(Number(value || 0)).toLocaleString(undefined, {
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            });
+        }
+
         function safeText(value) {
             return $('<div>').text(value == null ? '' : value).html();
         }
 
+        function formatDateLabel(value) {
+            if (!value) return '';
+            const parts = String(value).slice(0, 10).split('-');
+            if (parts.length !== 3) return value;
+            return parts[2] + '/' + parts[1];
+        }
+
+        function getSelectedInstallmentClassIDs() {
+            const value = $('#installmentClassSelect').val();
+            if (!value) return [];
+            if (value === 'all') return (installmentAllClassIDs || []).map(String);
+            return [String(value)];
+        }
+
+        function defaultInstallmentCount(type) {
+            return ({ Quarter: 4, Term: 2, Month: 12 })[type] || 2;
+        }
+
+        function defaultInstallmentName(type, index) {
+            return type + ' ' + index;
+        }
+
+        function splitFeeAmounts(count) {
+            const total = Math.round(Number(installmentSelectedFee?.amount || 0));
+            const safeCount = Math.max(1, count);
+            const base = Math.floor(total / safeCount);
+            const remainder = total - (base * safeCount);
+            const amounts = [];
+            for (let i = 1; i <= safeCount; i++) {
+                amounts.push(base + (i === safeCount ? remainder : 0));
+            }
+            return amounts;
+        }
+
+        function buildDefaultInstallmentRows(type, count) {
+            const amounts = splitFeeAmounts(count);
+            return amounts.map(function(amount, idx) {
+                return {
+                    installment_name: defaultInstallmentName(type, idx + 1),
+                    amount: amount,
+                    start_date: '',
+                    end_date: ''
+                };
+            });
+        }
+
+        function mapSavedInstallments(list) {
+            return (list || []).map(function(row) {
+                return {
+                    installment_name: row.installment_name || row.term_name || row.term_label || '',
+                    amount: Math.round(Number(row.amount || 0)),
+                    start_date: row.start_date ? String(row.start_date).slice(0, 10) : '',
+                    end_date: row.end_date ? String(row.end_date).slice(0, 10) : '',
+                    termID: row.termID || null
+                };
+            });
+        }
+
+        function buildRowsFromTerms(terms, amountsByTermId) {
+            return (terms || []).map(function(term, idx) {
+                const key = String(term.termID);
+                const amount = amountsByTermId && amountsByTermId[key] != null
+                    ? Math.round(Number(amountsByTermId[key]))
+                    : 0;
+                return {
+                    installment_name: term.term_name || ('Term ' + (term.term_number || (idx + 1))),
+                    amount: amount,
+                    start_date: term.start_date ? String(term.start_date).slice(0, 10) : '',
+                    end_date: term.end_date ? String(term.end_date).slice(0, 10) : '',
+                    termID: term.termID || null
+                };
+            });
+        }
+
+        function parseAmountInput(value) {
+            const digits = String(value || '').replace(/[^\d]/g, '');
+            if (!digits) return 0;
+            return parseInt(digits, 10) || 0;
+        }
+
+        function collectInstallmentRowsFromDom() {
+            const rows = [];
+            $('#installmentPreviewBody tr').each(function() {
+                const $tr = $(this);
+                const termID = $tr.data('term-id');
+                rows.push({
+                    installment_name: String($tr.find('.inst-name').val() || '').trim(),
+                    amount: parseAmountInput($tr.find('.inst-amount').val()),
+                    start_date: $tr.find('.inst-start').val() || '',
+                    end_date: $tr.find('.inst-end').val() || '',
+                    termID: termID ? Number(termID) : null
+                });
+            });
+            installmentRows = rows;
+            return rows;
+        }
+
+        function datePickerCell(fieldClass, value) {
+            const hasValue = !!value;
+            const title = hasValue ? formatDateLabel(value) : 'Pick date';
+            return '<td class="text-center">' +
+                '<button type="button" class="btn btn-sm btn-outline-secondary inst-date-btn' + (hasValue ? ' has-value' : '') + '" title="' + safeText(title) + '">' +
+                '<i class="bi bi-calendar3"></i>' +
+                '<input type="date" class="inst-date-input ' + fieldClass + '" value="' + safeText(value || '') + '">' +
+                '</button></td>';
+        }
+
+        function updateInstallmentTotalHint() {
+            if (!installmentSelectedFee) return;
+            const rows = collectInstallmentRowsFromDom();
+            const total = rows.reduce(function(sum, row) { return sum + Number(row.amount || 0); }, 0);
+            const feeTotal = Math.round(Number(installmentSelectedFee.amount || 0));
+            const diff = total - feeTotal;
+            $('#installmentPreviewTotal').text(moneyInt(total));
+            $('#installmentPreviewTotalLabel').text('TZS ' + moneyInt(total));
+            if (feeTotal <= 0) {
+                $('#installmentFeeTotal').text('TZS ' + moneyInt(total) + ' (from installments)');
+            }
+            const $hint = $('#installmentTotalHint');
+            if (feeTotal <= 0) {
+                $hint.removeClass('text-danger').addClass('text-muted')
+                    .text(total > 0
+                        ? 'Fee amount was not set. Saving will use this installment total as the fee total.'
+                        : 'Enter installment amounts. They will become the fee total on save.');
+            } else if (diff === 0) {
+                $hint.removeClass('text-danger').addClass('text-muted').text('Installment total matches the fee total.');
+            } else if (diff > 0) {
+                $hint.removeClass('text-muted').addClass('text-danger').text('Installments exceed fee total by TZS ' + moneyInt(diff) + '.');
+            } else {
+                $hint.removeClass('text-muted').addClass('text-danger').text('Installments are short of fee total by TZS ' + moneyInt(Math.abs(diff)) + '.');
+            }
+        }
+
         function renderInstallmentPreview() {
             if (!installmentSelectedFee) return;
-            const type = $('#installmentTypeSelect').val();
-            const counts = { Quarter: 4, Term: 2, Month: 12 };
-            const count = counts[type] || 0;
-            const totalCents = Math.round(Number(installmentSelectedFee.amount || 0) * 100);
-            const baseCents = Math.floor(totalCents / count);
-            const remainder = totalCents - (baseCents * count);
-            let html = '';
-            let previewTotal = 0;
-            for (let i = 1; i <= count; i++) {
-                const amount = (baseCents + (i === count ? remainder : 0)) / 100;
-                previewTotal += amount;
-                html += '<tr><td>' + i + '</td><td>' + type + ' ' + i +
-                    '</td><td class="text-end fw-bold">' + money(amount) + '</td></tr>';
+            if (!installmentRows.length) {
+                const type = $('#installmentTypeSelect').val();
+                installmentRows = buildDefaultInstallmentRows(type, defaultInstallmentCount(type));
             }
+            let html = '';
+            installmentRows.forEach(function(row, idx) {
+                html += '<tr data-index="' + idx + '"' + (row.termID ? ' data-term-id="' + row.termID + '"' : '') + '>' +
+                    '<td class="inst-index">' + (idx + 1) + '</td>' +
+                    '<td><input type="text" class="form-control form-control-sm inst-name" value="' + safeText(row.installment_name) + '" maxlength="100"></td>' +
+                    '<td><input type="text" inputmode="numeric" class="form-control form-control-sm inst-amount" value="' + Math.round(Number(row.amount || 0)) + '"></td>' +
+                    datePickerCell('inst-start', row.start_date) +
+                    datePickerCell('inst-end', row.end_date) +
+                    '<td class="text-center"><button type="button" class="btn btn-sm btn-outline-danger remove-installment-row" title="Remove"' +
+                    (installmentRows.length <= 1 ? ' disabled' : '') + '><i class="bi bi-trash"></i></button></td>' +
+                    '</tr>';
+            });
             $('#installmentPreviewBody').html(html);
-            $('#installmentPreviewTotal').text(money(previewTotal));
+            updateInstallmentTotalHint();
+        }
+
+        function redistributeInstallmentAmounts(syncFromDom) {
+            if (syncFromDom !== false) {
+                collectInstallmentRowsFromDom();
+            }
+            const feeTotal = Math.round(Number(installmentSelectedFee?.amount || 0));
+            // If fee amount was left blank, keep manually entered installment amounts.
+            if (feeTotal > 0) {
+                const amounts = splitFeeAmounts(Math.max(1, installmentRows.length));
+                installmentRows = installmentRows.map(function(row, idx) {
+                    return Object.assign({}, row, { amount: amounts[idx] || 0 });
+                });
+            }
+            renderInstallmentPreview();
+        }
+
+        function resetInstallmentFeeUi() {
+            installmentSelectedFee = null;
+            installmentFeeGroups = [];
+            installmentRows = [];
+            installmentTerms = [];
+            installmentRouteFees = {};
+            installmentIsTransport = false;
+            $('#installmentRouteWrap').hide();
+            $('#installmentRouteSelect').val('');
+            $('#installmentConfiguration').hide();
+            $('#saveInstallmentScheduleBtn').prop('disabled', true);
+            $('#installmentFeeSelect').prop('disabled', true).html('<option value="">Select class first...</option>');
+            $('#installmentHelpText').text('Installments are saved for the academic year selected in the header. Edit names and amounts, add more terms, and optionally set from/to dates.');
+        }
+
+        function transportUsesRouteAmounts() {
+            // Named service fees (e.g. Transport test = 100,000) keep their own total.
+            // Only blank/zero transport fees are filled from the Transport route matrix.
+            const base = Number((installmentSelectedFee && installmentSelectedFee.baseAmount != null)
+                ? installmentSelectedFee.baseAmount
+                : ((installmentSelectedFee && installmentSelectedFee.amount != null) ? installmentSelectedFee.amount : 0));
+            return installmentIsTransport && Math.round(base) <= 0;
+        }
+
+        function buildTransportRowsForFeeAmount() {
+            const feeAmount = Math.round(Number((installmentSelectedFee && installmentSelectedFee.baseAmount != null)
+                ? installmentSelectedFee.baseAmount
+                : ((installmentSelectedFee && installmentSelectedFee.amount != null) ? installmentSelectedFee.amount : 0)));
+            installmentSelectedFee.amount = feeAmount;
+            if (installmentTerms.length) {
+                const split = splitFeeAmounts(installmentTerms.length);
+                return installmentTerms.map(function(term, idx) {
+                    return {
+                        installment_name: term.term_name || ('Term ' + (term.term_number || (idx + 1))),
+                        amount: split[idx] || 0,
+                        start_date: term.start_date ? String(term.start_date).slice(0, 10) : '',
+                        end_date: term.end_date ? String(term.end_date).slice(0, 10) : '',
+                        termID: term.termID || null
+                    };
+                });
+            }
+            return buildDefaultInstallmentRows('Term', defaultInstallmentCount('Term'));
+        }
+
+        function applyTransportRouteStructure(savedInstallments) {
+            if (!installmentSelectedFee || !installmentIsTransport) return;
+
+            const routeID = $('#installmentRouteSelect').val();
+            if (!routeID) {
+                $('#installmentConfiguration').hide();
+                $('#saveInstallmentScheduleBtn').prop('disabled', true);
+                return;
+            }
+
+            const usesRouteAmounts = transportUsesRouteAmounts();
+            const routeRows = installmentRouteFees[routeID] || [];
+            const amountsByTermId = {};
+            if (usesRouteAmounts) {
+                routeRows.forEach(function(row) {
+                    if (row.termID) amountsByTermId[String(row.termID)] = row.amount;
+                });
+            }
+
+            installmentSkipTypeChange = true;
+            $('#installmentTypeSelect').val('Term');
+
+            if (savedInstallments && savedInstallments.length) {
+                const savedType = savedInstallments[0].installment_type;
+                if (['Quarter', 'Term', 'Month'].includes(savedType)) {
+                    $('#installmentTypeSelect').val(savedType);
+                }
+                installmentRows = mapSavedInstallments(savedInstallments);
+                if (!usesRouteAmounts) {
+                    installmentSelectedFee.amount = Math.round(Number(installmentSelectedFee.baseAmount || 0));
+                } else {
+                    installmentSelectedFee.amount = installmentRows.reduce(function(sum, row) {
+                        return sum + Math.round(Number(row.amount || 0));
+                    }, 0);
+                }
+            } else if (usesRouteAmounts) {
+                if (installmentTerms.length) {
+                    installmentRows = buildRowsFromTerms(installmentTerms, amountsByTermId);
+                } else if (routeRows.length) {
+                    installmentRows = mapSavedInstallments(routeRows);
+                } else {
+                    installmentRows = buildDefaultInstallmentRows('Term', defaultInstallmentCount('Term'));
+                }
+                installmentSelectedFee.amount = installmentRows.reduce(function(sum, row) {
+                    return sum + Math.round(Number(row.amount || 0));
+                }, 0);
+            } else {
+                installmentRows = buildTransportRowsForFeeAmount();
+            }
+
+            $('#installmentFeeTotal').text(
+                Math.round(Number(installmentSelectedFee.amount || 0)) > 0
+                    ? ('TZS ' + moneyInt(installmentSelectedFee.amount))
+                    : 'TZS 0 (set per term below)'
+            );
+            $('#installmentRouteHint').text(usesRouteAmounts
+                ? 'Amounts come from the Transport route matrix for the selected route.'
+                : 'Configure installments for this route. Fee total stays TZS ' + moneyInt(installmentSelectedFee.baseAmount || installmentSelectedFee.amount || 0) + '.');
+            renderInstallmentPreview();
+            $('#installmentConfiguration').fadeIn();
+            $('#saveInstallmentScheduleBtn').prop('disabled', false);
+            installmentSkipTypeChange = false;
+        }
+
+        function loadTransportRouteInstallments() {
+            if (!installmentSelectedFee || !installmentIsTransport) return;
+            const routeID = $('#installmentRouteSelect').val();
+            if (!routeID) {
+                $('#installmentConfiguration').hide();
+                $('#saveInstallmentScheduleBtn').prop('disabled', true);
+                return;
+            }
+
+            showOverlay('Loading route installments...');
+            $.get('{{ url("fees/installments") }}/' + installmentSelectedFee.feeID, {
+                transport_route_id: routeID
+            }).done(function(res) {
+                installmentTerms = res.terms || installmentTerms || [];
+                installmentRouteFees = res.route_fees || installmentRouteFees || {};
+                applyTransportRouteStructure(res.installments || []);
+            }).fail(function(xhr) {
+                bankAccountError(xhr.responseJSON?.message || 'Failed to load route installments.');
+                applyTransportRouteStructure([]);
+            }).always(hideOverlay);
+        }
+
+        function buildFeeGroupsFromClassFees(results) {
+            const classCount = results.length;
+            const byName = {};
+            results.forEach(function(res) {
+                (res.fees || []).forEach(function(fee) {
+                    const name = String(fee.fee_name || '').trim();
+                    if (!name) return;
+                    if (!byName[name]) byName[name] = [];
+                    byName[name].push(fee);
+                });
+            });
+
+            return Object.keys(byName).sort().map(function(name) {
+                const fees = byName[name];
+                const classIDs = Array.from(new Set(fees.map(function(f) { return String(f.classID); })));
+                const inAllClasses = classIDs.length === classCount;
+                const amounts = fees.map(function(f) { return Math.round(Number(f.amount || 0)); });
+                const amount = amounts[0] || 0;
+                const sameAmount = amounts.every(function(a) { return a === amount; });
+                const isTransport = fees.some(function(f) { return !!f.is_transport; });
+                return {
+                    fee_name: name,
+                    fees: fees,
+                    feeIDs: fees.map(function(f) { return f.feeID; }),
+                    amount: amount,
+                    sameAmount: sameAmount || isTransport,
+                    inAllClasses: inAllClasses,
+                    account_mode: fees[0].account_mode || 'single',
+                    is_transport: isTransport
+                };
+            }).filter(function(group) {
+                return group.inAllClasses;
+            });
+        }
+
+        function loadInstallmentFeesForSelectedClasses() {
+            const classIDs = getSelectedInstallmentClassIDs();
+            resetInstallmentFeeUi();
+            if (!classIDs.length) return;
+
+            showOverlay('Loading class fees...');
+            Promise.all(classIDs.map(function(classID) {
+                return $.get('{{ url("get_class_fees") }}/' + classID);
+            })).then(function(results) {
+                installmentFeeGroups = buildFeeGroupsFromClassFees(results);
+                let html = '<option value="">Select fee...</option>';
+                installmentFeeGroups.forEach(function(group, idx) {
+                    const mode = group.account_mode === 'multi' ? 'Multi' : 'Single';
+                    const kind = group.is_transport ? 'Transport' : mode;
+                    let amountLabel;
+                    if (group.is_transport && Math.round(Number(group.amount || 0)) <= 0) {
+                        amountLabel = 'set by route';
+                    } else if (group.sameAmount || group.is_transport) {
+                        amountLabel = 'TZS ' + moneyInt(group.amount);
+                    } else {
+                        amountLabel = 'mixed amounts';
+                    }
+                    html += '<option value="' + idx + '">' + safeText(group.fee_name) +
+                        ', ' + amountLabel + ' (' + kind + ')</option>';
+                });
+                if (!installmentFeeGroups.length) {
+                    html = '<option value="">No common fees in selected classes...</option>';
+                }
+                $('#installmentFeeSelect').html(html).prop('disabled', !installmentFeeGroups.length);
+            }).catch(function(xhr) {
+                bankAccountError(xhr?.responseJSON?.message || 'Failed to load fees.');
+            }).finally(hideOverlay);
         }
 
         $(document).on('click', '#openInstallmentManagerBtn', function(e) {
             e.preventDefault();
             installmentSelectedFee = null;
+            installmentRows = [];
+            installmentFeeGroups = [];
             $('#installmentClassSelect').val('');
-            $('#installmentFeeSelect').prop('disabled', true).html('<option value="">Select class first...</option>');
-            $('#installmentConfiguration').hide();
-            $('#saveInstallmentScheduleBtn').prop('disabled', true);
+            resetInstallmentFeeUi();
             $('#installmentManagerModal').modal('show');
         });
 
         $('#installmentClassSelect').on('change', function() {
-            const classID = $(this).val();
-            installmentSelectedFee = null;
-            $('#installmentConfiguration').hide();
-            $('#saveInstallmentScheduleBtn').prop('disabled', true);
-            if (!classID) {
-                $('#installmentFeeSelect').prop('disabled', true).html('<option value="">Select class first...</option>');
-                return;
-            }
-
-            showOverlay('Loading class fees...');
-            $.get('{{ url("get_class_fees") }}/' + classID)
-                .done(function(res) {
-                    let html = '<option value="">Select fee...</option>';
-                    (res.fees || []).forEach(function(fee) {
-                        const mode = fee.account_mode === 'multi' ? 'Multi' : 'Single';
-                        html += '<option value="' + fee.feeID + '">' + safeText(fee.fee_name) +
-                            ', TZS ' + money(fee.amount) + ' (' + mode + ')</option>';
-                    });
-                    $('#installmentFeeSelect').html(html).prop('disabled', false);
-                })
-                .fail(function(xhr) {
-                    bankAccountError(xhr.responseJSON?.message || 'Failed to load fees.');
-                })
-                .always(hideOverlay);
+            loadInstallmentFeesForSelectedClasses();
         });
 
         $('#installmentFeeSelect').on('change', function() {
-            const feeID = $(this).val();
+            const idx = $(this).val();
             installmentSelectedFee = null;
+            installmentRows = [];
+            installmentIsTransport = false;
+            $('#installmentRouteWrap').hide();
+            $('#installmentRouteSelect').val('');
             $('#installmentConfiguration').hide();
             $('#saveInstallmentScheduleBtn').prop('disabled', true);
-            if (!feeID) return;
+            if (idx === '' || idx == null) return;
 
+            const group = installmentFeeGroups[Number(idx)];
+            if (!group || !group.fees.length) return;
+            if (!group.is_transport && !group.sameAmount) {
+                bankAccountError('Selected fee has different amounts across classes. Use matching fee amounts, or select one class.');
+                $(this).val('');
+                return;
+            }
+
+            const templateFee = group.fees[0];
             showOverlay('Loading installment schedule...');
-            $.get('{{ url("fees/installments") }}/' + feeID)
+            $.get('{{ url("fees/installments") }}/' + templateFee.feeID)
                 .done(function(res) {
-                    installmentSelectedFee = res.fee;
-                    $('#installmentFeeTotal').text('TZS ' + money(res.fee.amount));
+                    installmentIsTransport = !!(res.is_transport || group.is_transport || res.fee?.is_transport);
+                    installmentTerms = res.terms || [];
+                    installmentRouteFees = res.route_fees || {};
+                    const feeAmount = Math.round(Number(group.amount || 0));
+                    installmentSelectedFee = {
+                        feeID: templateFee.feeID,
+                        fee_name: group.fee_name,
+                        amount: feeAmount,
+                        baseAmount: feeAmount,
+                        account_mode: group.account_mode,
+                        feeIDs: group.feeIDs,
+                        classIDs: group.fees.map(function(f) { return f.classID; }),
+                        is_transport: installmentIsTransport
+                    };
+
+                    if (installmentIsTransport) {
+                        if (res.routes && res.routes.length) {
+                            let routeHtml = '<option value="">Select route...</option>';
+                            res.routes.forEach(function(route) {
+                                routeHtml += '<option value="' + route.id + '">' + safeText(route.name) +
+                                    (route.code ? (' (' + safeText(route.code) + ')') : '') + '</option>';
+                            });
+                            $('#installmentRouteSelect').html(routeHtml);
+                        }
+                        $('#installmentHelpText').text(feeAmount > 0
+                            ? 'Choose a transport route, then configure installments for that route. Fee total stays TZS ' + moneyInt(feeAmount) + '.'
+                            : 'This transport fee has no fixed amount. Choose a route to load its term fee structure.');
+                        $('#installmentRouteWrap').show();
+                        $('#installmentConfiguration').hide();
+                        $('#saveInstallmentScheduleBtn').prop('disabled', true);
+                        $('#installmentFeeTotal').text(feeAmount > 0
+                            ? ('TZS ' + moneyInt(feeAmount))
+                            : 'TZS 0 (set by route)');
+                        return;
+                    }
+
+                    $('#installmentHelpText').text('Installments are saved for the academic year selected in the header. Edit names and amounts, add more terms, and optionally set from/to dates.');
+                    $('#installmentRouteWrap').hide();
+                    $('#installmentRouteSelect').val('');
+                    $('#installmentFeeTotal').text('TZS ' + moneyInt(feeAmount));
+                    installmentSkipTypeChange = true;
                     if (res.installments && res.installments.length) {
                         const savedType = res.installments[0].installment_type;
                         if (['Quarter', 'Term', 'Month'].includes(savedType)) {
                             $('#installmentTypeSelect').val(savedType);
                         }
+                        installmentRows = mapSavedInstallments(res.installments);
+                    } else {
+                        const type = $('#installmentTypeSelect').val();
+                        installmentRows = buildDefaultInstallmentRows(type, defaultInstallmentCount(type));
                     }
                     renderInstallmentPreview();
                     $('#installmentConfiguration').fadeIn();
                     $('#saveInstallmentScheduleBtn').prop('disabled', false);
+                    installmentSkipTypeChange = false;
                 })
                 .fail(function(xhr) {
                     bankAccountError(xhr.responseJSON?.message || 'Failed to load installments.');
@@ -2179,29 +3297,201 @@
                 .always(hideOverlay);
         });
 
-        $('#installmentTypeSelect').on('change', renderInstallmentPreview);
+        $('#installmentRouteSelect').on('change', function() {
+            loadTransportRouteInstallments();
+        });
+
+        $('#installmentTypeSelect').on('change', function() {
+            if (!installmentSelectedFee || installmentSkipTypeChange) return;
+            if (installmentIsTransport && !$('#installmentRouteSelect').val()) {
+                bankAccountError('Select a transport route first.');
+                return;
+            }
+            if (transportUsesRouteAmounts() && installmentTerms.length && $(this).val() === 'Term') {
+                applyTransportRouteStructure([]);
+                return;
+            }
+            const type = $(this).val();
+            if (installmentIsTransport && !transportUsesRouteAmounts() && type === 'Term' && installmentTerms.length) {
+                installmentRows = buildTransportRowsForFeeAmount();
+                renderInstallmentPreview();
+                return;
+            }
+            installmentRows = buildDefaultInstallmentRows(type, defaultInstallmentCount(type));
+            renderInstallmentPreview();
+        });
+
+        $('#resetInstallmentRowsBtn').on('click', function() {
+            if (!installmentSelectedFee) return;
+            if (installmentIsTransport) {
+                if (!$('#installmentRouteSelect').val()) {
+                    bankAccountError('Select a transport route first.');
+                    return;
+                }
+                applyTransportRouteStructure([]);
+                return;
+            }
+            const type = $('#installmentTypeSelect').val();
+            installmentRows = buildDefaultInstallmentRows(type, defaultInstallmentCount(type));
+            renderInstallmentPreview();
+        });
+
+        $(document).on('click', '#addInstallmentRowBtn', function(e) {
+            e.preventDefault();
+            if (!installmentSelectedFee) return;
+            collectInstallmentRowsFromDom();
+            const type = $('#installmentTypeSelect').val();
+            const next = installmentRows.length + 1;
+            installmentRows.push({
+                installment_name: defaultInstallmentName(type, next),
+                amount: 0,
+                start_date: '',
+                end_date: '',
+                termID: null
+            });
+            redistributeInstallmentAmounts(false);
+        });
+
+        $(document).on('click', '.remove-installment-row', function(e) {
+            e.preventDefault();
+            if (!installmentSelectedFee) return;
+            collectInstallmentRowsFromDom();
+            if (installmentRows.length <= 1) return;
+            const index = Number($(this).closest('tr').data('index'));
+            installmentRows.splice(index, 1);
+            redistributeInstallmentAmounts(false);
+        });
+
+        $(document).on('click', '#installmentPreviewBody .inst-date-btn', function(e) {
+            e.preventDefault();
+            const input = $(this).find('input[type="date"]')[0];
+            if (!input) return;
+            if (typeof input.showPicker === 'function') {
+                input.showPicker();
+            } else {
+                input.focus();
+                input.click();
+            }
+        });
+
+        $(document).on('change', '#installmentPreviewBody .inst-start, #installmentPreviewBody .inst-end', function() {
+            const $btn = $(this).closest('.inst-date-btn');
+            const value = $(this).val();
+            $btn.toggleClass('has-value', !!value);
+            $btn.attr('title', value ? formatDateLabel(value) : 'Pick date');
+            updateInstallmentTotalHint();
+        });
+
+        $(document).on('input', '#installmentPreviewBody .inst-amount', function() {
+            const cleaned = String($(this).val() || '').replace(/[^\d]/g, '');
+            if ($(this).val() !== cleaned) {
+                $(this).val(cleaned);
+            }
+            updateInstallmentTotalHint();
+        });
+
+        $(document).on('input change', '#installmentPreviewBody .inst-name', function() {
+            updateInstallmentTotalHint();
+        });
 
         $('#saveInstallmentScheduleBtn').on('click', function() {
             if (!installmentSelectedFee) return;
+            const usesRouteAmounts = transportUsesRouteAmounts();
+            const transportRouteId = installmentIsTransport ? $('#installmentRouteSelect').val() : '';
+            if (installmentIsTransport && !transportRouteId) {
+                bankAccountError('Select a transport route first.');
+                return;
+            }
+            const rows = collectInstallmentRowsFromDom();
+            if (!rows.length) {
+                bankAccountError('Add at least one installment.');
+                return;
+            }
+            for (let i = 0; i < rows.length; i++) {
+                if (!rows[i].installment_name) {
+                    bankAccountError('Installment #' + (i + 1) + ' needs a name.');
+                    return;
+                }
+                if (Number(rows[i].amount) < 0) {
+                    bankAccountError('Installment #' + (i + 1) + ' amount cannot be negative.');
+                    return;
+                }
+                if (rows[i].start_date && rows[i].end_date && rows[i].start_date > rows[i].end_date) {
+                    bankAccountError('Installment #' + (i + 1) + ': From date cannot be after To date.');
+                    return;
+                }
+            }
+            let total = rows.reduce(function(sum, row) { return sum + Number(row.amount || 0); }, 0);
+            const feeTotal = usesRouteAmounts
+                ? Math.round(Number(installmentSelectedFee.amount || 0))
+                : Math.round(Number(
+                    (installmentSelectedFee.baseAmount != null)
+                        ? installmentSelectedFee.baseAmount
+                        : (installmentSelectedFee.amount || 0)
+                ));
+            if (!usesRouteAmounts) {
+                installmentSelectedFee.amount = feeTotal;
+            }
+            if (usesRouteAmounts || feeTotal <= 0) {
+                if (total <= 0) {
+                    bankAccountError('Enter installment amounts to set the fee total.');
+                    return;
+                }
+            } else if (total !== feeTotal) {
+                // Auto-balance the last installment so the schedule always matches the fee total.
+                const last = rows[rows.length - 1];
+                const adjusted = Math.max(0, Number(last.amount || 0) + (feeTotal - total));
+                last.amount = adjusted;
+                total = rows.reduce(function(sum, row) { return sum + Number(row.amount || 0); }, 0);
+                installmentRows = rows;
+                renderInstallmentPreview();
+                if (total !== feeTotal) {
+                    bankAccountError('Installment total (TZS ' + moneyInt(total) + ') must equal fee total (TZS ' + moneyInt(feeTotal) + ').');
+                    return;
+                }
+            }
+
             const $button = $(this);
             const original = $button.html();
             $button.prop('disabled', true).html('<span class="spinner-border spinner-border-sm"></span> Saving...');
-            showOverlay('Saving installment schedule...');
+            showOverlay(installmentIsTransport ? 'Saving route fee structure...' : 'Saving installment schedule...');
+            const payload = {
+                _token: '{{ csrf_token() }}',
+                classIDs: installmentSelectedFee.classIDs || getSelectedInstallmentClassIDs(),
+                feeIDs: installmentSelectedFee.feeIDs || [installmentSelectedFee.feeID],
+                feeID: installmentSelectedFee.feeID,
+                classID: (installmentSelectedFee.classIDs || getSelectedInstallmentClassIDs())[0],
+                installment_type: $('#installmentTypeSelect').val(),
+                installments: rows,
+                sync_route_structure: installmentIsTransport ? 1 : 0
+            };
+            if (transportRouteId) {
+                payload.transport_route_id = transportRouteId;
+            }
             $.ajax({
                 url: '{{ route("fees.installments.store") }}',
                 method: 'POST',
-                data: {
-                    _token: '{{ csrf_token() }}',
-                    classID: $('#installmentClassSelect').val(),
-                    feeID: installmentSelectedFee.feeID,
-                    installment_type: $('#installmentTypeSelect').val()
-                }
+                data: payload
             }).done(function(res) {
+                const wasRouteStructure = installmentIsTransport;
+                $('#installmentManagerModal').modal('hide');
+                installmentSelectedFee = null;
+                installmentRows = [];
+                installmentFeeGroups = [];
+                $('#installmentClassSelect').val('');
+                resetInstallmentFeeUi();
                 Swal.fire({
                     icon: 'success',
-                    title: 'Installments Saved',
+                    title: wasRouteStructure ? 'Route Fee Structure Saved' : 'Installments Saved',
                     text: res.message,
-                    confirmButtonColor: '#940000'
+                    confirmButtonColor: '#940000',
+                    heightAuto: false,
+                    didOpen: function() {
+                        const container = document.querySelector('.swal2-container');
+                        if (container) container.style.zIndex = '20050';
+                    }
+                }).then(function() {
+                    if (wasTransport) location.reload();
                 });
             }).fail(function(xhr) {
                 bankAccountError(xhr.responseJSON?.message || 'Failed to save installments.');
@@ -3011,7 +4301,16 @@
                 icon: 'error',
                 title: 'Action Failed',
                 text: message,
-                confirmButtonColor: '#940000'
+                confirmButtonColor: '#940000',
+                heightAuto: false,
+                target: document.body,
+                customClass: {
+                    container: 'sx-swal-on-top'
+                },
+                didOpen: function() {
+                    const container = document.querySelector('.swal2-container');
+                    if (container) container.style.zIndex = '20050';
+                }
             });
         }
 
@@ -3519,9 +4818,9 @@
                             
                             <!-- Amount -->
                             <div class="col-md-6">
-                                <label class="form-label fw-bold small">Amount (TZS) <span class="text-danger">*</span></label>
-                                <input type="number" class="form-control fee-amount" name="fees[${feeRowCounter}][amount]" placeholder="0.00" step="0.01" min="0" required>
-                                <small class="text-muted">Fee amount</small>
+                                <label class="form-label fw-bold small">Amount (TZS)</label>
+                                <input type="number" class="form-control fee-amount" name="fees[${feeRowCounter}][amount]" placeholder="Optional — can set in Installments" step="0.01" min="0">
+                                <small class="text-muted">Optional. Leave blank and set amounts in Fee Installments.</small>
                             </div>
                             
                             <!-- Description -->
@@ -3562,6 +4861,7 @@
         
         // Initialize with one fee row when modal opens
         $('#addFeeModal').on('shown.bs.modal', function() {
+            applyAddFeeKindSelection();
             if ($('#fees_rows').children().length === 0) {
                 $('#fees_rows').html(createFeeRow());
                 calculateTotalFees();
@@ -3577,7 +4877,11 @@
             $('#fee_class_select').removeClass('is-invalid');
             $('#single_fee_bank_account').val('');
             $('#singleClassModeConflict').hide().text('');
+            $('#fee_service_wrap').addClass('d-none');
+            $('#fee_service_select').prop('required', false).val('');
+            $('#addFeeFormError').addClass('d-none').text('');
             $('#addFeeForm button[type="submit"]').prop('disabled', false);
+            $('#addFeeForm').find('input, select, textarea').prop('disabled', false);
         });
         
         // Add Fee Row
@@ -3996,6 +5300,15 @@
     $('#addFeeForm').on('submit', function(e) {
         e.preventDefault();
 
+        const errBox = $('#addFeeFormError');
+        errBox.addClass('d-none').text('');
+
+        const feeKind = $('#fee_kind_select').val();
+        if (feeKind === 'service' && !$('#fee_service_select').val()) {
+            errBox.text('Select a service for this service fee.').removeClass('d-none');
+            return;
+        }
+
         if (!validateFeeClassMode(
             '#fee_class_select',
             'single',
@@ -4004,6 +5317,10 @@
         )) {
             return;
         }
+
+        const submitBtn = $(this).find('button[type="submit"]');
+        const originalText = submitBtn.html();
+        const modal = $('#addFeeModal');
 
         // Ensure checkbox values are properly set
         $('#allow_installments').val($('#allow_installments').is(':checked') ? 1 : 0);
@@ -4016,16 +5333,20 @@
         const allowPartialCheckbox = 1;
         
         let formData = $(this).serializeArray();
+
+        // General fee should not send a serviceID
+        if (feeKind !== 'service') {
+            formData = formData.filter(function(item) {
+                return item.name !== 'serviceID';
+            });
+            formData.push({ name: 'serviceID', value: '' });
+        }
         
         // Ensure checkboxes are present in form data even if unchecked
         formData.push({name: 'allow_installments', value: allowInstallmentsCheckbox});
         formData.push({name: 'allow_partial_payment', value: allowPartialCheckbox});
         
         console.log('Form Data to be sent:', formData);
-        
-        const submitBtn = $(this).find('button[type="submit"]');
-        const originalText = submitBtn.html();
-        const modal = $('#addFeeModal');
         
         // Show loading state
         submitBtn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Saving...');
@@ -4445,6 +5766,69 @@
                 modal.find('input, select, textarea').prop('disabled', false);
                 submitBtn.prop('disabled', false).html(originalText);
             }
+        });
+    });
+
+    // Delete Service Fee group (same fee across one or more classes)
+    $(document).on('click', '.delete-service-fee-group-btn', function() {
+        const feeIds = $(this).data('fee-ids');
+        const feeName = $(this).data('fee-name');
+        const deleteBtn = $(this);
+
+        Swal.fire({
+            title: 'Are you sure?',
+            text: `Delete service fee "${feeName}" for all linked classes?`,
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#940000',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Yes, delete!',
+            cancelButtonText: 'Cancel'
+        }).then((result) => {
+            if (!result.isConfirmed) return;
+
+            const originalHtml = deleteBtn.html();
+            deleteBtn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm" role="status" aria-hidden="true"></span>');
+
+            $.ajax({
+                url: '{{ route("delete_service_fee_group") }}',
+                method: 'DELETE',
+                dataType: 'json',
+                data: {
+                    fee_ids: feeIds,
+                    _token: $('meta[name="csrf-token"]').attr('content') || '{{ csrf_token() }}'
+                },
+                success: function(response) {
+                    if (response && response.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Deleted!',
+                            text: response.message || 'Service fee deleted successfully',
+                            timer: 2000,
+                            showConfirmButton: true,
+                            confirmButtonColor: '#940000'
+                        }).then(() => location.reload());
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: (response && response.message) ? response.message : 'Failed to delete service fee',
+                            confirmButtonColor: '#940000'
+                        });
+                        deleteBtn.prop('disabled', false).html(originalHtml);
+                    }
+                },
+                error: function(xhr) {
+                    const msg = (xhr.responseJSON && xhr.responseJSON.message) ? xhr.responseJSON.message : 'Failed to delete service fee';
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: msg,
+                        confirmButtonColor: '#940000'
+                    });
+                    deleteBtn.prop('disabled', false).html(originalHtml);
+                }
+            });
         });
     });
 

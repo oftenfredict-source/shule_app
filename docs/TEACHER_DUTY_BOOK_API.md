@@ -114,11 +114,29 @@ A teacher can only open their own reports (`404` otherwise).
   "enrollment_status": "Active",
   "academic_year_label": "2026 / 2025/2026",
   "total_active_students": 282,
-  "calculated_attendance_percentage": 0
+  "calculated_attendance_percentage": 0,
+  "sick_students": [
+    {
+      "studentID": 758553780,
+      "student_name": "Daniel Ngugi",
+      "class_name": "FORM ONE FORM ONE A",
+      "time": "09:15",
+      "condition": "Fever / headache",
+      "status": "Sick",
+      "source": "attendance",
+      "sources": ["attendance"]
+    }
+  ],
+  "sick_students_count": 1,
+  "sick_students_sources": { "attendance": 1, "medical_permission": 0, "permission_request": 0 },
+  "sick_students_suggested_list": "Daniel Ngugi | FORM ONE FORM ONE A | 09:15 | Fever / headache",
+  "sick_students_auto_fill": true,
+  "sick_students_list_value": "Daniel Ngugi | FORM ONE FORM ONE A | 09:15 | Fever / headache"
 }
 ```
 
 - `report` is `null` when nothing was saved for that day -> **new report**: pre-fill the form from `system_attendance` and `calculated_attendance_percentage`. Show `teacher_name` as Teacher on Duty.
+- **Automatic sick students list:** server queries Sick attendance + approved medical/sick permissions for `date`, returns structured `sick_students` and a ready text `sick_students_suggested_list`. When the saved textarea is empty (`sick_students_auto_fill=true`), put `sick_students_list_value` into the sick list field. Teacher can still edit remarks before save.
 - Attendance class counts are **editable**. Prefill from Active enrollments / Sync; row totals + `%` stay auto-calculated. Observation text fields are also editable. Then Save Draft / Send.
 - When a report exists, `report` holds the saved values:
 
@@ -195,6 +213,40 @@ Errors (`422` with `{ "success": false, "message": "..." }`):
 
 So: **Draft can be edited and re-saved any number of times; Sent and Approved are read-only.**
 
+### 2.3a `GET /duty-book/sick-students` - refresh automatic sick list
+
+Query: `date=YYYY-MM-DD` (required). Teacher must be on duty that day.
+
+Sources (merged by student):
+
+1. `attendances.status = Sick` for the date  
+2. Approved `student_permissions` with `reason_type` `sick` / `medical` covering the date  
+3. Approved student `permission_requests` with `sick` / `medical` covering the date  
+
+```json
+{
+  "success": true,
+  "date": "2026-12-08",
+  "count": 2,
+  "sources": { "attendance": 1, "medical_permission": 1, "permission_request": 0 },
+  "students": [
+    {
+      "studentID": 8606,
+      "student_name": "Christina Okello",
+      "class_name": "FORM ONE FORM ONE A",
+      "time": "09:15",
+      "condition": "Fever / headache",
+      "status": "Sick",
+      "source": "attendance",
+      "sources": ["attendance"]
+    }
+  ],
+  "suggested_list": "Christina Okello | FORM ONE FORM ONE A | 09:15 | Fever / headache\n..."
+}
+```
+
+Use this when the user taps **Refresh sick list**. Opening `GET /duty-book/report` already includes the same payload (`sick_students*`).
+
 ### 2.4 `GET /duty-book/parent-permissions` - parents' permissions for a day
 
 Query: `date` (required, else `400`).
@@ -242,9 +294,10 @@ Open Duty Book
   GET /duty-book                              -> weeks, banner, class-teacher card
 Tap a week -> days list
 Tap a day (Fill / View)
-  GET /duty-book/report?date=D                -> form data (new: prefilled from system_attendance)
+  GET /duty-book/report?date=D                -> form data (new: prefilled from system_attendance + auto sick list)
   GET /duty-book/parent-permissions?date=D    -> permissions table
   [Sync from attendance] -> call GET /duty-book/report?date=D again and refill the grid
+  [Refresh sick list] -> GET /duty-book/sick-students?date=D and refill sick_students_list
   [Save draft]  POST /duty-book/report {action:"draft", ...}
   [Send]        POST /duty-book/report {action:"send", ...}   (confirm first - it cannot be undone)
 View an approved/sent day

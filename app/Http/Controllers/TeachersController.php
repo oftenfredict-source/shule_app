@@ -1208,6 +1208,12 @@ class TeachersController extends Controller
                     "icon" => "fa-envelope",
                     "color" => "#28a745",
                 ],
+                "transport" => [
+                    "route" => "admin.transport.setup",
+                    "name" => "Transport Management",
+                    "icon" => "fa-bus",
+                    "color" => "#940000",
+                ],
             ];
 
             foreach ($categoryRoutes as $category => $config) {
@@ -7557,11 +7563,20 @@ class TeachersController extends Controller
                                 ->where("first", "<=", $marksNum)
                                 ->where("last", ">=", $marksNum)
                                 ->first();
-                            $result->grade = $gradeDefinition->grade ?? "N/A";
-                            $result->remark = $this->remarkForGrade(
-                                $result->grade,
-                                $className,
-                            );
+                            if ($gradeDefinition) {
+                                $result->grade = $gradeDefinition->grade;
+                                $result->remark = $this->remarkForGrade(
+                                    $result->grade,
+                                    $className,
+                                );
+                            } else {
+                                $calc = $this->calculateGradeAndRemarkFromMarks(
+                                    $marksNum,
+                                    $className,
+                                );
+                                $result->grade = $calc["grade"] ?? "N/A";
+                                $result->remark = $calc["remark"] ?? "Fail";
+                            }
                         }
 
                         return $result;
@@ -7601,11 +7616,20 @@ class TeachersController extends Controller
                                 ->where("first", "<=", $marksNum)
                                 ->where("last", ">=", $marksNum)
                                 ->first();
-                            $result->grade = $gradeDefinition->grade ?? "N/A";
-                            $result->remark = $this->remarkForGrade(
-                                $result->grade,
-                                $className,
-                            );
+                            if ($gradeDefinition) {
+                                $result->grade = $gradeDefinition->grade;
+                                $result->remark = $this->remarkForGrade(
+                                    $result->grade,
+                                    $className,
+                                );
+                            } else {
+                                $calc = $this->calculateGradeAndRemarkFromMarks(
+                                    $marksNum,
+                                    $className,
+                                );
+                                $result->grade = $calc["grade"] ?? "N/A";
+                                $result->remark = $calc["remark"] ?? "Fail";
+                            }
                         }
 
                         return $result;
@@ -12858,7 +12882,9 @@ class TeachersController extends Controller
     }
 
     /**
-     * Get grade from grade_definitions table based on classID and marks
+     * Get grade from grade_definitions table based on classID and marks.
+     * Falls back to the standard O/A-Level scale when no definitions are configured
+     * (otherwise View Results shows N/A even when marks exist).
      */
     private function getGradeFromDefinition($marks, $classID)
     {
@@ -12875,7 +12901,42 @@ class TeachersController extends Controller
             ->first();
 
         if (!$gradeDefinition) {
-            return ["grade" => null, "points" => null];
+            $className = ClassModel::find($classID)->class_name ?? "";
+            $calc = $this->calculateGradeAndRemarkFromMarks($marksNum, $className);
+            $grade = $calc["grade"] ?? null;
+            if (!$grade) {
+                return ["grade" => null, "points" => null];
+            }
+
+            $classNameLower = strtolower(
+                preg_replace("/[\s\-]+/", "_", $className),
+            );
+            $points = null;
+            if (
+                in_array($classNameLower, [
+                    "form_one",
+                    "form_two",
+                    "form_three",
+                    "form_four",
+                ])
+            ) {
+                $pointsMap = ["A" => 1, "B" => 2, "C" => 3, "D" => 4, "F" => 5];
+                $points = $pointsMap[$grade] ?? 5;
+            } elseif (in_array($classNameLower, ["form_five", "form_six"])) {
+                $pointsMap = [
+                    "A" => 5,
+                    "B" => 4,
+                    "C" => 3,
+                    "D" => 2,
+                    "E" => 1,
+                    "S" => 0,
+                    "S/F" => 0,
+                    "F" => 0,
+                ];
+                $points = $pointsMap[$grade] ?? 0;
+            }
+
+            return ["grade" => $grade, "points" => $points];
         }
 
         // Calculate points based on grade (for backward compatibility)
@@ -14550,7 +14611,7 @@ class TeachersController extends Controller
                 ->toArray();
 
             return view(
-                "Teacher.exam_attendance",
+                "Teacher.partials.exam_attendance_modal",
                 compact("classSubject", "subjectID", "years", "terms"),
             );
         } catch (\Exception $e) {
@@ -16725,13 +16786,16 @@ class TeachersController extends Controller
             return redirect()->route("login")->with("error", "Session expired");
         }
 
-        // Get class subject
+        // Get class subject (main or duo paper teacher)
         $classSubject = ClassSubject::with(["subject", "subclass.class"])
             ->where("class_subjectID", $classSubjectID)
-            ->where("teacherID", $teacherID)
+            ->where("status", "Active")
             ->first();
 
-        if (!$classSubject) {
+        if (
+            !$classSubject ||
+            !$this->teacherOwnsOrTeachesClassSubject($classSubject, (int) $teacherID)
+        ) {
             return response()->json(
                 ["success" => false, "error" => "Class subject not found"],
                 404,
@@ -16839,36 +16903,49 @@ class TeachersController extends Controller
             $filterType = $request->input("filter_type", "date"); // 'date' or 'month'
             $month = $request->input("month"); // Format: YYYY-MM
 
+            $classSubjectID = (int) (
+                $classSubjectID ?:
+                $request->route("classSubjectID") ?:
+                0
+            );
+
             if (!$teacherID || !$schoolID || !$classSubjectID) {
                 return response()->json([
                     "success" => false,
-                    "error" => "Missing required parameters",
-                ]);
+                    "error" => "Select a subject first (classSubjectID is required).",
+                    "error_code" => "subject_required",
+                ], 422);
             }
 
             if ($filterType === "date" && !$attendanceDate) {
                 return response()->json([
                     "success" => false,
                     "error" => "Attendance date is required for date filter",
-                ]);
+                ], 422);
             }
 
             if ($filterType === "month" && !$month) {
                 return response()->json([
                     "success" => false,
                     "error" => "Month is required for month filter",
-                ]);
+                ], 422);
             }
 
-            // Get class subject
-            $classSubject = ClassSubject::with(["subject", "subclass"])
+            // Get class subject (main teacher or duo component teacher)
+            $classSubject = ClassSubject::with(["subject", "subclass.class"])
                 ->where("class_subjectID", $classSubjectID)
-                ->where("teacherID", $teacherID)
+                ->where("status", "Active")
                 ->first();
 
-            if (!$classSubject) {
+            if (
+                !$classSubject ||
+                !$this->teacherOwnsOrTeachesClassSubject(
+                    $classSubject,
+                    (int) $teacherID,
+                )
+            ) {
                 return response()->json(
-                    ["success" => false, "error" => "Class subject not found"],
+                    ["success" => false, "error" => "Class subject not found or unauthorized"],
                     404,
                 );
             }
@@ -16882,7 +16959,7 @@ class TeachersController extends Controller
                 return response()->json([
                     "success" => false,
                     "error" => "Timetable definition not found",
-                ]);
+                ], 404);
             }
 
             $sessions = ClassSessionTimetable::where(
@@ -16890,23 +16967,48 @@ class TeachersController extends Controller
                 $definition->definitionID,
             )
                 ->where("class_subjectID", $classSubjectID)
-                ->where("teacherID", $teacherID)
                 ->get();
 
             if ($sessions->isEmpty()) {
                 return response()->json([
                     "success" => true,
+                    "filter_type" => $filterType,
+                    "class_subjectID" => $classSubjectID,
+                    "subject_name" => $classSubject->subject->subject_name ?? null,
                     "data" => [],
                     "message" => "No sessions found for this subject",
                 ]);
             }
 
-            // Get students for this subclass
-            $students = Student::where("subclassID", $classSubject->subclassID)
-                ->where("status", "Active")
-                ->orderBy("first_name")
-                ->orderBy("last_name")
-                ->get();
+            // Active enrollments for header academic year (fallback to students.subclassID)
+            $enrollmentService = app(
+                \App\Services\StudentEnrollmentService::class,
+            );
+            $studentIds = [];
+            if ($classSubject->subclassID) {
+                $studentIds = $enrollmentService->studentIDsInSubclass(
+                    (int) $classSubject->subclassID,
+                    (int) $schoolID,
+                    "Active",
+                );
+            } elseif ($classSubject->classID) {
+                $studentIds = $enrollmentService->studentIDsInClass(
+                    (int) $classSubject->classID,
+                    (int) $schoolID,
+                    "Active",
+                );
+            }
+
+            $students = !empty($studentIds)
+                ? Student::whereIn("studentID", $studentIds)
+                    ->orderBy("first_name")
+                    ->orderBy("last_name")
+                    ->get()
+                : Student::where("subclassID", $classSubject->subclassID)
+                    ->where("status", "Active")
+                    ->orderBy("first_name")
+                    ->orderBy("last_name")
+                    ->get();
 
             if ($filterType === "date") {
                 // Date filter - show detailed attendance for specific date
@@ -16971,6 +17073,8 @@ class TeachersController extends Controller
                 return response()->json([
                     "success" => true,
                     "filter_type" => "date",
+                    "class_subjectID" => (int) $classSubjectID,
+                    "subject_name" => $classSubject->subject->subject_name ?? null,
                     "data" => $attendanceData,
                     "date" => $attendanceDate,
                 ]);
@@ -17152,6 +17256,8 @@ class TeachersController extends Controller
                 return response()->json([
                     "success" => true,
                     "filter_type" => "month",
+                    "class_subjectID" => (int) $classSubjectID,
+                    "subject_name" => $classSubject->subject->subject_name ?? null,
                     "data" => $studentStats,
                     "total_sessions" => $totalSessions,
                     "month" => $month,
@@ -17164,7 +17270,7 @@ class TeachersController extends Controller
             return response()->json([
                 "success" => false,
                 "error" => $e->getMessage(),
-            ]);
+            ], 500);
         }
     }
 
@@ -19219,6 +19325,33 @@ class TeachersController extends Controller
                 ->with("error", "Unauthorized access");
         }
 
+        $permissionId = $request->input("permission_id");
+        $existingPermission = null;
+        if ($permissionId) {
+            $existingPermission = PermissionRequest::where(
+                "permissionID",
+                $permissionId,
+            )
+                ->where("teacherID", $teacherID)
+                ->where("status", "rejected")
+                ->first();
+        }
+
+        $hasExistingAttachment =
+            $existingPermission && !empty($existingPermission->attachment_path);
+        $removeAttachment = in_array(
+            $request->input("remove_attachment"),
+            [1, "1", true, "true"],
+            true,
+        );
+
+        $attachmentRule =
+            $hasExistingAttachment &&
+            !$removeAttachment &&
+            !$request->hasFile("attachment")
+                ? "nullable"
+                : "required";
+
         $validated = $request->validate([
             "time_mode" => "required|in:days,hours",
             "days_count" => "nullable|integer",
@@ -19229,11 +19362,13 @@ class TeachersController extends Controller
             "reason_type" =>
                 "required|in:medical,official,professional,emergency,other",
             "reason_description" => "required|string|min:5",
+            "attachment" =>
+                $attachmentRule."|file|mimes:pdf,jpg,jpeg,png|max:5120",
+            "remove_attachment" => "nullable|in:0,1,true,false",
         ]);
 
         if ($validated["time_mode"] === "days") {
             if (
-                empty($validated["days_count"]) ||
                 empty($validated["start_date"]) ||
                 empty($validated["end_date"])
             ) {
@@ -19256,6 +19391,25 @@ class TeachersController extends Controller
                 $validated["start_date"],
                 $validated["end_date"],
             );
+            if ($daysCount < 1) {
+                if ($request->ajax() || $request->expectsJson()) {
+                    return response()->json(
+                        [
+                            "success" => false,
+                            "message" =>
+                                "Please provide a valid working-day date range.",
+                        ],
+                        422,
+                    );
+                }
+                return redirect()
+                    ->back()
+                    ->with(
+                        "error",
+                        "Please provide a valid working-day date range.",
+                    )
+                    ->withInput();
+            }
             if ($daysCount > 7) {
                 if ($request->ajax() || $request->expectsJson()) {
                     return response()->json(
@@ -19326,7 +19480,35 @@ class TeachersController extends Controller
             ->where("permission_type", "teacher")
             ->exists();
 
-        $permissionId = $request->input("permission_id");
+        $attachmentPath = null;
+        if ($request->hasFile("attachment")) {
+            $attachmentPath = $request
+                ->file("attachment")
+                ->store("uploads/permissions", "public");
+        } elseif (
+            $existingPermission &&
+            !$removeAttachment &&
+            !empty($existingPermission->attachment_path)
+        ) {
+            $attachmentPath = $existingPermission->attachment_path;
+        }
+
+        if (!$attachmentPath) {
+            if ($request->ajax() || $request->expectsJson()) {
+                return response()->json(
+                    [
+                        "success" => false,
+                        "message" => "Supporting document is required.",
+                    ],
+                    422,
+                );
+            }
+            return redirect()
+                ->back()
+                ->with("error", "Supporting document is required.")
+                ->withInput();
+        }
+
         $permissionData = [
             "schoolID" => $schoolID,
             "requester_type" => "teacher",
@@ -19352,6 +19534,7 @@ class TeachersController extends Controller
                     : null,
             "reason_type" => $validated["reason_type"],
             "reason_description" => $validated["reason_description"],
+            "attachment_path" => $attachmentPath,
             "status" => "pending",
             "is_read_by_admin" => false,
             "is_read_by_requester" => true,
@@ -19360,13 +19543,7 @@ class TeachersController extends Controller
 
         $isResubmission = false;
         if ($permissionId) {
-            $permission = PermissionRequest::where(
-                "permissionID",
-                $permissionId,
-            )
-                ->where("teacherID", $teacherID)
-                ->where("status", "rejected")
-                ->first();
+            $permission = $existingPermission;
 
             if ($permission) {
                 // Determine if we should keep the current stage or reset

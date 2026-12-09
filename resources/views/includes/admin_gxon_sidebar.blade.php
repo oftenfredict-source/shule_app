@@ -83,7 +83,7 @@
     $admIdCardOpen = request()->routeIs(['admin.student_id_cards', 'admin.teacher_id_cards', 'admin.staff_id_cards', 'admin.teacher_id_cards_page', 'admin.staff_id_cards_page']);
     $admStaffIdCardOpen = request()->routeIs(['admin.teacher_id_cards', 'admin.staff_id_cards', 'admin.teacher_id_cards_page', 'admin.staff_id_cards_page']);
     $admPlanningOpen = request()->routeIs(['timeTable', 'admin.calendar', 'admin.schemeOfWork', 'admin.lessonPlans', 'admin.logbook', 'admin.academicYears']);
-    $admServicesOpen = request()->routeIs(['taskManagement', 'fingerprint_device_settings', 'manage_accomodation', 'admin.hostel.reports', 'admin.hostel.sick_reports', 'sms_notification', 'student_portal.materials', 'admin.printing_unit']);
+    $admServicesOpen = request()->routeIs(['taskManagement', 'fingerprint_device_settings', 'manage_accomodation', 'admin.hostel.reports', 'admin.hostel.sick_reports', 'admin.transport.*', 'sms_notification', 'student_portal.materials', 'admin.printing_unit']);
     $admInventoryOpen = request()->routeIs(['manage_store']);
     $admResourcesOpen = request()->routeIs(['manage_incoming_resources', 'manage_outgoing_resources']);
     $admHrOpen = request()->routeIs(['admin.hr.permission', 'admin.hr.permissions.pending_approvals']);
@@ -247,6 +247,10 @@
             <li class="menu-item"><a class="menu-link {{ request()->routeIs('fingerprint_device_settings') ? 'active' : '' }}" href="{{ route('fingerprint_device_settings') }}"><span class="menu-label">{{ __('admin.nav.fingerprint') }}</span></a></li>
             <li class="menu-item"><a class="menu-link {{ request()->routeIs('manage_accomodation') ? 'active' : '' }}" href="{{ route('manage_accomodation') }}"><span class="menu-label">{{ __('admin.nav.hostel') }}</span></a></li>
             <li class="menu-item"><a class="menu-link {{ request()->routeIs(['admin.hostel.reports', 'admin.hostel.sick_reports']) ? 'active' : '' }}" href="{{ route('admin.hostel.reports') }}"><span class="menu-label">{{ __('admin.nav.hostel_report') }}</span></a></li>
+            <li class="menu-item"><a class="menu-link {{ request()->routeIs('admin.transport.setup') ? 'active' : '' }}" href="{{ route('admin.transport.setup') }}"><span class="menu-label">Transport Setup</span></a></li>
+            <li class="menu-item"><a class="menu-link {{ request()->routeIs('admin.transport.students*') ? 'active' : '' }}" href="{{ route('admin.transport.students') }}"><span class="menu-label">Transport Students</span></a></li>
+            <li class="menu-item"><a class="menu-link {{ request()->routeIs('admin.transport.boarding*') ? 'active' : '' }}" href="{{ route('admin.transport.boarding') }}"><span class="menu-label">Transport Boarding</span></a></li>
+            <li class="menu-item"><a class="menu-link {{ request()->routeIs('admin.transport.reports*') ? 'active' : '' }}" href="{{ route('admin.transport.reports') }}"><span class="menu-label">Transport Reports</span></a></li>
             <li class="menu-item"><a class="menu-link {{ request()->routeIs('sms_notification') ? 'active' : '' }}" href="{{ route('sms_notification') }}"><span class="menu-label">{{ __('admin.nav.sms_information') }}</span></a></li>
             @if($admStudentPortalEnabled)
                 <li class="menu-item"><a class="menu-link {{ request()->routeIs('student_portal.materials') ? 'active' : '' }}" href="{{ route('student_portal.materials') }}"><span class="menu-label">{{ __('admin.nav.learning_portal') }}</span></a></li>

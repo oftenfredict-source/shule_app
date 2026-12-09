@@ -668,15 +668,33 @@
                 @endisset
 
                 <div class="sx-form-surface">
-                    <form method="POST" action="{{ route($permissionStoreRoute) }}" id="teacherPermissionForm">
+                    @php
+                        $existingAttachment = isset($editPermission) && !empty($editPermission->attachment_path)
+                            ? $editPermission->attachment_path
+                            : null;
+                        $existingAttachmentUrl = null;
+                        if ($existingAttachment) {
+                            $existingAttachmentUrl = \Illuminate\Support\Facades\Storage::disk('public')->exists($existingAttachment)
+                                ? asset('storage/'.$existingAttachment)
+                                : (str_contains($existingAttachment, '/')
+                                    ? asset($existingAttachment)
+                                    : asset('uploads/permissions/'.$existingAttachment));
+                        }
+                        $existingAttachmentName = $existingAttachment ? basename($existingAttachment) : null;
+                        $existingIsImage = $existingAttachmentName
+                            ? (bool) preg_match('/\.(jpg|jpeg|png|gif|webp)$/i', $existingAttachmentName)
+                            : false;
+                    @endphp
+                    <form method="POST" action="{{ route($permissionStoreRoute) }}" id="teacherPermissionForm" enctype="multipart/form-data">
                         @csrf
                         @isset($editPermission)
                         <input type="hidden" name="permission_id" value="{{ $editPermission->permissionID }}">
                         @endisset
+                        <input type="hidden" name="remove_attachment" id="removeAttachmentFlag" value="0">
 
                         <div class="row g-2 mb-3">
                             <div class="col-md-4">
-                                <label class="form-label" for="timeMode">{{ __('teacher.hr.time_mode') }}</label>
+                                <label class="form-label" for="timeMode">{{ __('teacher.hr.time_mode') }} <span class="text-danger">*</span></label>
                                 <select class="form-control" name="time_mode" id="timeMode" required>
                                     <option value="">{{ __('teacher.hr.select') }}</option>
                                     <option value="days" {{ isset($editPermission) && $editPermission->time_mode === 'days' ? 'selected' : '' }}>{{ __('teacher.hr.days_max7') }}</option>
@@ -684,8 +702,9 @@
                                 </select>
                             </div>
                             <div class="col-md-4">
-                                <label class="form-label">{{ __('teacher.hr.reason_type') }}</label>
-                                <select class="form-control" name="reason_type" required>
+                                <label class="form-label" for="reasonType">{{ __('teacher.hr.reason_type') }} <span class="text-danger">*</span></label>
+                                <select class="form-control" name="reason_type" id="reasonType" required>
+                                    <option value="">{{ __('teacher.hr.select') }}</option>
                                     <option value="medical" {{ isset($editPermission) && $editPermission->reason_type === 'medical' ? 'selected' : '' }}>{{ __('teacher.hr.medical') }}</option>
                                     <option value="official" {{ isset($editPermission) && $editPermission->reason_type === 'official' ? 'selected' : '' }}>{{ __('teacher.hr.official') }}</option>
                                     <option value="professional" {{ isset($editPermission) && $editPermission->reason_type === 'professional' ? 'selected' : '' }}>{{ __('teacher.hr.professional') }}</option>
@@ -699,12 +718,12 @@
                             <input type="hidden" name="days_count" id="teacherDaysCount" value="">
                             <div class="row g-2 mb-3">
                                 <div class="col-md-4">
-                                    <label class="form-label">{{ __('teacher.hr.from_date') }}</label>
+                                    <label class="form-label" for="teacherStartDate">{{ __('teacher.hr.from_date') }} <span class="text-danger">*</span></label>
                                     <input type="date" class="form-control" name="start_date" id="teacherStartDate"
                                         value="{{ isset($editPermission) && $editPermission->start_date ? \Carbon\Carbon::parse($editPermission->start_date)->format('Y-m-d') : '' }}">
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label">{{ __('teacher.hr.to_date') }}</label>
+                                    <label class="form-label" for="teacherEndDate">{{ __('teacher.hr.to_date') }} <span class="text-danger">*</span></label>
                                     <input type="date" class="form-control" name="end_date" id="teacherEndDate"
                                         value="{{ isset($editPermission) && $editPermission->end_date ? \Carbon\Carbon::parse($editPermission->end_date)->format('Y-m-d') : '' }}">
                                 </div>
@@ -719,19 +738,65 @@
                         <div id="hoursFields" style="display:none;">
                             <div class="row g-2 mb-3">
                                 <div class="col-md-4">
-                                    <label class="form-label">{{ __('teacher.hr.start_time') }}</label>
-                                    <input type="time" class="form-control" name="start_time" value="{{ isset($editPermission) ? $editPermission->start_time : '' }}">
+                                    <label class="form-label" for="teacherStartTime">{{ __('teacher.hr.start_time') }} <span class="text-danger">*</span></label>
+                                    <input type="time" class="form-control" name="start_time" id="teacherStartTime" value="{{ isset($editPermission) ? $editPermission->start_time : '' }}">
                                 </div>
                                 <div class="col-md-4">
-                                    <label class="form-label">{{ __('teacher.hr.end_time') }}</label>
-                                    <input type="time" class="form-control" name="end_time" value="{{ isset($editPermission) ? $editPermission->end_time : '' }}">
+                                    <label class="form-label" for="teacherEndTime">{{ __('teacher.hr.end_time') }} <span class="text-danger">*</span></label>
+                                    <input type="time" class="form-control" name="end_time" id="teacherEndTime" value="{{ isset($editPermission) ? $editPermission->end_time : '' }}">
                                 </div>
                             </div>
                         </div>
 
                         <div class="mb-3">
-                            <label class="form-label">{{ __('teacher.hr.reason_desc') }}</label>
-                            <textarea class="form-control" name="reason_description" rows="3" required>{{ isset($editPermission) ? $editPermission->reason_description : '' }}</textarea>
+                            <label class="form-label" for="reasonDescription">{{ __('teacher.hr.reason_desc') }} <span class="text-danger">*</span></label>
+                            <textarea class="form-control" name="reason_description" id="reasonDescription" rows="3" required minlength="5">{{ isset($editPermission) ? $editPermission->reason_description : '' }}</textarea>
+                        </div>
+
+                        <div class="mb-3">
+                            <label class="form-label" for="permissionAttachment">{{ __('teacher.hr.supporting_document') }} <span class="text-danger">*</span></label>
+                            <input type="file"
+                                   class="form-control"
+                                   name="attachment"
+                                   id="permissionAttachment"
+                                   accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png"
+                                   {{ $existingAttachment ? '' : 'required' }}>
+                            <small class="text-muted d-block mt-1">{{ __('teacher.hr.supporting_document_hint') }}</small>
+
+                            <div id="existingAttachmentBox" class="sx-perm-attach-preview mt-2 {{ $existingAttachment ? '' : 'd-none' }}" data-has-existing="{{ $existingAttachment ? '1' : '0' }}">
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                    <strong class="small mb-0">{{ __('teacher.hr.current_document') }}:</strong>
+                                    <span class="small text-muted" id="existingAttachmentName">{{ $existingAttachmentName }}</span>
+                                    @if($existingAttachmentUrl)
+                                    <a href="{{ $existingAttachmentUrl }}" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-0" id="existingAttachmentOpen">
+                                        <i class="bi bi-eye"></i> {{ __('teacher.hr.preview') }}
+                                    </a>
+                                    @endif
+                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-0" id="removeExistingAttachmentBtn">
+                                        <i class="bi bi-trash"></i> {{ __('teacher.hr.remove') }}
+                                    </button>
+                                </div>
+                                @if($existingIsImage && $existingAttachmentUrl)
+                                <img src="{{ $existingAttachmentUrl }}" alt="attachment" class="sx-perm-attach-thumb" id="existingAttachmentImg">
+                                @endif
+                            </div>
+
+                            <div id="permissionAttachmentPreview" class="sx-perm-attach-preview mt-2 d-none">
+                                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                                    <strong class="small mb-0">{{ __('teacher.hr.selected_document') }}:</strong>
+                                    <span class="small text-muted" id="permissionAttachmentName"></span>
+                                    <a href="#" target="_blank" rel="noopener" class="btn btn-sm btn-outline-primary rounded-0 d-none" id="permissionAttachmentOpen">
+                                        <i class="bi bi-eye"></i> {{ __('teacher.hr.preview') }}
+                                    </a>
+                                    <button type="button" class="btn btn-sm btn-outline-danger rounded-0" id="clearPermissionAttachmentBtn">
+                                        <i class="bi bi-trash"></i> {{ __('teacher.hr.remove') }}
+                                    </button>
+                                </div>
+                                <img src="" alt="preview" class="sx-perm-attach-thumb d-none" id="permissionAttachmentImg">
+                                <div class="small text-muted d-none" id="permissionAttachmentPdfHint">
+                                    <i class="bi bi-file-earmark-pdf"></i> {{ __('teacher.hr.pdf_selected') }}
+                                </div>
+                            </div>
                         </div>
 
                         <button class="btn btn-primary-custom" type="submit" id="teacherPermissionSubmit">
@@ -763,6 +828,19 @@
 @include('partials.permission_progress_modal')
 @include('partials.permission_details_modal')
 <style>
+.sx-perm-attach-preview {
+    border: 1px solid rgba(148, 0, 0, 0.2);
+    background: rgba(148, 0, 0, 0.04);
+    padding: 10px 12px;
+}
+.sx-perm-attach-thumb {
+    max-width: 220px;
+    max-height: 160px;
+    object-fit: contain;
+    border: 1px solid #ddd;
+    background: #fff;
+    display: block;
+}
 html[data-sx-theme="dark"] .sx-sa-content-wrap .sx-teacher-perm .form-label,
 html[data-bs-theme="dark"] .sx-sa-content-wrap .sx-teacher-perm .form-label {
     color: #ffb4b4 !important;
@@ -888,9 +966,95 @@ function initTeacherPermissionForm() {
     const hoursFields = document.getElementById('hoursFields');
     const startDateInput = document.getElementById('teacherStartDate');
     const endDateInput = document.getElementById('teacherEndDate');
+    const startTimeInput = document.getElementById('teacherStartTime');
+    const endTimeInput = document.getElementById('teacherEndTime');
     const daysDisplay = document.getElementById('teacherDaysDisplay');
     const daysCountInput = document.getElementById('teacherDaysCount');
     const daysError = document.getElementById('teacherDaysError');
+    const attachmentInput = document.getElementById('permissionAttachment');
+    const attachmentPreview = document.getElementById('permissionAttachmentPreview');
+    const attachmentName = document.getElementById('permissionAttachmentName');
+    const attachmentImg = document.getElementById('permissionAttachmentImg');
+    const attachmentOpen = document.getElementById('permissionAttachmentOpen');
+    const attachmentPdfHint = document.getElementById('permissionAttachmentPdfHint');
+    const clearAttachmentBtn = document.getElementById('clearPermissionAttachmentBtn');
+    const existingBox = document.getElementById('existingAttachmentBox');
+    const removeExistingBtn = document.getElementById('removeExistingAttachmentBtn');
+    const removeFlag = document.getElementById('removeAttachmentFlag');
+    let objectUrl = null;
+
+    function setRequired(el, on) {
+        if (!el) return;
+        if (on) el.setAttribute('required', 'required');
+        else el.removeAttribute('required');
+    }
+
+    function hasExistingAttachment() {
+        return !!(existingBox && existingBox.dataset.hasExisting === '1' && !existingBox.classList.contains('d-none'));
+    }
+
+    function syncAttachmentRequired() {
+        if (!attachmentInput) return;
+        const needFile = !hasExistingAttachment() && !attachmentInput.files.length;
+        setRequired(attachmentInput, needFile);
+    }
+
+    function revokeObjectUrl() {
+        if (objectUrl) {
+            URL.revokeObjectURL(objectUrl);
+            objectUrl = null;
+        }
+    }
+
+    function clearSelectedAttachmentPreview() {
+        revokeObjectUrl();
+        if (attachmentInput) attachmentInput.value = '';
+        if (attachmentPreview) attachmentPreview.classList.add('d-none');
+        if (attachmentName) attachmentName.textContent = '';
+        if (attachmentImg) {
+            attachmentImg.src = '';
+            attachmentImg.classList.add('d-none');
+        }
+        if (attachmentOpen) {
+            attachmentOpen.href = '#';
+            attachmentOpen.classList.add('d-none');
+        }
+        if (attachmentPdfHint) attachmentPdfHint.classList.add('d-none');
+        syncAttachmentRequired();
+    }
+
+    function showSelectedAttachment(file) {
+        if (!file || !attachmentPreview) return;
+        revokeObjectUrl();
+        objectUrl = URL.createObjectURL(file);
+        attachmentPreview.classList.remove('d-none');
+        if (attachmentName) attachmentName.textContent = file.name;
+        const isImage = /^image\//i.test(file.type) || /\.(jpg|jpeg|png|gif|webp)$/i.test(file.name);
+        const isPdf = file.type === 'application/pdf' || /\.pdf$/i.test(file.name);
+        if (attachmentImg) {
+            if (isImage) {
+                attachmentImg.src = objectUrl;
+                attachmentImg.classList.remove('d-none');
+            } else {
+                attachmentImg.src = '';
+                attachmentImg.classList.add('d-none');
+            }
+        }
+        if (attachmentOpen) {
+            attachmentOpen.href = objectUrl;
+            attachmentOpen.classList.remove('d-none');
+        }
+        if (attachmentPdfHint) {
+            attachmentPdfHint.classList.toggle('d-none', !isPdf);
+        }
+        if (existingBox) existingBox.classList.add('d-none');
+        if (removeFlag) removeFlag.value = hasExistingAttachment() ? '0' : (removeFlag.value || '0');
+        // Selecting a new file replaces existing
+        if (existingBox && existingBox.dataset.hasExisting === '1') {
+            if (removeFlag) removeFlag.value = '0';
+        }
+        syncAttachmentRequired();
+    }
 
     function calculateDays() {
         if (!startDateInput || !endDateInput || !daysDisplay || !daysCountInput || !daysError) return;
@@ -925,13 +1089,25 @@ function initTeacherPermissionForm() {
         if (timeMode.value === 'days') {
             daysFields.style.display = 'block';
             hoursFields.style.display = 'none';
+            setRequired(startDateInput, true);
+            setRequired(endDateInput, true);
+            setRequired(startTimeInput, false);
+            setRequired(endTimeInput, false);
             calculateDays();
         } else if (timeMode.value === 'hours') {
             hoursFields.style.display = 'block';
             daysFields.style.display = 'none';
+            setRequired(startDateInput, false);
+            setRequired(endDateInput, false);
+            setRequired(startTimeInput, true);
+            setRequired(endTimeInput, true);
         } else {
             daysFields.style.display = 'none';
             hoursFields.style.display = 'none';
+            setRequired(startDateInput, false);
+            setRequired(endDateInput, false);
+            setRequired(startTimeInput, false);
+            setRequired(endTimeInput, false);
         }
     }
 
@@ -943,17 +1119,80 @@ function initTeacherPermissionForm() {
     if (endDateInput) endDateInput.addEventListener('change', calculateDays);
     if (startDateInput && startDateInput.value && endDateInput && endDateInput.value) calculateDays();
 
+    if (attachmentInput) {
+        attachmentInput.addEventListener('change', function() {
+            const file = this.files && this.files[0] ? this.files[0] : null;
+            if (!file) {
+                clearSelectedAttachmentPreview();
+                return;
+            }
+            const okType = /\.(pdf|jpg|jpeg|png)$/i.test(file.name);
+            if (!okType) {
+                Swal.fire({ icon: 'error', title: i18n.failed, text: i18n.attachment_type || 'Only PDF, JPG, or PNG allowed.', confirmButtonColor: '#940000' });
+                clearSelectedAttachmentPreview();
+                return;
+            }
+            if (file.size > 5 * 1024 * 1024) {
+                Swal.fire({ icon: 'error', title: i18n.failed, text: i18n.attachment_size || 'File must be 5MB or less.', confirmButtonColor: '#940000' });
+                clearSelectedAttachmentPreview();
+                return;
+            }
+            showSelectedAttachment(file);
+        });
+    }
+    if (clearAttachmentBtn) {
+        clearAttachmentBtn.addEventListener('click', function() {
+            clearSelectedAttachmentPreview();
+            if (existingBox && existingBox.dataset.hasExisting === '1' && removeFlag && removeFlag.value !== '1') {
+                existingBox.classList.remove('d-none');
+            }
+            syncAttachmentRequired();
+        });
+    }
+    if (removeExistingBtn) {
+        removeExistingBtn.addEventListener('click', function() {
+            if (existingBox) existingBox.classList.add('d-none');
+            if (removeFlag) removeFlag.value = '1';
+            clearSelectedAttachmentPreview();
+            syncAttachmentRequired();
+        });
+    }
+    syncAttachmentRequired();
+
     const permissionForm = document.getElementById('teacherPermissionForm');
     if (permissionForm) {
         permissionForm.addEventListener('submit', function(e) {
+            if (timeMode && !timeMode.value) {
+                e.preventDefault();
+                Swal.fire({ icon: 'error', title: i18n.failed, text: i18n.select_time_mode || 'Please select time mode.', confirmButtonColor: '#940000' });
+                return;
+            }
             if (timeMode && timeMode.value === 'days') {
                 calculateDays();
                 const days = parseInt(daysCountInput.value || '0', 10);
+                if (!startDateInput.value || !endDateInput.value) {
+                    e.preventDefault();
+                    Swal.fire({ icon: 'error', title: i18n.failed, text: i18n.provide_dates || 'Please provide days count and date range.', confirmButtonColor: '#940000' });
+                    return;
+                }
                 if (days > 7) {
                     e.preventDefault();
                     Swal.fire({ icon: 'error', title: i18n.failed, text: i18n.days_exceed, confirmButtonColor: '#940000' });
                     return;
                 }
+            }
+            if (timeMode && timeMode.value === 'hours') {
+                if (!startTimeInput || !endTimeInput || !startTimeInput.value || !endTimeInput.value) {
+                    e.preventDefault();
+                    Swal.fire({ icon: 'error', title: i18n.failed, text: i18n.provide_times || 'Please provide start and end time.', confirmButtonColor: '#940000' });
+                    return;
+                }
+            }
+            const hasFile = attachmentInput && attachmentInput.files && attachmentInput.files.length > 0;
+            if (!hasFile && !hasExistingAttachment()) {
+                e.preventDefault();
+                Swal.fire({ icon: 'error', title: i18n.failed, text: i18n.attachment_required || 'Supporting document is required.', confirmButtonColor: '#940000' });
+                return;
             }
             e.preventDefault();
             const submitBtn = document.getElementById('teacherPermissionSubmit');
@@ -968,19 +1207,33 @@ function initTeacherPermissionForm() {
                 },
                 body: formData
             })
-            .then(res => res.json())
+            .then(async (res) => {
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) {
+                    const msg = (data && (data.message || (data.errors && Object.values(data.errors).flat()[0]))) || i18n.fail_send_request;
+                    throw new Error(msg);
+                }
+                return data;
+            })
             .then(data => {
                 if (data.success) {
                     Swal.fire({ icon: 'success', title: i18n.success, text: data.message, confirmButtonColor: '#940000' });
                     permissionForm.reset();
+                    if (removeFlag) removeFlag.value = '0';
+                    if (existingBox) {
+                        existingBox.classList.add('d-none');
+                        existingBox.dataset.hasExisting = '0';
+                    }
+                    clearSelectedAttachmentPreview();
                     if (daysFields) daysFields.style.display = 'none';
                     if (hoursFields) hoursFields.style.display = 'none';
+                    toggleTimeMode();
                 } else {
                     Swal.fire({ icon: 'error', title: i18n.failed, text: data.message || i18n.fail_send_request, confirmButtonColor: '#940000' });
                 }
             })
-            .catch(() => {
-                Swal.fire({ icon: 'error', title: i18n.failed, text: i18n.fail_send_request, confirmButtonColor: '#940000' });
+            .catch((err) => {
+                Swal.fire({ icon: 'error', title: i18n.failed, text: (err && err.message) || i18n.fail_send_request, confirmButtonColor: '#940000' });
             })
             .finally(() => {
                 if (submitBtn) submitBtn.disabled = false;

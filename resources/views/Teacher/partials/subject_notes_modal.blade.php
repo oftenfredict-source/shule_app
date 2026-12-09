@@ -134,6 +134,29 @@
 
     function bootSn($) {
         if (!$) return;
+
+        function sxShowTab(selector) {
+            var node = typeof selector === 'string' ? document.querySelector(selector) : selector;
+            if (!node) return;
+            if (window.bootstrap && bootstrap.Tab) {
+                bootstrap.Tab.getOrCreateInstance(node).show();
+                return;
+            }
+            if ($ && $.fn && $.fn.tab) {
+                $(node).tab('show');
+                return;
+            }
+            var href = node.getAttribute('href') || node.getAttribute('data-bs-target') || '';
+            if (!href || href.charAt(0) !== '#') return;
+            var $tabs = $(node).closest('.nav-tabs, [role="tablist"]');
+            $tabs.find('.nav-link').removeClass('active').attr('aria-selected', 'false');
+            $(node).addClass('active').attr('aria-selected', 'true');
+            var $content = $(href).closest('.tab-content');
+            $content.children('.tab-pane').removeClass('show active');
+            $(href).addClass('show active');
+            $(node).trigger('shown.bs.tab');
+        }
+
         const SN_URLS = {
             index: @json(route('subject_notes.index')),
             store: @json(route('subject_notes.store')),

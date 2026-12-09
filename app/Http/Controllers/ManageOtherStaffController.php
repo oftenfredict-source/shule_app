@@ -417,7 +417,8 @@ class ManageOtherStaffController extends Controller
                 'resources', 'staff', 'school', 'sponsor', 'student_id_card', 'hr',
                 'teacher_duty', 'feedback', 'staff_feedback', 'performance',
                 'accountant', 'goal', 'department', 'subject_analysis', 'printing_unit',
-                'watchman', 'school_visitors', 'scheme_of_work', 'lesson_plans', 'academic_years', 'black_book', 'inventory'
+                'watchman', 'school_visitors', 'scheme_of_work', 'lesson_plans', 'academic_years', 'black_book', 'inventory',
+                'transport',
             ];
             if (in_array($category, $validCategories, true)) {
                 return $category;
@@ -464,6 +465,7 @@ class ManageOtherStaffController extends Controller
         if (strpos($permissionName, 'academic') !== false) return 'academic_years';
         if (strpos($permissionName, 'black_book') !== false || strpos($permissionName, 'blackbook') !== false) return 'black_book';
         if (strpos($permissionName, 'inventory') !== false) return 'inventory';
+        if (strpos($permissionName, 'transport') !== false) return 'transport';
 
         return null;
     }

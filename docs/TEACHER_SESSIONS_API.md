@@ -51,7 +51,8 @@ Update attendance:
   GET  /sessions/attendance?session_timetableID=&attendance_date=
   POST /sessions/attendance   { is_update: true, attendance: [one or many] }
 
-Assign task:
+Assign task (full hand-off: docs/TEACHER_SESSION_ASSIGN_TASK_API.md):
+  GET  /sessions/tasks/form?session_timetableID=&task_date=
   POST /sessions/tasks
 
 PDF:
@@ -216,7 +217,15 @@ Duplicate collect without `is_update` → 422.
 
 ---
 
-### 3.6 Assign task — `POST /sessions/tasks`
+### 3.6 Assign task
+
+Full hand-off (form fields, errors, resubmit): **`docs/TEACHER_SESSION_ASSIGN_TASK_API.md`**.
+
+```text
+GET  /sessions/tasks/form?session_timetableID=3006&task_date=2026-11-17
+POST /sessions/tasks
+POST /sessions/tasks/{session_taskID}   # rejected only
+```
 
 ```json
 {
@@ -237,7 +246,7 @@ Duplicate collect without `is_update` → 422.
 | `subtopic` | no |
 
 One task per session+date. Success includes `task` object.  
-Edit rejected tasks: `POST /sessions/tasks/{taskID}` (Tasks screen) — same fields; only when status is `rejected`.
+Week list rows with `can_assign_task=true` include `assign_task_form`.
 
 ---
 

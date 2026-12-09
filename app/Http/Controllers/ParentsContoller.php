@@ -2534,7 +2534,7 @@ class ParentsContoller extends Controller
                     $examKey = $key;
                     if(!isset($resultsWithDivisions[$examKey])) {
                         $resultsWithDivisions[$examKey] = [
-                            'exam' => $group['exam'],
+                            'exam' => $group['exam'] ?? null,
                             'student' => $group['student'],
                             'results' => $group['results']
                         ];
@@ -2554,7 +2554,8 @@ class ParentsContoller extends Controller
                 }
 
                 $student = $group['student'];
-                $examID = $group['exam']->examID ?? null;
+                $examObj = $group['exam'] ?? null;
+                $examID = $examObj ? ($examObj->examID ?? null) : null;
                 $className = $student->subclass && $student->subclass->class
                     ? $student->subclass->class->class_name
                     : null;
@@ -2581,13 +2582,14 @@ class ParentsContoller extends Controller
                 $subjectPoints = array_filter(array_column($subjectsData, 'points'), function($p) { return $p !== null; });
                 $totalPoints = 0;
 
-                if ($school->school_type === 'Secondary' && in_array(strtolower($className ?? ''), ['form_one', 'form_two', 'form_three', 'form_four'])) {
+                $normalizedClassName = str_replace([' ', '-'], '_', strtolower(trim((string) ($className ?? ''))));
+                if ($school->school_type === 'Secondary' && in_array($normalizedClassName, ['form_one', 'form_two', 'form_three', 'form_four', 'form_1', 'form_2', 'form_3', 'form_4'], true)) {
                     if (count($subjectPoints) > 0) {
                         sort($subjectPoints);
                         $bestSeven = array_slice($subjectPoints, 0, min(7, count($subjectPoints)));
                         $totalPoints = array_sum($bestSeven);
                     }
-                } elseif ($school->school_type === 'Secondary' && in_array(strtolower($className ?? ''), ['form_five', 'form_six'])) {
+                } elseif ($school->school_type === 'Secondary' && in_array($normalizedClassName, ['form_five', 'form_six', 'form_5', 'form_6'], true)) {
                     if (count($subjectPoints) > 0) {
                         rsort($subjectPoints);
                         $bestThree = array_slice($subjectPoints, 0, min(3, count($subjectPoints)));
@@ -2596,7 +2598,7 @@ class ParentsContoller extends Controller
                 }
 
                 $averageMarks = $subjectCount > 0 ? $totalMarks / $subjectCount : 0;
-                $totalDivision = $this->calculateTotalDivision($totalPoints, $school->school_type ?? 'Secondary', $className, $averageMarks);
+                $totalDivision = $this->calculateTotalDivision($totalPoints, $school->school_type ?? 'Secondary', $normalizedClassName, $averageMarks);
 
                 // Calculate position - Get all students who took this exam in the same class/subclass
                 $position = null;
@@ -2611,7 +2613,7 @@ class ParentsContoller extends Controller
                     // Get all results for this exam in this subclass
                     $allSubclassResults = Result::where('examID', $examID)
                         ->whereIn('studentID', $subclassStudents)
-                        ->where('status', 'approved')
+                        ->whereIn('status', ['allowed', 'approved'])
                         ->with('classSubject')
                         ->get();
 
@@ -2712,7 +2714,7 @@ class ParentsContoller extends Controller
             $formattedResults = [];
             foreach($resultsWithDivisions as $group) {
                 $student = $group['student'];
-                $exam = $group['exam'];
+                $exam = $group['exam'] ?? null;
                 $className = $student->subclass && $student->subclass->class
                     ? $student->subclass->class->class_name
                     : null;
@@ -2721,6 +2723,58 @@ class ParentsContoller extends Controller
                     in_array(strtolower($className ?? ''), ['form_one', 'form_two', 'form_three', 'form_four', 'form_five', 'form_six']);
                 $displayLabel = ($school->school_type ?? 'Secondary') === 'Primary' ? 'Division' :
                     ($isSecondaryWithDivision ? 'Division' : 'Grade');
+
+                if (($group['type'] ?? '') === 'report') {
+                    $reportSubjects = [];
+                    foreach ($group['subjects'] ?? [] as $s) {
+                        $sArr = is_array($s) ? $s : (array) $s;
+                        $reportSubjects[] = [
+                            'resultID' => null,
+                            'subject' => [
+                                'subjectID' => $sArr['subjectID'] ?? null,
+                                'subject_name' => $sArr['subject_name'] ?? 'N/A',
+                            ],
+                            'marks' => $sArr['average'] ?? ($sArr['marks'] ?? null),
+                            'grade' => $sArr['grade'] ?? null,
+                            'division' => $sArr['division'] ?? null,
+                            'points' => $sArr['points'] ?? null,
+                            'remark' => $sArr['remark'] ?? null,
+                            'display_grade_or_division' => $sArr['grade'] ?? ($sArr['division'] ?? '-'),
+                        ];
+                    }
+                    $formattedResults[] = [
+                        'type' => 'report',
+                        'exam' => [
+                            'examID' => null,
+                            'exam_name' => ucfirst(str_replace('_', ' ', (string) ($group['term'] ?? 'Term'))) . ' Report',
+                            'year' => $group['year'] ?? null,
+                            'term' => $group['term'] ?? null,
+                        ],
+                        'student' => [
+                            'studentID' => $student->studentID,
+                            'first_name' => $student->first_name ?? '',
+                            'middle_name' => $student->middle_name ?? '',
+                            'last_name' => $student->last_name ?? '',
+                            'admission_number' => $student->admission_number ?? null,
+                            'photo' => $student->photo ? asset('userImages/' . $student->photo) : null,
+                            'class' => $student->subclass && $student->subclass->class ? $student->subclass->class->class_name : null,
+                            'subclass' => $student->subclass ? $student->subclass->subclass_name : null,
+                        ],
+                        'summary' => [
+                            'subject_count' => count($reportSubjects),
+                            'total_marks' => $group['total_marks'] ?? 0,
+                            'average_marks' => round((float) ($group['average'] ?? ($group['average_marks'] ?? 0)), 1),
+                            'total_points' => $group['total_points'] ?? 0,
+                            'total_division' => $group['division'] ?? ($group['total_division'] ?? null),
+                            'total_grade' => $group['grade'] ?? ($group['total_grade'] ?? null),
+                            'display_label' => $displayLabel,
+                            'position' => $group['position'] ?? null,
+                            'total_students' => $group['total_students'] ?? 0,
+                        ],
+                        'subjects' => $reportSubjects,
+                    ];
+                    continue;
+                }
 
                 $subjectResults = [];
                 foreach($group['results'] as $index => $result) {
@@ -3473,17 +3527,45 @@ class ParentsContoller extends Controller
                 $tuitionFees = $classFees->where('fee_type', 'Tuition Fees');
                 $otherFees = $classFees->where('fee_type', 'Other Fees');
 
-                // Get payments for this student
-                $tuitionPayment = $student->payments->where('fee_type', 'Tuition Fees')->first();
-                $otherPayment = $student->payments->where('fee_type', 'Other Fees')->first();
+                // Fallback when fee_type column was removed from fees/payments
+                if ($tuitionFees->isEmpty() && $otherFees->isEmpty() && $classFees->isNotEmpty()) {
+                    $tuitionFees = $classFees->filter(function ($f) {
+                        $name = strtolower((string) ($f->fee_name ?? ''));
+                        return !empty($f->must_start_pay)
+                            || str_contains($name, 'tuition')
+                            || str_contains($name, 'school fee');
+                    });
+                    $tuitionFeeIds = $tuitionFees->pluck('feeID')->all();
+                    $otherFees = $classFees->whereNotIn('feeID', $tuitionFeeIds);
+                }
+
+                $tuitionFeeIds = $tuitionFees->pluck('feeID')->all();
+                $otherFeeIds = $otherFees->pluck('feeID')->all();
+
+                // Get payments for this student (match by feeID when fee_type is absent)
+                $tuitionPayments = $student->payments->where('fee_type', 'Tuition Fees');
+                if ($tuitionPayments->isEmpty() && !empty($tuitionFeeIds)) {
+                    $tuitionPayments = $student->payments->whereIn('feeID', $tuitionFeeIds);
+                }
+                $otherPayments = $student->payments->where('fee_type', 'Other Fees');
+                if ($otherPayments->isEmpty() && !empty($otherFeeIds)) {
+                    $otherPayments = $student->payments->whereIn('feeID', $otherFeeIds);
+                }
+
+                $tuitionPayment = $tuitionPayments->first();
+                $otherPayment = $otherPayments->first();
 
                 // Calculate totals
-                $tuitionRequired = $tuitionFees->sum('amount');
-                $otherRequired = $otherFees->sum('amount');
+                $tuitionRequired = $tuitionPayments->isNotEmpty()
+                    ? (float) $tuitionPayments->sum('amount_required')
+                    : (float) $tuitionFees->sum('amount');
+                $otherRequired = $otherPayments->isNotEmpty()
+                    ? (float) $otherPayments->sum('amount_required')
+                    : (float) $otherFees->sum('amount');
                 $totalRequired = $tuitionRequired + $otherRequired;
 
-                $tuitionPaid = $tuitionPayment ? (float) $tuitionPayment->amount_paid : 0;
-                $otherPaid = $otherPayment ? (float) $otherPayment->amount_paid : 0;
+                $tuitionPaid = (float) $tuitionPayments->sum('amount_paid');
+                $otherPaid = (float) $otherPayments->sum('amount_paid');
                 $totalPaid = $tuitionPaid + $otherPaid;
 
                 $tuitionBalance = $tuitionRequired - $tuitionPaid;
@@ -3963,17 +4045,45 @@ class ParentsContoller extends Controller
                 $tuitionFees = $classFees->where('fee_type', 'Tuition Fees');
                 $otherFees = $classFees->where('fee_type', 'Other Fees');
 
-                // Get payments for this student
-                $tuitionPayment = $student->payments->where('fee_type', 'Tuition Fees')->first();
-                $otherPayment = $student->payments->where('fee_type', 'Other Fees')->first();
+                // Fallback when fee_type column was removed from fees/payments
+                if ($tuitionFees->isEmpty() && $otherFees->isEmpty() && $classFees->isNotEmpty()) {
+                    $tuitionFees = $classFees->filter(function ($f) {
+                        $name = strtolower((string) ($f->fee_name ?? ''));
+                        return !empty($f->must_start_pay)
+                            || str_contains($name, 'tuition')
+                            || str_contains($name, 'school fee');
+                    });
+                    $tuitionFeeIds = $tuitionFees->pluck('feeID')->all();
+                    $otherFees = $classFees->whereNotIn('feeID', $tuitionFeeIds);
+                }
+
+                $tuitionFeeIds = $tuitionFees->pluck('feeID')->all();
+                $otherFeeIds = $otherFees->pluck('feeID')->all();
+
+                // Get payments for this student (match by feeID when fee_type is absent)
+                $tuitionPayments = $student->payments->where('fee_type', 'Tuition Fees');
+                if ($tuitionPayments->isEmpty() && !empty($tuitionFeeIds)) {
+                    $tuitionPayments = $student->payments->whereIn('feeID', $tuitionFeeIds);
+                }
+                $otherPayments = $student->payments->where('fee_type', 'Other Fees');
+                if ($otherPayments->isEmpty() && !empty($otherFeeIds)) {
+                    $otherPayments = $student->payments->whereIn('feeID', $otherFeeIds);
+                }
+
+                $tuitionPayment = $tuitionPayments->first();
+                $otherPayment = $otherPayments->first();
 
                 // Calculate totals
-                $tuitionRequired = $tuitionFees->sum('amount');
-                $otherRequired = $otherFees->sum('amount');
+                $tuitionRequired = $tuitionPayments->isNotEmpty()
+                    ? (float) $tuitionPayments->sum('amount_required')
+                    : (float) $tuitionFees->sum('amount');
+                $otherRequired = $otherPayments->isNotEmpty()
+                    ? (float) $otherPayments->sum('amount_required')
+                    : (float) $otherFees->sum('amount');
                 $totalRequired = $tuitionRequired + $otherRequired;
 
-                $tuitionPaid = $tuitionPayment ? (float) $tuitionPayment->amount_paid : 0;
-                $otherPaid = $otherPayment ? (float) $otherPayment->amount_paid : 0;
+                $tuitionPaid = (float) $tuitionPayments->sum('amount_paid');
+                $otherPaid = (float) $otherPayments->sum('amount_paid');
                 $totalPaid = $tuitionPaid + $otherPaid;
 
                 $tuitionBalance = $tuitionRequired - $tuitionPaid;

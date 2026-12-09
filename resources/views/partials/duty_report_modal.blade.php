@@ -543,8 +543,28 @@
                                     <textarea name="meals" class="form-control" rows="2" placeholder="{{ __('teacher.duty.meals_ph') }}"></textarea>
                                 </div>
                                 <div class="sx-obs-field is-wide">
-                                    <label class="sx-obs-label">{{ __('teacher.duty.sick_list', ['who' => (isset($school_details) && $school_details->school_type == 'Secondary') ? __('teacher.duty.students') : __('teacher.duty.pupils')]) }}</label>
-                                    <textarea name="sick_students_list" class="form-control" rows="2" placeholder="{{ __('teacher.duty.sick_list_ph') }}"></textarea>
+                                    <div class="d-flex justify-content-between align-items-center gap-2 mb-1 flex-wrap">
+                                        <label class="sx-obs-label mb-0">{{ __('teacher.duty.sick_list', ['who' => (isset($school_details) && $school_details->school_type == 'Secondary') ? __('teacher.duty.students') : __('teacher.duty.pupils')]) }}</label>
+                                        <button type="button" class="btn btn-sm btn-outline-secondary" id="refreshSickStudentsBtn" title="{{ __('teacher.duty.sick_refresh') }}">
+                                            <i class="fa fa-refresh"></i> {{ __('teacher.duty.sick_refresh') }}
+                                        </button>
+                                    </div>
+                                    <p class="small text-muted mb-1" id="sickStudentsAutoNote">{{ __('teacher.duty.sick_auto_hint') }}</p>
+                                    <div class="table-responsive mb-2" id="sickStudentsAutoTableWrap" style="display:none;">
+                                        <table class="table table-sm table-bordered mb-0" id="sickStudentsAutoTable">
+                                            <thead>
+                                                <tr>
+                                                    <th>{{ __('teacher.duty.sick_col_name') }}</th>
+                                                    <th>{{ __('teacher.duty.sick_col_class') }}</th>
+                                                    <th>{{ __('teacher.duty.sick_col_time') }}</th>
+                                                    <th>{{ __('teacher.duty.sick_col_condition') }}</th>
+                                                    <th>{{ __('teacher.duty.sick_col_source') }}</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                    <textarea name="sick_students_list" class="form-control" rows="3" placeholder="{{ __('teacher.duty.sick_list_ph') }}"></textarea>
                                 </div>
                                 <div class="sx-obs-field is-wide">
                                     <label class="sx-obs-label">{{ __('teacher.duty.comments') }}</label>

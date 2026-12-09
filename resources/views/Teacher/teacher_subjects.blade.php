@@ -1160,6 +1160,13 @@
                                     <div class="sx-action-btn" role="button" tabindex="0"
                                         data-class-subject-id="{{ $classSubject->class_subjectID }}"
                                         data-subject-name="{{ e($classSubject->subject->subject_name ?? __('teacher.subject')) }}"
+                                        onclick="openHomePackageModal(this.getAttribute('data-class-subject-id'), this.getAttribute('data-subject-name'))">
+                                        <i class="bi bi-house-door-fill action-icon" style="color:#940000;"></i>
+                                        {{ __('teacher.subjects.home_package') }}
+                                    </div>
+                                    <div class="sx-action-btn" role="button" tabindex="0"
+                                        data-class-subject-id="{{ $classSubject->class_subjectID }}"
+                                        data-subject-name="{{ e($classSubject->subject->subject_name ?? __('teacher.subject')) }}"
                                         onclick="openSubjectNotesModal(this.getAttribute('data-class-subject-id'), this.getAttribute('data-subject-name'), 'note')">
                                         <i class="bi bi-journal-text action-icon" style="color:#940000;"></i>
                                         {{ __('teacher.subjects.notes') }}
@@ -1171,7 +1178,8 @@
                                         <i class="bi bi-file-earmark-text action-icon" style="color:#940000;"></i>
                                         {{ __('teacher.subjects.past_papers') }}
                                     </div>
-                                    <div class="sx-action-btn" role="button" tabindex="0" onclick="viewStudents({{ $classSubject->class_subjectID }})">
+                                    <div class="sx-action-btn" role="button" tabindex="0"
+                                        onclick="viewStudents({{ $classSubject->class_subjectID }})">
                                         <i class="bi bi-people-fill action-icon view-students"></i>
                                         {{ __('teacher.subjects.students') }}
                                     </div>
@@ -1185,31 +1193,36 @@
                                         {{ __('teacher.subjects.papers') }}
                                     </div>
                                     @endif
-                                    <div class="sx-action-btn" role="button" tabindex="0" onclick="viewSessionAttendance({{ $classSubject->class_subjectID }})">
+                                    <div class="sx-action-btn" role="button" tabindex="0"
+                                        onclick="viewSessionAttendance({{ $classSubject->class_subjectID }})">
                                         <i class="bi bi-clock-history action-icon" style="color:#17a2b8;"></i>
                                         {{ __('teacher.subjects.session_att') }}
                                     </div>
-                                    <div class="sx-action-btn" role="button" tabindex="0" onclick="viewExamAttendance({{ $classSubject->class_subjectID }}, {{ $classSubject->subject->subjectID ?? 0 }})">
+                                    <div class="sx-action-btn" role="button" tabindex="0"
+                                        onclick="viewExamAttendance({{ $classSubject->class_subjectID }}, {{ $classSubject->subject->subjectID ?? 0 }})">
                                         <i class="bi bi-calendar-check action-icon" style="color:#940000;"></i>
                                         {{ __('teacher.subjects.exam_att') }}
                                     </div>
-                                    <div class="sx-action-btn" role="button" tabindex="0" onclick="viewResults({{ $classSubject->class_subjectID }})">
+                                    <div class="sx-action-btn" role="button" tabindex="0"
+                                        onclick="viewResults({{ $classSubject->class_subjectID }})">
                                         <i class="bi bi-clipboard-check action-icon view-results"></i>
                                         {{ __('teacher.subjects.view_results') }}
                                     </div>
                                     @if($resultButtonStatus)
-                                    <div class="sx-action-btn" role="button" tabindex="0" onclick="editResults({{ $classSubject->class_subjectID }})">
+                                    <div class="sx-action-btn" role="button" tabindex="0"
+                                        onclick="editResults({{ $classSubject->class_subjectID }})">
                                         <i class="bi bi-pencil-square action-icon edit-results"></i>
                                         {{ __('teacher.subjects.edit_result') }}
                                     </div>
-                                    <div class="sx-action-btn" role="button" tabindex="0" onclick="addResults({{ $classSubject->class_subjectID }})">
+                                    <div class="sx-action-btn" role="button" tabindex="0"
+                                        onclick="addResults({{ $classSubject->class_subjectID }})">
                                         <i class="bi bi-plus-circle-fill action-icon add-results"></i>
                                         {{ __('teacher.subjects.add_result') }}
                                     </div>
                                     @endif
                                     @if($classSubject->student_status === 'Optional')
                                     <div class="sx-action-btn" role="button" tabindex="0"
-                                         onclick="openElectionModal({{ $classSubject->class_subjectID }}, '{{ addslashes($classSubject->subject->subject_name) }}', {{ $classSubject->subclassID ?? 0 }})">
+                                        onclick="openElectionModal({{ $classSubject->class_subjectID }}, '{{ addslashes($classSubject->subject->subject_name) }}', {{ $classSubject->subclassID ?? 0 }})">
                                         <i class="bi bi-person-check action-icon" style="color:#007bff;"></i>
                                         {{ __('teacher.subjects.election') }}
                                     </div>
@@ -1451,6 +1464,7 @@
     </div>
 </div>
 
+@include('Teacher.partials.home_package_modal')
 @include('Teacher.partials.subject_notes_modal')
 @endsection
 

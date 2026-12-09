@@ -575,6 +575,15 @@ class TeacherDutyController extends Controller
             $currentTeacherName = trim(($report->teacher->first_name ?? '') . ' ' . ($report->teacher->last_name ?? '')) ?: $currentTeacherName;
         }
 
+        $sickPayload = app(\App\Services\DutySickStudentsService::class)
+            ->forSchoolDate((int) $schoolID, (string) $date);
+
+        $savedSickList = trim((string) ($report->sick_students_list ?? ''));
+        $suggestedSickList = (string) ($sickPayload['suggested_list'] ?? '');
+        $editable = !$report || ($report->status === 'Draft');
+        // Auto-fill only when the teacher has not already typed a list (new/empty draft).
+        $autoFillSickList = $editable && $savedSickList === '' && $suggestedSickList !== '';
+
         return response()->json([
             'success' => true,
             'report' => $report ? array_merge($report->toArray(), [
@@ -594,7 +603,63 @@ class TeacherDutyController extends Controller
             'enrollment_status' => $enrollmentStatus,
             'academic_year_label' => $academicYearLabel,
             'total_active_students' => $totalActiveStudents,
-            'calculated_attendance_percentage' => $calculatedPercentage
+            'calculated_attendance_percentage' => $calculatedPercentage,
+            'sick_students' => $sickPayload['students'] ?? [],
+            'sick_students_count' => (int) ($sickPayload['count'] ?? 0),
+            'sick_students_sources' => $sickPayload['sources'] ?? [],
+            'sick_students_suggested_list' => $suggestedSickList,
+            'sick_students_auto_fill' => $autoFillSickList,
+            'sick_students_list_value' => $autoFillSickList
+                ? $suggestedSickList
+                : ($savedSickList !== '' ? $savedSickList : $suggestedSickList),
+        ]);
+    }
+
+    /**
+     * GET teacher/duty-book/sick-students?date=YYYY-MM-DD
+     * Refresh auto-populated sick students for the duty date.
+     */
+    public function sickStudents(Request $request)
+    {
+        $schoolID = Session::get('schoolID');
+        $teacherID = Session::get('teacherID');
+        $date = $request->get('date');
+
+        if (!$schoolID) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized'], 403);
+        }
+        if (!$date || !strtotime((string) $date)) {
+            return response()->json(['success' => false, 'message' => 'Valid date is required'], 422);
+        }
+
+        // Teachers may only refresh for dates they are on duty (admins/staff can view school-wide).
+        if (Session::get('user_type') === 'Teacher' && $teacherID) {
+            $onDuty = TeacherDuty::where('schoolID', $schoolID)
+                ->where('teacherID', $teacherID)
+                ->whereDate('start_date', '<=', $date)
+                ->whereDate('end_date', '>=', $date)
+                ->exists();
+            if (!$onDuty) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'You are not assigned on duty on this date.',
+                ], 422);
+            }
+        }
+
+        $payload = app(\App\Services\DutySickStudentsService::class)
+            ->forSchoolDate((int) $schoolID, (string) $date);
+
+        return response()->json([
+            'success' => true,
+            'date' => $payload['date'],
+            'count' => $payload['count'],
+            'sources' => $payload['sources'],
+            'students' => $payload['students'],
+            'suggested_list' => $payload['suggested_list'],
+            'message' => $payload['count'] > 0
+                ? 'Sick students loaded from attendance and medical permissions'
+                : 'No sick students found for this date',
         ]);
     }
 

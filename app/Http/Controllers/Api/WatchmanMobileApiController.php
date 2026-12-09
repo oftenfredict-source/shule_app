@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\AdminController;
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\TransportBoardingController;
 use App\Http\Controllers\WatchmanController;
 use App\Models\School;
 use App\Models\Watchman;
@@ -150,6 +151,108 @@ class WatchmanMobileApiController extends Controller
     public function signOut(Request $request)
     {
         return $this->passthrough(AdminController::class, 'signOutSchoolVisitor', [
+            'request' => $request,
+        ]);
+    }
+
+    /**
+     * GET /watchman/transport/boarding — hub for PASS scan boarding.
+     */
+    public function transportBoardingHub(Request $request)
+    {
+        $watchman = $request->attributes->get('mobile_watchman');
+        $today = $this->callWeb(TransportBoardingController::class, 'list', [
+            'request' => Request::create('/admin/transport/boarding/list', 'GET', [
+                'date' => Carbon::today()->toDateString(),
+            ]),
+        ]);
+        if (!$today instanceof JsonResponse) {
+            return response()->json(['success' => false, 'message' => 'Failed to load boarding logs.'], 500);
+        }
+        $payload = $today->getData(true);
+        if (!($payload['success'] ?? false)) {
+            return $today;
+        }
+
+        $vehicles = $this->passthrough(TransportBoardingController::class, 'vehicles');
+        $vehicleData = $vehicles instanceof JsonResponse ? ($vehicles->getData(true)['data'] ?? []) : [];
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'title' => 'Transport Boarding',
+                'screen' => 'transport_boarding',
+                'date' => Carbon::today()->toDateString(),
+                'watchman' => $this->watchmanPayload($watchman),
+                'summary' => $payload['data']['summary'] ?? [],
+                'logs' => $payload['data']['logs'] ?? [],
+                'vehicles' => $vehicleData,
+                'directions' => ['morning', 'evening', 'other'],
+                'actions' => [
+                    'today' => 'GET /watchman/transport/boarding/today?date=&vehicle_id=&direction=',
+                    'vehicles' => 'GET /watchman/transport/boarding/vehicles',
+                    'scan' => 'POST /watchman/transport/boarding/scan',
+                    'on_bus' => 'GET /watchman/transport/boarding/on-bus?date=&vehicle_id=&direction=',
+                    'live' => 'GET /watchman/transport/boarding/live',
+                    'location' => 'POST /watchman/transport/boarding/location',
+                ],
+                'scan_fields' => [
+                    ['key' => 'pass_code', 'label' => 'Pass code', 'required' => false],
+                    ['key' => 'qr', 'label' => 'QR JSON payload', 'required' => false],
+                    ['key' => 'transport_vehicle_id', 'label' => 'Vehicle ID', 'required' => false],
+                    ['key' => 'direction', 'label' => 'morning|evening|other', 'required' => false, 'default' => 'morning'],
+                    ['key' => 'event_type', 'label' => 'board|alight (auto if omitted)', 'required' => false],
+                ],
+            ],
+        ]);
+    }
+
+    /** GET /watchman/transport/boarding/today */
+    public function transportBoardingToday(Request $request)
+    {
+        return $this->passthrough(TransportBoardingController::class, 'list', [
+            'request' => $request,
+        ]);
+    }
+
+    /** GET /watchman/transport/boarding/vehicles */
+    public function transportVehicles()
+    {
+        return $this->passthrough(TransportBoardingController::class, 'vehicles');
+    }
+
+    /**
+     * POST /watchman/transport/boarding/scan
+     * Body: pass_code|qr, transport_vehicle_id?, direction?, event_type?
+     */
+    public function transportBoardingScan(Request $request)
+    {
+        return $this->passthrough(TransportBoardingController::class, 'scan', [
+            'request' => $request,
+        ]);
+    }
+
+    /** GET /watchman/transport/boarding/on-bus — who is currently on each bus */
+    public function transportOnBus(Request $request)
+    {
+        return $this->passthrough(TransportBoardingController::class, 'onBus', [
+            'request' => $request,
+        ]);
+    }
+
+    /** GET /watchman/transport/boarding/live — last known GPS per vehicle */
+    public function transportLive()
+    {
+        return $this->passthrough(TransportBoardingController::class, 'liveLocations');
+    }
+
+    /**
+     * POST /watchman/transport/boarding/location
+     * Body: transport_vehicle_id, latitude, longitude, accuracy_m?, speed_kmh?, heading?
+     */
+    public function transportLocationPing(Request $request)
+    {
+        return $this->passthrough(TransportBoardingController::class, 'pingLocation', [
             'request' => $request,
         ]);
     }

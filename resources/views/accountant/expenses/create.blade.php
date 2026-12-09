@@ -207,6 +207,48 @@
                             <input type="file" id="attachment" name="attachment" class="form-control">
                         </div>
                     </div>
+
+                    <div class="col-12">
+                        <div class="sx-field" style="border: 1px solid #f0e4e4; padding: 1rem; background: #fffaf9;">
+                            <label for="is_transport" class="form-check-label" style="text-transform: none; letter-spacing: 0; font-size: 0.95rem;">
+                                <input type="checkbox" id="is_transport" name="is_transport" value="1" class="form-check-input" {{ old('is_transport') ? 'checked' : '' }} onchange="toggleTransportLink()">
+                                Link as Transport Expense
+                            </label>
+                            <small class="text-muted d-block" style="margin: 0.35rem 0 0.85rem;">
+                                Marks this expense for Transport Reports. Optionally attach a route or vehicle.
+                            </small>
+                            <div id="transport_link_fields" style="display: none;">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <div class="sx-field mb-0">
+                                            <label for="transport_route_id">Transport Route (Optional)</label>
+                                            <select name="transport_route_id" id="transport_route_id" class="form-select">
+                                                <option value="">— All / General —</option>
+                                                @foreach(($transportRoutes ?? []) as $route)
+                                                    <option value="{{ $route->id }}" {{ (string) old('transport_route_id') === (string) $route->id ? 'selected' : '' }}>
+                                                        {{ $route->name }}@if($route->code) ({{ $route->code }})@endif
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <div class="sx-field mb-0">
+                                            <label for="transport_vehicle_id">Vehicle (Optional)</label>
+                                            <select name="transport_vehicle_id" id="transport_vehicle_id" class="form-select">
+                                                <option value="">— Not specified —</option>
+                                                @foreach(($transportVehicles ?? []) as $vehicle)
+                                                    <option value="{{ $vehicle->id }}" {{ (string) old('transport_vehicle_id') === (string) $vehicle->id ? 'selected' : '' }}>
+                                                        {{ $vehicle->plate_number }}@if($vehicle->name) — {{ $vehicle->name }}@endif
+                                                    </option>
+                                                @endforeach
+                                            </select>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
                 </div>
 
                 <div class="sx-form-actions">
@@ -225,6 +267,20 @@
 
 @push('scripts')
 <script>
+    function toggleTransportLink() {
+        var checked = document.getElementById('is_transport').checked;
+        var fields = document.getElementById('transport_link_fields');
+        if (fields) {
+            fields.style.display = checked ? 'block' : 'none';
+        }
+        if (!checked) {
+            var routeSelect = document.getElementById('transport_route_id');
+            var vehicleSelect = document.getElementById('transport_vehicle_id');
+            if (routeSelect) routeSelect.value = '';
+            if (vehicleSelect) vehicleSelect.value = '';
+        }
+    }
+
     document.addEventListener('DOMContentLoaded', function() {
         const amountInput = document.getElementById('amount');
         const categorySelect = document.getElementById('expense_category');
@@ -250,6 +306,7 @@
 
         amountInput.addEventListener('change', checkBudget);
         categorySelect.addEventListener('change', checkBudget);
+        toggleTransportLink();
     });
 
     function toggleAccountOptions() {
