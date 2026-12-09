@@ -311,23 +311,30 @@ Do **not** invent extra years from slash labels. One option = one website card. 
 
 Response: `exams[]` with `examID`, `exam_name`, `academic_yearID`, `year`.
 
+### Results hub (web `/parentResults`)
+
+`GET /api/v1/parent/results/hub` (optional `?student={studentID}`)
+
+One-call entry screen for Student Results: returns `students`, `academic_years`, `terms`, `exams`, and ready-to-open `result_cards[]` (each with `subject_count`, `average_marks`, `open`, and `open_path`).
+
 ### Results
 
 `GET /api/v1/parent/results`
 
 | Query | Required | Values |
 |---|---|---|
-| `student` | Yes for one child | `studentID` |
+| `student` (or `studentID`) | Yes for one child | `studentID` |
 | `academic_yearID` | Recommended | From academic-years / `data.academic_years` |
 | `year` | Yes if no academic_yearID | `calendar_year` from the chosen academic year card |
 | `term` | Yes | `first_term` or `second_term` (same as website) |
-| `type` | Yes | `exam` for one exam, `report` for the term report |
-| `exam` | When `type=exam` | `examID` |
+| `type` | Yes (defaults to `exam` when `exam` is sent) | `exam` for one exam, `report` for the term report |
+| `exam` (or `examID`) | When `type=exam` | `examID` |
 
 `data.academic_years` matches the website year cards for that child.  
 `data.years` is the list of those cards' `calendar_year` values (no duplicates from slash years).  
 `data.terms` is `first_term`, `second_term` like the website.  
-`data.results` is the sheet: subjects, marks, grades, total, average, division, and position when published.
+`data.results` is the sheet: subjects, marks, grades, total, average, division, and position when published.  
+`data.has_results` is `true` when at least one result sheet is returned.
 
 Only results the school has released to parents are returned (`parent_status` enabled, status allowed or approved).
 

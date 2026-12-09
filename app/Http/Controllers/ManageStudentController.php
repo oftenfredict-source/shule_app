@@ -543,10 +543,10 @@ class ManageStudentController extends Controller
             ], 404);
         }
 
-        // For teachers, check if they are the class teacher of the student's subclass
+        // Class teacher of legacy subclass OR of an Active enrollment stream (header year)
         if (!$canView && $userType === 'Teacher') {
             $teacherID = Session::get('teacherID');
-            if ($teacherID && $student->subclass && $student->subclass->teacherID == $teacherID) {
+            if ($teacherID && $this->teacherOwnsStudentClass($teacherID, $student, (int) $schoolID)) {
                 $canView = true;
             }
         }
@@ -632,23 +632,14 @@ class ManageStudentController extends Controller
             if ($userType === 'Teacher') {
                 $teacherID = Session::get('teacherID');
                 $studentID = $request->input('studentID');
-                if ($teacherID && $studentID) {
-                    $isClassTeacher = Student::where('studentID', $studentID)
-                        ->whereHas('subclass', function ($q) use ($teacherID) {
-                            $q->where('teacherID', $teacherID);
-                        })
-                        ->exists();
-
-                    if (!$isClassTeacher) {
-                        return response()->json([
-                            'success' => false,
-                            'message' => 'You do not have permission to update this student.',
-                        ], 403);
-                    }
-                } else {
+                $schoolIDForOwn = Session::get('schoolID');
+                $studentForOwn = $teacherID && $studentID
+                    ? Student::with('subclass')->where('studentID', $studentID)->where('schoolID', $schoolIDForOwn)->first()
+                    : null;
+                if (!$teacherID || !$studentForOwn || !$this->teacherOwnsStudentClass((int) $teacherID, $studentForOwn, (int) $schoolIDForOwn)) {
                     return response()->json([
                         'success' => false,
-                        'message' => 'You do not have permission to update students.',
+                        'message' => 'You do not have permission to update this student.',
                     ], 403);
                 }
             } else {
@@ -778,17 +769,17 @@ class ManageStudentController extends Controller
                 'birth_certificate_number' => $request->birth_certificate_number ?: null,
                 'religion' => $request->religion ?: null,
                 'nationality' => $request->nationality ?: null,
-                // Health information
+                // Health information (web "1" checkboxes + mobile JSON true/1/"1"/"0"/false)
                 'general_health_condition' => $request->general_health_condition ?: null,
-                'has_disability' => $request->has('has_disability') && $request->has_disability == '1' ? 1 : 0,
-                'disability_details' => ($request->has('has_disability') && $request->has_disability == '1') ? ($request->disability_details ?: null) : null,
-                'has_chronic_illness' => $request->has('has_chronic_illness') && $request->has_chronic_illness == '1' ? 1 : 0,
-                'chronic_illness_details' => ($request->has('has_chronic_illness') && $request->has_chronic_illness == '1') ? ($request->chronic_illness_details ?: null) : null,
+                'has_disability' => $this->requestFlagOn($request, 'has_disability') ? 1 : 0,
+                'disability_details' => $this->requestFlagOn($request, 'has_disability') ? ($request->disability_details ?: null) : null,
+                'has_chronic_illness' => $this->requestFlagOn($request, 'has_chronic_illness') ? 1 : 0,
+                'chronic_illness_details' => $this->requestFlagOn($request, 'has_chronic_illness') ? ($request->chronic_illness_details ?: null) : null,
                 'immunization_details' => $request->immunization_details ?: null,
-                'is_disabled' => $request->has('is_disabled') && $request->is_disabled == '1' ? true : false,
-                'has_epilepsy' => $request->has('has_epilepsy') && $request->has_epilepsy == '1' ? true : false,
-                'has_allergies' => $request->has('has_allergies') && $request->has_allergies == '1' ? true : false,
-                'allergies_details' => ($request->has('has_allergies') && $request->has_allergies == '1') ? ($request->allergies_details ?: null) : null,
+                'is_disabled' => $this->requestFlagOn($request, 'is_disabled'),
+                'has_epilepsy' => $this->requestFlagOn($request, 'has_epilepsy'),
+                'has_allergies' => $this->requestFlagOn($request, 'has_allergies'),
+                'allergies_details' => $this->requestFlagOn($request, 'has_allergies') ? ($request->allergies_details ?: null) : null,
                 // Emergency contact
                 'emergency_contact_name' => $request->emergency_contact_name ?: null,
                 'emergency_contact_relationship' => $request->emergency_contact_relationship ?: null,
@@ -2631,6 +2622,56 @@ class ManageStudentController extends Controller
         return 'Active';
     }
 
+    /** True when request flag is present and on (web checkbox "1" or mobile true/1/"true"/"yes"/"on"). */
+    private function requestFlagOn(Request $request, string $key): bool
+    {
+        if (!$request->exists($key)) {
+            return false;
+        }
+
+        $value = $request->input($key);
+        if (is_bool($value)) {
+            return $value;
+        }
+        if (is_int($value) || is_float($value)) {
+            return (int) $value === 1;
+        }
+
+        $normalized = strtolower(trim((string) $value));
+
+        return in_array($normalized, ['1', 'true', 'yes', 'on'], true);
+    }
+
+    /**
+     * Class teacher of students.subclass OR of an Active enrollment subclass
+     * for the header-selected academic year (enrollment-first schools).
+     */
+    private function teacherOwnsStudentClass(int $teacherID, Student $student, int $schoolID): bool
+    {
+        if ($student->subclass && (int) $student->subclass->teacherID === $teacherID) {
+            return true;
+        }
+
+        try {
+            $yearIds = app(SelectedAcademicYearService::class)->selectedYearIds($schoolID);
+        } catch (\Throwable $e) {
+            $yearIds = [];
+        }
+
+        $query = DB::table('student_enrollments')
+            ->join('subclasses', 'student_enrollments.subclassID', '=', 'subclasses.subclassID')
+            ->where('student_enrollments.studentID', $student->studentID)
+            ->where('student_enrollments.schoolID', $schoolID)
+            ->where('student_enrollments.status', 'Active')
+            ->where('subclasses.teacherID', $teacherID);
+
+        if (!empty($yearIds)) {
+            $query->whereIn('student_enrollments.academic_yearID', $yearIds);
+        }
+
+        return $query->exists();
+    }
+
     private function isNotEnrolledStatusFilter(string $enrollmentStatus): bool
     {
         return $enrollmentStatus === 'NotEnrolled';
@@ -3142,13 +3183,24 @@ class ManageStudentController extends Controller
             } elseif (($yearCtx['mode'] ?? '') === 'secondary_dual') {
                 $filterDesc[] = 'Academic Year: Header selected';
             }
+            $subclassName = 'All classes';
             if ($classID) {
                 $class = ClassModel::find($classID);
-                if ($class) $filterDesc[] = 'Class: ' . $class->class_name;
+                if ($class) {
+                    $filterDesc[] = 'Class: ' . $class->class_name;
+                    $subclassName = $class->class_name;
+                }
             }
             if ($subclassID) {
-                $subclass = Subclass::find($subclassID);
-                if ($subclass) $filterDesc[] = 'Subclass: ' . $subclass->subclass_name;
+                $subclass = Subclass::with('class')->find($subclassID);
+                if ($subclass) {
+                    $filterDesc[] = 'Subclass: ' . $subclass->subclass_name;
+                    $stream = trim((string) ($subclass->subclass_name ?? ''));
+                    $main = $subclass->class->class_name ?? '';
+                    $subclassName = $stream === ''
+                        ? ($main ?: $subclassName)
+                        : trim($main.' '.$stream);
+                }
             }
             if ($health) $filterDesc[] = 'Health: ' . ucfirst($health);
 
@@ -3159,7 +3211,9 @@ class ManageStudentController extends Controller
                 'schoolEmail',
                 'schoolPhone',
                 'schoolLogo',
-                'filterDesc'
+                'filterDesc',
+                'subclassName',
+                'enrollmentMap'
             ))->render();
 
             $dompdf->loadHtml($html);
@@ -3386,7 +3440,7 @@ class ManageStudentController extends Controller
 
         $schoolID = Session::get('schoolID');
 
-        $student = Student::with(['subclass.class', 'parent'])
+        $student = Student::with(['subclass.class', 'parent', 'sponsor'])
             ->where('studentID', $studentID)
             ->where('schoolID', $schoolID)
             ->first();
@@ -3398,10 +3452,10 @@ class ManageStudentController extends Controller
             ], 404);
         }
 
-        // For teachers, check if they are the class teacher of the student's subclass
+        // Class teacher of legacy subclass OR Active enrollment stream (header year)
         if (!$canView && $userType === 'Teacher') {
             $teacherID = Session::get('teacherID');
-            if ($teacherID && $student->subclass && $student->subclass->teacherID == $teacherID) {
+            if ($teacherID && $this->teacherOwnsStudentClass((int) $teacherID, $student, (int) $schoolID)) {
                 $canView = true;
             }
         }
@@ -3531,7 +3585,17 @@ class ManageStudentController extends Controller
                 'has_allergies' => $student->has_allergies ?? false,
                 'allergies_details' => $student->allergies_details ?? null,
                 'registering_officer_name' => $student->registering_officer_name ?? 'N/A',
+                'registering_officer_title' => $student->registering_officer_title ?? 'N/A',
                 'declaration_date' => $formatDate($student->declaration_date),
+                'sponsor_id' => $student->sponsor_id,
+                'sponsor_name' => $student->sponsor->sponsor_name ?? null,
+                'sponsorship_percentage' => $student->sponsorship_percentage,
+                'fingerprint_id' => $student->fingerprint_id,
+                'sent_to_device' => (bool) ($student->sent_to_device ?? false),
+                'device_sent_at' => $student->device_sent_at
+                    ? (\Carbon\Carbon::parse($student->device_sent_at)->format('Y-m-d H:i:s'))
+                    : null,
+                'fingerprint_capture_count' => (int) ($student->fingerprint_capture_count ?? 0),
             ]
         ]);
     }
@@ -4344,16 +4408,13 @@ class ManageStudentController extends Controller
             }
             $classes = array_values($uniqueClasses);
         } else {
-            // Get current classes
-            $student = Student::where('studentID', $studentID)->first();
-            if ($student && $student->subclass) {
-                $class = $student->subclass->class;
-                if ($class) {
-                    $classes[] = [
-                        'class_id' => $class->classID,
-                        'class_name' => $class->class_name
-                    ];
-                }
+            // Prefer enrollment-first roster (students.subclassID is often null)
+            $placement = $this->resolveStudentPlacementForYear((int) $studentID, (int) $academicYearID, $yearStatus);
+            if (!empty($placement['class_id'])) {
+                $classes[] = [
+                    'class_id' => $placement['class_id'],
+                    'class_name' => $placement['class_name'],
+                ];
             }
         }
 
@@ -4398,12 +4459,11 @@ class ManageStudentController extends Controller
                 }
             }
         } else {
-            // Get current subclasses
-            $student = Student::where('studentID', $studentID)->first();
-            if ($student && $student->subclass && $student->subclass->classID == $classID) {
+            $placement = $this->resolveStudentPlacementForYear((int) $studentID, (int) $academicYearID, $yearStatus);
+            if (!empty($placement['subclass_id']) && (int) $placement['class_id'] === (int) $classID) {
                 $subclasses[] = [
-                    'subclass_id' => $student->subclass->subclassID,
-                    'subclass_name' => $student->subclass->subclass_name
+                    'subclass_id' => $placement['subclass_id'],
+                    'subclass_name' => $placement['subclass_name'],
                 ];
             }
         }
@@ -4412,6 +4472,92 @@ class ManageStudentController extends Controller
             'success' => true,
             'subclasses' => $subclasses
         ]);
+    }
+
+    /**
+     * Resolve class/stream for a student in a year (enrollment-first, then students.subclassID).
+     *
+     * @return array{class_id:?int,class_name:?string,subclass_id:?int,subclass_name:?string,enrollmentID:?int}
+     */
+    private function resolveStudentPlacementForYear(int $studentID, int $academicYearID, ?string $yearStatus = null): array
+    {
+        $empty = [
+            'class_id' => null,
+            'class_name' => null,
+            'subclass_id' => null,
+            'subclass_name' => null,
+            'enrollmentID' => null,
+        ];
+
+        if ($studentID <= 0) {
+            return $empty;
+        }
+
+        if ($yearStatus === 'Closed' && $academicYearID > 0) {
+            $history = DB::table('student_class_history')
+                ->where('studentID', $studentID)
+                ->where('academic_yearID', $academicYearID)
+                ->orderByDesc('historyID')
+                ->first();
+            if ($history) {
+                $className = DB::table('classes_history')
+                    ->where('academic_yearID', $academicYearID)
+                    ->where('original_classID', $history->classID)
+                    ->value('class_name');
+                $subclassName = DB::table('subclasses_history')
+                    ->where('academic_yearID', $academicYearID)
+                    ->where('original_subclassID', $history->subclassID)
+                    ->value('subclass_name');
+
+                return [
+                    'class_id' => isset($history->classID) ? (int) $history->classID : null,
+                    'class_name' => $className,
+                    'subclass_id' => isset($history->subclassID) ? (int) $history->subclassID : null,
+                    'subclass_name' => $subclassName,
+                    'enrollmentID' => null,
+                ];
+            }
+        }
+
+        $enrollmentQuery = DB::table('student_enrollments')
+            ->where('studentID', $studentID);
+        if ($academicYearID > 0) {
+            $enrollmentQuery->where('academic_yearID', $academicYearID);
+        }
+        $enrollment = $enrollmentQuery
+            ->orderByRaw("CASE status WHEN 'Active' THEN 0 WHEN 'Completed' THEN 1 ELSE 2 END")
+            ->orderByDesc('enrollmentID')
+            ->first();
+
+        if ($enrollment && !empty($enrollment->subclassID)) {
+            $subclass = DB::table('subclasses as sc')
+                ->join('classes as c', 'c.classID', '=', 'sc.classID')
+                ->where('sc.subclassID', $enrollment->subclassID)
+                ->select('sc.subclassID', 'sc.subclass_name', 'c.classID', 'c.class_name')
+                ->first();
+            if ($subclass) {
+                return [
+                    'class_id' => (int) $subclass->classID,
+                    'class_name' => $subclass->class_name,
+                    'subclass_id' => (int) $subclass->subclassID,
+                    'subclass_name' => $subclass->subclass_name,
+                    'enrollmentID' => (int) ($enrollment->enrollmentID ?? 0) ?: null,
+                ];
+            }
+        }
+
+        $student = Student::with(['subclass.class'])->where('studentID', $studentID)->first();
+        if ($student && $student->subclass && $student->subclass->class) {
+            return [
+                'class_id' => (int) $student->subclass->class->classID,
+                'class_name' => $student->subclass->class->class_name,
+                'subclass_id' => (int) $student->subclass->subclassID,
+                'subclass_name' => $student->subclass->subclass_name,
+                'enrollmentID' => null,
+            ];
+        }
+
+        return $empty;
     }
 
     /**
@@ -4617,19 +4763,8 @@ class ManageStudentController extends Controller
             return response()->json(['success' => false, 'message' => 'Student not found'], 404);
         }
 
-        // Get class ID
-        $classID = null;
-        if ($yearStatus === 'Closed') {
-            $classHistory = DB::table('student_class_history')
-                ->where('studentID', $studentID)
-                ->where('academic_yearID', $academicYearID)
-                ->first();
-            $classID = $classHistory->classID ?? null;
-        } else {
-            if ($student->subclass && $student->subclass->class) {
-                $classID = $student->subclass->class->classID ?? null;
-            }
-        }
+        $placement = $this->resolveStudentPlacementForYear((int) $studentID, (int) $academicYearID, $yearStatus);
+        $classID = $placement['class_id'] ?? null;
 
         if ($yearStatus === 'Closed') {
             $resultData = DB::table('results_history')
@@ -4638,12 +4773,18 @@ class ManageStudentController extends Controller
                 ->where('original_examID', $examID)
                 ->get();
         } else {
-            $resultData = DB::table('results')
-                ->where('academic_yearID', $academicYearID)
+            // Live `results` has no academic_yearID — scope by examID (+ optional enrollmentID).
+            $resultQuery = DB::table('results')
                 ->where('studentID', $studentID)
                 ->where('examID', $examID)
-                ->where('status', 'allowed')
-                ->get();
+                ->where('status', 'allowed');
+            if (!empty($placement['enrollmentID']) && \Illuminate\Support\Facades\Schema::hasColumn('results', 'enrollmentID')) {
+                $resultQuery->where(function ($q) use ($placement) {
+                    $q->where('enrollmentID', $placement['enrollmentID'])
+                        ->orWhereNull('enrollmentID');
+                });
+            }
+            $resultData = $resultQuery->get();
         }
 
         foreach ($resultData as $result) {
@@ -4714,13 +4855,25 @@ class ManageStudentController extends Controller
                     ->pluck('studentID')
                     ->toArray();
             } else {
-                $classStudentIDs = DB::table('students')
-                    ->join('subclasses', 'students.subclassID', '=', 'subclasses.subclassID')
+                $classStudentIDs = DB::table('student_enrollments')
+                    ->join('subclasses', 'student_enrollments.subclassID', '=', 'subclasses.subclassID')
+                    ->where('student_enrollments.academic_yearID', $academicYearID)
+                    ->where('student_enrollments.status', 'Active')
                     ->where('subclasses.classID', $classID)
-                    ->where('students.schoolID', $schoolID)
-                    ->where('students.status', 'Active')
-                    ->pluck('students.studentID')
+                    ->pluck('student_enrollments.studentID')
+                    ->unique()
+                    ->values()
                     ->toArray();
+
+                if (empty($classStudentIDs)) {
+                    $classStudentIDs = DB::table('students')
+                        ->join('subclasses', 'students.subclassID', '=', 'subclasses.subclassID')
+                        ->where('subclasses.classID', $classID)
+                        ->where('students.schoolID', $schoolID)
+                        ->where('students.status', 'Active')
+                        ->pluck('students.studentID')
+                        ->toArray();
+                }
             }
 
             // Calculate average for each student in this exam
@@ -4738,7 +4891,6 @@ class ManageStudentController extends Controller
                         ->get();
                 } else {
                     $studentResults = DB::table('results')
-                        ->where('academic_yearID', $academicYearID)
                         ->where('studentID', $classStudentID)
                         ->where('examID', $examID)
                         ->whereNotNull('marks')
@@ -4826,31 +4978,9 @@ class ManageStudentController extends Controller
         $studentName = trim(($student->first_name ?? '') . ' ' . ($student->middle_name ?? '') . ' ' . ($student->last_name ?? ''));
         $yearName = $academicYear->year_name ?? $academicYear->year ?? 'N/A';
 
-        $className = '';
-        $classID = null;
-        if ($yearStatus === 'Closed') {
-            // Get from history
-            $classHistory = DB::table('student_class_history')
-                ->where('studentID', $studentID)
-                ->where('academic_yearID', $academicYearID)
-                ->first();
-
-            if ($classHistory) {
-                $classHistoryData = DB::table('classes_history')
-                    ->where('academic_yearID', $academicYearID)
-                    ->where('original_classID', $classHistory->classID)
-                    ->first();
-                if ($classHistoryData) {
-                    $className = $classHistoryData->class_name ?? '';
-                    $classID = $classHistory->classID; // Use original classID for grade definitions
-                }
-            }
-        } else {
-            if ($student->subclass && $student->subclass->class) {
-                $className = $student->subclass->class->class_name ?? '';
-                $classID = $student->subclass->class->classID ?? null;
-            }
-        }
+        $placement = $this->resolveStudentPlacementForYear((int) $studentID, (int) $academicYearID, $yearStatus);
+        $className = (string) ($placement['class_name'] ?? '');
+        $classID = $placement['class_id'] ?? null;
 
         // Get all exams for this term
         if ($yearStatus === 'Closed') {
@@ -4902,7 +5032,6 @@ class ManageStudentController extends Controller
                     ->get();
             } else {
                 $examResults = DB::table('results')
-                    ->where('academic_yearID', $academicYearID)
                     ->where('studentID', $studentID)
                     ->where('examID', $examID)
                     ->whereNotNull('marks')

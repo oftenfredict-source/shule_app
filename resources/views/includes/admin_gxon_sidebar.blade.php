@@ -245,7 +245,10 @@
             <li class="menu-item"><a class="menu-link {{ request()->routeIs('taskManagement') ? 'active' : '' }}" href="{{ route('taskManagement') }}"><span class="menu-label">{{ __('admin.nav.tasks') }}</span></a></li>
             <li class="menu-item"><a class="menu-link {{ request()->routeIs('fingerprint_device_settings') ? 'active' : '' }}" href="{{ route('fingerprint_device_settings') }}"><span class="menu-label">{{ __('admin.nav.fingerprint') }}</span></a></li>
             <li class="menu-item"><a class="menu-link {{ request()->routeIs('manage_accomodation') ? 'active' : '' }}" href="{{ route('manage_accomodation') }}"><span class="menu-label">{{ __('admin.nav.hostel') }}</span></a></li>
-            <li class="menu-item"><a class="menu-link {{ request()->routeIs('admin.transport.*') ? 'active' : '' }}" href="{{ route('admin.transport.setup') }}"><span class="menu-label">Transport</span></a></li>
+            <li class="menu-item"><a class="menu-link {{ request()->routeIs('admin.transport.setup') ? 'active' : '' }}" href="{{ route('admin.transport.setup') }}"><span class="menu-label">Transport Setup</span></a></li>
+            <li class="menu-item"><a class="menu-link {{ request()->routeIs('admin.transport.students*') ? 'active' : '' }}" href="{{ route('admin.transport.students') }}"><span class="menu-label">Transport Students</span></a></li>
+            <li class="menu-item"><a class="menu-link {{ request()->routeIs('admin.transport.boarding*') ? 'active' : '' }}" href="{{ route('admin.transport.boarding') }}"><span class="menu-label">Transport Boarding</span></a></li>
+            <li class="menu-item"><a class="menu-link {{ request()->routeIs('admin.transport.reports*') ? 'active' : '' }}" href="{{ route('admin.transport.reports') }}"><span class="menu-label">Transport Reports</span></a></li>
             <li class="menu-item"><a class="menu-link {{ request()->routeIs('sms_notification') ? 'active' : '' }}" href="{{ route('sms_notification') }}"><span class="menu-label">{{ __('admin.nav.sms_information') }}</span></a></li>
             @if($admStudentPortalEnabled)
                 <li class="menu-item"><a class="menu-link {{ request()->routeIs('student_portal.materials') ? 'active' : '' }}" href="{{ route('student_portal.materials') }}"><span class="menu-label">{{ __('admin.nav.learning_portal') }}</span></a></li>

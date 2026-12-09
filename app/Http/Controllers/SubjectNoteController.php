@@ -37,6 +37,10 @@ class SubjectNoteController extends Controller
         if ($request->routeIs('admin.past_papers*') || $request->routeIs('parentPastPapers*')) {
             return self::KIND_PAST_PAPER;
         }
+        $path = trim((string) $request->path(), '/');
+        if (str_contains($path, 'past-papers') || str_ends_with($path, '/past-papers')) {
+            return self::KIND_PAST_PAPER;
+        }
         $raw = strtolower(trim((string) $request->input('kind', '')));
 
         return $raw === self::KIND_PAST_PAPER ? self::KIND_PAST_PAPER : self::KIND_NOTE;
@@ -190,6 +194,89 @@ class SubjectNoteController extends Controller
             ->all();
     }
 
+    /**
+     * Subjects the teacher can open Notes / Past Papers for (picker — /teacherSubjects cards).
+     */
+    public function teacherSubjects(Request $request)
+    {
+        $schoolID = (int) Session::get('schoolID');
+        $teacherID = (int) Session::get('teacherID');
+        if (!$schoolID || !$teacherID) {
+            return response()->json(['error' => 'Unauthorized'], 401);
+        }
+
+        $kind = $this->currentKind($request);
+        $yearIds = $this->ayService()->selectedYearIds($schoolID);
+
+        $classSubjects = ClassSubject::with(['subject', 'class', 'subclass.class'])
+            ->where('status', 'Active')
+            ->where(function ($q) use ($teacherID) {
+                $q->where('teacherID', $teacherID)
+                    ->orWhereHas('componentTeachers', function ($cq) use ($teacherID) {
+                        $cq->where('teacherID', $teacherID);
+                    });
+            })
+            ->whereHas('subject', function ($q) {
+                $q->where('status', 'Active');
+            })
+            ->orderBy('class_subjectID')
+            ->get()
+            ->filter(fn ($cs) => $cs->subject !== null)
+            ->values();
+
+        $noteCounts = [];
+        if ($classSubjects->isNotEmpty() && Schema::hasTable('subject_notes')) {
+            $ids = $classSubjects->pluck('class_subjectID')->map(fn ($id) => (int) $id)->all();
+            $countQuery = SubjectNote::where('schoolID', $schoolID)
+                ->where('teacherID', $teacherID)
+                ->whereIn('class_subjectID', $ids);
+            $this->applyKind($countQuery, $kind);
+            if (!empty($yearIds)) {
+                $countQuery->whereIn('academic_yearID', $yearIds);
+            }
+            $noteCounts = $countQuery
+                ->selectRaw('class_subjectID, COUNT(*) as notes_count')
+                ->groupBy('class_subjectID')
+                ->pluck('notes_count', 'class_subjectID')
+                ->map(fn ($n) => (int) $n)
+                ->all();
+        }
+
+        $subjects = $classSubjects->map(function (ClassSubject $cs) use ($schoolID, $noteCounts, $kind) {
+            if ($cs->subclass && $cs->subclass->class) {
+                $className = $cs->subclass->class->class_name.' - '.$cs->subclass->subclass_name;
+            } elseif ($cs->class) {
+                $className = $cs->class->class_name.' - All subclasses';
+            } else {
+                $className = 'N/A';
+            }
+
+            return [
+                'class_subjectID' => (int) $cs->class_subjectID,
+                'subjectID' => (int) $cs->subjectID,
+                'subject_name' => $cs->subject->subject_name ?? 'N/A',
+                'subject_code' => $cs->subject->subject_code ?? '',
+                'class_label' => $className,
+                'classID' => $cs->classID ? (int) $cs->classID : null,
+                'subclassID' => $cs->subclassID ? (int) $cs->subclassID : null,
+                'level' => $this->levelFromClassSubject($cs, $schoolID),
+                'notes_count' => (int) ($noteCounts[(int) $cs->class_subjectID] ?? 0),
+                'kind' => $kind,
+            ];
+        })->values();
+
+        $itemWord = $kind === self::KIND_PAST_PAPER ? 'Past Papers' : 'Notes';
+
+        return response()->json([
+            'success' => true,
+            'kind' => $kind,
+            'subjects' => $subjects,
+            'message' => $subjects->isEmpty()
+                ? 'No teaching subjects assigned'
+                : 'Select a subject to manage '.$itemWord,
+        ]);
+    }
+
     public function teacherIndex(Request $request)
     {
         $schoolID = (int) Session::get('schoolID');
@@ -198,8 +285,16 @@ class SubjectNoteController extends Controller
             return response()->json(['error' => 'Unauthorized'], 401);
         }
 
-        $classSubjectID = (int) $request->input('class_subjectID', 0);
-        $classSubject = $classSubjectID ? $this->ownedClassSubject($classSubjectID, $teacherID) : null;
+        $classSubjectID = (int) ($request->input('class_subjectID') ?: $request->route('classSubjectID') ?: 0);
+        if ($classSubjectID <= 0) {
+            return response()->json([
+                'success' => false,
+                'error' => 'Select a subject first (class_subjectID is required).',
+                'error_code' => 'subject_required',
+            ], 422);
+        }
+
+        $classSubject = $this->ownedClassSubject($classSubjectID, $teacherID);
         if (!$classSubject) {
             return response()->json(['error' => 'You do not have permission for this subject'], 403);
         }
@@ -237,6 +332,8 @@ class SubjectNoteController extends Controller
 
         return response()->json(array_merge([
             'success' => true,
+            'kind' => $kind,
+            'class_subjectID' => (int) $classSubject->class_subjectID,
             'notes' => $notes,
             'subject_name' => $classSubject->subject->subject_name ?? 'Somo',
         ], $streamPayload));
@@ -413,9 +510,13 @@ class SubjectNoteController extends Controller
             }
             $note->save();
 
+            $kind = $this->hasKindColumn() ? (string) ($note->kind ?? self::KIND_NOTE) : self::KIND_NOTE;
+
             return response()->json([
                 'success' => true,
-                'message' => 'Note updated successfully',
+                'message' => $kind === self::KIND_PAST_PAPER
+                    ? 'Past paper updated successfully'
+                    : 'Note updated successfully',
                 'note' => $this->notePayload($note, true),
             ]);
         } catch (\Exception $e) {
@@ -975,9 +1076,13 @@ class SubjectNoteController extends Controller
             || str_ends_with($filename, '.doc')
             || str_ends_with($filename, '.docx');
 
+        $kind = $this->hasKindColumn() ? (string) ($n->kind ?? self::KIND_NOTE) : self::KIND_NOTE;
+
         return [
             'noteID' => $n->noteID,
             'title' => $n->title,
+            'kind' => $kind,
+            'class_subjectID' => $n->class_subjectID ? (int) $n->class_subjectID : null,
             'original_filename' => $n->original_filename,
             'mime_type' => $n->mime_type,
             'file_kind' => $isPdf ? 'PDF' : ($isDoc ? 'DOC' : 'FILE'),
@@ -987,8 +1092,8 @@ class SubjectNoteController extends Controller
                 ? trim(($n->teacher->first_name ?? '').' '.($n->teacher->last_name ?? ''))
                 : '-',
             'created_at' => optional($n->created_at)->format('d/m/Y H:i'),
-            'view_url' => MobileApi::noteViewUrl((int) $n->noteID),
-            'download_url' => MobileApi::noteDownloadUrl((int) $n->noteID),
+            'view_url' => MobileApi::noteViewUrl((int) $n->noteID, $kind),
+            'download_url' => MobileApi::noteDownloadUrl((int) $n->noteID, $kind),
             'can_manage' => $teacher,
         ];
     }

@@ -210,6 +210,21 @@ class StaffController extends Controller
             return redirect()->route('login')->with('error', 'Unauthorized access');
         }
 
+        $permissionId = $request->input('permission_id');
+        $existingPermission = null;
+        if ($permissionId) {
+            $existingPermission = \App\Models\PermissionRequest::where('permissionID', $permissionId)
+                ->where('staffID', $staffID)
+                ->where('status', 'rejected')
+                ->first();
+        }
+
+        $hasExistingAttachment = $existingPermission && !empty($existingPermission->attachment_path);
+        $removeAttachment = in_array($request->input('remove_attachment'), [1, '1', true, 'true'], true);
+        $attachmentRule = ($hasExistingAttachment && !$removeAttachment && !$request->hasFile('attachment'))
+            ? 'nullable'
+            : 'required';
+
         $validated = $request->validate([
             'time_mode' => 'required|in:days,hours',
             'days_count' => 'nullable|integer',
@@ -219,16 +234,24 @@ class StaffController extends Controller
             'end_time' => 'nullable|date_format:H:i',
             'reason_type' => 'required|in:medical,official,professional,emergency,other',
             'reason_description' => 'required|string|min:5',
+            'attachment' => $attachmentRule.'|file|mimes:pdf,jpg,jpeg,png|max:5120',
+            'remove_attachment' => 'nullable|in:0,1,true,false',
         ]);
 
         if ($validated['time_mode'] === 'days') {
-            if (empty($validated['days_count']) || empty($validated['start_date']) || empty($validated['end_date'])) {
+            if (empty($validated['start_date']) || empty($validated['end_date'])) {
                 if ($request->ajax() || $request->expectsJson()) {
                     return response()->json(['success' => false, 'message' => 'Please provide days count and date range.'], 422);
                 }
                 return redirect()->back()->with('error', 'Please provide days count and date range.')->withInput();
             }
             $daysCount = $this->calculateWorkingDays($validated['start_date'], $validated['end_date']);
+            if ($daysCount < 1) {
+                if ($request->ajax() || $request->expectsJson()) {
+                    return response()->json(['success' => false, 'message' => 'Please provide a valid working-day date range.'], 422);
+                }
+                return redirect()->back()->with('error', 'Please provide a valid working-day date range.')->withInput();
+            }
             if ($daysCount > 7) {
                 if ($request->ajax() || $request->expectsJson()) {
                     return response()->json(['success' => false, 'message' => 'Days exceed limit. Use 7 days or less.'], 422);
@@ -265,7 +288,20 @@ class StaffController extends Controller
             ->where('permission_type', 'staff')
             ->exists();
 
-        $permissionId = $request->input('permission_id');
+        $attachmentPath = null;
+        if ($request->hasFile('attachment')) {
+            $attachmentPath = $request->file('attachment')->store('uploads/permissions', 'public');
+        } elseif ($existingPermission && !$removeAttachment && !empty($existingPermission->attachment_path)) {
+            $attachmentPath = $existingPermission->attachment_path;
+        }
+
+        if (!$attachmentPath) {
+            if ($request->ajax() || $request->expectsJson()) {
+                return response()->json(['success' => false, 'message' => 'Supporting document is required.'], 422);
+            }
+            return redirect()->back()->with('error', 'Supporting document is required.')->withInput();
+        }
+
         $permissionData = [
             'schoolID' => $schoolID,
             'requester_type' => 'staff',
@@ -278,6 +314,7 @@ class StaffController extends Controller
             'end_time' => $validated['time_mode'] === 'hours' ? $validated['end_time'] : null,
             'reason_type' => $validated['reason_type'],
             'reason_description' => $validated['reason_description'],
+            'attachment_path' => $attachmentPath,
             'status' => 'pending',
             'is_read_by_admin' => false,
             'is_read_by_requester' => true,
@@ -286,10 +323,7 @@ class StaffController extends Controller
 
         $isResubmission = false;
         if ($permissionId) {
-            $permission = \App\Models\PermissionRequest::where('permissionID', $permissionId)
-                ->where('staffID', $staffID)
-                ->where('status', 'rejected')
-                ->first();
+            $permission = $existingPermission;
             if ($permission) {
                 // Determine if we should keep the current stage or reset
                 $resubmissionOrder = $permission->current_approval_order;

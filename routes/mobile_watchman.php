@@ -17,3 +17,12 @@ Route::get('/visitors/search', [WatchmanMobileApiController::class, 'search'])->
 Route::post('/visitors', [WatchmanMobileApiController::class, 'store'])->name('api.v1.watchman.visitors.store');
 Route::post('/visitors/sign-in', [WatchmanMobileApiController::class, 'signIn'])->name('api.v1.watchman.visitors.sign_in');
 Route::post('/visitors/sign-out', [WatchmanMobileApiController::class, 'signOut'])->name('api.v1.watchman.visitors.sign_out');
+
+// Transport boarding (PASS scan → board / alight)
+Route::get('/transport/boarding', [WatchmanMobileApiController::class, 'transportBoardingHub'])->name('api.v1.watchman.transport.boarding');
+Route::get('/transport/boarding/today', [WatchmanMobileApiController::class, 'transportBoardingToday'])->name('api.v1.watchman.transport.boarding.today');
+Route::get('/transport/boarding/vehicles', [WatchmanMobileApiController::class, 'transportVehicles'])->name('api.v1.watchman.transport.vehicles');
+Route::post('/transport/boarding/scan', [WatchmanMobileApiController::class, 'transportBoardingScan'])->name('api.v1.watchman.transport.boarding.scan');
+Route::get('/transport/boarding/on-bus', [WatchmanMobileApiController::class, 'transportOnBus'])->name('api.v1.watchman.transport.on_bus');
+Route::get('/transport/boarding/live', [WatchmanMobileApiController::class, 'transportLive'])->name('api.v1.watchman.transport.live');
+Route::post('/transport/boarding/location', [WatchmanMobileApiController::class, 'transportLocationPing'])->name('api.v1.watchman.transport.location');

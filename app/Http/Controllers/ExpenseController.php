@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\Expense;
+use App\Models\TransportRoute;
+use App\Models\TransportVehicle;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Session;
 
 class ExpenseController extends Controller
@@ -42,36 +45,7 @@ class ExpenseController extends Controller
     public function create()
     {
         $schoolID = Session::get('schoolID');
-        $categoryNames = [];
-        try {
-            if (DB::getSchemaBuilder()->hasTable('expense_categories')) {
-                $categoryNames = DB::table('expense_categories')
-                    ->where('schoolID', $schoolID)
-                    ->where('status', 'Active')
-                    ->orderBy('name')
-                    ->pluck('name')
-                    ->toArray();
-            }
-        } catch (\Exception $e) {
-            // ignore and fallback below
-        }
-        // Fallback ONLY if table exists and has no data
-        if (DB::getSchemaBuilder()->hasTable('expense_categories') && empty($categoryNames)) {
-            $categoryNames = [
-                'Academic & Learning Expenses',
-                'Personnel & Staff Costs',
-                'Administration & Office Expenses',
-                'Utilities',
-                'Maintenance & Repairs',
-                'Transport & Logistics',
-                'Cleaning & Sanitation',
-                'Boarding & Catering',
-                'Security & Safety',
-                'Co-curricular & Student Welfare',
-                'Marketing & Admissions',
-                'Regulatory & Compliance Costs'
-            ];
-        }
+        $categoryNames = $this->expenseCategoryNames($schoolID);
 
         $year = date('Y');
         $categories = [];
@@ -91,7 +65,16 @@ class ExpenseController extends Controller
         $lastExpense = Expense::where('schoolID', $schoolID)->latest()->first();
         $sequence = $lastExpense ? ($lastExpense->id + 1) : 1;
         $voucherPreview = "PCV-{$year}-" . str_pad($sequence, 3, '0', STR_PAD_LEFT);
-        return view('accountant.expenses.create', compact('categories', 'voucherPreview'));
+
+        $transportRoutes = $this->transportRoutesForSchool($schoolID);
+        $transportVehicles = $this->transportVehiclesForSchool($schoolID);
+
+        return view('accountant.expenses.create', compact(
+            'categories',
+            'voucherPreview',
+            'transportRoutes',
+            'transportVehicles'
+        ));
     }
 
     public function store(Request $request)
@@ -102,12 +85,15 @@ class ExpenseController extends Controller
             'expense_category' => 'required',
             'amount' => 'required|numeric|min:0',
             'payment_account' => 'required',
+            'transport_route_id' => 'nullable|integer',
+            'transport_vehicle_id' => 'nullable|integer',
         ]);
 
         $year = date('Y', strtotime($request->date));
         $schoolID = Session::get('schoolID');
         $category = $request->expense_category;
         $amount = $request->amount;
+        $isTransport = $this->resolveIsTransport($request);
 
         // Check for active budget for this category and year
         $budget = \App\Models\Budget::where('schoolID', $schoolID)
@@ -140,6 +126,12 @@ class ExpenseController extends Controller
         $expense->entered_by = Auth::id() ?? 1; // Fallback to 1 if not logged in (testing)
         $expense->status = 'Pending';
 
+        if (Schema::hasColumn('expenses', 'is_transport')) {
+            $expense->is_transport = $isTransport;
+            $expense->transport_route_id = $isTransport ? $request->input('transport_route_id') : null;
+            $expense->transport_vehicle_id = $isTransport ? $request->input('transport_vehicle_id') : null;
+        }
+
         if ($request->hasFile('attachment')) {
             $path = $request->file('attachment')->store('expenses', 'public');
             $expense->attachment = $path;
@@ -147,7 +139,12 @@ class ExpenseController extends Controller
 
         $expense->save();
 
-        return redirect()->route('accountant.expenses.index')->with('success', 'Expense recorded successfully. Voucher: ' . $voucherNumber);
+        $msg = 'Expense recorded successfully. Voucher: ' . $voucherNumber;
+        if ($isTransport) {
+            $msg .= ' (linked to Transport).';
+        }
+
+        return redirect()->route('accountant.expenses.index')->with('success', $msg);
     }
 
     public function show($id)
@@ -161,37 +158,16 @@ class ExpenseController extends Controller
     {
         $schoolID = Session::get('schoolID');
         $expense = Expense::where('schoolID', $schoolID)->findOrFail($id);
-        $schoolID = Session::get('schoolID');
-        $categories = [];
-        try {
-            if (DB::getSchemaBuilder()->hasTable('expense_categories')) {
-                $categories = DB::table('expense_categories')
-                    ->where('schoolID', $schoolID)
-                    ->where('status', 'Active')
-                    ->orderBy('name')
-                    ->pluck('name')
-                    ->toArray();
-            }
-        } catch (\Exception $e) {
-            // ignore and fallback
-        }
-        if (DB::getSchemaBuilder()->hasTable('expense_categories') && empty($categories)) {
-            $categories = [
-                'Academic & Learning Expenses',
-                'Personnel & Staff Costs',
-                'Administration & Office Expenses',
-                'Utilities',
-                'Maintenance & Repairs',
-                'Transport & Logistics',
-                'Cleaning & Sanitation',
-                'Boarding & Catering',
-                'Security & Safety',
-                'Co-curricular & Student Welfare',
-                'Marketing & Admissions',
-                'Regulatory & Compliance Costs'
-            ];
-        }
-        return view('accountant.expenses.edit', compact('expense', 'categories'));
+        $categories = $this->expenseCategoryNames($schoolID);
+        $transportRoutes = $this->transportRoutesForSchool($schoolID);
+        $transportVehicles = $this->transportVehiclesForSchool($schoolID);
+
+        return view('accountant.expenses.edit', compact(
+            'expense',
+            'categories',
+            'transportRoutes',
+            'transportVehicles'
+        ));
     }
 
     public function update(Request $request, $id)
@@ -205,7 +181,11 @@ class ExpenseController extends Controller
             'expense_category' => 'required',
             'amount' => 'required|numeric|min:0',
             'payment_account' => 'required',
+            'transport_route_id' => 'nullable|integer',
+            'transport_vehicle_id' => 'nullable|integer',
         ]);
+
+        $isTransport = $this->resolveIsTransport($request);
 
         $expense->date = $request->date;
         $expense->voucher_type = $request->voucher_type;
@@ -213,6 +193,12 @@ class ExpenseController extends Controller
         $expense->description = $request->description;
         $expense->amount = $request->amount;
         $expense->payment_account = $request->payment_account;
+
+        if (Schema::hasColumn('expenses', 'is_transport')) {
+            $expense->is_transport = $isTransport;
+            $expense->transport_route_id = $isTransport ? $request->input('transport_route_id') : null;
+            $expense->transport_vehicle_id = $isTransport ? $request->input('transport_vehicle_id') : null;
+        }
 
         if ($request->hasFile('attachment')) {
             $path = $request->file('attachment')->store('expenses', 'public');
@@ -283,5 +269,54 @@ class ExpenseController extends Controller
         $expense->save();
 
         return redirect()->route('accountant.expenses.index')->with('success', 'Expense rejected.');
+    }
+
+    private function expenseCategoryNames($schoolID): array
+    {
+        if (!DB::getSchemaBuilder()->hasTable('expense_categories')) {
+            return [];
+        }
+
+        return DB::table('expense_categories')
+            ->where('schoolID', $schoolID)
+            ->where('status', 'Active')
+            ->orderBy('name')
+            ->pluck('name')
+            ->toArray();
+    }
+
+    private function resolveIsTransport(Request $request): bool
+    {
+        return $request->boolean('is_transport');
+    }
+
+    private function transportRoutesForSchool($schoolID)
+    {
+        if (!Schema::hasTable('transport_routes')) {
+            return collect();
+        }
+
+        return TransportRoute::query()
+            ->where('schoolID', $schoolID)
+            ->when(Schema::hasColumn('transport_routes', 'status'), function ($q) {
+                $q->where('status', 'Active');
+            })
+            ->orderBy('name')
+            ->get(['id', 'name', 'code']);
+    }
+
+    private function transportVehiclesForSchool($schoolID)
+    {
+        if (!Schema::hasTable('transport_vehicles')) {
+            return collect();
+        }
+
+        return TransportVehicle::query()
+            ->where('schoolID', $schoolID)
+            ->when(Schema::hasColumn('transport_vehicles', 'status'), function ($q) {
+                $q->where('status', 'Active');
+            })
+            ->orderBy('plate_number')
+            ->get(['id', 'plate_number', 'name', 'vehicle_type']);
     }
 }

@@ -122,20 +122,62 @@ If `has_scheme` is true, `can_create` and `can_use_existing` are false (one sche
 
 ### 3.2 Create form data — `GET /scheme-of-work/create/{classSubjectID}`
 
-Returns the website create-page data (bridged). Use it for:
-- subject / class header
-- `currentYear`
-- `allHolidays` (holidays + non-working events) so the form can show blocked days by month
+Returns clean mobile-shaped form data (same table structure as Manage, ready to add **multiple rows/periods per month**):
 
-If the teacher does not teach that subject, or a scheme already exists for the year → `403` / `422` with a message.
+```json
+{
+  "success": true,
+  "data": {
+    "title": "Create Scheme of Work",
+    "web_path": "/teacher/scheme-of-work/create/1585",
+    "class_subjectID": 1585,
+    "subjectID": 249,
+    "school_name": "DEMO SCHOOL",
+    "teacher_name": "Asha Teacher",
+    "subject": "English",
+    "class": "FORM ONE FORM ONE B",
+    "year": 2026,
+    "learning_objectives_title": "Learning Objectives",
+    "allow_multiple_rows_per_month": true,
+    "months": [
+      {
+        "month": "January",
+        "month_number": 1,
+        "can_add_multiple_rows": true,
+        "holidays": [
+          {
+            "type": "holiday",
+            "month": "January",
+            "name": "New Year Holiday",
+            "label": "New Year Holiday (1.1.2026 - 2.1.2026)",
+            "start_date": "2026-01-01",
+            "end_date": "2026-01-02"
+          }
+        ]
+      }
+    ],
+    "table": [
+      { "type": "holiday", "month": "January", "label": "New Year Holiday (1.1.2026 - 2.1.2026)" },
+      { "row_number": 1, "type": "empty_month", "month": "January", "row_order": 1, "week": "", "number_of_periods": "" }
+    ],
+    "submit": { "method": "POST", "endpoint": "/scheme-of-work" }
+  }
+}
+```
+
+Errors:
+- `403` (`error_code: "subject_not_found"`) — subject not assigned to this teacher
+- `422` (`error_code: "scheme_exists"`) — scheme already exists for this year (includes `scheme_of_workID` + `endpoints.manage`)
 
 Then create with:
 
 ### 3.3 Create — `POST /scheme-of-work`
 
+Send **one or many rows per month** in `items[]` (blank starter rows are automatically ignored; `row_order` is auto-numbered per month if omitted):
+
 ```json
 {
-  "class_subjectID": 1445,
+  "class_subjectID": 1585,
   "year": 2026,
   "learning_objectives": ["Students can …"],
   "items": [
@@ -146,12 +188,19 @@ Then create with:
       "specific_competences": "…",
       "learning_activities": "…",
       "specific_activities": "…",
-      "week": "1",
+      "week": "2",
       "number_of_periods": 4,
       "teaching_methods": "",
       "teaching_resources": "",
       "assessment_tools": "",
       "references": ""
+    },
+    {
+      "month": "January",
+      "row_order": 2,
+      "main_competence": "…",
+      "week": "3",
+      "number_of_periods": 5
     }
   ]
 }
@@ -162,16 +211,31 @@ Then create with:
 | `class_subjectID` | yes | Must be one of the teacher's subjects |
 | `year` | no | Defaults to current calendar year |
 | `learning_objectives` | no | Array of strings; empty strings ignored |
-| `items` | no | Only rows with a non-empty `month` are saved |
-| `items[].month` | yes (per row) | Full English month name |
+| `items` | no | Multiple rows per month allowed; completely empty rows are skipped |
+| `items[].month` | yes (per row) | Full English month name (`January` … `December`) |
+| `items[].row_order` | no | Auto-assigned `1, 2, 3…` per month when omitted |
 | other item fields | no | Strings / numbers as above |
 
-Success: `{ "success": true, "message": "…", … }`.  
-After create, open **Manage** with the new `scheme_of_workID` (if the response includes a website redirect, ignore it and use the id from a fresh `GET /scheme-of-work` or from the create response when present).
+**200**
+
+```json
+{
+  "success": true,
+  "message": "Scheme of work created successfully",
+  "scheme_of_workID": 26,
+  "scheme_id": 26,
+  "items_count": 2,
+  "objectives_count": 1,
+  "endpoints": {
+    "view": "GET /scheme-of-work/26",
+    "manage": "GET /scheme-of-work/26/manage"
+  }
+}
+```
 
 Errors:
-- `400` already exists for that subject+year
-- `403` subject not yours
+- `400` (`error_code: "scheme_exists"`, includes `scheme_of_workID`) — already exists for that subject+year
+- `403` — subject not yours
 
 ---
 

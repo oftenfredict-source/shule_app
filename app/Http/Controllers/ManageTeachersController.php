@@ -106,6 +106,9 @@ class ManageTeachersController extends Controller
         if (strpos($permissionName, 'inventory') !== false) {
             return 'inventory';
         }
+        if (strpos($permissionName, 'transport') !== false) {
+            return 'transport';
+        }
 
         // New format: category_action (supports multi-word categories)
         if (strpos($permissionName, '_') !== false) {
@@ -127,7 +130,8 @@ class ManageTeachersController extends Controller
                 'task', 'sms', 'subject_analysis', 'printing_unit', 'watchman', 'school_visitors',
                 'scheme_of_work', 'lesson_plans', 'academic_years', 'school', 'sponsor',
                 'student_id_card', 'hr', 'teacher_duty', 'feedback', 'staff_feedback',
-                'performance', 'accountant', 'goal', 'department', 'staff', 'black_book', 'inventory'
+                'performance', 'accountant', 'goal', 'department', 'staff', 'black_book', 'inventory',
+                'transport',
             ];
             if (in_array($category, $validCategories, true)) {
                 return $category;
@@ -401,6 +405,12 @@ class ManageTeachersController extends Controller
             'inventory_update',
             'inventory_delete',
             'inventory_read_only',
+
+            // Transport
+            'transport_create',
+            'transport_update',
+            'transport_delete',
+            'transport_read_only',
         ];
 
         // Get permissions that are already assigned to roles (for display)

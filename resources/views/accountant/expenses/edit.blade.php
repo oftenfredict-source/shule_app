@@ -115,6 +115,45 @@
                     </div>
                 </div>
 
+                <!-- Transport Link -->
+                <div class="row form-group">
+                    <div class="col col-md-3"><label class=" form-control-label">Transport Link</label></div>
+                    <div class="col-12 col-md-9">
+                        <label for="is_transport" class="form-check-label">
+                            <input type="checkbox" id="is_transport" name="is_transport" value="1" class="form-check-input"
+                                {{ old('is_transport', $expense->is_transport ?? false) ? 'checked' : '' }}
+                                onchange="toggleTransportLink()">
+                            Link as Transport Expense
+                        </label>
+                        <div id="transport_link_fields" class="mt-2" style="display: none;">
+                            <div class="row">
+                                <div class="col-md-6 mb-2">
+                                    <label for="transport_route_id">Route (Optional)</label>
+                                    <select name="transport_route_id" id="transport_route_id" class="form-control">
+                                        <option value="">— All / General —</option>
+                                        @foreach(($transportRoutes ?? []) as $route)
+                                            <option value="{{ $route->id }}" {{ (string) old('transport_route_id', $expense->transport_route_id) === (string) $route->id ? 'selected' : '' }}>
+                                                {{ $route->name }}@if($route->code) ({{ $route->code }})@endif
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                                <div class="col-md-6 mb-2">
+                                    <label for="transport_vehicle_id">Vehicle (Optional)</label>
+                                    <select name="transport_vehicle_id" id="transport_vehicle_id" class="form-control">
+                                        <option value="">— Not specified —</option>
+                                        @foreach(($transportVehicles ?? []) as $vehicle)
+                                            <option value="{{ $vehicle->id }}" {{ (string) old('transport_vehicle_id', $expense->transport_vehicle_id) === (string) $vehicle->id ? 'selected' : '' }}>
+                                                {{ $vehicle->plate_number }}@if($vehicle->name) — {{ $vehicle->name }}@endif
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
                 <div class="card-footer">
                     <button type="submit" class="btn btn-primary btn-sm">
                         <i class="fa fa-save"></i> Update
@@ -129,6 +168,16 @@
 </div>
 
 <script>
+    function toggleTransportLink() {
+        var checked = document.getElementById('is_transport').checked;
+        var fields = document.getElementById('transport_link_fields');
+        if (fields) fields.style.display = checked ? 'block' : 'none';
+    }
+
+    document.addEventListener('DOMContentLoaded', function() {
+        toggleTransportLink();
+    });
+
     function toggleAccountOptions() {
         var voucherType = document.querySelector('input[name="voucher_type"]:checked').value;
         var accountSelect = document.getElementById('payment_account');

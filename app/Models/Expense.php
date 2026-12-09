@@ -18,6 +18,9 @@ class Expense extends Model
         'date',
         'voucher_type',
         'expense_category',
+        'is_transport',
+        'transport_route_id',
+        'transport_vehicle_id',
         'description',
         'amount',
         'payment_account',
@@ -25,6 +28,12 @@ class Expense extends Model
         'approved_by',
         'status',
         'attachment',
+    ];
+
+    protected $casts = [
+        'amount' => 'decimal:2',
+        'date' => 'date',
+        'is_transport' => 'boolean',
     ];
 
     public function enteredBy()
@@ -35,5 +44,15 @@ class Expense extends Model
     public function approvedBy()
     {
         return $this->belongsTo(User::class, 'approved_by');
+    }
+
+    public function transportRoute()
+    {
+        return $this->belongsTo(TransportRoute::class, 'transport_route_id');
+    }
+
+    public function transportVehicle()
+    {
+        return $this->belongsTo(TransportVehicle::class, 'transport_vehicle_id');
     }
 }

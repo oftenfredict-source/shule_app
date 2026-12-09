@@ -124,18 +124,22 @@ class TeacherTeachingMobileApiController extends Controller
         $data = $payload['data'] ?? [];
         $days = collect($data['days'] ?? [])->map(function ($day) {
             $sessions = collect($day['sessions'] ?? [])->map(function ($s) use ($day) {
-                $canInteract = (bool) ($s['can_interact'] ?? false);
                 $isPast = (bool) ($s['is_past'] ?? false);
                 $isSessionTime = (bool) ($s['is_session_time'] ?? false);
                 $status = $isSessionTime ? 'Active' : ($isPast ? 'Done' : 'Upcoming');
                 $isBlockedDay = (bool) (($day['is_holiday'] ?? false) || ($day['is_weekend'] ?? false));
 
+                // Website shows Assign even when the period is not live; block only holiday/weekend or existing task.
                 return array_merge($s, [
                     'status' => $status,
-                    'can_collect_attendance' => $canInteract && !$isBlockedDay,
-                    'can_assign_task' => $canInteract && !$isBlockedDay && empty($s['task']),
+                    'can_collect_attendance' => !$isBlockedDay,
+                    'can_assign_task' => !$isBlockedDay && empty($s['task']),
                     'can_open_lesson_plan' => !$isBlockedDay,
                     'can_view_task' => !empty($s['task']),
+                    'assign_task_form' => (!$isBlockedDay && empty($s['task']))
+                        ? 'GET /sessions/tasks/form?session_timetableID='.(int) ($s['session_timetableID'] ?? 0)
+                            .'&task_date='.urlencode((string) ($s['date'] ?? $day['date'] ?? ''))
+                        : null,
                 ]);
             })->values();
 
@@ -821,6 +825,267 @@ class TeacherTeachingMobileApiController extends Controller
                 'auto_holidays' => $d['autoHolidays'] ?? [],
             ],
         ]);
+    }
+
+    /**
+     * GET /scheme-of-work/create/{classSubjectID}
+     * Clean mobile form payload for /teacher/scheme-of-work/create/{classSubjectID}.
+     * Supports multiple rows/periods per month and includes holidays per month.
+     */
+    public function createScheme(Request $request, int $classSubjectID)
+    {
+        $teacherID = (int) Session::get('teacherID');
+        $schoolID = (int) Session::get('schoolID');
+        if (!$teacherID || !$schoolID) {
+            return response()->json(['success' => false, 'message' => 'Unauthorized.'], 401);
+        }
+
+        $year = (int) ($request->query('year') ?: date('Y'));
+
+        $classSubject = ClassSubject::with(['subject', 'class', 'subclass.class'])
+            ->where('class_subjectID', $classSubjectID)
+            ->where('teacherID', $teacherID)
+            ->where('status', 'Active')
+            ->first();
+
+        if (!$classSubject) {
+            return response()->json([
+                'success' => false,
+                'error_code' => 'subject_not_found',
+                'message' => 'Subject not found or you are not assigned to teach it.',
+            ], 403);
+        }
+
+        $existing = SchemeOfWork::where('class_subjectID', $classSubjectID)
+            ->where('year', $year)
+            ->first();
+
+        if ($existing) {
+            return response()->json([
+                'success' => false,
+                'error_code' => 'scheme_exists',
+                'message' => 'Scheme of work already exists for this subject and year. Use Manage to edit it.',
+                'scheme_of_workID' => (int) $existing->scheme_of_workID,
+                'endpoints' => [
+                    'view' => 'GET /scheme-of-work/' . (int) $existing->scheme_of_workID,
+                    'manage' => 'GET /scheme-of-work/' . (int) $existing->scheme_of_workID . '/manage',
+                ],
+            ], 422);
+        }
+
+        $result = $this->callWeb(
+            TeachersController::class,
+            'createNewScheme',
+            ['classSubjectID' => $classSubjectID]
+        );
+        if (!$result instanceof View) {
+            return $this->forbiddenOrPassthrough($result, 'Unable to open Create Scheme of Work.');
+        }
+
+        $d = $result->getData();
+        $allHolidays = collect($d['allHolidays'] ?? []);
+        $school = \App\Models\School::find($schoolID);
+        $teacher = Teacher::find($teacherID);
+
+        $className = 'N/A';
+        if ($classSubject->subclass?->class) {
+            $className = strtoupper(trim(($classSubject->subclass->class->class_name ?? '') . ' ' . ($classSubject->subclass->subclass_name ?? '')));
+        } elseif ($classSubject->class) {
+            $className = strtoupper((string) $classSubject->class->class_name);
+        }
+
+        $schoolType = $school->school_type ?? null;
+        $objectivesTitle = ($schoolType && stripos((string) $schoolType, 'primary') !== false)
+            ? 'Objectives of Primary Education'
+            : 'Learning Objectives';
+
+        $monthOrder = [
+            'January', 'February', 'March', 'April', 'May', 'June',
+            'July', 'August', 'September', 'October', 'November', 'December',
+        ];
+
+        $months = [];
+        $table = [];
+        $rowNumber = 1;
+
+        foreach ($monthOrder as $idx => $month) {
+            $monthNum = $idx + 1;
+            $monthHolidays = $allHolidays->filter(function ($h) use ($monthNum) {
+                $h = (array) $h;
+                $s = !empty($h['start_date']) ? (int) Carbon::parse($h['start_date'])->format('n') : null;
+                $e = !empty($h['end_date']) ? (int) Carbon::parse($h['end_date'])->format('n') : null;
+                if (!$s || !$e) {
+                    return false;
+                }
+
+                return $s === $monthNum || $e === $monthNum || ($s < $monthNum && $e > $monthNum);
+            })->map(function ($h) use ($month) {
+                $h = (array) $h;
+                $start = $h['start_date'] ?? null;
+                $end = $h['end_date'] ?? null;
+                $startLabel = $start ? Carbon::parse($start)->format('j.n.Y') : '';
+                $endLabel = $end ? Carbon::parse($end)->format('j.n.Y') : '';
+                $range = ($start && $end && $start !== $end)
+                    ? ($startLabel . ' - ' . $endLabel)
+                    : $startLabel;
+                $name = (string) ($h['name'] ?? 'Holiday');
+
+                return [
+                    'type' => 'holiday',
+                    'month' => $month,
+                    'name' => $name,
+                    'label' => trim($name . ($range !== '' ? ' (' . $range . ')' : '')),
+                    'start_date' => $start,
+                    'end_date' => $end,
+                    'holiday_type' => $h['type'] ?? null,
+                ];
+            })->values();
+
+            foreach ($monthHolidays as $holidayRow) {
+                $table[] = $holidayRow;
+            }
+
+            $starterRow = [
+                'row_number' => $rowNumber++,
+                'type' => 'empty_month',
+                'itemID' => null,
+                'month' => $month,
+                'row_order' => 1,
+                'main_competence' => '',
+                'specific_competences' => '',
+                'learning_activities' => '',
+                'specific_activities' => '',
+                'week' => '',
+                'number_of_periods' => '',
+                'teaching_methods' => '',
+                'teaching_resources' => '',
+                'assessment_tools' => '',
+                'references' => '',
+                'remarks' => '',
+                'is_done' => false,
+            ];
+            $table[] = $starterRow;
+
+            $months[] = [
+                'month' => $month,
+                'month_number' => $monthNum,
+                'can_add_multiple_rows' => true,
+                'holidays' => $monthHolidays,
+            ];
+        }
+
+        return response()->json([
+            'success' => true,
+            'data' => [
+                'title' => 'Create Scheme of Work',
+                'web_path' => '/teacher/scheme-of-work/create/' . $classSubjectID,
+                'class_subjectID' => (int) $classSubject->class_subjectID,
+                'subjectID' => (int) $classSubject->subjectID,
+                'school_name' => $school->school_name ?? null,
+                'teacher_name' => $teacher ? trim(($teacher->first_name ?? '') . ' ' . ($teacher->last_name ?? '')) : null,
+                'subject' => $classSubject->subject->subject_name ?? 'N/A',
+                'class' => $className,
+                'year' => $year,
+                'learning_objectives_title' => $objectivesTitle,
+                'allow_multiple_rows_per_month' => true,
+                'months' => $months,
+                'table' => $table,
+                'submit' => [
+                    'method' => 'POST',
+                    'endpoint' => '/scheme-of-work',
+                    'required_fields' => ['class_subjectID'],
+                    'optional_fields' => ['year', 'learning_objectives', 'items'],
+                    'item_fields' => [
+                        'month', 'row_order', 'main_competence', 'specific_competences',
+                        'learning_activities', 'specific_activities', 'week', 'number_of_periods',
+                        'teaching_methods', 'teaching_resources', 'assessment_tools', 'references',
+                    ],
+                ],
+            ],
+        ]);
+    }
+
+    /**
+     * POST /scheme-of-work
+     * Clean mobile wrapper around TeachersController::storeNewScheme.
+     * Skips completely blank month rows, auto-orders multiple rows per month,
+     * and returns scheme_of_workID + next endpoints.
+     */
+    public function storeScheme(Request $request)
+    {
+        $items = $request->input('items', []);
+        if (is_array($items)) {
+            $cleaned = [];
+            $orderByMonth = [];
+            foreach ($items as $item) {
+                if (!is_array($item) || empty(trim((string) ($item['month'] ?? '')))) {
+                    continue;
+                }
+                $hasContent = false;
+                foreach ([
+                    'main_competence', 'specific_competences', 'learning_activities',
+                    'specific_activities', 'week', 'number_of_periods',
+                    'teaching_methods', 'teaching_resources', 'assessment_tools', 'references',
+                ] as $field) {
+                    $val = $item[$field] ?? null;
+                    if ($val !== null && trim((string) $val) !== '' && (string) $val !== '0') {
+                        $hasContent = true;
+                        break;
+                    }
+                }
+                if (!$hasContent) {
+                    continue;
+                }
+                $month = trim((string) $item['month']);
+                $orderByMonth[$month] = ($orderByMonth[$month] ?? 0) + 1;
+                if (!isset($item['row_order']) || $item['row_order'] === '' || $item['row_order'] === null) {
+                    $item['row_order'] = $orderByMonth[$month];
+                }
+                if (isset($item['remarks']) && !isset($item['remark'])) {
+                    $item['remark'] = $item['remarks'];
+                }
+                $cleaned[] = $item;
+            }
+            $request->merge(['items' => $cleaned]);
+        }
+
+        $result = $this->callWeb(TeachersController::class, 'storeNewScheme');
+        if (!$result instanceof JsonResponse) {
+            return $this->forbiddenOrPassthrough($result, 'Failed to create scheme of work.');
+        }
+
+        $payload = $result->getData(true) ?: [];
+        $status = $result->getStatusCode();
+
+        if (!($payload['success'] ?? false)) {
+            if ($status === 400 && $request->filled('class_subjectID')) {
+                $existing = SchemeOfWork::where('class_subjectID', (int) $request->input('class_subjectID'))
+                    ->where('year', (int) $request->input('year', date('Y')))
+                    ->first();
+                if ($existing) {
+                    $payload['error_code'] = 'scheme_exists';
+                    $payload['scheme_of_workID'] = (int) $existing->scheme_of_workID;
+                }
+            }
+
+            return response()->json($payload, $status);
+        }
+
+        $schemeID = (int) ($payload['scheme_id'] ?? $payload['scheme_of_workID'] ?? 0);
+        $scheme = $schemeID ? SchemeOfWork::withCount(['items', 'learningObjectives'])->find($schemeID) : null;
+
+        return response()->json([
+            'success' => true,
+            'message' => $payload['message'] ?? 'Scheme of work created successfully',
+            'scheme_of_workID' => $schemeID,
+            'scheme_id' => $schemeID,
+            'items_count' => $scheme ? (int) $scheme->items_count : count($request->input('items', [])),
+            'objectives_count' => $scheme ? (int) $scheme->learning_objectives_count : 0,
+            'endpoints' => [
+                'view' => 'GET /scheme-of-work/' . $schemeID,
+                'manage' => 'GET /scheme-of-work/' . $schemeID . '/manage',
+            ],
+        ], 200);
     }
 
     /**

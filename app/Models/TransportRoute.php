@@ -36,4 +36,9 @@ class TransportRoute extends Model
         return $this->hasMany(TransportFeeStructure::class, 'transport_route_id')
             ->orderBy('term_number');
     }
+
+    public function vehicles(): HasMany
+    {
+        return $this->hasMany(TransportVehicle::class, 'transport_route_id');
+    }
 }

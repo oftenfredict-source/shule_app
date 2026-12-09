@@ -33,6 +33,12 @@ Base URL: `{APP_URL}/api/v1/teacher` (login and profile helpers live under `/api
 
 `username` is the teacher's **employee number**. Success `200` returns `token`, `token_type: "Bearer"`, `expires_at`, `user`, `schoolID`, `teacherID`, `teacher{ id, first_name, last_name, employee_number, full_name }`. Errors: `401` wrong credentials, `403` account/school suspended, `404` teacher record missing, `429` too many attempts. Tokens last 90 days, max 8 devices per user.
 
+### Forgot password
+
+Same as website `/forgot-password`. Full details: [`docs/FORGOT_PASSWORD_API.md`](FORGOT_PASSWORD_API.md).
+
+`POST /api/v1/auth/forgot-password` — body `{ "username": "T007" }` (no Bearer). SMS sends a new password; then login and change password.
+
 The login response also has `force_password_change` (`true` when the teacher is still on the default password and the school requires a change, same rule as the website). When it is `true`, send the user to **Change password** before anything else.
 
 While the default password is still in use, every `/api/v1/teacher/*` endpoint returns `403` with `"code": "password_change_required"`. The exceptions are `GET /api/v1/auth/me`, `POST /api/v1/auth/password`, `POST /api/v1/auth/logout`, `GET /api/v1/teacher/profile`, `POST /api/v1/teacher/password/change` and `POST /api/v1/teacher/profile/update`.
@@ -122,6 +128,12 @@ Full hand-off: **`docs/TEACHER_MY_ATTENDANCE_API.md`**.
 
 `GET /attendance` (defaults to today / day). Query: `filter_type=day|month`, `date` (day) or `month` (1-12) + `year` (month). PDF: `GET /attendance/pdf` (same query).
 
+### System Attendance (GPS geofence)
+
+Full hand-off: **`docs/TEACHER_SYSTEM_ATTENDANCE_API.md`**.
+
+For schools without biometric devices. Hub: `GET /system-attendance?device_key=`. History: `GET /system-attendance/history`. Punch: `POST /system-attendance/check-in` · `POST /system-attendance/check-out` (require `device_key`). Offline queue: `POST /system-attendance/sync`. Blocks weekends/holidays; uses Working time windows; auto-closes forgotten sign-outs. First punch locks the account to that phone; Super Admin unlocks at `/super-admin/gps-device-locks`.
+
 ### Student leave (only when `is_student_requester`)
 
 | Endpoint | Purpose |
@@ -143,13 +155,44 @@ Lesson Plans alone (full app hand-off): **`docs/TEACHER_LESSON_PLANS_API.md`**.
 Logbook alone (full app hand-off): **`docs/TEACHER_LOGBOOK_API.md`**.
 
 Sessions (full hand-off): **`docs/TEACHER_SESSIONS_API.md`**.  
+Assign Task from My Sessions: **`docs/TEACHER_SESSION_ASSIGN_TASK_API.md`** — `GET /sessions/tasks/form`, `POST /sessions/tasks`.  
+My Tasks (web `/teacher/my-tasks`): **`docs/TEACHER_MY_TASKS_API.md`** — `GET /tasks/hub`, `GET /tasks`, `GET /tasks/{id}`.  
 Timetable (full hand-off): **`docs/TEACHER_TIMETABLE_API.md`**.
 
 Quick index: `GET /sessions`, `GET /tasks`, `GET /subjects`, `GET /scheme-of-work`, `GET /lesson-plans`, `GET /logbook`, `GET /calendar`, `GET /department-logbook` (web `/teacher/department-logbook`, HOD only; + `/department-logbook/subclasses/{classID}`).
 
+Home Package (web `/teacherSubjects` → pick subject → Home Package): **`docs/TEACHER_HOME_PACKAGE_API.md`** — start with `GET /home-packages/subjects`, then holidays/list/upload for that `class_subjectID`.
+
+Notes (web `/teacherSubjects` → pick subject → Notes): **`docs/TEACHER_SUBJECT_NOTES_API.md`** — `GET /subject-notes/subjects`, then list/upload.
+
+Past Papers (web `/teacherSubjects` → pick subject → Past Papers): **`docs/TEACHER_PAST_PAPERS_API.md`** — `GET /past-papers/subjects`, then list/upload/update/delete/view.
+
+Students (web `/teacherSubjects` → pick subject → Students): **`docs/TEACHER_SUBJECT_STUDENTS_API.md`** — `GET /subject-students/subjects`, then `GET /subject-students?class_subjectID=` (alias `/subjects/{id}/students`).
+
+Session Attendance report (web `/teacherSubjects` → pick subject → Session Att): **`docs/TEACHER_SESSION_ATTENDANCE_REPORT_API.md`** — `GET /session-attendance/subjects`, then date/month report. Collect/update: **`docs/TEACHER_SESSIONS_API.md`**.
+
+Add Results from My Subjects (web `/teacherSubjects` → pick subject → Add Result): **`docs/TEACHER_SUBJECT_ADD_RESULTS_API.md`** — `GET /subject-results/subjects`, hub, `POST /subject-results/save`.  
+Edit Results (web → Edit Result): **`docs/TEACHER_SUBJECT_EDIT_RESULTS_API.md`** — `GET /subject-results/edit/subjects`, edit hub, load marks, same save.  
+View Results (web → View Results): **`docs/TEACHER_SUBJECT_VIEW_RESULTS_API.md`** — `GET /subject-results/view/subjects`, view hub (`for_view`), read-only marks, PDF. Bulk Exams Add Results: **`docs/TEACHER_EXAM_API.md`**.
+
 ### Class
 
-`GET /my-class` (class teacher / coordinator view).  
+Full hand-off (web `/AdmitedClasses` → Manage widgets): **`docs/TEACHER_MY_CLASS_API.md`**.
+
+| Screen | Endpoint |
+|---|---|
+| My Class list | `GET /my-class` · coordinator: `GET /my-class?coordinator=true` |
+| Class Management menu | `GET /my-class/manage/{subclassID}` · coord: `GET /my-class/manage?classID=&coordinator=true` |
+| Quick Reg / Template / Import | `/my-class/quick-*` |
+| Enroll Student | **`docs/TEACHER_MY_CLASS_ENROLL_API.md`** — hub `GET /my-class/enroll/hub` |
+| Class Students (View Students) | **`docs/TEACHER_MY_CLASS_STUDENTS_API.md`** — hub `GET /my-class/students/hub`, list `/my-class/students` |
+| Parents/Guardians | **`docs/TEACHER_MY_CLASS_PARENTS_API.md`** — hub `GET /my-class/parents/hub` |
+| View Results | `/my-class/results` |
+| System / Fingerprint attendance | `/my-class/attendance*`, `/my-class/fingerprint/*` |
+| Send Attendance SMS | **`docs/TEACHER_MY_CLASS_ATTENDANCE_SMS_API.md`** — hub `GET /my-class/attendance-sms/hub` |
+| Subject Management | `/my-class/subjects/*` |
+| Teacher Signature | `POST /signature`, `POST /signature/delete` |
+
 `GET /timetable` — see **`docs/TEACHER_TIMETABLE_API.md`**.
 
 ### Exams
@@ -162,8 +205,8 @@ Quick index: `GET /exams` → Add Results `/add-results` · Supervise `/exams/su
 
 | Screen | Endpoint |
 |---|---|
-| My permissions | `GET /permissions` (tabs: `tab=request|pending|approved|rejected`, date filters as on web) |
-| Request permission | `POST /permissions` - `time_mode=days|hours`, `reason_type` (`medical,official,professional,emergency,other`), `reason_description` (min 5). Days: `days_count`, `start_date`, `end_date`. Hours: `start_time`, `end_time` (HH:MM) |
+| My permissions | Full hand-off: **`docs/TEACHER_PERMISSIONS_API.md`**. Hub: `GET /permissions/hub`. **Lists (use these):** `GET /permissions/pending`, `GET /permissions/approved`, `GET /permissions/rejected` (or `GET /permissions/list?status=`). Do not use `GET /permissions?tab=` for lists. |
+| Request permission | `POST /permissions` (multipart) — all fields mandatory for chosen mode + **required** `attachment` (`pdf/jpg/jpeg/png`, max 5MB). Days: `start_date`, `end_date`, `days_count` (≤7). Hours: `start_time`, `end_time`. Optional resubmit: `permission_id`, `remove_attachment` |
 | Approvals (only if the teacher is in an approval chain) | `GET /permission-approvals`, `POST /permission-approvals/approve`, `POST /permission-approvals/reject` |
 | Permission details | `GET /permissions/progress`, `GET /permissions/{permissionID}/pdf`, `GET /permissions/{permissionID}/attachment` |
 
@@ -182,9 +225,20 @@ Full hand-off: **`docs/TEACHER_GOALS_API.md`**.
 | My tasks (SGPM) | `GET /sgpm/tasks`, `POST /sgpm/tasks`, `POST /sgpm/tasks/{id}/submit`, `POST /sgpm/tasks/{id}/evaluate`, `POST /sgpm/subtasks`, `POST /sgpm/subtasks/{id}/submit`, `POST /sgpm/subtasks/{id}/approve`, `POST /sgpm/subtasks/{id}/reject` |
 | Scorecard | `GET /performance/staff`, `GET /performance/hod` |
 
-### Feedback
+### Feedback (Suggestions & Incidents)
 
-`GET /suggestions`, `GET /incidents` (page data with `suggestions`, `incidents`, stats; use `tab`, `section`, `date_from`, `date_to`), `POST /feedback` with `type=suggestion|incident` and `message`.
+Full hand-off (web `/teacher/incidents` · `/teacher/suggestions`): **`docs/TEACHER_INCIDENTS_API.md`**.
+
+| Screen | Endpoints |
+|---|---|
+| Incidents hub | `GET /incidents/hub` |
+| Incidents list / report | `GET /incidents?section=view\|report` (`date_from`, `date_to`, `status`) |
+| Incident detail | `GET /incidents/{feedbackID}` |
+| Send incident | `POST /incidents` `{ "message": "..." }` |
+| Suggestions | Same under `/suggestions` (`/hub`, list, `/{id}`, `POST`) |
+| Compat send | `POST /feedback` `{ "type": "suggestion\|incident", "message": "..." }` |
+
+Not the same as store inventory incidents (`/inventory/incidents`).
 
 ### Character assessment
 

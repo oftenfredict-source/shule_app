@@ -2029,6 +2029,7 @@
                                                     '35. Staff Management' => 'staff',
                                                     '36. Black Book' => 'black_book',
                                                     '37. Inventory' => 'inventory',
+                                                    '38. Transport Management' => 'transport',
                                                 ];
                                                 $staffPermissionActions = ['create', 'update', 'delete', 'read_only'];
                                             @endphp
@@ -2744,7 +2745,7 @@
                                    id="searchPermissionCategory"
                                    placeholder="Search by category name (e.g., Examination, Class, Timetable...)">
                             <small class="text-muted">
-                                <i class="bi bi-info-circle"></i> Type to filter categories. Categories: Examination, Classes, Subject, Result, Attendance, Student, Parent, Timetable, Fees, Accommodation, Library, Calendar, Fingerprint, Task, SMS, Topic Analysis, Printing Unit, Watchman, School Visitors, Scheme of Work, Lesson Plans, Academic Years, School, Sponsor, Student ID Card, HR, Teacher Duty, Feedback, Staff Feedback, Performance, Accountant, Goal, Department, Staff, Black Book, Inventory
+                                <i class="bi bi-info-circle"></i> Type to filter categories. Categories: Examination, Classes, Subject, Result, Attendance, Student, Parent, Timetable, Fees, Accommodation, Library, Calendar, Fingerprint, Task, SMS, Topic Analysis, Printing Unit, Watchman, School Visitors, Scheme of Work, Lesson Plans, Academic Years, School, Sponsor, Student ID Card, HR, Teacher Duty, Feedback, Staff Feedback, Performance, Accountant, Goal, Department, Staff, Black Book, Inventory, Transport
                             </small>
                         </div>
                         <div class="border rounded p-3" style="max-height: 400px; overflow-y: auto;" id="permissionsContainer">
@@ -2789,6 +2790,7 @@
                                     '35. Staff Management' => 'staff',
                                     '36. Black Book' => 'black_book',
                                     '37. Inventory' => 'inventory',
+                                    '38. Transport Management' => 'transport',
                                 ];
                                 $permissionActions = ['create', 'update', 'delete', 'read_only'];
                             @endphp
@@ -2992,7 +2994,7 @@
                                    id="searchEditPermissionCategory"
                                    placeholder="Search by category name (e.g., Examination, Class, Timetable...)">
                             <small class="text-muted">
-                                <i class="bi bi-info-circle"></i> Type to filter categories. Categories: Examination, Classes, Subject, Result, Attendance, Student, Parent, Timetable, Fees, Accommodation, Library, Calendar, Fingerprint, Task, SMS, Topic Analysis, Printing Unit, Watchman, School Visitors, Scheme of Work, Lesson Plans, Academic Years, School, Sponsor, Student ID Card, HR, Teacher Duty, Feedback, Staff Feedback, Performance, Accountant, Goal, Department, Staff, Black Book, Inventory
+                                <i class="bi bi-info-circle"></i> Type to filter categories. Categories: Examination, Classes, Subject, Result, Attendance, Student, Parent, Timetable, Fees, Accommodation, Library, Calendar, Fingerprint, Task, SMS, Topic Analysis, Printing Unit, Watchman, School Visitors, Scheme of Work, Lesson Plans, Academic Years, School, Sponsor, Student ID Card, HR, Teacher Duty, Feedback, Staff Feedback, Performance, Accountant, Goal, Department, Staff, Black Book, Inventory, Transport
                             </small>
                         </div>
                         <div class="border rounded p-3" style="max-height: 400px; overflow-y: auto;" id="editPermissionsContainer">
@@ -6403,6 +6405,7 @@
                             'Staff Management': 'staff',
                             'Black Book': 'black_book',
                             'Inventory': 'inventory',
+                            'Transport Management': 'transport',
                         };
                         var permissionActions = ['create', 'update', 'delete', 'read_only'];
                         var actionLabels = {

@@ -122,6 +122,29 @@
 (function() {
     function bootSn($) {
         if (!$) return;
+
+        function sxShowTab(selector) {
+            var node = typeof selector === 'string' ? document.querySelector(selector) : selector;
+            if (!node) return;
+            if (window.bootstrap && bootstrap.Tab) {
+                bootstrap.Tab.getOrCreateInstance(node).show();
+                return;
+            }
+            if ($ && $.fn && $.fn.tab) {
+                $(node).tab('show');
+                return;
+            }
+            var href = node.getAttribute('href') || node.getAttribute('data-bs-target') || '';
+            if (!href || href.charAt(0) !== '#') return;
+            var $tabs = $(node).closest('.nav-tabs, [role="tablist"]');
+            $tabs.find('.nav-link').removeClass('active').attr('aria-selected', 'false');
+            $(node).addClass('active').attr('aria-selected', 'true');
+            var $content = $(href).closest('.tab-content');
+            $content.children('.tab-pane').removeClass('show active');
+            $(href).addClass('show active');
+            $(node).trigger('shown.bs.tab');
+        }
+
         const SN_URLS = {
             index: @json(route('subject_notes.index')),
             store: @json(route('subject_notes.store')),
@@ -311,7 +334,7 @@
             setApplyAll(false);
             resetUploadForm();
             loadNotes();
-            $('#sn-list-tab').tab('show');
+            sxShowTab('#sn-list-tab');
             if (typeof sxShowModal === 'function') { sxShowModal('#subjectNotesModal'); } else { $('#subjectNotesModal').modal('show'); }
         };
 
@@ -368,7 +391,7 @@
 
         $(document).off('click.snadd', '#snAddFirst').on('click.snadd', '#snAddFirst', function() {
             resetUploadForm();
-            $('#sn-upload-tab').tab('show');
+            sxShowTab('#sn-upload-tab');
         });
 
         $('#sn-list-tab').off('shown.bs.tab.sn').on('shown.bs.tab.sn', loadNotes);
@@ -440,7 +463,7 @@
                 Swal.fire('Success', res.message || 'Saved successfully', 'success');
                 resetUploadForm();
                 loadNotes();
-                $('#sn-list-tab').tab('show');
+                sxShowTab('#sn-list-tab');
             }).fail(function(xhr) {
                 let msg = 'Failed to save';
                 if (xhr.responseJSON) {
@@ -471,7 +494,7 @@
                 fileRequired: false
             });
             $('#snSaveBtn').text('Update');
-            $('#sn-upload-tab').tab('show');
+            sxShowTab('#sn-upload-tab');
         });
 
         $(document).off('click.sn', '.sn-del-btn').on('click.sn', '.sn-del-btn', function() {

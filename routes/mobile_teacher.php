@@ -19,7 +19,14 @@ use App\Http\Controllers\CalendarController;
 use App\Http\Controllers\CharacterAssessmentController;
 use App\Http\Controllers\ExamAttendanceController;
 use App\Http\Controllers\GoalManagementController;
+use App\Http\Controllers\HomePackageController;
+use App\Http\Controllers\AttendanceSmsController;
 use App\Http\Controllers\ManageAttendanceController;
+use App\Http\Controllers\ManageParentsController;
+use App\Http\Controllers\ManageStudentController;
+use App\Http\Controllers\ManageSubjectController;
+use App\Http\Controllers\QuickStudentController;
+use App\Http\Controllers\SubjectNoteController;
 use App\Http\Controllers\ManageClassessController;
 use App\Http\Controllers\ManageExaminationController;
 use App\Http\Controllers\ResultManagementController;
@@ -63,6 +70,13 @@ Route::post('/password/change', [\App\Http\Controllers\Api\TeacherProfileMobileA
 Route::get('/attendance', [\App\Http\Controllers\Api\TeacherMyAttendanceMobileApiController::class, 'show']);
 $get('/attendance/pdf', ManageAttendanceController::class, 'exportTeacherMyAttendancePdf');
 
+// ── System Attendance (GPS geofence fallback) ───────────────────────────────
+Route::get('/system-attendance', [\App\Http\Controllers\Api\TeacherGpsAttendanceMobileApiController::class, 'hub']);
+Route::get('/system-attendance/history', [\App\Http\Controllers\Api\TeacherGpsAttendanceMobileApiController::class, 'history']);
+Route::post('/system-attendance/check-in', [\App\Http\Controllers\Api\TeacherGpsAttendanceMobileApiController::class, 'checkIn']);
+Route::post('/system-attendance/check-out', [\App\Http\Controllers\Api\TeacherGpsAttendanceMobileApiController::class, 'checkOut']);
+Route::post('/system-attendance/sync', [\App\Http\Controllers\Api\TeacherGpsAttendanceMobileApiController::class, 'sync']);
+
 // ── Student leave / permission requests (student requesters only) ───────────
 $get('/student-leave/search', TeachersController::class, 'searchStudentsForPermission');
 $get('/student-leave/requests', TeachersController::class, 'getTeacherPermissionRequests');
@@ -83,22 +97,75 @@ $get('/sessions/by-subject', TeachersController::class, 'getSessionsBySubject');
 $get('/sessions/all-for-year', TeachersController::class, 'getAllSessionsForYear');
 $get('/sessions/terms-for-year', TeachersController::class, 'getTermsForYear');
 $get('/sessions/exams-for-year-term', TeachersController::class, 'getExamsForYearTerm');
-$post('/sessions/tasks', TeachersController::class, 'assignSessionTaskAPI');
-$post('/sessions/tasks/{taskID}', TeachersController::class, 'updateSessionTask')->whereNumber('taskID');
-Route::get('/tasks', [\App\Http\Controllers\Api\TeacherTeachingMobileApiController::class, 'tasks']);
+// Assign Task (web /teacher/my-sessions → Assign Task modal)
+Route::get('/sessions/tasks/form', [\App\Http\Controllers\Api\TeacherSessionAssignTaskMobileApiController::class, 'form']);
+Route::post('/sessions/tasks', [\App\Http\Controllers\Api\TeacherSessionAssignTaskMobileApiController::class, 'store']);
+Route::post('/sessions/tasks/{taskID}', [\App\Http\Controllers\Api\TeacherSessionAssignTaskMobileApiController::class, 'update'])
+    ->whereNumber('taskID');
+// My Tasks (web /teacher/my-tasks) — session tasks assigned from My Sessions
+Route::get('/tasks/hub', [\App\Http\Controllers\Api\TeacherMyTasksMobileApiController::class, 'hub']);
+Route::get('/tasks/{session_taskID}/edit', [\App\Http\Controllers\Api\TeacherMyTasksMobileApiController::class, 'editForm'])
+    ->whereNumber('session_taskID');
+Route::get('/tasks/{session_taskID}', [\App\Http\Controllers\Api\TeacherMyTasksMobileApiController::class, 'detail'])
+    ->whereNumber('session_taskID');
+Route::get('/tasks', [\App\Http\Controllers\Api\TeacherMyTasksMobileApiController::class, 'index']);
+Route::post('/tasks/{session_taskID}/resubmit', [\App\Http\Controllers\Api\TeacherSessionAssignTaskMobileApiController::class, 'update'])
+    ->whereNumber('session_taskID');
 $get('/resolve-class-subject', TeachersController::class, 'teacherResolveClassSubject');
 
 // ── Teaching: subjects, students, results ───────────────────────────────────
 $get('/subjects', TeachersController::class, 'getTeacherSubjectsAPI');
-$get('/subjects/{classSubjectID}/students', TeachersController::class, 'getSubjectStudentsAPI')->whereNumber('classSubjectID');
+// Students (web /teacherSubjects → Students) — pick subject first
+Route::get('/subject-students/subjects', [\App\Http\Controllers\Api\TeacherSubjectStudentsMobileApiController::class, 'subjects']);
+Route::get('/subject-students', [\App\Http\Controllers\Api\TeacherSubjectStudentsMobileApiController::class, 'index']);
+Route::get('/subjects/{classSubjectID}/students', [\App\Http\Controllers\Api\TeacherSubjectStudentsMobileApiController::class, 'index'])->whereNumber('classSubjectID');
 $get('/subjects/{classSubjectID}/examinations', TeachersController::class, 'getExaminationsForSubjectAPI')->whereNumber('classSubjectID');
 $get('/subjects/{classSubjectID}/results', TeachersController::class, 'getSubjectResultsAPI')->whereNumber('classSubjectID');
 $get('/subjects/{classSubjectID}/results/{examID}', TeachersController::class, 'getSubjectResultsAPI')->whereNumber(['classSubjectID', 'examID']);
 $get('/subjects/{classSubjectID}/results/{examID}/template', TeachersController::class, 'downloadExcelTemplateAPI')->whereNumber(['classSubjectID', 'examID']);
 $get('/subjects/{classSubjectID}/results/{examID}/pdf', TeachersController::class, 'exportSubjectResultsPdf')->whereNumber(['classSubjectID', 'examID']);
 $get('/subjects/{classSubjectID}/exam-attendance', TeachersController::class, 'getExamAttendanceDataAPI')->whereNumber('classSubjectID');
-$get('/subjects/{classSubjectID}/session-attendance', TeachersController::class, 'getSessionAttendanceDataAPI')->whereNumber('classSubjectID');
 $get('/subjects/{classSubjectID}/papers', TeachersController::class, 'getClassSubjectPapers')->whereNumber('classSubjectID');
+
+// ── Teaching: Session Attendance report (web /teacherSubjects → Session Att) ──
+// Collect/update attendance stays under /sessions/* (TEACHER_SESSIONS_API.md)
+Route::get('/session-attendance/subjects', [\App\Http\Controllers\Api\TeacherSessionAttendanceReportMobileApiController::class, 'subjects']);
+Route::get('/session-attendance', [\App\Http\Controllers\Api\TeacherSessionAttendanceReportMobileApiController::class, 'report']);
+Route::get('/subjects/{classSubjectID}/session-attendance', [\App\Http\Controllers\Api\TeacherSessionAttendanceReportMobileApiController::class, 'report'])->whereNumber('classSubjectID');
+
+// ── Teaching: Home Package (same as /teacherSubjects → Home Package modal) ──
+// Step 1: pick a subject, then holidays / packages for that class_subjectID.
+$get('/home-packages/subjects', HomePackageController::class, 'teacherSubjects');
+$get('/home-packages/holidays', HomePackageController::class, 'holidaysForLevel');
+$get('/home-packages', HomePackageController::class, 'teacherIndex');
+$post('/home-packages', HomePackageController::class, 'store');
+$post('/home-packages/{homePackageID}', HomePackageController::class, 'update')->whereNumber('homePackageID');
+$delete('/home-packages/{homePackageID}', HomePackageController::class, 'destroy')->whereNumber('homePackageID');
+$get('/home-packages/{homePackageID}/view', HomePackageController::class, 'viewFile')->whereNumber('homePackageID');
+$get('/home-packages/{homePackageID}/download', HomePackageController::class, 'downloadFile')->whereNumber('homePackageID');
+// Nested aliases (subject already in path)
+$get('/subjects/{classSubjectID}/home-packages/holidays', HomePackageController::class, 'holidaysForLevel')->whereNumber('classSubjectID');
+$get('/subjects/{classSubjectID}/home-packages', HomePackageController::class, 'teacherIndex')->whereNumber('classSubjectID');
+
+// ── Teaching: Notes (web /teacherSubjects → Notes; kind=past_paper for Past Papers) ──
+$get('/subject-notes/subjects', SubjectNoteController::class, 'teacherSubjects');
+$get('/subject-notes', SubjectNoteController::class, 'teacherIndex');
+$post('/subject-notes', SubjectNoteController::class, 'store');
+$post('/subject-notes/{noteID}', SubjectNoteController::class, 'update')->whereNumber('noteID');
+$delete('/subject-notes/{noteID}', SubjectNoteController::class, 'destroy')->whereNumber('noteID');
+$get('/subject-notes/{noteID}/view', SubjectNoteController::class, 'viewFile')->whereNumber('noteID');
+$get('/subject-notes/{noteID}/download', SubjectNoteController::class, 'downloadFile')->whereNumber('noteID');
+$get('/subjects/{classSubjectID}/notes', SubjectNoteController::class, 'teacherIndex')->whereNumber('classSubjectID');
+// ── Teaching: Past Papers (web /teacherSubjects → Past Papers; kind forced by path) ──
+$get('/past-papers/subjects', SubjectNoteController::class, 'teacherSubjects');
+$get('/past-papers', SubjectNoteController::class, 'teacherIndex');
+$post('/past-papers', SubjectNoteController::class, 'store');
+$post('/past-papers/{noteID}', SubjectNoteController::class, 'update')->whereNumber('noteID');
+$delete('/past-papers/{noteID}', SubjectNoteController::class, 'destroy')->whereNumber('noteID');
+$get('/past-papers/{noteID}/view', SubjectNoteController::class, 'viewFile')->whereNumber('noteID');
+$get('/past-papers/{noteID}/download', SubjectNoteController::class, 'downloadFile')->whereNumber('noteID');
+$get('/subjects/{classSubjectID}/past-papers', SubjectNoteController::class, 'teacherIndex')->whereNumber('classSubjectID');
+
 $post('/results/save', TeachersController::class, 'saveSubjectResultsAPI');
 $post('/results/upload-excel', TeachersController::class, 'uploadExcelResultsAPI');
 $post('/results/parse-excel', TeachersController::class, 'parseExcelResultsForForm');
@@ -107,11 +174,31 @@ $get('/results/exams-for-term', ResultManagementController::class, 'getExamsForT
 $get('/results/tests-for-term', ResultManagementController::class, 'getTestsForTermList');
 $get('/results/school-exams-for-term', ResultManagementController::class, 'getSchoolExamsForTermList');
 
+// ── Teaching: Add Results from My Subjects (web /teacherSubjects → Add Result) ──
+// Bulk Exams → Add Results hub remains GET /add-results (TEACHER_EXAM_API.md)
+Route::get('/subject-results/subjects', [\App\Http\Controllers\Api\TeacherSubjectResultsMobileApiController::class, 'subjects']);
+Route::get('/subject-results/hub', [\App\Http\Controllers\Api\TeacherSubjectResultsMobileApiController::class, 'hub']);
+Route::get('/subjects/{classSubjectID}/results-hub', [\App\Http\Controllers\Api\TeacherSubjectResultsMobileApiController::class, 'hub'])->whereNumber('classSubjectID');
+// ── Teaching: Edit Results from My Subjects (web /teacherSubjects → Edit Result) ──
+Route::get('/subject-results/edit/subjects', [\App\Http\Controllers\Api\TeacherSubjectResultsMobileApiController::class, 'editSubjects']);
+Route::get('/subject-results/edit/hub', [\App\Http\Controllers\Api\TeacherSubjectResultsMobileApiController::class, 'editHub']);
+Route::get('/subjects/{classSubjectID}/edit-results-hub', [\App\Http\Controllers\Api\TeacherSubjectResultsMobileApiController::class, 'editHub'])->whereNumber('classSubjectID');
+Route::get('/subject-results/edit/marks', [\App\Http\Controllers\Api\TeacherSubjectResultsMobileApiController::class, 'editMarks']);
+Route::get('/subjects/{classSubjectID}/results/{examID}/edit', [\App\Http\Controllers\Api\TeacherSubjectResultsMobileApiController::class, 'editMarks'])->whereNumber(['classSubjectID', 'examID']);
+// ── Teaching: View Results from My Subjects (web /teacherSubjects → View Results) ──
+Route::get('/subject-results/view/subjects', [\App\Http\Controllers\Api\TeacherSubjectResultsMobileApiController::class, 'viewSubjects']);
+Route::get('/subject-results/view/hub', [\App\Http\Controllers\Api\TeacherSubjectResultsMobileApiController::class, 'viewHub']);
+Route::get('/subjects/{classSubjectID}/view-results-hub', [\App\Http\Controllers\Api\TeacherSubjectResultsMobileApiController::class, 'viewHub'])->whereNumber('classSubjectID');
+Route::get('/subject-results/view/marks', [\App\Http\Controllers\Api\TeacherSubjectResultsMobileApiController::class, 'viewMarks']);
+Route::get('/subjects/{classSubjectID}/results/{examID}/view', [\App\Http\Controllers\Api\TeacherSubjectResultsMobileApiController::class, 'viewMarks'])->whereNumber(['classSubjectID', 'examID']);
+// Same payload as website /save_subject_results (class_subjectID, examID, results JSON)
+$post('/subject-results/save', TeachersController::class, 'saveSubjectResults');
+
 // ── Teaching: scheme of work ────────────────────────────────────────────────
 Route::get('/scheme-of-work', [\App\Http\Controllers\Api\TeacherTeachingMobileApiController::class, 'schemeOfWork']);
-$post('/scheme-of-work', TeachersController::class, 'storeNewScheme');
+Route::post('/scheme-of-work', [\App\Http\Controllers\Api\TeacherTeachingMobileApiController::class, 'storeScheme']);
 $post('/scheme-of-work/check-existing', TeachersController::class, 'checkExistingScheme');
-$get('/scheme-of-work/create/{classSubjectID}', TeachersController::class, 'createNewScheme')->whereNumber('classSubjectID');
+Route::get('/scheme-of-work/create/{classSubjectID}', [\App\Http\Controllers\Api\TeacherTeachingMobileApiController::class, 'createScheme'])->whereNumber('classSubjectID');
 $get('/scheme-of-work/existing/{classSubjectID}', TeachersController::class, 'useExistingSchemes')->whereNumber('classSubjectID');
 $post('/scheme-of-work/{schemeOfWorkID}/use', TeachersController::class, 'useThisScheme')->whereNumber('schemeOfWorkID');
 Route::get('/scheme-of-work/{schemeOfWorkID}', [\App\Http\Controllers\Api\TeacherTeachingMobileApiController::class, 'viewScheme'])->whereNumber('schemeOfWorkID');
@@ -151,8 +238,106 @@ $get('/department-logbook/subclasses/{classID}', ManageClassessController::class
 Route::get('/calendar', [\App\Http\Controllers\Api\TeacherTeachingMobileApiController::class, 'calendar']);
 $get('/calendar/data', CalendarController::class, 'getCalendarData');
 
-// ── Class ───────────────────────────────────────────────────────────────────
-$get('/my-class', ManageClassessController::class, 'AdmitedClasses');
+// ── Class (web /AdmitedClasses → Manage / ClassMangement) ────────────────────
+// Clean JSON hub (do not use HTML bridge for the list / menu screens)
+Route::get('/my-class', [\App\Http\Controllers\Api\TeacherMyClassMobileApiController::class, 'index']);
+Route::get('/my-class/manage/{subclassID}', [\App\Http\Controllers\Api\TeacherMyClassMobileApiController::class, 'manage'])
+    ->whereNumber('subclassID');
+Route::get('/my-class/manage', [\App\Http\Controllers\Api\TeacherMyClassMobileApiController::class, 'manage']);
+
+// Quick Registration / Template / Import (class-teacher stream only)
+$post('/my-class/quick-register', QuickStudentController::class, 'quickRegister');
+$get('/my-class/quick-template', QuickStudentController::class, 'downloadQuickTemplate');
+$get('/my-class/quick-export', QuickStudentController::class, 'exportUnenrolledStudents');
+$post('/my-class/quick-import', QuickStudentController::class, 'importQuickStudents');
+
+// Enroll Student (Class Management modal — Enroll / Enrolled tabs)
+Route::get('/my-class/enroll/hub', [\App\Http\Controllers\Api\TeacherMyClassEnrollMobileApiController::class, 'hub']);
+Route::get('/my-class/enroll/candidates', [\App\Http\Controllers\Api\TeacherMyClassEnrollMobileApiController::class, 'candidates']);
+Route::post('/my-class/enroll', [\App\Http\Controllers\Api\TeacherMyClassEnrollMobileApiController::class, 'enroll']);
+Route::get('/my-class/enroll/enrolled', [\App\Http\Controllers\Api\TeacherMyClassEnrollMobileApiController::class, 'enrolled']);
+Route::post('/my-class/enroll/remove', [\App\Http\Controllers\Api\TeacherMyClassEnrollMobileApiController::class, 'remove']);
+
+// View Students / Class Students (Class Management widget)
+Route::get('/my-class/students/hub', [\App\Http\Controllers\Api\TeacherMyClassStudentsMobileApiController::class, 'hub']);
+Route::get('/my-class/students', [\App\Http\Controllers\Api\TeacherMyClassStudentsMobileApiController::class, 'index']);
+Route::get('/my-class/students/detail/{studentID}', [\App\Http\Controllers\Api\TeacherMyClassStudentsMobileApiController::class, 'detail'])
+    ->whereNumber('studentID');
+// View Student Details → Academic Details tab (hub + widgets)
+Route::get('/my-class/students/detail/{studentID}/academic', [\App\Http\Controllers\Api\TeacherMyClassStudentsMobileApiController::class, 'academicHub'])
+    ->whereNumber('studentID');
+$academic = function (string $action) {
+    return Route::get(
+        '/my-class/students/detail/{studentID}/academic/'.$action,
+        [\App\Http\Controllers\Api\TeacherMyClassStudentsMobileApiController::class, 'academic']
+    )->whereNumber('studentID')->defaults('academic', $action);
+};
+foreach ([
+    'years', 'class', 'subclasses', 'terms', 'exams', 'exam-results', 'term-report',
+    'attendance', 'payments', 'debts', 'results-pdf', 'attendance-pdf', 'attendance-excel',
+] as $academicAction) {
+    $academic($academicAction);
+}
+Route::get('/my-class/students/edit/{studentID}', [\App\Http\Controllers\Api\TeacherMyClassStudentsMobileApiController::class, 'edit'])
+    ->whereNumber('studentID');
+$post('/my-class/students/update', ManageStudentController::class, 'update_student');
+$delete('/my-class/students/{studentID}', ManageStudentController::class, 'delete_student')->whereNumber('studentID');
+$post('/my-class/students/fingerprint', ManageClassessController::class, 'sendStudentToFingerprint');
+Route::get('/my-class/students/export/pdf', [\App\Http\Controllers\Api\TeacherMyClassStudentsMobileApiController::class, 'exportPdf']);
+Route::get('/my-class/students/export/excel', [\App\Http\Controllers\Api\TeacherMyClassStudentsMobileApiController::class, 'exportExcel']);
+// Compat: same list via path param (website-style get_subclass_students/{id})
+Route::get('/my-class/students/{subclassID}', [\App\Http\Controllers\Api\TeacherMyClassStudentsMobileApiController::class, 'index'])
+    ->whereNumber('subclassID');
+
+// View Parents / Parents/Guardians (Class Management widget)
+Route::get('/my-class/parents/hub', [\App\Http\Controllers\Api\TeacherMyClassParentsMobileApiController::class, 'hub']);
+Route::get('/my-class/parents/export/pdf', [\App\Http\Controllers\Api\TeacherMyClassParentsMobileApiController::class, 'exportPdf']);
+Route::get('/my-class/parents/detail/{parentID}', [\App\Http\Controllers\Api\TeacherMyClassParentsMobileApiController::class, 'detail'])
+    ->whereNumber('parentID');
+Route::get('/my-class/parents/edit/{parentID}', [\App\Http\Controllers\Api\TeacherMyClassParentsMobileApiController::class, 'edit'])
+    ->whereNumber('parentID');
+Route::get('/my-class/parents', [\App\Http\Controllers\Api\TeacherMyClassParentsMobileApiController::class, 'index']);
+Route::post('/my-class/parents/update', [\App\Http\Controllers\Api\TeacherMyClassParentsMobileApiController::class, 'update']);
+Route::delete('/my-class/parents/{parentID}', [\App\Http\Controllers\Api\TeacherMyClassParentsMobileApiController::class, 'destroy'])
+    ->whereNumber('parentID');
+// Compat aliases (website-style paths)
+$get('/my-class/parents/pdf/{subclassID}', ManageParentsController::class, 'get_parents_for_pdf')->whereNumber('subclassID');
+$get('/my-class/parents/{parentID}', ManageParentsController::class, 'get_parent')->whereNumber('parentID');
+
+// View Results (same /manageResults?payload=… screen as Class Management → View Results)
+Route::get('/my-class/results', [\App\Http\Controllers\Api\TeacherMyClassMobileApiController::class, 'results']);
+
+// System Attendance (manual student attendance for class teacher)
+$post('/my-class/attendance', ManageClassessController::class, 'saveAttendance');
+$get('/my-class/attendance', ManageClassessController::class, 'getAttendance');
+$get('/my-class/attendance/overview', ManageClassessController::class, 'getAttendanceOverview');
+$get('/my-class/attendance/{attendanceID}', ManageClassessController::class, 'getAttendanceById')->whereNumber('attendanceID');
+$post('/my-class/attendance/update', ManageClassessController::class, 'updateAttendance');
+$delete('/my-class/attendance/{attendanceID}', ManageClassessController::class, 'deleteAttendance')->whereNumber('attendanceID');
+// Coordinator: full manageAttendance page
+$get('/my-class/attendance/manage', ManageAttendanceController::class, 'manageAttendance');
+
+// Fingerprint Attendance (Local Agent saved / report)
+$get('/my-class/fingerprint/saved', ManageAttendanceController::class, 'getStudentFingerprintSavedRecords');
+$get('/my-class/fingerprint/report', ManageAttendanceController::class, 'studentFingerprintAttendanceReport');
+$get('/my-class/fingerprint/report-pdf', ManageAttendanceController::class, 'exportStudentFingerprintAttendanceReportPdf');
+
+// Send Attendance SMS (Class Management widget)
+Route::get('/my-class/attendance-sms/hub', [\App\Http\Controllers\Api\TeacherMyClassAttendanceSmsMobileApiController::class, 'hub']);
+Route::get('/my-class/attendance-sms/schedule-info', [\App\Http\Controllers\Api\TeacherMyClassAttendanceSmsMobileApiController::class, 'scheduleInfo']);
+Route::get('/my-class/attendance-sms/recipients', [\App\Http\Controllers\Api\TeacherMyClassAttendanceSmsMobileApiController::class, 'recipients']);
+Route::post('/my-class/attendance-sms/send', [\App\Http\Controllers\Api\TeacherMyClassAttendanceSmsMobileApiController::class, 'send']);
+
+// Subject Management
+$get('/my-class/subjects/{subclassID}', ManageSubjectController::class, 'get_class_subjects_by_subclass')
+    ->whereNumber('subclassID');
+$get('/my-class/subjects/electors/{classSubjectID}', ManageSubjectController::class, 'get_subject_electors')
+    ->whereNumber('classSubjectID');
+$post('/my-class/subjects/election', ManageSubjectController::class, 'save_subject_election');
+$post('/my-class/subjects/deselect', ManageSubjectController::class, 'deselect_student');
+
+// Teacher Signature — already: POST /signature, POST /signature/delete
+
 Route::get('/timetable', [\App\Http\Controllers\Api\TeacherTeachingMobileApiController::class, 'timetable']);
 
 // ── Exams ───────────────────────────────────────────────────────────────────
@@ -216,7 +401,13 @@ $post('/exam-attendance/save', ExamAttendanceController::class, 'saveAttendance'
 $get('/exam-attendance/template', ExamAttendanceController::class, 'downloadTemplate');
 
 // ── HR: my permissions & approvals ──────────────────────────────────────────
-$get('/permissions', TeachersController::class, 'manageTeacherPermissions');
+// Clean JSON lists for mobile (pending / approved / rejected) — declare before {permissionID}
+Route::get('/permissions/hub', [\App\Http\Controllers\Api\TeacherPermissionsMobileApiController::class, 'hub']);
+Route::get('/permissions/pending', [\App\Http\Controllers\Api\TeacherPermissionsMobileApiController::class, 'pending']);
+Route::get('/permissions/approved', [\App\Http\Controllers\Api\TeacherPermissionsMobileApiController::class, 'approved']);
+Route::get('/permissions/rejected', [\App\Http\Controllers\Api\TeacherPermissionsMobileApiController::class, 'rejected']);
+Route::get('/permissions/list', [\App\Http\Controllers\Api\TeacherPermissionsMobileApiController::class, 'list']);
+$get('/permissions', TeachersController::class, 'manageTeacherPermissions'); // web page bridge (HTML→JSON view data)
 $post('/permissions', TeachersController::class, 'storeTeacherPermission');
 $get('/permission-approvals', AdminController::class, 'getPendingApprovals');
 $post('/permission-approvals/approve', AdminController::class, 'approvePermission');
@@ -265,9 +456,29 @@ Route::get('/performance/staff', [\App\Http\Controllers\Api\TeacherGoalsMobileAp
 $get('/performance/hod', SgpmPerformanceController::class, 'hodDashboard');
 
 // ── Feedback ────────────────────────────────────────────────────────────────
-$get('/suggestions', TeachersController::class, 'manageTeacherFeedback');
-$get('/incidents', TeachersController::class, 'manageTeacherFeedback');
-$post('/feedback', TeachersController::class, 'storeTeacherFeedback');
+// Suggestions & Incidents (web /teacher/suggestions · /teacher/incidents)
+Route::get('/incidents/hub', [\App\Http\Controllers\Api\TeacherIncidentsMobileApiController::class, 'hub'])
+    ->defaults('feedback_type', 'incident');
+Route::get('/incidents/{feedbackID}', [\App\Http\Controllers\Api\TeacherIncidentsMobileApiController::class, 'detail'])
+    ->whereNumber('feedbackID')
+    ->defaults('feedback_type', 'incident');
+Route::get('/incidents', [\App\Http\Controllers\Api\TeacherIncidentsMobileApiController::class, 'index'])
+    ->defaults('feedback_type', 'incident');
+Route::post('/incidents', [\App\Http\Controllers\Api\TeacherIncidentsMobileApiController::class, 'store'])
+    ->defaults('feedback_type', 'incident');
+
+Route::get('/suggestions/hub', [\App\Http\Controllers\Api\TeacherIncidentsMobileApiController::class, 'hub'])
+    ->defaults('feedback_type', 'suggestion');
+Route::get('/suggestions/{feedbackID}', [\App\Http\Controllers\Api\TeacherIncidentsMobileApiController::class, 'detail'])
+    ->whereNumber('feedbackID')
+    ->defaults('feedback_type', 'suggestion');
+Route::get('/suggestions', [\App\Http\Controllers\Api\TeacherIncidentsMobileApiController::class, 'index'])
+    ->defaults('feedback_type', 'suggestion');
+Route::post('/suggestions', [\App\Http\Controllers\Api\TeacherIncidentsMobileApiController::class, 'store'])
+    ->defaults('feedback_type', 'suggestion');
+
+// Compat: shared send endpoint (type=suggestion|incident)
+Route::post('/feedback', [\App\Http\Controllers\Api\TeacherIncidentsMobileApiController::class, 'store']);
 
 // ── Character assessment ────────────────────────────────────────────────────
 Route::get('/character-assessment', [\App\Http\Controllers\Api\TeacherCharacterAssessmentMobileApiController::class, 'index']);
@@ -347,6 +558,7 @@ $post('/inventory/incidents/{incidentID}/delete', StoreController::class, 'delet
 Route::get('/duty-book', [\App\Http\Controllers\Api\TeacherDutyBookMobileApiController::class, 'index']);
 $get('/duty-book/report', TeacherDutyController::class, 'getDailyReport');
 $post('/duty-book/report', TeacherDutyController::class, 'saveDailyReport');
+$get('/duty-book/sick-students', TeacherDutyController::class, 'sickStudents');
 $get('/duty-book/parent-permissions', TeacherDutyController::class, 'parentPermissions');
 $get('/duty-book/pdf', TeacherDutyController::class, 'export_pdf');
 $get('/duty-book/report/pdf', TeacherDutyController::class, 'exportDailyReportPdf');

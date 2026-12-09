@@ -635,8 +635,8 @@ $(document).ready(function() {
                 $('input[name="outside_activities"]').val(report.outside_activities);
                 $('input[name="special_events"]').val(report.special_events);
                 $('input[name="english_speaking"]').val(report.english_speaking);
-                $('textarea[name="sick_students_list"]').val(report.sick_students_list);
                 $('textarea[name="teacher_comments"]').val(report.teacher_comments);
+                applySickStudentsAuto(response, mode);
                 
                 // Admin feedback handling
                 if (report.signed_by || report.signature_image) {
@@ -708,6 +708,7 @@ $(document).ready(function() {
                         }
                     });
                 }
+                applySickStudentsAuto(response, mode);
             }
 
             // Re-apply edit/view locks after loading data (reset() can leave mixed state)
@@ -729,6 +730,97 @@ $(document).ready(function() {
             refreshTableTotals();
             showDutyReportModal();
         });
+    });
+
+    function sickSourceLabel(source) {
+        const map = {
+            attendance: i18n.sick_source_attendance || 'Attendance',
+            medical_permission: i18n.sick_source_medical_permission || 'Medical permission',
+            permission_request: i18n.sick_source_permission_request || 'Permission request'
+        };
+        if (!source) return '-';
+        return String(source).split('+').map(function (part) {
+            return map[part] || part;
+        }).join(' + ');
+    }
+
+    function renderSickStudentsTable(students) {
+        const $wrap = $('#sickStudentsAutoTableWrap');
+        const $tbody = $('#sickStudentsAutoTable tbody');
+        $tbody.empty();
+        if (!students || !students.length) {
+            $wrap.hide();
+            $('#sickStudentsAutoNote').text(i18n.sick_none || 'No sick students found for this date.');
+            return;
+        }
+        students.forEach(function (row) {
+            $tbody.append(
+                '<tr>' +
+                '<td>' + (row.student_name || '-') + '</td>' +
+                '<td>' + (row.class_name || '-') + '</td>' +
+                '<td>' + (row.time || '-') + '</td>' +
+                '<td>' + (row.condition || row.status || '-') + '</td>' +
+                '<td>' + sickSourceLabel(row.source || (row.sources || []).join('+')) + '</td>' +
+                '</tr>'
+            );
+        });
+        $wrap.show();
+        $('#sickStudentsAutoNote').text(
+            String(i18n.sick_loaded || ':count sick student(s) loaded.').replace(':count', students.length) +
+            ' ' + (i18n.sick_auto_hint || '')
+        );
+    }
+
+    function applySickStudentsAuto(response, mode) {
+        const students = response.sick_students || [];
+        renderSickStudentsTable(students);
+        const listValue = response.sick_students_list_value != null
+            ? response.sick_students_list_value
+            : (response.sick_students_suggested_list || '');
+        if (mode !== 'view') {
+            // Prefer server-chosen value (saved list, or auto-fill when empty).
+            if (response.sick_students_auto_fill || !$('textarea[name="sick_students_list"]').val()) {
+                $('textarea[name="sick_students_list"]').val(listValue);
+            } else if (response.report && response.report.sick_students_list != null) {
+                $('textarea[name="sick_students_list"]').val(response.report.sick_students_list);
+            }
+        } else if (response.report && response.report.sick_students_list != null) {
+            $('textarea[name="sick_students_list"]').val(response.report.sick_students_list);
+        } else {
+            $('textarea[name="sick_students_list"]').val(listValue);
+        }
+        $('#refreshSickStudentsBtn').prop('disabled', mode === 'view');
+    }
+
+    $('#refreshSickStudentsBtn').on('click', function () {
+        const date = $('#report_date').val();
+        if (!date) return;
+        const $btn = $(this);
+        const originalHtml = $btn.html();
+        $btn.prop('disabled', true).html('<i class="fa fa-spinner fa-spin"></i> ' + (i18n.loading || 'Loading...'));
+        $.get("{{ route('teacher.duty_book.sick_students') }}", { date: date })
+            .done(function (res) {
+                if (!res || !res.success) {
+                    Swal.fire(i18n.error || 'Error', (res && res.message) || (i18n.fail_sync || 'Failed'), 'error');
+                    return;
+                }
+                renderSickStudentsTable(res.students || []);
+                $('textarea[name="sick_students_list"]').val(res.suggested_list || '');
+                Swal.fire({
+                    icon: 'success',
+                    title: i18n.success_short || 'Done',
+                    text: res.message || String(i18n.sick_loaded || ':count').replace(':count', res.count || 0),
+                    timer: 1600,
+                    showConfirmButton: false
+                });
+            })
+            .fail(function (xhr) {
+                const msg = (xhr.responseJSON && xhr.responseJSON.message) || (i18n.fail_sync || 'Failed');
+                Swal.fire(i18n.error || 'Error', msg, 'error');
+            })
+            .always(function () {
+                $btn.prop('disabled', false).html(originalHtml);
+            });
     });
 
     // Sync From Attendance Button Logic

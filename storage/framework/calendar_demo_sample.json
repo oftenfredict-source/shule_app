@@ -1,0 +1,12 @@
+{
+    "schoolID": 18,
+    "school_name": "TRANSPORT DEMO SECONDARY SCHOOL",
+    "academic_yearID": 26,
+    "calendar_year": 2026,
+    "created_holidays": 0,
+    "skipped_holidays": 12,
+    "created_events": 0,
+    "skipped_events": 10,
+    "total_holidays": 12,
+    "total_events": 10
+}

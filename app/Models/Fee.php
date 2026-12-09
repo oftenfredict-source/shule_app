@@ -15,6 +15,7 @@ class Fee extends Model
     protected $fillable = [
         'schoolID',
         'classID',
+        'serviceID',
         // 'fee_type', // REMOVED - no longer using Tuition/Other separation
         'fee_name',
         'amount',
@@ -57,6 +58,11 @@ class Fee extends Model
     public function class()
     {
         return $this->belongsTo(ClassModel::class, 'classID', 'classID');
+    }
+
+    public function feeService()
+    {
+        return $this->belongsTo(FeeService::class, 'serviceID', 'serviceID');
     }
 
     public function installments()

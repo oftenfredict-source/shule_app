@@ -1465,6 +1465,12 @@
               </a>
             </li>
             <li class="menu-item">
+              <a class="menu-link {{ request()->routeIs('superadmin.gps_device_locks*') ? 'active' : '' }}" href="{{ route('superadmin.gps_device_locks') }}">
+                <i class="fi fi-rr-smartphone"></i>
+                <span class="menu-label">{{ __('superadmin.nav.gps_device_locks') }}</span>
+              </a>
+            </li>
+            <li class="menu-item">
               <a class="menu-link {{ request()->routeIs('superadmin.system_alerts') ? 'active' : '' }}" href="{{ route('superadmin.system_alerts') }}">
                 <i class="fi fi-rr-bell"></i>
                 <span class="menu-label">{{ __('superadmin.nav.system_alerts') }}</span>

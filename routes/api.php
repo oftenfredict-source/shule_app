@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\BoardMobileApiController;
 use App\Http\Controllers\Api\ParentMobileApiController;
 use App\Http\Controllers\AttendanceApiController;
 use App\Http\Controllers\AccomodationController;
+use App\Http\Controllers\Auth;
 use App\Http\Controllers\SchoolAgentDeviceController;
 use App\Http\Controllers\SchoolAgentAttendanceController;
 use Illuminate\Support\Facades\Route;
@@ -35,6 +36,8 @@ Route::post('/logout', [ApiController::class, 'logout'])->name('api.logout');
 */
 Route::prefix('v1')->group(function () {
     Route::post('/auth/login', [ApiController::class, 'login'])->name('api.v1.auth.login');
+    // Same flow as website /forgot-password → POST auth/forgot-password (SMS reset)
+    Route::post('/auth/forgot-password', [Auth::class, 'forgotPassword'])->name('api.v1.auth.forgot_password');
 
     Route::middleware('mobile.auth')->group(function () {
         Route::get('/auth/me', [ParentMobileApiController::class, 'me'])->name('api.v1.auth.me');
@@ -50,7 +53,13 @@ Route::prefix('v1')->group(function () {
 
         Route::get('/academic-years', [ParentMobileApiController::class, 'academicYears'])->name('api.v1.parent.academic_years');
         Route::get('/exams', [ParentMobileApiController::class, 'publishedExams'])->name('api.v1.parent.exams');
+        Route::get('/results/hub', [ParentMobileApiController::class, 'resultsHub'])->name('api.v1.parent.results.hub');
+        Route::get('/results/pdf', [ParentMobileApiController::class, 'resultsPdf'])->name('api.v1.parent.results.pdf');
         Route::get('/results', [ParentMobileApiController::class, 'results'])->name('api.v1.parent.results');
+
+        Route::get('/reports/hub', [ParentMobileApiController::class, 'reportsHub'])->name('api.v1.parent.reports.hub');
+        Route::get('/reports/pdf', [ParentMobileApiController::class, 'resultsPdf'])->name('api.v1.parent.reports.pdf');
+        Route::get('/reports', [ParentMobileApiController::class, 'termReport'])->name('api.v1.parent.reports');
 
         Route::get('/attendance', [ParentMobileApiController::class, 'attendance'])->name('api.v1.parent.attendance');
         Route::get('/attendance/overview', [ParentMobileApiController::class, 'attendanceOverview'])->name('api.v1.parent.attendance.overview');
@@ -72,8 +81,19 @@ Route::prefix('v1')->group(function () {
         Route::get('/learning/students/{studentID}/subjects/{classSubjectID}', [ParentMobileApiController::class, 'learningNotes'])->whereNumber('studentID')->whereNumber('classSubjectID')->name('api.v1.parent.learning.notes');
         Route::get('/files/notes/{noteID}', [ParentMobileApiController::class, 'noteFile'])->whereNumber('noteID')->name('api.v1.parent.files.notes');
 
+        Route::get('/past-papers', [ParentMobileApiController::class, 'pastPaperChildren'])->name('api.v1.parent.past_papers');
+        Route::get('/past-papers/students/{studentID}/subjects', [ParentMobileApiController::class, 'pastPaperSubjects'])->whereNumber('studentID')->name('api.v1.parent.past_papers.subjects');
+        Route::get('/past-papers/students/{studentID}/subjects/{classSubjectID}', [ParentMobileApiController::class, 'pastPaperList'])->whereNumber('studentID')->whereNumber('classSubjectID')->name('api.v1.parent.past_papers.list');
+        Route::get('/files/past-papers/{noteID}', [ParentMobileApiController::class, 'noteFile'])->whereNumber('noteID')->name('api.v1.parent.files.past_papers');
+
+        Route::get('/notes', [ParentMobileApiController::class, 'noteChildren'])->name('api.v1.parent.notes');
+        Route::get('/notes/students/{studentID}/subjects', [ParentMobileApiController::class, 'noteSubjects'])->whereNumber('studentID')->name('api.v1.parent.notes.subjects');
+        Route::get('/notes/students/{studentID}/subjects/{classSubjectID}', [ParentMobileApiController::class, 'noteList'])->whereNumber('studentID')->whereNumber('classSubjectID')->name('api.v1.parent.notes.list');
+
         Route::get('/home-packages', [ParentMobileApiController::class, 'homePackages'])->name('api.v1.parent.home_packages');
         Route::get('/home-packages/holidays/{holidayID}', [ParentMobileApiController::class, 'holidayPackages'])->whereNumber('holidayID')->name('api.v1.parent.home_packages.holiday');
+        Route::get('/home-packages/holidays/{holidayID}/students/{studentID}/subjects', [ParentMobileApiController::class, 'holidayStudentSubjects'])->whereNumber('holidayID')->whereNumber('studentID')->name('api.v1.parent.home_packages.subjects');
+        Route::get('/home-packages/holidays/{holidayID}/students/{studentID}/subjects/{classSubjectID}', [ParentMobileApiController::class, 'holidaySubjectPackages'])->whereNumber('holidayID')->whereNumber('studentID')->whereNumber('classSubjectID')->name('api.v1.parent.home_packages.subject_packages');
         Route::get('/files/home-packages/{homePackageID}', [ParentMobileApiController::class, 'homePackageFile'])->whereNumber('homePackageID')->name('api.v1.parent.files.home_packages');
 
         Route::get('/notifications', [ParentMobileApiController::class, 'notifications'])->name('api.v1.parent.notifications');

@@ -13,6 +13,7 @@ class TransportFeeStructure extends Model
         'schoolID',
         'academic_yearID',
         'transport_route_id',
+        'termID',
         'term_number',
         'term_label',
         'period_label',
@@ -24,6 +25,7 @@ class TransportFeeStructure extends Model
     protected $casts = [
         'amount' => 'decimal:2',
         'term_number' => 'integer',
+        'termID' => 'integer',
     ];
 
     public function school(): BelongsTo
@@ -39,5 +41,10 @@ class TransportFeeStructure extends Model
     public function route(): BelongsTo
     {
         return $this->belongsTo(TransportRoute::class, 'transport_route_id');
+    }
+
+    public function term(): BelongsTo
+    {
+        return $this->belongsTo(Term::class, 'termID', 'termID');
     }
 }

@@ -502,6 +502,7 @@
                                 'SMS Information' => 'sms',
                                 'Black Book' => 'black_book',
                                 'Inventory' => 'inventory',
+                                'Transport Management' => 'transport',
                             ];
                             $permissionActions = ['create', 'update', 'delete', 'read_only'];
                         @endphp

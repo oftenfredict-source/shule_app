@@ -3,9 +3,12 @@
 namespace App\Http\Controllers;
 
 use App\Models\AcademicYear;
+use App\Models\Term;
 use App\Models\TransportFeeStructure;
 use App\Models\TransportPickupPoint;
 use App\Models\TransportRoute;
+use App\Models\TransportVehicle;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Session;
@@ -60,7 +63,7 @@ class TransportController extends Controller
             ?: optional($academicYears->first())->academic_yearID);
 
         $routes = TransportRoute::where('schoolID', $schoolID)
-            ->withCount(['pickupPoints', 'feeStructures'])
+            ->withCount(['pickupPoints'])
             ->orderBy('sort_order')
             ->orderBy('name')
             ->get();
@@ -71,28 +74,20 @@ class TransportController extends Controller
             ->orderBy('name')
             ->get();
 
-        $fees = TransportFeeStructure::where('schoolID', $schoolID)
-            ->when($selectedYearID, fn ($q) => $q->where('academic_yearID', $selectedYearID))
-            ->with(['route', 'academicYear'])
-            ->orderBy('transport_route_id')
-            ->orderBy('term_number')
+        $vehicles = TransportVehicle::where('schoolID', $schoolID)
+            ->with('route')
+            ->orderBy('plate_number')
             ->get();
 
-        $feeMatrix = [];
-        foreach ($fees as $fee) {
-            $feeMatrix[$fee->transport_route_id][$fee->term_number] = $fee;
-        }
-
-        $defaultPeriods = $this->defaultFeePeriods();
+        $selectedYear = $academicYears->firstWhere('academic_yearID', $selectedYearID);
 
         return view('Admin.transport_setup', compact(
             'routes',
             'pickupPoints',
-            'fees',
-            'feeMatrix',
+            'vehicles',
             'academicYears',
             'selectedYearID',
-            'defaultPeriods'
+            'selectedYear'
         ));
     }
 
@@ -393,6 +388,64 @@ class TransportController extends Controller
         return response()->json(['success' => true, 'message' => 'Pickup point deleted.']);
     }
 
+    public function storeTerm(Request $request)
+    {
+        $schoolID = $this->authorizeAdminJson();
+        if (!is_int($schoolID)) {
+            return $schoolID;
+        }
+
+        $validator = Validator::make($request->all(), [
+            'academic_yearID' => 'required|integer',
+            'term_name' => 'required|string|max:50',
+            'term_number' => 'required|integer|min:1|max:12',
+            'start_date' => 'required|date',
+            'end_date' => 'required|date|after_or_equal:start_date',
+            'status' => 'nullable|in:Active,Closed',
+            'notes' => 'nullable|string|max:500',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json(['success' => false, 'errors' => $validator->errors()], 422);
+        }
+
+        $year = AcademicYear::where('schoolID', $schoolID)
+            ->where('academic_yearID', $request->academic_yearID)
+            ->first();
+        if (!$year) {
+            return response()->json(['success' => false, 'message' => 'Academic year not found.'], 422);
+        }
+
+        $exists = Term::where('schoolID', $schoolID)
+            ->where('year', $year->year)
+            ->where('term_number', (int) $request->term_number)
+            ->exists();
+        if ($exists) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Term ' . $request->term_number . ' already exists for this academic year.',
+            ], 422);
+        }
+
+        $term = Term::create([
+            'academic_yearID' => $year->academic_yearID,
+            'schoolID' => $schoolID,
+            'term_name' => trim($request->term_name),
+            'term_number' => (int) $request->term_number,
+            'year' => (int) $year->year,
+            'start_date' => $request->start_date,
+            'end_date' => $request->end_date,
+            'status' => $request->status ?: 'Active',
+            'notes' => $request->notes,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Term registered successfully.',
+            'term' => $term,
+        ]);
+    }
+
     public function saveFeeStructure(Request $request)
     {
         $schoolID = $this->authorizeAdminJson();
@@ -404,9 +457,7 @@ class TransportController extends Controller
             'academic_yearID' => 'required|integer',
             'fees' => 'required|array|min:1',
             'fees.*.transport_route_id' => 'required|integer',
-            'fees.*.term_number' => 'required|integer|min:1|max:4',
-            'fees.*.term_label' => 'required|string|max:50',
-            'fees.*.period_label' => 'required|string|max:100',
+            'fees.*.termID' => 'required|integer',
             'fees.*.amount' => 'required|numeric|min:0',
             'fees.*.status' => 'nullable|in:Active,Inactive',
         ]);
@@ -422,25 +473,46 @@ class TransportController extends Controller
             return response()->json(['success' => false, 'message' => 'Academic year not found.'], 422);
         }
 
+        $terms = Term::where('schoolID', $schoolID)
+            ->where(function ($q) use ($year) {
+                $q->where('academic_yearID', $year->academic_yearID)
+                    ->orWhere(function ($yearQ) use ($year) {
+                        $yearQ->whereNull('academic_yearID')->where('year', $year->year);
+                    });
+            })
+            ->get()
+            ->keyBy('termID');
+
+        if ($terms->isEmpty()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'No terms registered for this academic year. Register terms first.',
+            ], 422);
+        }
+
         $routeIds = TransportRoute::where('schoolID', $schoolID)->pluck('id')->all();
 
-        DB::transaction(function () use ($request, $schoolID, $year, $routeIds) {
+        DB::transaction(function () use ($request, $schoolID, $year, $routeIds, $terms) {
             foreach ($request->fees as $row) {
                 $routeId = (int) $row['transport_route_id'];
-                if (!in_array($routeId, $routeIds, true)) {
+                $termID = (int) $row['termID'];
+                if (!in_array($routeId, $routeIds, true) || !$terms->has($termID)) {
                     continue;
                 }
+
+                $term = $terms->get($termID);
 
                 TransportFeeStructure::updateOrCreate(
                     [
                         'schoolID' => $schoolID,
                         'academic_yearID' => $year->academic_yearID,
                         'transport_route_id' => $routeId,
-                        'term_number' => (int) $row['term_number'],
+                        'termID' => $termID,
                     ],
                     [
-                        'term_label' => trim($row['term_label']),
-                        'period_label' => trim($row['period_label']),
+                        'term_number' => (int) $term->term_number,
+                        'term_label' => $term->term_name,
+                        'period_label' => $this->formatTermPeriod($term->start_date, $term->end_date),
                         'amount' => $row['amount'],
                         'currency' => 'TZS',
                         'status' => $row['status'] ?? 'Active',
@@ -452,16 +524,179 @@ class TransportController extends Controller
         return response()->json(['success' => true, 'message' => 'Transport fee structure saved.']);
     }
 
-    /**
-     * Default term periods from the school transport requirements.
-     */
-    public function defaultFeePeriods(): array
+    public function destroyRouteFeeStructure(Request $request)
     {
-        return [
-            1 => ['term_label' => 'Term 1', 'period_label' => 'January–March'],
-            2 => ['term_label' => 'Term 2', 'period_label' => 'April–May'],
-            3 => ['term_label' => 'Term 3', 'period_label' => 'July–September'],
-            4 => ['term_label' => 'Term 4', 'period_label' => 'October–November'],
-        ];
+        $schoolID = $this->authorizeAdminJson();
+        if (!is_int($schoolID)) {
+            return $schoolID;
+        }
+
+        $validator = Validator::make($request->all(), [
+            'academic_yearID' => 'required|integer',
+            'transport_route_id' => 'required|integer',
+        ]);
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => $validator->errors()->first(),
+            ], 422);
+        }
+
+        $route = TransportRoute::where('schoolID', $schoolID)
+            ->where('id', (int) $request->transport_route_id)
+            ->first();
+        if (!$route) {
+            return response()->json(['success' => false, 'message' => 'Route not found.'], 404);
+        }
+
+        $deleted = TransportFeeStructure::where('schoolID', $schoolID)
+            ->where('academic_yearID', (int) $request->academic_yearID)
+            ->where('transport_route_id', $route->id)
+            ->delete();
+
+        return response()->json([
+            'success' => true,
+            'message' => $deleted > 0
+                ? "Fee structure for \"{$route->name}\" deleted."
+                : "No fee structure found for \"{$route->name}\".",
+            'deleted' => $deleted,
+        ]);
+    }
+
+    public function storeVehicle(Request $request)
+    {
+        $schoolID = $this->authorizeAdminJson();
+        if (!is_int($schoolID)) {
+            return $schoolID;
+        }
+
+        $validator = Validator::make($request->all(), [
+            'plate_number' => 'required|string|max:40',
+            'name' => 'nullable|string|max:120',
+            'vehicle_type' => 'required|in:Bus,Van,Car,Minibus',
+            'capacity' => 'nullable|integer|min:1|max:200',
+            'transport_route_id' => 'nullable|integer',
+            'driver_name' => 'nullable|string|max:120',
+            'driver_phone' => 'nullable|string|max:40',
+            'status' => 'required|in:Active,Inactive',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
+        }
+
+        $plate = strtoupper(trim((string) $request->plate_number));
+        $exists = TransportVehicle::where('schoolID', $schoolID)
+            ->where('plate_number', $plate)
+            ->exists();
+        if ($exists) {
+            return response()->json(['success' => false, 'message' => 'A vehicle with this plate number already exists.'], 422);
+        }
+
+        $routeId = $request->filled('transport_route_id') ? (int) $request->transport_route_id : null;
+        if ($routeId) {
+            $routeOk = TransportRoute::where('schoolID', $schoolID)->where('id', $routeId)->exists();
+            if (!$routeOk) {
+                return response()->json(['success' => false, 'message' => 'Route not found.'], 422);
+            }
+        }
+
+        $vehicle = TransportVehicle::create([
+            'schoolID' => $schoolID,
+            'transport_route_id' => $routeId,
+            'plate_number' => $plate,
+            'name' => $request->name ? trim($request->name) : null,
+            'vehicle_type' => $request->vehicle_type,
+            'capacity' => $request->filled('capacity') ? (int) $request->capacity : null,
+            'driver_name' => $request->driver_name ? trim($request->driver_name) : null,
+            'driver_phone' => $request->driver_phone ? trim($request->driver_phone) : null,
+            'status' => $request->status,
+        ]);
+
+        return response()->json(['success' => true, 'message' => 'Vehicle registered.', 'vehicle' => $vehicle]);
+    }
+
+    public function updateVehicle(Request $request, $id)
+    {
+        $schoolID = $this->authorizeAdminJson();
+        if (!is_int($schoolID)) {
+            return $schoolID;
+        }
+
+        $vehicle = TransportVehicle::where('schoolID', $schoolID)->where('id', $id)->first();
+        if (!$vehicle) {
+            return response()->json(['success' => false, 'message' => 'Vehicle not found.'], 404);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'plate_number' => 'required|string|max:40',
+            'name' => 'nullable|string|max:120',
+            'vehicle_type' => 'required|in:Bus,Van,Car,Minibus',
+            'capacity' => 'nullable|integer|min:1|max:200',
+            'transport_route_id' => 'nullable|integer',
+            'driver_name' => 'nullable|string|max:120',
+            'driver_phone' => 'nullable|string|max:40',
+            'status' => 'required|in:Active,Inactive',
+        ]);
+        if ($validator->fails()) {
+            return response()->json(['success' => false, 'message' => $validator->errors()->first()], 422);
+        }
+
+        $plate = strtoupper(trim((string) $request->plate_number));
+        $duplicate = TransportVehicle::where('schoolID', $schoolID)
+            ->where('plate_number', $plate)
+            ->where('id', '!=', $vehicle->id)
+            ->exists();
+        if ($duplicate) {
+            return response()->json(['success' => false, 'message' => 'A vehicle with this plate number already exists.'], 422);
+        }
+
+        $routeId = $request->filled('transport_route_id') ? (int) $request->transport_route_id : null;
+        if ($routeId) {
+            $routeOk = TransportRoute::where('schoolID', $schoolID)->where('id', $routeId)->exists();
+            if (!$routeOk) {
+                return response()->json(['success' => false, 'message' => 'Route not found.'], 422);
+            }
+        }
+
+        $vehicle->update([
+            'transport_route_id' => $routeId,
+            'plate_number' => $plate,
+            'name' => $request->name ? trim($request->name) : null,
+            'vehicle_type' => $request->vehicle_type,
+            'capacity' => $request->filled('capacity') ? (int) $request->capacity : null,
+            'driver_name' => $request->driver_name ? trim($request->driver_name) : null,
+            'driver_phone' => $request->driver_phone ? trim($request->driver_phone) : null,
+            'status' => $request->status,
+        ]);
+
+        return response()->json(['success' => true, 'message' => 'Vehicle updated.', 'vehicle' => $vehicle]);
+    }
+
+    public function destroyVehicle($id)
+    {
+        $schoolID = $this->authorizeAdminJson();
+        if (!is_int($schoolID)) {
+            return $schoolID;
+        }
+
+        $vehicle = TransportVehicle::where('schoolID', $schoolID)->where('id', $id)->first();
+        if (!$vehicle) {
+            return response()->json(['success' => false, 'message' => 'Vehicle not found.'], 404);
+        }
+
+        $vehicle->delete();
+
+        return response()->json(['success' => true, 'message' => 'Vehicle deleted.']);
+    }
+
+    private function formatTermPeriod($startDate, $endDate): string
+    {
+        try {
+            $start = Carbon::parse($startDate)->format('M Y');
+            $end = Carbon::parse($endDate)->format('M Y');
+            return $start . ' – ' . $end;
+        } catch (\Throwable $e) {
+            return trim((string) $startDate) . ' – ' . trim((string) $endDate);
+        }
     }
 }

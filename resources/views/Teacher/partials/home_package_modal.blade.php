@@ -16,10 +16,10 @@
                 <input type="hidden" id="hpLevel" value="">
                 <ul class="nav nav-tabs" id="homePackageTabs" role="tablist">
                     <li class="nav-item">
-                        <a class="nav-link active" id="hp-upload-tab" data-toggle="tab" href="#hpUploadPane" role="tab">Upload</a>
+                        <a class="nav-link active" id="hp-upload-tab" data-toggle="tab" data-bs-toggle="tab" href="#hpUploadPane" role="tab">Upload</a>
                     </li>
                     <li class="nav-item">
-                        <a class="nav-link" id="hp-list-tab" data-toggle="tab" href="#hpListPane" role="tab">My Packages</a>
+                        <a class="nav-link" id="hp-list-tab" data-toggle="tab" data-bs-toggle="tab" href="#hpListPane" role="tab">My Packages</a>
                     </li>
                 </ul>
                 <div class="tab-content pt-3">
@@ -110,6 +110,29 @@
             csrf: $('meta[name="csrf-token"]').attr('content')
         };
 
+        function sxShowTab(selector) {
+            var node = typeof selector === 'string' ? document.querySelector(selector) : selector;
+            if (!node) return;
+            if (window.bootstrap && bootstrap.Tab) {
+                bootstrap.Tab.getOrCreateInstance(node).show();
+                return;
+            }
+            if ($ && $.fn && $.fn.tab) {
+                $(node).tab('show');
+                return;
+            }
+            // Manual fallback (GXON / no Bootstrap tab plugin)
+            var href = node.getAttribute('href') || node.getAttribute('data-bs-target') || '';
+            if (!href || href.charAt(0) !== '#') return;
+            var $tabs = $(node).closest('.nav-tabs, [role="tablist"]');
+            $tabs.find('.nav-link').removeClass('active').attr('aria-selected', 'false');
+            $(node).addClass('active').attr('aria-selected', 'true');
+            var $content = $(href).closest('.tab-content');
+            $content.children('.tab-pane').removeClass('show active');
+            $(href).addClass('show active');
+            $(node).trigger('shown.bs.tab');
+        }
+
         function currentClassSubjectId() {
             return $('#hpClassSubjectId').val() || '';
         }
@@ -199,9 +222,8 @@
             $('#hpSubjectLabel').text(subjectName || 'Subject');
             resetUploadForm();
             loadHolidaysInto('#hpFilterHoliday', true);
+            sxShowTab('#hp-upload-tab');
             if (typeof sxShowModal === 'function') { sxShowModal('#homePackageModal'); } else { $('#homePackageModal').modal('show'); }
-            $('#hp-upload-tab').tab('show');
-            $('#homePackageModal').modal('show');
         };
 
         $('#hpHoliday').off('change.hp').on('change.hp', function() {
@@ -263,7 +285,7 @@
                 Swal.fire('Success', res.message || 'Saved successfully', 'success');
                 resetUploadForm();
                 loadPackages();
-                $('#hp-list-tab').tab('show');
+                sxShowTab('#hp-list-tab');
             }).fail(function(xhr) {
                 let msg = 'Failed to save';
                 if (xhr.responseJSON) {
@@ -280,9 +302,8 @@
             const dl = $(this).attr('data-dl');
             const title = $(this).attr('data-title') || 'Home Package';
             $('#hpViewTitle').text(title);
-            if (typeof sxShowModal === 'function') { sxShowModal('#homePackageViewModal'); } else { $('#homePackageViewModal').modal('show'); }
             $('#hpViewDownloadBtn').attr('href', dl);
-            $('#homePackageViewModal').modal('show');
+            if (typeof sxShowModal === 'function') { sxShowModal('#homePackageViewModal'); } else { $('#homePackageViewModal').modal('show'); }
         });
 
         $(document).off('click.hp', '.hp-edit-btn').on('click.hp', '.hp-edit-btn', function() {
@@ -307,7 +328,7 @@
 
             // Load holidays then select the existing holiday (old value)
             loadHolidaysInto('#hpHoliday', false, holiday);
-            $('#hp-upload-tab').tab('show');
+            sxShowTab('#hp-upload-tab');
         });
 
         $(document).off('click.hp', '.hp-del-btn').on('click.hp', '.hp-del-btn', function() {

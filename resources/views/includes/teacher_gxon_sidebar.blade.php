@@ -157,6 +157,7 @@
     $hasAccountantPermission = false;
     $hasGoalPermission = false;
     $hasDepartmentPermission = false;
+    $hasTransportPermission = false;
 
     if (isset($teacherPermissionsByCategory) && $teacherPermissionsByCategory->count() > 0) {
         $catMap = [
@@ -194,6 +195,7 @@
             'accountant' => 'hasAccountantPermission',
             'goal' => 'hasGoalPermission',
             'department' => 'hasDepartmentPermission',
+            'transport' => 'hasTransportPermission',
         ];
         foreach ($catMap as $cat => $var) {
             if ($teacherPermissionsByCategory->has($cat) && $teacherPermissionsByCategory->get($cat)->count() > 0) {
@@ -210,7 +212,7 @@
         || $hasLessonPlansPermission || $hasAcademicYearsPermission || $hasSchoolPermission || $hasSponsorPermission
         || $hasStudentIdCardPermission || $hasHrPermission || $hasTeacherDutyPermission || $hasFeedbackPermission
         || $hasStaffFeedbackPermission || $hasPerformancePermission || $hasAccountantPermission || $hasGoalPermission
-        || $hasDepartmentPermission;
+        || $hasDepartmentPermission || $hasTransportPermission;
 
     $examsOpen = request()->routeIs(['supervise_exams', 'exam_paper', 'admin.exam_paper_approval', 'admin.add_results', 'teacher.exam_attendance']);
     $teachingOpen = request()->routeIs(['teacher.mySessions', 'teacher.myTasks', 'teacherSubjects', 'teacher.schemeOfWork', 'teacher.lessonPlans', 'teacher.logbook', 'teacher.calendar']);
@@ -227,7 +229,7 @@
         'admin.teacher_duties', 'admin.teacher_duties.report', 'admin.suggestions', 'admin.incidents',
         'admin.staff.suggestions', 'admin.staff.incidents', 'admin.performance', 'accountant.expenses.index',
         'accountant.income.index', 'accountant.budget.index', 'accountant.reports.index', 'admin.goals.index',
-        'admin.goals.reports', 'sgpm.departments.index',
+        'admin.goals.reports', 'sgpm.departments.index', 'admin.transport.*',
     ]);
 @endphp
 
@@ -472,6 +474,12 @@
                 <li class="menu-item"><a class="menu-link" href="{{ route('admin.goals.reports') }}"><span class="menu-label">{{ __('teacher.nav.goal_reports') }}</span></a></li>
             @endif
             @if($hasDepartmentPermission)<li class="menu-item"><a class="menu-link" href="{{ route('sgpm.departments.index') }}"><span class="menu-label">{{ __('teacher.nav.departments') }}</span></a></li>@endif
+            @if($hasTransportPermission)
+                <li class="menu-item"><a class="menu-link {{ request()->routeIs('admin.transport.setup') ? 'active' : '' }}" href="{{ route('admin.transport.setup') }}"><span class="menu-label">Transport Setup</span></a></li>
+                <li class="menu-item"><a class="menu-link {{ request()->routeIs('admin.transport.students*') ? 'active' : '' }}" href="{{ route('admin.transport.students') }}"><span class="menu-label">Transport Students</span></a></li>
+                <li class="menu-item"><a class="menu-link {{ request()->routeIs('admin.transport.boarding*') ? 'active' : '' }}" href="{{ route('admin.transport.boarding') }}"><span class="menu-label">Transport Boarding</span></a></li>
+                <li class="menu-item"><a class="menu-link {{ request()->routeIs('admin.transport.reports*') ? 'active' : '' }}" href="{{ route('admin.transport.reports') }}"><span class="menu-label">Transport Reports</span></a></li>
+            @endif
         </ul>
     </li>
     @endif

@@ -27,6 +27,11 @@ use App\Models\StudentEnrollment;
 use App\Models\Bank;
 use App\Models\SchoolBankAccount;
 use App\Models\AcademicYear;
+use App\Models\FeeService;
+use App\Models\Term;
+use App\Models\TransportFeeStructure;
+use App\Models\TransportRoute;
+use App\Models\TransportStudentRegistration;
 use App\Services\SmsService;
 use App\Services\StudentEnrollmentService;
 use App\Services\SelectedAcademicYearService;
@@ -271,16 +276,63 @@ class FeesController extends Controller
 
         // Get all fees with class information and relationships
         $fees = Fee::where('schoolID', $schoolID)
-            ->with(['class', 'otherFeeDetails', 'bankAccount.bank', 'breakdowns', 'feeConditions'])
+            ->with(['class', 'feeService', 'otherFeeDetails', 'bankAccount.bank', 'breakdowns', 'feeConditions'])
             ->orderBy('classID')
             ->orderBy('display_order')
             ->orderBy('fee_name')
             ->get();
 
-        // Group fees by class for widgets
-        $feesByClass = $fees->groupBy('classID');
-        $singleFeesByClass = $fees->filter(fn ($f) => ($f->account_mode ?? 'single') !== 'multi')->groupBy('classID');
-        $multiFeesByClass = $fees->filter(fn ($f) => ($f->account_mode ?? 'single') === 'multi')->groupBy('classID');
+        // Service fees are school services (e.g. Transport) — keep them out of class/form buckets.
+        $classFees = $fees->filter(fn ($f) => empty($f->serviceID));
+        $serviceFees = $fees->filter(fn ($f) => !empty($f->serviceID))->values();
+
+        // Group class fees by class for widgets
+        $feesByClass = $classFees->groupBy('classID');
+        $singleFeesByClass = $classFees->filter(fn ($f) => ($f->account_mode ?? 'single') !== 'multi')->groupBy('classID');
+        $multiFeesByClass = $classFees->filter(fn ($f) => ($f->account_mode ?? 'single') === 'multi')->groupBy('classID');
+
+        $serviceFeeGroups = $serviceFees
+            ->where('status', 'Active')
+            ->groupBy(function ($fee) {
+                return implode('|', [
+                    (string) $fee->serviceID,
+                    (string) $fee->fee_name,
+                    number_format((float) $fee->amount, 2, '.', ''),
+                    (string) ($fee->bank_account_id ?? ''),
+                    (string) ($fee->description ?? ''),
+                    (string) ($fee->account_mode ?? 'single'),
+                ]);
+            })
+            ->map(function ($group) use ($classes) {
+                $first = $group->first();
+                $classNames = $group->map(fn ($f) => optional($f->class)->class_name)
+                    ->filter()
+                    ->unique()
+                    ->sort()
+                    ->values();
+                $activeClassCount = $classes->count();
+                $coversAll = $activeClassCount > 0 && $classNames->count() >= $activeClassCount;
+
+                return (object) [
+                    'feeIDs' => $group->pluck('feeID')->map(fn ($id) => (int) $id)->values()->all(),
+                    'primary_feeID' => (int) $first->feeID,
+                    'serviceID' => $first->serviceID,
+                    'service_name' => optional($first->feeService)->service_name ?: 'Service',
+                    'service_type' => optional($first->feeService)->service_type,
+                    'fee_name' => $first->fee_name,
+                    'amount' => (float) $first->amount,
+                    'description' => $first->description,
+                    'bankAccount' => $first->bankAccount,
+                    'payment_deadline_amount' => $first->payment_deadline_amount,
+                    'payment_deadline_date' => $first->payment_deadline_date,
+                    'account_mode' => $first->account_mode ?? 'single',
+                    'class_names' => $classNames,
+                    'class_label' => $coversAll ? 'All classes' : ($classNames->implode(', ') ?: '—'),
+                    'covers_all_classes' => $coversAll,
+                ];
+            })
+            ->sortBy(fn ($g) => strtolower($g->service_name . ' ' . $g->fee_name))
+            ->values();
         $isAdmin = $userType === 'Admin';
         $approvedBankAccounts = SchoolBankAccount::with('bank')
             ->where('schoolID', $schoolID)
@@ -288,15 +340,263 @@ class FeesController extends Controller
             ->orderBy('account_number')
             ->get();
 
+        $selectedYearID = $this->resolveFeesAcademicYearID((int) $schoolID);
+        $selectedYear = $selectedYearID
+            ? AcademicYear::where('schoolID', $schoolID)->where('academic_yearID', $selectedYearID)->first()
+            : null;
+
+        $transportRoutes = TransportRoute::where('schoolID', $schoolID)
+            ->where('status', 'Active')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get();
+
+        $transportTerms = Term::where('schoolID', $schoolID)
+            ->when($selectedYearID, function ($q) use ($selectedYearID, $selectedYear) {
+                $q->where(function ($inner) use ($selectedYearID, $selectedYear) {
+                    $inner->where('academic_yearID', $selectedYearID);
+                    if ($selectedYear && $selectedYear->year) {
+                        $inner->orWhere(function ($yearQ) use ($selectedYear) {
+                            $yearQ->whereNull('academic_yearID')
+                                ->where('year', $selectedYear->year);
+                        });
+                    }
+                });
+            })
+            ->orderBy('term_number')
+            ->orderBy('start_date')
+            ->get()
+            ->map(function (Term $term) {
+                try {
+                    $term->period_label = Carbon::parse($term->start_date)->format('M Y')
+                        . ' – '
+                        . Carbon::parse($term->end_date)->format('M Y');
+                } catch (\Throwable $e) {
+                    $term->period_label = trim((string) $term->start_date) . ' – ' . trim((string) $term->end_date);
+                }
+                return $term;
+            });
+
+        // Keep Transport tab in sync with installment schedules configured per route.
+        $this->syncTransportStructuresFromInstallments((int) $schoolID, $selectedYearID, $transportTerms);
+
+        $transportFees = TransportFeeStructure::where('schoolID', $schoolID)
+            ->when($selectedYearID, fn ($q) => $q->where('academic_yearID', $selectedYearID))
+            ->get();
+
+        $transportFeeMatrix = [];
+        foreach ($transportFees as $fee) {
+            $key = $fee->termID ?: ('n' . $fee->term_number);
+            $transportFeeMatrix[$fee->transport_route_id][$key] = $fee;
+        }
+
+        $feeServices = $this->ensureFeeServices((int) $schoolID);
+
         return view('Admin.manageFees', compact(
             'classes',
             'fees',
             'feesByClass',
             'singleFeesByClass',
             'multiFeesByClass',
+            'serviceFees',
+            'serviceFeeGroups',
             'isAdmin',
-            'approvedBankAccounts'
+            'approvedBankAccounts',
+            'selectedYearID',
+            'selectedYear',
+            'transportRoutes',
+            'transportTerms',
+            'transportFeeMatrix',
+            'feeServices'
         ));
+    }
+
+    /**
+     * Push per-route fee installment schedules into transport_fee_structures
+     * so the Transport tab and student registration use the same amounts.
+     */
+    private function syncTransportStructuresFromInstallments(int $schoolID, ?int $academicYearID, $terms): void
+    {
+        if (!$academicYearID || !Schema::hasTable('fee_installments') || !Schema::hasTable('transport_fee_structures')) {
+            return;
+        }
+        if (!Schema::hasColumn('fee_installments', 'transport_route_id')) {
+            return;
+        }
+
+        $terms = collect($terms)->values();
+        if ($terms->isEmpty()) {
+            return;
+        }
+
+        $installments = FeeInstallment::where('academic_yearID', $academicYearID)
+            ->whereNotNull('transport_route_id')
+            ->where('status', 'Active')
+            ->whereHas('fee', function ($q) use ($schoolID) {
+                $q->where('schoolID', $schoolID)->where('status', 'Active');
+            })
+            ->orderByDesc('updated_at')
+            ->orderBy('installment_number')
+            ->get();
+
+        if ($installments->isEmpty()) {
+            return;
+        }
+
+        foreach ($installments->groupBy('transport_route_id') as $routeId => $rows) {
+            $latestFeeID = (int) $rows->sortByDesc(function ($row) {
+                return optional($row->updated_at)->timestamp ?: 0;
+            })->first()->feeID;
+
+            $feeRows = $rows->where('feeID', $latestFeeID)
+                ->sortBy('installment_number')
+                ->values();
+
+            foreach ($feeRows as $i => $row) {
+                $term = $terms->first(function ($t) use ($row, $i) {
+                    return strcasecmp((string) $t->term_name, (string) $row->installment_name) === 0
+                        || (int) $t->term_number === (int) $row->installment_number
+                        || (int) $t->term_number === ($i + 1);
+                });
+                if (!$term) {
+                    continue;
+                }
+
+                $periodLabel = '';
+                try {
+                    $periodLabel = Carbon::parse($term->start_date)->format('M Y')
+                        . ' – '
+                        . Carbon::parse($term->end_date)->format('M Y');
+                } catch (\Throwable $e) {
+                    $periodLabel = trim((string) $term->start_date) . ' – ' . trim((string) $term->end_date);
+                }
+
+                TransportFeeStructure::updateOrCreate(
+                    [
+                        'schoolID' => $schoolID,
+                        'academic_yearID' => $academicYearID,
+                        'transport_route_id' => (int) $routeId,
+                        'termID' => $term->termID,
+                    ],
+                    [
+                        'term_number' => (int) $term->term_number,
+                        'term_label' => $term->term_name,
+                        'period_label' => $periodLabel,
+                        'amount' => (float) $row->amount,
+                        'currency' => 'TZS',
+                        'status' => 'Active',
+                    ]
+                );
+            }
+        }
+    }
+
+    /**
+     * Ensure core fee services exist for the school (Transport).
+     * "General" is a fee kind, not a selectable service.
+     */
+    private function ensureFeeServices(int $schoolID)
+    {
+        $defaults = [
+            [
+                'service_name' => 'Transport',
+                'service_key' => 'transport',
+                'service_type' => 'transport',
+                'sort_order' => 1,
+            ],
+        ];
+
+        foreach ($defaults as $default) {
+            FeeService::firstOrCreate(
+                [
+                    'schoolID' => $schoolID,
+                    'service_name' => $default['service_name'],
+                ],
+                [
+                    'service_key' => $default['service_key'],
+                    'service_type' => $default['service_type'],
+                    'status' => 'Active',
+                    'sort_order' => $default['sort_order'],
+                ]
+            );
+        }
+
+        // Hide legacy "General" service entries from Service Fee picker
+        FeeService::where('schoolID', $schoolID)
+            ->where(function ($q) {
+                $q->where('service_key', 'general')
+                    ->orWhereRaw('LOWER(service_name) = ?', ['general']);
+            })
+            ->where('status', 'Active')
+            ->update(['status' => 'Inactive']);
+
+        return FeeService::where('schoolID', $schoolID)
+            ->where('status', 'Active')
+            ->where(function ($q) {
+                $q->whereNull('service_key')
+                    ->orWhere('service_key', '!=', 'general');
+            })
+            ->whereRaw('LOWER(service_name) != ?', ['general'])
+            ->orderBy('sort_order')
+            ->orderBy('service_name')
+            ->get();
+    }
+
+    public function storeFeeService(Request $request)
+    {
+        $userType = Session::get('user_type');
+        $schoolID = Session::get('schoolID');
+
+        if (!$userType || !$schoolID) {
+            return response()->json(['success' => false, 'message' => 'Access denied'], 403);
+        }
+
+        $validator = Validator::make($request->all(), [
+            'service_name' => 'required|string|max:120',
+            'service_type' => 'required|in:general,transport',
+            'status' => 'nullable|in:Active,Inactive',
+        ]);
+
+        if ($validator->fails()) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Validation failed',
+                'errors' => $validator->errors(),
+            ], 422);
+        }
+
+        $name = trim($request->service_name);
+        if (strcasecmp($name, 'General') === 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Use Fee Type "General Fee" instead of registering a General service.',
+            ], 422);
+        }
+        $exists = FeeService::where('schoolID', $schoolID)
+            ->where('service_name', $name)
+            ->exists();
+        if ($exists) {
+            return response()->json([
+                'success' => false,
+                'message' => 'A service with this name already exists.',
+            ], 422);
+        }
+
+        $type = $request->service_type;
+        $service = FeeService::create([
+            'schoolID' => $schoolID,
+            'service_name' => $name,
+            'service_key' => $type === 'transport' ? 'transport' : Str::slug($name),
+            'service_type' => $type,
+            'status' => $request->status ?: 'Active',
+            'sort_order' => (int) (FeeService::where('schoolID', $schoolID)->max('sort_order') ?? 0) + 1,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Service registered successfully.',
+            'service' => $service,
+        ]);
     }
 
     public function store_fee(Request $request)
@@ -311,8 +611,11 @@ class FeesController extends Controller
         $accountMode = $request->input('account_mode', 'single') === 'multi' ? 'multi' : 'single';
         $editFeeID = $request->input('edit_feeID');
 
+        $applyAllClasses = (string) $request->input('classID') === 'all';
+
         $rules = [
-            'classID' => 'required|exists:classes,classID',
+            'classID' => $applyAllClasses ? 'required|in:all' : 'required|exists:classes,classID',
+            'serviceID' => 'nullable|integer',
             'bank_account_id' => 'nullable|integer',
             'duration' => 'required|in:Year,Month,Term,Semester,One-time',
             'fees' => 'required|array|min:1',
@@ -346,33 +649,87 @@ class FeesController extends Controller
             ], 422);
         }
 
-        $classID = (int) $request->classID;
-        $classBelongsToSchool = ClassModel::where('classID', $classID)
-            ->where('schoolID', $schoolID)
-            ->exists();
-        if (!$classBelongsToSchool) {
+        if ($applyAllClasses) {
+            $targetClassIDs = ClassModel::where('schoolID', $schoolID)
+                ->where('status', 'Active')
+                ->orderBy('class_name')
+                ->pluck('classID')
+                ->map(fn ($id) => (int) $id)
+                ->values()
+                ->all();
+        } else {
+            $classID = (int) $request->classID;
+            $classBelongsToSchool = ClassModel::where('classID', $classID)
+                ->where('schoolID', $schoolID)
+                ->exists();
+            if (!$classBelongsToSchool) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'The selected class does not belong to this school.',
+                ], 422);
+            }
+            $targetClassIDs = [$classID];
+        }
+
+        if (empty($targetClassIDs)) {
             return response()->json([
                 'success' => false,
-                'message' => 'The selected class does not belong to this school.',
+                'message' => 'No active classes found to assign fees.',
             ], 422);
         }
 
-        $oppositeModeExists = Fee::where('schoolID', $schoolID)
-            ->where('classID', $classID)
-            ->when($accountMode === 'multi', function ($query) {
-                $query->where(function ($q) {
-                    $q->where('account_mode', 'single')->orWhereNull('account_mode');
-                });
-            }, function ($query) {
-                $query->where('account_mode', 'multi');
-            })
-            ->exists();
+        $feeKind = $request->input('fee_kind', 'general') === 'service' ? 'service' : 'general';
+        $serviceID = null;
+        if ($feeKind === 'service') {
+            $serviceID = $request->filled('serviceID') ? (int) $request->serviceID : null;
+            if (!$serviceID) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Select a service for this service fee.',
+                ], 422);
+            }
+            $feeService = FeeService::where('schoolID', $schoolID)
+                ->where('serviceID', $serviceID)
+                ->where('status', 'Active')
+                ->whereRaw('LOWER(service_name) != ?', ['general'])
+                ->first();
+            if (!$feeService) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Selected service was not found for this school.',
+                ], 422);
+            }
+        }
 
-        if ($oppositeModeExists) {
+        $eligibleClassIDs = [];
+        $skippedClasses = [];
+        foreach ($targetClassIDs as $classID) {
+            $oppositeModeExists = Fee::where('schoolID', $schoolID)
+                ->where('classID', $classID)
+                ->when($accountMode === 'multi', function ($query) {
+                    $query->where(function ($q) {
+                        $q->where('account_mode', 'single')->orWhereNull('account_mode');
+                    });
+                }, function ($query) {
+                    $query->where('account_mode', 'multi');
+                })
+                ->exists();
+
+            if ($oppositeModeExists) {
+                $className = ClassModel::where('classID', $classID)->value('class_name') ?: ('Class #' . $classID);
+                $skippedClasses[] = $className;
+                continue;
+            }
+            $eligibleClassIDs[] = $classID;
+        }
+
+        if (empty($eligibleClassIDs)) {
             $existingMode = $accountMode === 'multi' ? 'Single Account Fee' : 'Multi Account Fee';
             return response()->json([
                 'success' => false,
-                'message' => "This class is already defined under {$existingMode}. A class cannot use both fee account modes.",
+                'message' => $applyAllClasses
+                    ? "No classes available. All active classes are already defined under {$existingMode}."
+                    : "This class is already defined under {$existingMode}. A class cannot use both fee account modes.",
             ], 422);
         }
 
@@ -392,10 +749,10 @@ class FeesController extends Controller
             }
             $singleBankAccountId = $singleAccount->accountID;
         }
-        if ($accountMode === 'single' && $singleBankAccountId === null) {
+        if ($accountMode === 'single' && $singleBankAccountId === null && count($eligibleClassIDs) === 1) {
             // Inherit the account already used by this class's single fees, if any.
             $singleBankAccountId = Fee::where('schoolID', $schoolID)
-                ->where('classID', $classID)
+                ->where('classID', $eligibleClassIDs[0])
                 ->where(function ($q) {
                     $q->where('account_mode', 'single')->orWhereNull('account_mode');
                 })
@@ -453,103 +810,114 @@ class FeesController extends Controller
             }
 
             $createdFees = [];
-            foreach ($request->fees as $index => $feeData) {
-                $isMulti = $accountMode === 'multi' || (($feeData['account_mode'] ?? '') === 'multi');
-                $bankAccountId = $isMulti ? null : $singleBankAccountId;
-                $hasBreakdown = false;
-                $breakdowns = [];
-                $amount = (float) ($feeData['amount'] ?? 0);
+            foreach ($eligibleClassIDs as $classID) {
+                foreach ($request->fees as $index => $feeData) {
+                    $isMulti = $accountMode === 'multi' || (($feeData['account_mode'] ?? '') === 'multi');
+                    $bankAccountId = $isMulti ? null : $singleBankAccountId;
+                    $hasBreakdown = false;
+                    $breakdowns = [];
+                    $amount = (float) ($feeData['amount'] ?? 0);
 
-                if ($isMulti) {
-                    $payload = $this->normalizeMultiFeePayload($feeData, $schoolID);
-                    if (isset($payload['error'])) {
-                        DB::rollBack();
-                        return response()->json(['success' => false, 'message' => $payload['error']], 422);
+                    if ($isMulti) {
+                        $payload = $this->normalizeMultiFeePayload($feeData, $schoolID);
+                        if (isset($payload['error'])) {
+                            DB::rollBack();
+                            return response()->json(['success' => false, 'message' => $payload['error']], 422);
+                        }
+                        $amount = $payload['amount'];
+                        $bankAccountId = $payload['bank_account_id'];
+                        $hasBreakdown = $payload['has_breakdown'];
+                        $breakdowns = $payload['breakdowns'];
                     }
-                    $amount = $payload['amount'];
-                    $bankAccountId = $payload['bank_account_id'];
-                    $hasBreakdown = $payload['has_breakdown'];
-                    $breakdowns = $payload['breakdowns'];
+
+                    $fee = Fee::create([
+                        'schoolID' => $schoolID,
+                        'classID' => $classID,
+                        'serviceID' => $serviceID,
+                        'fee_name' => $feeData['name'] ?? 'Fee',
+                        'amount' => $amount,
+                        'must_start_pay' => isset($feeData['must_start_pay']) && $feeData['must_start_pay'] == 1,
+                        'payment_deadline_amount' => $feeData['deadline_amount'] ?? null,
+                        'payment_deadline_date' => $feeData['deadline_date'] ?? null,
+                        'display_order' => $index,
+                        'duration' => $request->duration,
+                        'description' => $feeData['description'] ?? null,
+                        'sms_assignment_template' => $request->input('sms_assignment_template'),
+                        'sms_reminder_template' => $request->input('sms_reminder_template'),
+                        'status' => 'Active',
+                        'account_mode' => $isMulti ? 'multi' : 'single',
+                        'bank_account_id' => $bankAccountId,
+                        'has_breakdown' => $hasBreakdown,
+                        'allow_installments' => !$isMulti && $request->boolean('allow_installments'),
+                        'default_installment_type' => $request->input('default_installment_type'),
+                        'number_of_installments' => $request->input('number_of_installments'),
+                        'allow_partial_payment' => !$isMulti && $request->boolean('allow_partial_payment'),
+                    ]);
+
+                    if ($isMulti) {
+                        foreach ($breakdowns as $i => $bd) {
+                            FeeBreakdown::create([
+                                'feeID' => $fee->feeID,
+                                'item_name' => $bd['item_name'],
+                                'amount' => $bd['amount'],
+                                'display_order' => $i,
+                            ]);
+                        }
+                    }
+
+                    // Create installments if allowed (single account only)
+                    if (!$isMulti && $request->boolean('allow_installments') && $request->input('number_of_installments')) {
+                        $numInstallments = $request->input('number_of_installments');
+                        $installmentType = $request->input('default_installment_type', 'Installment');
+                        $amountPerInstallment = $fee->amount / $numInstallments;
+
+                        for ($i = 1; $i <= $numInstallments; $i++) {
+                            FeeInstallment::create([
+                                'feeID' => $fee->feeID,
+                                'installment_name' => $installmentType . ' ' . $i,
+                                'installment_type' => $installmentType,
+                                'installment_number' => $i,
+                                'amount' => $amountPerInstallment,
+                                'status' => 'Active',
+                            ]);
+                        }
+                    }
+
+                    // Handle Multiple Fee Conditions if provided
+                    if (isset($feeData['conditions']) && is_array($feeData['conditions'])) {
+                        foreach ($feeData['conditions'] as $condData) {
+                            FeeCondition::create([
+                                'schoolID' => $schoolID,
+                                'feeID' => $fee->feeID,
+                                'condition_name' => $condData['name'] ?? 'Discount',
+                                'discount_amount' => $condData['amount'] ?? 0,
+                                'discount_type' => $condData['type'] ?? 'Fixed',
+                                'description' => $condData['description'] ?? null,
+                                'status' => 'Active',
+                            ]);
+                        }
+                    }
+
+                    $createdFees[] = $fee;
                 }
 
-                $fee = Fee::create([
-                    'schoolID' => $schoolID,
-                    'classID' => $request->classID,
-                    'fee_name' => $feeData['name'] ?? 'Fee',
-                    'amount' => $amount,
-                    'must_start_pay' => isset($feeData['must_start_pay']) && $feeData['must_start_pay'] == 1,
-                    'payment_deadline_amount' => $feeData['deadline_amount'] ?? null,
-                    'payment_deadline_date' => $feeData['deadline_date'] ?? null,
-                    'display_order' => $index,
-                    'duration' => $request->duration,
-                    'description' => $feeData['description'] ?? null,
-                    'sms_assignment_template' => $request->input('sms_assignment_template'),
-                    'sms_reminder_template' => $request->input('sms_reminder_template'),
-                    'status' => 'Active',
-                    'account_mode' => $isMulti ? 'multi' : 'single',
-                    'bank_account_id' => $bankAccountId,
-                    'has_breakdown' => $hasBreakdown,
-                    'allow_installments' => !$isMulti && $request->boolean('allow_installments'),
-                    'default_installment_type' => $request->input('default_installment_type'),
-                    'number_of_installments' => $request->input('number_of_installments'),
-                    'allow_partial_payment' => !$isMulti && $request->boolean('allow_partial_payment'),
-                ]);
-
-                if ($isMulti) {
-                    foreach ($breakdowns as $i => $bd) {
-                        FeeBreakdown::create([
-                            'feeID' => $fee->feeID,
-                            'item_name' => $bd['item_name'],
-                            'amount' => $bd['amount'],
-                            'display_order' => $i,
-                        ]);
-                    }
-                }
-
-                // Create installments if allowed (single account only)
-                if (!$isMulti && $request->boolean('allow_installments') && $request->input('number_of_installments')) {
-                    $numInstallments = $request->input('number_of_installments');
-                    $installmentType = $request->input('default_installment_type', 'Installment');
-                    $amountPerInstallment = $fee->amount / $numInstallments;
-
-                    for ($i = 1; $i <= $numInstallments; $i++) {
-                        FeeInstallment::create([
-                            'feeID' => $fee->feeID,
-                            'installment_name' => $installmentType . ' ' . $i,
-                            'installment_type' => $installmentType,
-                            'installment_number' => $i,
-                            'amount' => $amountPerInstallment,
-                            'status' => 'Active',
-                        ]);
-                    }
-                }
-
-                // Handle Multiple Fee Conditions if provided
-                if (isset($feeData['conditions']) && is_array($feeData['conditions'])) {
-                    foreach ($feeData['conditions'] as $condData) {
-                        FeeCondition::create([
-                            'schoolID' => $schoolID,
-                            'feeID' => $fee->feeID,
-                            'condition_name' => $condData['name'] ?? 'Discount',
-                            'discount_amount' => $condData['amount'] ?? 0,
-                            'discount_type' => $condData['type'] ?? 'Fixed',
-                            'description' => $condData['description'] ?? null,
-                            'status' => 'Active',
-                        ]);
-                    }
-                }
-
-                $createdFees[] = $fee;
+                // Trigger Billing for all students in this class
+                $this->generateBillsForClass($classID, $schoolID);
             }
-
-            // Trigger Billing for all students in this class
-            $this->generateBillsForClass($request->classID, $schoolID);
 
             DB::commit();
 
+            $message = count($createdFees) . ' Fees saved and assigned to students successfully.';
+            if ($applyAllClasses) {
+                $message = count($createdFees) . ' fees saved for ' . count($eligibleClassIDs) . ' class(es).';
+                if (!empty($skippedClasses)) {
+                    $message .= ' Skipped (already multi-account): ' . implode(', ', $skippedClasses) . '.';
+                }
+            }
+
             return response()->json([
                 'success' => true,
-                'message' => count($createdFees) . ' Fees saved and assigned to students successfully.',
+                'message' => $message,
                 'fees' => $createdFees
             ], 201);
 
@@ -1213,6 +1581,68 @@ class FeesController extends Controller
             return response()->json([
                 'success' => false,
                 'message' => 'Failed to delete fee: ' . $e->getMessage()
+            ], 500);
+        }
+    }
+
+    public function delete_service_fee_group(Request $request)
+    {
+        $userType = Session::get('user_type');
+        $schoolID = Session::get('schoolID');
+
+        if (!$userType || !$schoolID) {
+            return response()->json(['success' => false, 'message' => 'Access denied'], 403);
+        }
+
+        $feeIDs = collect(explode(',', (string) $request->input('fee_ids', '')))
+            ->map(fn ($id) => (int) trim($id))
+            ->filter()
+            ->unique()
+            ->values();
+
+        if ($feeIDs->isEmpty()) {
+            return response()->json(['success' => false, 'message' => 'No service fees selected.'], 422);
+        }
+
+        $fees = Fee::where('schoolID', $schoolID)
+            ->whereIn('feeID', $feeIDs->all())
+            ->whereNotNull('serviceID')
+            ->get();
+
+        if ($fees->isEmpty()) {
+            return response()->json(['success' => false, 'message' => 'Service fee not found.'], 404);
+        }
+
+        DB::beginTransaction();
+        try {
+            $classIDs = $fees->pluck('classID')->unique()->filter()->values();
+            $ids = $fees->pluck('feeID');
+
+            FeeAgreement::whereIn('feeID', $ids)->update(['status' => 'Inactive']);
+
+            $conditionIDs = FeeCondition::whereIn('feeID', $ids)->pluck('conditionID');
+            if ($conditionIDs->isNotEmpty()) {
+                StudentFeeCondition::whereIn('conditionID', $conditionIDs)
+                    ->update(['status' => 'Inactive']);
+            }
+
+            Fee::whereIn('feeID', $ids)->delete();
+
+            foreach ($classIDs as $classID) {
+                $this->generateBillsForClass($classID, $schoolID);
+            }
+
+            DB::commit();
+
+            return response()->json([
+                'success' => true,
+                'message' => 'Service fee deleted successfully across ' . $classIDs->count() . ' class(es).',
+            ]);
+        } catch (\Exception $e) {
+            DB::rollBack();
+            return response()->json([
+                'success' => false,
+                'message' => 'Failed to delete service fee: ' . $e->getMessage(),
             ], 500);
         }
     }
@@ -3755,6 +4185,12 @@ class FeesController extends Controller
             // Allocate payment across fees
             $this->allocatePayment($payment);
 
+            // Keep transport boarding payment status in sync with fee payments.
+            $this->syncTransportRegistrationPaymentStatus(
+                (int) $schoolID,
+                (int) $payment->studentID
+            );
+
             DB::commit();
 
             // --- SYNC TO INCOME TABLE ---
@@ -4085,6 +4521,92 @@ class FeesController extends Controller
         }
 
         return min($stored, $required);
+    }
+
+    /**
+     * After a fee payment, refresh Active transport registration payment_status
+     * using all transport-service fee payments for the student.
+     */
+    private function syncTransportRegistrationPaymentStatus(int $schoolID, int $studentID): void
+    {
+        if (!Schema::hasTable('transport_student_registrations') || !Schema::hasTable('student_fee_payments')) {
+            return;
+        }
+
+        $serviceIds = [];
+        if (Schema::hasTable('fee_services')) {
+            $serviceIds = FeeService::where('schoolID', $schoolID)
+                ->where(function ($q) {
+                    $q->where('service_type', 'transport')
+                        ->orWhereRaw('LOWER(service_key) = ?', ['transport']);
+                })
+                ->pluck('serviceID')
+                ->all();
+        }
+
+        $transportFeeIds = Fee::where('schoolID', $schoolID)
+            ->where('status', 'Active')
+            ->where(function ($q) use ($serviceIds) {
+                if (!empty($serviceIds)) {
+                    $q->whereIn('serviceID', $serviceIds);
+                }
+                $q->orWhere('fee_name', 'like', '%Transport%');
+            })
+            ->pluck('feeID')
+            ->map(fn ($id) => (int) $id)
+            ->unique()
+            ->values()
+            ->all();
+
+        if (empty($transportFeeIds)) {
+            return;
+        }
+
+        $paid = (float) StudentFeePayment::where('schoolID', $schoolID)
+            ->where('studentID', $studentID)
+            ->whereIn('feeID', $transportFeeIds)
+            ->sum('amount_paid');
+
+        $regs = TransportStudentRegistration::where('schoolID', $schoolID)
+            ->where('studentID', $studentID)
+            ->where('status', 'Active')
+            ->get();
+
+        foreach ($regs as $reg) {
+            $expected = (float) ($reg->transport_fee_amount ?? 0);
+            if ($expected <= 0) {
+                $status = 'Paid';
+            } elseif ($paid <= 0) {
+                $status = 'Unpaid';
+            } elseif ($paid + 0.009 >= $expected) {
+                $status = 'Paid';
+            } else {
+                $status = 'Partial';
+            }
+
+            $updates = [];
+            if ((string) $reg->payment_status !== $status) {
+                $updates['payment_status'] = $status;
+            }
+
+            // Prefer linking registration to a transport fee the student actually paid.
+            if ($paid > 0) {
+                $paidFeeID = StudentFeePayment::where('schoolID', $schoolID)
+                    ->where('studentID', $studentID)
+                    ->whereIn('feeID', $transportFeeIds)
+                    ->where('amount_paid', '>', 0)
+                    ->orderByDesc('amount_paid')
+                    ->orderByDesc('payment_detail_id')
+                    ->value('feeID');
+                if ($paidFeeID && (int) $reg->feeID !== (int) $paidFeeID) {
+                    $updates['feeID'] = (int) $paidFeeID;
+                }
+            }
+
+            if (!empty($updates)) {
+                $reg->update($updates);
+            }
+        }
     }
 
     /**
@@ -5006,6 +5528,7 @@ class FeesController extends Controller
                 'deadlines',
                 'feeConditions',
                 'otherFeeDetails',
+                'feeService',
             ])
             ->orderBy('display_order')
             ->get()
@@ -5013,15 +5536,22 @@ class FeesController extends Controller
                 $fee->account_display = $fee->bankAccount
                     ? $fee->bankAccount->displayLabel()
                     : null;
+                $service = $fee->feeService;
+                $fee->is_transport = $service
+                    ? ($service->service_type === 'transport'
+                        || strcasecmp((string) $service->service_key, 'transport') === 0)
+                    : false;
+                $fee->service_name = $service?->service_name;
+                $fee->service_type = $service?->service_type;
             });
-            
+
         return response()->json([
             'success' => true,
             'fees' => $fees
         ]);
     }
 
-    public function get_fee_installments($feeID)
+    public function get_fee_installments(Request $request, $feeID)
     {
         $schoolID = (int) Session::get('schoolID');
         $fee = Fee::where('schoolID', $schoolID)
@@ -5048,11 +5578,113 @@ class FeesController extends Controller
             ], 422);
         }
 
-        $installments = FeeInstallment::where('feeID', $fee->feeID)
+        $fee->loadMissing('feeService');
+        $service = $fee->feeService;
+        $isTransport = $service
+            ? ($service->service_type === 'transport'
+                || strcasecmp((string) $service->service_key, 'transport') === 0)
+            : false;
+
+        $routeID = $request->filled('transport_route_id')
+            ? (int) $request->input('transport_route_id')
+            : null;
+
+        $installmentsQuery = FeeInstallment::where('feeID', $fee->feeID)
             ->where('academic_yearID', $academicYearID)
-            ->where('status', 'Active')
+            ->where('status', 'Active');
+
+        if (Schema::hasColumn('fee_installments', 'transport_route_id')) {
+            if ($isTransport && $routeID) {
+                $installmentsQuery->where('transport_route_id', $routeID);
+            } elseif ($isTransport) {
+                // Until a route is chosen, do not mix schedules from other routes.
+                $installmentsQuery->whereNull('transport_route_id');
+            } else {
+                $installmentsQuery->whereNull('transport_route_id');
+            }
+        }
+
+        $installments = $installmentsQuery
             ->orderBy('installment_number')
-            ->get();
+            ->get()
+            ->map(function ($row) {
+                return [
+                    'installmentID' => $row->installmentID,
+                    'installment_name' => $row->installment_name,
+                    'installment_type' => $row->installment_type,
+                    'installment_number' => $row->installment_number,
+                    'amount' => (float) $row->amount,
+                    'start_date' => optional($row->start_date)->format('Y-m-d'),
+                    'end_date' => optional($row->end_date)->format('Y-m-d'),
+                    'due_date' => optional($row->due_date)->format('Y-m-d'),
+                    'transport_route_id' => $row->transport_route_id ?? null,
+                ];
+            })
+            ->values();
+
+        $year = AcademicYear::where('schoolID', $schoolID)
+            ->where('academic_yearID', $academicYearID)
+            ->first();
+
+        $terms = Term::where('schoolID', $schoolID)
+            ->where(function ($q) use ($academicYearID, $year) {
+                $q->where('academic_yearID', $academicYearID);
+                if ($year && $year->year) {
+                    $q->orWhere(function ($yearQ) use ($year) {
+                        $yearQ->whereNull('academic_yearID')->where('year', $year->year);
+                    });
+                }
+            })
+            ->orderBy('term_number')
+            ->orderBy('start_date')
+            ->get()
+            ->map(function ($term) {
+                return [
+                    'termID' => $term->termID,
+                    'term_name' => $term->term_name,
+                    'term_number' => (int) $term->term_number,
+                    'start_date' => $term->start_date ? substr((string) $term->start_date, 0, 10) : null,
+                    'end_date' => $term->end_date ? substr((string) $term->end_date, 0, 10) : null,
+                ];
+            })
+            ->values();
+
+        $routes = TransportRoute::where('schoolID', $schoolID)
+            ->where('status', 'Active')
+            ->orderBy('sort_order')
+            ->orderBy('name')
+            ->get(['id', 'name', 'code']);
+
+        $routeFees = [];
+        if ($isTransport) {
+            $structures = TransportFeeStructure::where('schoolID', $schoolID)
+                ->where('academic_yearID', $academicYearID)
+                ->where('status', 'Active')
+                ->get();
+            foreach ($structures as $row) {
+                $routeFees[$row->transport_route_id][] = [
+                    'termID' => $row->termID,
+                    'term_number' => (int) $row->term_number,
+                    'term_label' => $row->term_label,
+                    'amount' => (float) $row->amount,
+                    'start_date' => null,
+                    'end_date' => null,
+                ];
+            }
+            // Attach term dates when available
+            $termsById = $terms->keyBy('termID');
+            foreach ($routeFees as $routeId => $rows) {
+                $routeFees[$routeId] = collect($rows)->map(function ($row) use ($termsById) {
+                    $term = $row['termID'] ? $termsById->get($row['termID']) : null;
+                    if ($term) {
+                        $row['start_date'] = $term['start_date'];
+                        $row['end_date'] = $term['end_date'];
+                        $row['term_name'] = $term['term_name'];
+                    }
+                    return $row;
+                })->values()->all();
+            }
+        }
 
         return response()->json([
             'success' => true,
@@ -5062,8 +5694,16 @@ class FeesController extends Controller
                 'fee_name' => $fee->fee_name,
                 'amount' => (float) $fee->amount,
                 'account_mode' => $fee->account_mode ?? 'single',
+                'serviceID' => $fee->serviceID,
+                'is_transport' => $isTransport,
+                'service_name' => $service?->service_name,
+                'service_type' => $service?->service_type,
             ],
             'installments' => $installments,
+            'is_transport' => $isTransport,
+            'terms' => $terms,
+            'routes' => $routes,
+            'route_fees' => $routeFees,
         ]);
     }
 
@@ -5071,9 +5711,20 @@ class FeesController extends Controller
     {
         $schoolID = (int) Session::get('schoolID');
         $validator = Validator::make($request->all(), [
-            'classID' => 'required|integer',
-            'feeID' => 'required|integer',
+            'classID' => 'nullable|integer',
+            'classIDs' => 'nullable|array|min:1',
+            'classIDs.*' => 'integer',
+            'feeID' => 'nullable|integer',
+            'feeIDs' => 'nullable|array|min:1',
+            'feeIDs.*' => 'integer',
+            'transport_route_id' => 'nullable|integer',
             'installment_type' => 'required|in:Quarter,Term,Month',
+            'installments' => 'nullable|array|min:1',
+            'installments.*.installment_name' => 'required_with:installments|string|max:100',
+            'installments.*.amount' => 'required_with:installments|numeric|min:0',
+            'installments.*.start_date' => 'nullable|date',
+            'installments.*.end_date' => 'nullable|date',
+            'installments.*.termID' => 'nullable|integer',
         ]);
         if ($validator->fails()) {
             return response()->json([
@@ -5082,13 +5733,40 @@ class FeesController extends Controller
             ], 422);
         }
 
-        $classID = (int) $request->classID;
-        $fee = Fee::where('schoolID', $schoolID)
-            ->where('classID', $classID)
-            ->where('feeID', (int) $request->feeID)
-            ->where('status', 'Active')
-            ->first();
-        if (!$fee) {
+        $feeIDs = collect($request->input('feeIDs', []))
+            ->map(fn ($id) => (int) $id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        if (empty($feeIDs) && $request->filled('feeID')) {
+            $feeIDs = [(int) $request->feeID];
+        }
+        if (empty($feeIDs)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Select a fee to save installments.',
+            ], 422);
+        }
+
+        $classIDs = collect($request->input('classIDs', []))
+            ->map(fn ($id) => (int) $id)
+            ->filter()
+            ->unique()
+            ->values()
+            ->all();
+        if (empty($classIDs) && $request->filled('classID')) {
+            $classIDs = [(int) $request->classID];
+        }
+
+        $feesQuery = Fee::where('schoolID', $schoolID)
+            ->whereIn('feeID', $feeIDs)
+            ->where('status', 'Active');
+        if (!empty($classIDs)) {
+            $feesQuery->whereIn('classID', $classIDs);
+        }
+        $fees = $feesQuery->get();
+        if ($fees->isEmpty()) {
             return response()->json([
                 'success' => false,
                 'message' => 'The selected fee does not belong to this school and class.',
@@ -5102,7 +5780,9 @@ class FeesController extends Controller
                 'error_code' => 'no_academic_year',
             ], 422);
         }
-        $academicYearID = $this->resolveFeesAcademicYearID($schoolID, $classID);
+
+        $templateFee = $fees->firstWhere('feeID', (int) ($request->feeID ?: $fees->first()->feeID)) ?: $fees->first();
+        $academicYearID = $this->resolveFeesAcademicYearID($schoolID, (int) $templateFee->classID);
         if (!$academicYearID) {
             return response()->json([
                 'success' => false,
@@ -5111,45 +5791,268 @@ class FeesController extends Controller
             ], 422);
         }
 
-        $counts = ['Quarter' => 4, 'Term' => 2, 'Month' => 12];
-        $count = $counts[$request->installment_type];
-        $totalCents = (int) round(((float) $fee->amount) * 100);
-        $baseCents = intdiv($totalCents, $count);
-        $remainingCents = $totalCents - ($baseCents * $count);
+        $rows = [];
+        if ($request->filled('installments') && is_array($request->installments)) {
+            foreach ($request->installments as $index => $row) {
+                $name = trim((string) ($row['installment_name'] ?? ''));
+                $amount = (float) round((float) ($row['amount'] ?? 0));
+                $startDate = !empty($row['start_date']) ? $row['start_date'] : null;
+                $endDate = !empty($row['end_date']) ? $row['end_date'] : null;
+                if ($name === '') {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Installment #' . ($index + 1) . ' needs a name.',
+                    ], 422);
+                }
+                if ($amount < 0) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Installment #' . ($index + 1) . ' amount cannot be negative.',
+                    ], 422);
+                }
+                if ($startDate && $endDate && $startDate > $endDate) {
+                    return response()->json([
+                        'success' => false,
+                        'message' => 'Installment #' . ($index + 1) . ': From date cannot be after To date.',
+                    ], 422);
+                }
+                $rows[] = [
+                    'installment_name' => $name,
+                    'amount' => $amount,
+                    'start_date' => $startDate,
+                    'end_date' => $endDate,
+                    'termID' => !empty($row['termID']) ? (int) $row['termID'] : null,
+                ];
+            }
+        } else {
+            $counts = ['Quarter' => 4, 'Term' => 2, 'Month' => 12];
+            $count = $counts[$request->installment_type];
+            $totalAmount = (int) round((float) $templateFee->amount);
+            $base = intdiv($totalAmount, $count);
+            $remaining = $totalAmount - ($base * $count);
+            for ($i = 1; $i <= $count; $i++) {
+                $rows[] = [
+                    'installment_name' => $request->installment_type . ' ' . $i,
+                    'amount' => $base + ($i === $count ? $remaining : 0),
+                    'start_date' => null,
+                    'end_date' => null,
+                    'termID' => null,
+                ];
+            }
+        }
+
+        if (empty($rows)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Add at least one installment.',
+            ], 422);
+        }
+
+        $templateFee->loadMissing('feeService');
+        $service = $templateFee->feeService;
+        $isTransport = $service
+            ? ($service->service_type === 'transport'
+                || strcasecmp((string) $service->service_key, 'transport') === 0)
+            : false;
+
+        $rowsTotal = (int) round(array_sum(array_column($rows, 'amount')));
+        $feeTotal = (int) round((float) $templateFee->amount);
+
+        $transportRouteId = $request->filled('transport_route_id')
+            ? (int) $request->transport_route_id
+            : null;
+        $transportRoute = null;
+
+        // Transport installments are always configured per route and drive the Transport tab matrix.
+        $syncRouteStructure = $isTransport;
+
+        if ($isTransport) {
+            if (!$transportRouteId) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Select a transport route before saving installments.',
+                ], 422);
+            }
+            $transportRoute = TransportRoute::where('schoolID', $schoolID)
+                ->where('id', $transportRouteId)
+                ->where('status', 'Active')
+                ->first();
+            if (!$transportRoute) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Selected transport route was not found.',
+                ], 422);
+            }
+        }
+
+        // Fee amount may be left blank on create and filled later via installments.
+        $deriveFeeAmountFromInstallments = $feeTotal <= 0;
+        if (!$deriveFeeAmountFromInstallments && $rowsTotal !== $feeTotal) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Installment total must equal the fee total.',
+            ], 422);
+        }
+        if ($deriveFeeAmountFromInstallments && $rowsTotal <= 0) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Enter installment amounts to set the fee total.',
+            ], 422);
+        }
+
+        $amountSet = $fees->map(fn ($fee) => (int) round((float) $fee->amount))->unique();
+        if (!$isTransport && $amountSet->count() > 1) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Selected fees have different amounts across classes. Choose one class or matching fee amounts.',
+            ], 422);
+        }
+
+        $count = count($rows);
+        $year = AcademicYear::where('schoolID', $schoolID)
+            ->where('academic_yearID', $academicYearID)
+            ->first();
+        $terms = Term::where('schoolID', $schoolID)
+            ->where(function ($q) use ($academicYearID, $year) {
+                $q->where('academic_yearID', $academicYearID);
+                if ($year && $year->year) {
+                    $q->orWhere(function ($yearQ) use ($year) {
+                        $yearQ->whereNull('academic_yearID')->where('year', $year->year);
+                    });
+                }
+            })
+            ->orderBy('term_number')
+            ->orderBy('start_date')
+            ->get()
+            ->keyBy('termID');
 
         DB::beginTransaction();
         try {
-            FeeInstallment::where('feeID', $fee->feeID)
-                ->where('academic_yearID', $academicYearID)
-                ->delete();
+            $createdForTemplate = [];
+            $updatedFees = 0;
 
-            $created = [];
-            for ($i = 1; $i <= $count; $i++) {
-                $amountCents = $baseCents + ($i === $count ? $remainingCents : 0);
-                $created[] = FeeInstallment::create([
-                    'feeID' => $fee->feeID,
-                    'academic_yearID' => $academicYearID,
-                    'installment_name' => $request->installment_type . ' ' . $i,
-                    'installment_type' => $request->installment_type,
-                    'installment_number' => $i,
-                    'amount' => $amountCents / 100,
-                    'status' => 'Active',
-                ]);
+            $hasRouteColumn = Schema::hasColumn('fee_installments', 'transport_route_id');
+
+            foreach ($fees as $fee) {
+                $deleteQuery = FeeInstallment::where('feeID', $fee->feeID)
+                    ->where('academic_yearID', $academicYearID);
+                if ($hasRouteColumn) {
+                    if ($isTransport && $transportRouteId) {
+                        $deleteQuery->where('transport_route_id', $transportRouteId);
+                    } else {
+                        $deleteQuery->whereNull('transport_route_id');
+                    }
+                }
+                $deleteQuery->delete();
+
+                $created = [];
+                foreach ($rows as $i => $row) {
+                    $payload = [
+                        'feeID' => $fee->feeID,
+                        'academic_yearID' => $academicYearID,
+                        'installment_name' => $row['installment_name'],
+                        'installment_type' => $request->installment_type,
+                        'installment_number' => $i + 1,
+                        'amount' => $row['amount'],
+                        'start_date' => $row['start_date'],
+                        'end_date' => $row['end_date'],
+                        // Keep due_date aligned with end date for older consumers.
+                        'due_date' => $row['end_date'],
+                        'status' => 'Active',
+                    ];
+                    if ($hasRouteColumn) {
+                        $payload['transport_route_id'] = $isTransport ? $transportRouteId : null;
+                    }
+                    $created[] = FeeInstallment::create($payload);
+                }
+
+                $feeUpdate = [
+                    'allow_installments' => true,
+                    'default_installment_type' => $request->installment_type,
+                    'number_of_installments' => $count,
+                    'allow_partial_payment' => true,
+                ];
+                if ($deriveFeeAmountFromInstallments) {
+                    $feeUpdate['amount'] = $rowsTotal;
+                }
+                $fee->update($feeUpdate);
+                $updatedFees++;
+
+                if ((int) $fee->feeID === (int) $templateFee->feeID) {
+                    $createdForTemplate = $created;
+                }
             }
 
-            $fee->update([
-                'allow_installments' => true,
-                'default_installment_type' => $request->installment_type,
-                'number_of_installments' => $count,
-                'allow_partial_payment' => true,
-            ]);
+            if ($syncRouteStructure && $transportRoute) {
+                foreach ($rows as $i => $row) {
+                    $term = null;
+                    if (!empty($row['termID']) && $terms->has($row['termID'])) {
+                        $term = $terms->get($row['termID']);
+                    }
+                    if (!$term) {
+                        $term = $terms->first(function ($t) use ($row, $i) {
+                            return strcasecmp((string) $t->term_name, (string) $row['installment_name']) === 0
+                                || (int) $t->term_number === ($i + 1);
+                        });
+                    }
+                    if (!$term) {
+                        continue;
+                    }
+
+                    $periodLabel = '';
+                    try {
+                        $periodLabel = Carbon::parse($term->start_date)->format('M Y')
+                            . ' – '
+                            . Carbon::parse($term->end_date)->format('M Y');
+                    } catch (\Throwable $e) {
+                        $periodLabel = trim((string) $term->start_date) . ' – ' . trim((string) $term->end_date);
+                    }
+
+                    TransportFeeStructure::updateOrCreate(
+                        [
+                            'schoolID' => $schoolID,
+                            'academic_yearID' => $academicYearID,
+                            'transport_route_id' => $transportRoute->id,
+                            'termID' => $term->termID,
+                        ],
+                        [
+                            'term_number' => (int) $term->term_number,
+                            'term_label' => $term->term_name,
+                            'period_label' => $periodLabel,
+                            'amount' => $row['amount'],
+                            'currency' => 'TZS',
+                            'status' => 'Active',
+                        ]
+                    );
+                }
+            }
+
             DB::commit();
+
+            $classLabel = $fees->count() === 1 ? '1 class' : $fees->count() . ' classes';
+            $message = "{$count} {$request->installment_type} installments saved for {$classLabel}.";
+            if ($isTransport && $transportRoute) {
+                $message = "Route \"{$transportRoute->name}\" fee structure saved ({$count} terms) for {$classLabel}.";
+            }
 
             return response()->json([
                 'success' => true,
-                'message' => "{$count} {$request->installment_type} installments saved for the selected academic year.",
+                'message' => $message,
                 'academic_year_id' => $academicYearID,
-                'installments' => $created,
+                'updated_fees' => $updatedFees,
+                'transport_route_id' => $transportRoute?->id,
+                'installments' => collect($createdForTemplate)->map(function ($row) {
+                    return [
+                        'installmentID' => $row->installmentID,
+                        'installment_name' => $row->installment_name,
+                        'installment_type' => $row->installment_type,
+                        'installment_number' => $row->installment_number,
+                        'amount' => (float) $row->amount,
+                        'start_date' => optional($row->start_date)->format('Y-m-d'),
+                        'end_date' => optional($row->end_date)->format('Y-m-d'),
+                        'due_date' => optional($row->due_date)->format('Y-m-d'),
+                    ];
+                })->values(),
             ]);
         } catch (\Throwable $e) {
             DB::rollBack();

@@ -1,0 +1,17 @@
+{
+    "schoolID": 18,
+    "teacherID": 10001,
+    "teacher_name": "Asha Mwangi",
+    "examID": 166,
+    "exam_name": "Form One Terminal Demo 2026",
+    "academic_yearID": 26,
+    "year": 2026,
+    "term": "second_term",
+    "enter_result": 1,
+    "subjects": 12,
+    "created_papers": 12,
+    "updated_papers": 0,
+    "created_questions": 72,
+    "assignments": 4,
+    "note": "No student marks seeded \u2014 use Add Results in teacher app"
+}

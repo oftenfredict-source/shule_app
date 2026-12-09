@@ -567,7 +567,7 @@ class AttendanceSmsService
             $query->whereIn('studentID', $enrolledIds);
         }
 
-        return $query->orderBy('first_name')->get()->map(function (Student $student) use ($schoolID, $schedule, $periodKey, $reference) {
+        return $query->orderBy('first_name')->get()->map(function (Student $student) use ($schoolID, $schedule, $periodKey, $reference, $subclassID) {
             $phone = $this->resolveParentPhone($student);
             $name = trim(implode(' ', array_filter([
                 $student->first_name,
@@ -577,14 +577,34 @@ class AttendanceSmsService
             $alreadySent = $this->alreadySent($schoolID, $student->studentID, $schedule, $periodKey);
             $preview = $this->buildMessage($schoolID, $student, $schedule, $reference);
 
+            $resolvedSubclassID = $student->subclassID ?: $subclassID;
+            $classLabel = $student->subclass?->class
+                ? trim($student->subclass->class->class_name . ' ' . ($student->subclass->subclass_name ?? ''))
+                : '';
+
+            // Enrollment-first: students.subclassID is often null — resolve from active enrollment.
+            if ($classLabel === '') {
+                $placement = DB::table('student_enrollments as e')
+                    ->join('subclasses as sc', 'sc.subclassID', '=', 'e.subclassID')
+                    ->join('classes as c', 'c.classID', '=', 'sc.classID')
+                    ->where('e.studentID', $student->studentID)
+                    ->where('e.status', 'Active')
+                    ->when($subclassID, fn ($q) => $q->where('e.subclassID', $subclassID))
+                    ->orderByDesc('e.enrollmentID')
+                    ->select('e.subclassID', 'c.class_name', 'sc.subclass_name')
+                    ->first();
+                if ($placement) {
+                    $resolvedSubclassID = $placement->subclassID;
+                    $classLabel = trim($placement->class_name . ' ' . ($placement->subclass_name ?? ''));
+                }
+            }
+
             return [
                 'studentID' => $student->studentID,
                 'studentName' => $name,
                 'parentPhone' => $phone,
-                'subclassID' => $student->subclassID,
-                'classLabel' => $student->subclass?->class
-                    ? trim($student->subclass->class->class_name . ' ' . ($student->subclass->subclass_name ?? ''))
-                    : '',
+                'subclassID' => $resolvedSubclassID,
+                'classLabel' => $classLabel,
                 'already_sent' => $alreadySent,
                 'preview' => strlen($preview) > 120 ? substr($preview, 0, 117) . '...' : $preview,
             ];

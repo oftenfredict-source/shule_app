@@ -1530,7 +1530,10 @@ html[data-sx-theme="dark"] .footer-area {
                                 <li><a href="{{ route('taskManagement') }}" class="nav-link"><i class="fa fa-tasks"></i> Tasks</a></li>
                                 <li><a href="{{ route('fingerprint_device_settings') }}" class="nav-link"><i class="fa fa-id-card"></i> Fingerprint</a></li>
                                 <li><a href="{{ route('manage_accomodation') }}" class="nav-link"><i class="fa fa-bed"></i> Hostel</a></li>
-                                <li><a href="{{ route('admin.transport.setup') }}" class="nav-link"><i class="fa fa-bus"></i> Transport</a></li>
+                                <li><a href="{{ route('admin.transport.setup') }}" class="nav-link"><i class="fa fa-bus"></i> Transport Setup</a></li>
+                                <li><a href="{{ route('admin.transport.students') }}" class="nav-link"><i class="fa fa-id-card"></i> Transport Students</a></li>
+                                <li><a href="{{ route('admin.transport.boarding') }}" class="nav-link"><i class="fa fa-bus"></i> Transport Boarding</a></li>
+                                <li><a href="{{ route('admin.transport.reports') }}" class="nav-link"><i class="fa fa-bar-chart"></i> Transport Reports</a></li>
                                 <li><a href="{{ route('sms_notification') }}" class="nav-link"><i class="fa fa-bell"></i> SMS Information</a></li>
                                 @if(\App\Models\School::where('schoolID', Session::get('schoolID'))->value('student_portal_enabled'))
                                 <li><a href="{{ route('student_portal.materials') }}" class="nav-link"><i class="fa fa-graduation-cap"></i> Learning Portal</a></li>

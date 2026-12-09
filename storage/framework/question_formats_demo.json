@@ -1,0 +1,48 @@
+{
+    "schoolID": 18,
+    "teacherID": 10001,
+    "examID": 165,
+    "exam_name": "Form One Midterm Demo 2026",
+    "subjects": 12,
+    "created_papers": 12,
+    "updated_papers": 0,
+    "created_questions": 72,
+    "format": [
+        {
+            "question_number": 1,
+            "question_description": "Multiple Choice",
+            "marks": 10,
+            "is_optional": 0
+        },
+        {
+            "question_number": 2,
+            "question_description": "Matching Items",
+            "marks": 10,
+            "is_optional": 0
+        },
+        {
+            "question_number": 3,
+            "question_description": "Short Answers",
+            "marks": 15,
+            "is_optional": 0
+        },
+        {
+            "question_number": 4,
+            "question_description": "Structured Questions",
+            "marks": 20,
+            "is_optional": 0
+        },
+        {
+            "question_number": 5,
+            "question_description": "Essay \/ Extended Response",
+            "marks": 25,
+            "is_optional": 0
+        },
+        {
+            "question_number": 6,
+            "question_description": "Application \/ Problem Solving",
+            "marks": 20,
+            "is_optional": 0
+        }
+    ]
+}
