@@ -1,6 +1,7 @@
     const canCreate = {!! !empty($canCreate) ? 'true' : 'false' !!};
     const canUpdate = {!! !empty($canUpdate) ? 'true' : 'false' !!};
     const canDelete = {!! !empty($canDelete) ? 'true' : 'false' !!};
+    const fingerprintEnabled = {!! !empty($fingerprintEnabled) ? 'true' : 'false' !!};
     let notEnrolledSelectedIds = new Set();
 
     // Ensure $ is bound to jQuery and detect if select2 is available
@@ -270,12 +271,14 @@
             }
 
             if (status === 'Active') {
-                if (!student.fingerprint_id) {
-                    items += '<a href="#" class="dropdown-item send-student-to-fingerprint-btn" data-student-id="' + student.studentID + '" data-student-name="' + escapeHtmlStudent(student.first_name || student.full_name || '') + '" data-fingerprint-id="' + (student.fingerprint_id || '') + '">' +
-                        '<i class="bi bi-fingerprint text-success"></i> Send to Fingerprint</a>';
-                } else if (!student.sent_to_device) {
-                    items += '<button type="button" class="dropdown-item register-student-to-device-btn" data-student-id="' + student.studentID + '" data-student-name="' + escapeHtmlStudent(student.first_name || student.full_name || '') + '" data-fingerprint-id="' + (student.fingerprint_id || '') + '">' +
-                        '<i class="bi bi-device-hdd text-success"></i> Register to Device</button>';
+                if (fingerprintEnabled) {
+                    if (!student.fingerprint_id) {
+                        items += '<a href="#" class="dropdown-item send-student-to-fingerprint-btn" data-student-id="' + student.studentID + '" data-student-name="' + escapeHtmlStudent(student.first_name || student.full_name || '') + '" data-fingerprint-id="' + (student.fingerprint_id || '') + '">' +
+                            '<i class="bi bi-fingerprint text-success"></i> Send to Fingerprint</a>';
+                    } else if (!student.sent_to_device) {
+                        items += '<button type="button" class="dropdown-item register-student-to-device-btn" data-student-id="' + student.studentID + '" data-student-name="' + escapeHtmlStudent(student.first_name || student.full_name || '') + '" data-fingerprint-id="' + (student.fingerprint_id || '') + '">' +
+                            '<i class="bi bi-device-hdd text-success"></i> Register to Device</button>';
+                    }
                 }
                 items += '<button type="button" class="dropdown-item generate-id-btn" data-student-id="' + student.studentID + '">' +
                     '<i class="bi bi-card-text text-primary"></i> Generate ID Card</button>';
@@ -446,18 +449,6 @@
                         }
                     },
                     {
-                        data: 'promotion_status',
-                        orderable: false,
-                        render: function (data, type, row) {
-                            var promo = data || null;
-                            if (!promo) {
-                                return '<span class="text-muted">-</span>';
-                            }
-                            return '<span class="enrollment-status-pill ' + promotionStatusBadgeClass(promo) + '" title="' + escapeHtmlStudent(promotionStatusLabel(promo)) + '">' +
-                                escapeHtmlStudent(promotionStatusLabel(promo)) + '</span>';
-                        }
-                    },
-                    {
                         data: 'gender',
                         render: function (data) {
                             return escapeHtmlStudent(data || '-');
@@ -468,16 +459,20 @@
                         render: function (data) {
                             return escapeHtmlStudent(data || '-');
                         }
-                    },
-                    {
-                        data: 'fingerprint_id',
-                        orderable: false,
-                        render: function (data) {
-                            return data
-                                ? '<span class="badge sx-fp-badge"><i class="bi bi-fingerprint"></i> ' + escapeHtmlStudent(data) + '</span>'
-                                : '<span class="badge" style="background:#f5f5f5;color:#666;border:1px solid #ccc;">No ID</span>';
-                        }
-                    },
+                    }
+            );
+            if (fingerprintEnabled) {
+                dtColumns.push({
+                    data: 'fingerprint_id',
+                    orderable: false,
+                    render: function (data) {
+                        return data
+                            ? '<span class="badge sx-fp-badge"><i class="bi bi-fingerprint"></i> ' + escapeHtmlStudent(data) + '</span>'
+                            : '<span class="badge" style="background:#f5f5f5;color:#666;border:1px solid #ccc;">No ID</span>';
+                    }
+                });
+            }
+            dtColumns.push(
                     {
                         data: null,
                         orderable: false,
@@ -628,7 +623,7 @@
                             '<p><strong>Admission:</strong> ' + escapeHtmlStudent(student.admission_number || '-') + '</p>' +
                             '<p><strong>Gender:</strong> ' + escapeHtmlStudent(student.gender || '-') + '</p>' +
                             '<p><strong>Parent:</strong> ' + escapeHtmlStudent(student.parent_name || '-') + '</p>' +
-                            '<p><strong>Fingerprint:</strong> ' + fingerprintIdHtml + '</p>' +
+                            (fingerprintEnabled ? ('<p><strong>Fingerprint:</strong> ' + fingerprintIdHtml + '</p>') : '') +
                         '</div>' +
                     '</div>' +
                 '</div>' +
@@ -4659,20 +4654,27 @@ Would you like to try direct registration anyway, or use the manual method?`;
                     let parentPhone = extractText(rowData[4] || '');
                     let fingerprintId = extractText(rowData[5] || '');
 
-                    tableRows.push([
+                    var pdfRow = [
                         index + 1,
                         admissionNumber || 'N/A',
                         fullName || 'N/A',
                         className || 'N/A',
                         genderVal || 'N/A',
-                        parentPhone || 'N/A',
-                        fingerprintId || 'N/A'
-                    ]);
+                        parentPhone || 'N/A'
+                    ];
+                    if (fingerprintEnabled) {
+                        pdfRow.push(fingerprintId || 'N/A');
+                    }
+                    tableRows.push(pdfRow);
                 });
 
                 // Add table using autoTable
+                var pdfHead = ['#', 'Admission No', 'Full Name', 'Class', 'Gender', 'Parent Phone'];
+                if (fingerprintEnabled) {
+                    pdfHead.push('Fingerprint ID');
+                }
                 doc.autoTable({
-                    head: [['#', 'Admission No', 'Full Name', 'Class', 'Gender', 'Parent Phone', 'Fingerprint ID']],
+                    head: [pdfHead],
                     body: tableRows,
                     startY: yPos,
                     theme: 'grid',

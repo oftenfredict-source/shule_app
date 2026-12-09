@@ -960,13 +960,16 @@
 
                 if ($navSchoolID) {
                     $baseAlerts = \App\Models\SystemAlert::where('schoolID', $navSchoolID)
-                        ->where('target_user_type', 'Staff')
+                        ->where(function ($q) {
+                            $q->where('target_user_type', 'Staff')
+                              ->orWhere('target_user_type', 'All');
+                        })
                         ->where('is_active', 1)
                         ->orderBy('id', 'desc')
                         ->get();
 
                     $systemAlerts = $baseAlerts->filter(function ($a) use ($navProfessionId) {
-                        if ($a->applies_to_all)
+                        if ($a->target_user_type === 'All' || $a->applies_to_all)
                             return true;
                         if (!$navProfessionId)
                             return false;

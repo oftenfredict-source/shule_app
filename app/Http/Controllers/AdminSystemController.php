@@ -126,6 +126,7 @@ class AdminSystemController extends Controller
 
         $validator = Validator::make($request->all(), [
             'student_portal_enabled' => 'nullable|boolean',
+            'fingerprint_enabled' => 'nullable|boolean',
             'two_factor_enabled' => 'nullable|boolean',
             'notify_new_tickets' => 'nullable|boolean',
             'notify_failed_logins' => 'nullable|boolean',
@@ -138,6 +139,9 @@ class AdminSystemController extends Controller
         }
 
         $school->student_portal_enabled = $request->boolean('student_portal_enabled');
+        if (\Illuminate\Support\Facades\Schema::hasColumn('schools', 'fingerprint_enabled')) {
+            $school->fingerprint_enabled = $request->boolean('fingerprint_enabled');
+        }
         $school->two_factor_enabled = $request->boolean('two_factor_enabled') ? 1 : 0;
         $school->save();
 

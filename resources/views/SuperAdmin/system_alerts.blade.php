@@ -814,7 +814,7 @@
                     <select id="targetUserType" class="form-select">
                         <option value="">{{ __('superadmin.system_alerts.select_category') }}</option>
                         @foreach($userTypes as $ut)
-                            <option value="{{ $ut }}">{{ $ut }}</option>
+                            <option value="{{ $ut }}">{{ $ut === 'All' ? 'All (everyone)' : $ut }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -982,7 +982,9 @@ $(document).ready(function() {
 
     function getTargetSelectionPayload() {
         const userType = $('#targetUserType').val();
-        if (userType === 'Admin' || userType === 'parent') return { applies_to_all: 1, target_role_id: null, target_profession_id: null };
+        if (userType === 'All' || userType === 'Admin' || userType === 'parent') {
+            return { applies_to_all: 1, target_role_id: null, target_profession_id: null };
+        }
         const targetVal = $('#targetFilter').val();
         const appliesToAll = (targetVal === '__all__');
         return { applies_to_all: appliesToAll ? 1 : 0, target_role_id: (userType === 'Teacher' && !appliesToAll) ? targetVal : null, target_profession_id: (userType === 'Staff' && !appliesToAll) ? targetVal : null };
@@ -991,7 +993,7 @@ $(document).ready(function() {
     async function loadOptions() {
         const schoolID = $('#schoolID').val(); const userType = $('#targetUserType').val();
         $('#targetFilterWrap').hide(); $('#targetFilter').empty(); currentOptions = [];
-        if (!schoolID || !userType || userType === 'Admin' || userType === 'parent') return;
+        if (!schoolID || !userType || userType === 'All' || userType === 'Admin' || userType === 'parent') return;
         try {
             const res = await $.ajax({ url: @json(route('superadmin.system_alerts.options')), type: 'GET', data: { schoolID, user_type: userType } });
             if (!res.success) return;
@@ -1004,6 +1006,9 @@ $(document).ready(function() {
     }
 
     function renderTargetText(a) {
+        if (a.target_user_type === 'All') {
+            return '<span class="sx-badge is-all">ALL USERS</span>';
+        }
         if (a.applies_to_all || a.target_user_type === 'Admin' || a.target_user_type === 'parent') {
             return '<span class="sx-badge is-all">' + safeText(SX.js.badge_all_type).replace(':type', safeText(a.target_user_type).toUpperCase()) + '</span>';
         }

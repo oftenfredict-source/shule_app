@@ -1651,6 +1651,8 @@
             </div>
           @endif
 
+          @include('includes.system_alerts_banner', ['systemAlertUserType' => 'parent'])
+
           @yield('content')
 
           <footer class="sx-sa-footer">

@@ -2157,8 +2157,10 @@ class ManageStudentController extends Controller
         $hasALevel = false;
         $oLevelAcademicYears = $academicYears;
         $aLevelAcademicYears = collect();
+        $fingerprintEnabled = false;
         if ($schoolID) {
             $school = School::find($schoolID);
+            $fingerprintEnabled = $school ? $school->isFingerprintEnabled() : false;
             if ($school && ($school->school_type ?? 'Secondary') === 'Secondary') {
                 $hasALevel = $classes->contains(function ($c) {
                     $n = strtolower(preg_replace('/[\s\-]+/', '_', trim((string) $c->class_name)));
@@ -2181,7 +2183,8 @@ class ManageStudentController extends Controller
             'academicYears',
             'hasALevel',
             'oLevelAcademicYears',
-            'aLevelAcademicYears'
+            'aLevelAcademicYears',
+            'fingerprintEnabled'
         ));
     }
 
@@ -2207,6 +2210,7 @@ class ManageStudentController extends Controller
         $academicYears = collect();
         $oLevelAcademicYears = collect();
         $aLevelAcademicYears = collect();
+        $fingerprintEnabled = false;
         if ($schoolID) {
             $classes = ClassModel::where('schoolID', $schoolID)->where('status', 'Active')->get();
             $academicYears = AcademicYear::where('schoolID', $schoolID)
@@ -2216,6 +2220,7 @@ class ManageStudentController extends Controller
                 ->get();
             $oLevelAcademicYears = $academicYears;
             $school = School::find($schoolID);
+            $fingerprintEnabled = $school ? $school->isFingerprintEnabled() : false;
             if ($school && ($school->school_type ?? 'Secondary') === 'Secondary') {
                 $hasALevel = $classes->contains(function ($c) {
                     $n = strtolower(preg_replace('/[\s\-]+/', '_', trim((string) $c->class_name)));
@@ -2238,7 +2243,8 @@ class ManageStudentController extends Controller
             'hasALevel',
             'academicYears',
             'oLevelAcademicYears',
-            'aLevelAcademicYears'
+            'aLevelAcademicYears',
+            'fingerprintEnabled'
         ))->render();
 
         return response($js, 200)

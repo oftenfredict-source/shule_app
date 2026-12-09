@@ -2294,10 +2294,11 @@
                                     <th>Full Name</th>
                                     <th>Class</th>
                                     <th>Enrollment</th>
-                                    <th>Promotion</th>
                                     <th>Gender</th>
                                     <th>Parent</th>
+                                    @if(!empty($fingerprintEnabled))
                                     <th>Fingerprint</th>
+                                    @endif
                                     <th class="student-actions-cell" style="width:110px;">Actions</th>
                                 </tr>
                             </thead>

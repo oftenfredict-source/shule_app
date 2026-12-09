@@ -44,6 +44,7 @@ class School extends Model
         'sms_enabled',
         'sms_yearly_quota',
         'student_portal_enabled',
+        'fingerprint_enabled',
         'login_status',
         'suspension_reason',
     ];
@@ -53,6 +54,7 @@ class School extends Model
         'enable_social_media' => 'boolean',
         'sms_enabled' => 'boolean',
         'student_portal_enabled' => 'boolean',
+        'fingerprint_enabled' => 'boolean',
         'social_media' => 'array',
         // sms_yearly_quota: leave uncast so DB null stays null (unlimited).
     ];
@@ -115,6 +117,19 @@ class School extends Model
     public function isStudentPortalEnabled(): bool
     {
         return (bool) $this->student_portal_enabled;
+    }
+
+    /**
+     * Whether fingerprint attendance / device features are enabled for this school.
+     * Defaults to false when the column is missing (pre-migration safety).
+     */
+    public function isFingerprintEnabled(): bool
+    {
+        if (!\Illuminate\Support\Facades\Schema::hasColumn($this->getTable(), 'fingerprint_enabled')) {
+            return false;
+        }
+
+        return (bool) $this->fingerprint_enabled;
     }
 
     public function subscriptionContracts()

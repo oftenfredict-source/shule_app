@@ -2435,6 +2435,8 @@
             </div>
           @endif
 
+          @include('includes.system_alerts_banner', ['systemAlertUserType' => 'Admin'])
+
           @yield('content')
 
           <footer class="sx-sa-footer">

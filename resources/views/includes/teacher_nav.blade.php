@@ -1820,13 +1820,16 @@ html[data-sx-theme="dark"] #header .admin-header-brand img {
 
                 if ($navSchoolID) {
                     $baseAlerts = \App\Models\SystemAlert::where('schoolID', $navSchoolID)
-                        ->where('target_user_type', 'Teacher')
+                        ->where(function ($q) {
+                            $q->where('target_user_type', 'Teacher')
+                              ->orWhere('target_user_type', 'All');
+                        })
                         ->where('is_active', 1)
                         ->orderBy('id', 'desc')
                         ->get();
 
                     $systemAlerts = $baseAlerts->filter(function ($a) use ($navRoleId) {
-                        if ($a->applies_to_all) return true;
+                        if ($a->target_user_type === 'All' || $a->applies_to_all) return true;
                         if (!$navRoleId) return false;
                         return (int) $a->target_role_id === (int) $navRoleId;
                     })->values();

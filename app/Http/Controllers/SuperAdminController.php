@@ -669,7 +669,7 @@ class SuperAdminController extends Controller
         }
 
         $schools = School::orderBy('school_name', 'asc')->get(['schoolID', 'school_name', 'school_logo', 'registration_number']);
-        $userTypes = ['Admin', 'Teacher', 'Staff', 'parent'];
+        $userTypes = ['All', 'Admin', 'Teacher', 'Staff', 'parent'];
 
         return view('SuperAdmin.system_alerts', compact('schools', 'userTypes'));
     }
@@ -683,7 +683,7 @@ class SuperAdminController extends Controller
         try {
             $validator = Validator::make($request->all(), [
                 'schoolID' => 'required|integer|exists:schools,schoolID',
-                'user_type' => 'required|string|in:Admin,Teacher,Staff,parent',
+                'user_type' => 'required|string|in:All,Admin,Teacher,Staff,parent',
             ]);
 
             if ($validator->fails()) {
@@ -692,6 +692,10 @@ class SuperAdminController extends Controller
 
             $schoolID = (int) $request->schoolID;
             $userType = $request->user_type;
+
+            if ($userType === 'All') {
+                return response()->json(['success' => true, 'options' => []]);
+            }
 
             if ($userType === 'Teacher') {
                 $roles = Role::where('schoolID', $schoolID)
@@ -743,7 +747,7 @@ class SuperAdminController extends Controller
         try {
             $validator = Validator::make($request->all(), [
                 'schoolID' => 'required|integer|exists:schools,schoolID',
-                'user_type' => 'required|string|in:Admin,Teacher,Staff,parent',
+                'user_type' => 'required|string|in:All,Admin,Teacher,Staff,parent',
             ]);
 
             if ($validator->fails()) {
@@ -778,7 +782,7 @@ class SuperAdminController extends Controller
 
         $validator = Validator::make($request->all(), [
             'schoolID' => 'required|integer|exists:schools,schoolID',
-            'target_user_type' => 'required|string|in:Admin,Teacher,Staff,parent',
+            'target_user_type' => 'required|string|in:All,Admin,Teacher,Staff,parent',
             'applies_to_all' => 'nullable|boolean',
             'target_role_id' => 'nullable|integer',
             'target_profession_id' => 'nullable|integer',
@@ -805,7 +809,7 @@ class SuperAdminController extends Controller
         $data['is_active'] = (bool) ($request->input('is_active', true));
         $data['created_by'] = Session::get('userID');
 
-        if (in_array($data['target_user_type'], ['Admin', 'parent'], true)) {
+        if (in_array($data['target_user_type'], ['All', 'Admin', 'parent'], true)) {
             $data['applies_to_all'] = true;
             $data['target_role_id'] = null;
             $data['target_profession_id'] = null;
@@ -844,7 +848,7 @@ class SuperAdminController extends Controller
         $validator = Validator::make($request->all(), [
             'id' => 'required|integer|exists:system_alerts,id',
             'schoolID' => 'required|integer|exists:schools,schoolID',
-            'target_user_type' => 'required|string|in:Admin,Teacher,Staff,parent',
+            'target_user_type' => 'required|string|in:All,Admin,Teacher,Staff,parent',
             'applies_to_all' => 'nullable|boolean',
             'target_role_id' => 'nullable|integer',
             'target_profession_id' => 'nullable|integer',
@@ -870,7 +874,7 @@ class SuperAdminController extends Controller
         $data['font_size'] = $request->input('font_size');
         $data['is_active'] = (bool) ($request->input('is_active', true));
 
-        if (in_array($data['target_user_type'], ['Admin', 'parent'], true)) {
+        if (in_array($data['target_user_type'], ['All', 'Admin', 'parent'], true)) {
             $data['applies_to_all'] = true;
             $data['target_role_id'] = null;
             $data['target_profession_id'] = null;

@@ -70,6 +70,13 @@
                 </div>
                 <div class="sx-sys-switch-row">
                     <div class="form-check form-switch mb-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="fingerprint_enabled" name="fingerprint_enabled" value="1" {{ !empty($school->fingerprint_enabled) ? 'checked' : '' }}>
+                        <label class="form-check-label" for="fingerprint_enabled"><strong>Fingerprint Attendance</strong></label>
+                    </div>
+                    <div class="sx-sys-muted small mt-1">Show fingerprint column and device registration actions on Students List when this school uses biometric devices.</div>
+                </div>
+                <div class="sx-sys-switch-row">
+                    <div class="form-check form-switch mb-0">
                         <input class="form-check-input" type="checkbox" role="switch" id="two_factor_enabled" name="two_factor_enabled" value="1" {{ $school->two_factor_enabled ? 'checked' : '' }}>
                         <label class="form-check-label" for="two_factor_enabled"><strong>Two-Factor Authentication (OTP)</strong></label>
                     </div>

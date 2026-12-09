@@ -2128,6 +2128,8 @@
             </div>
           @endif
 
+          @include('includes.system_alerts_banner', ['systemAlertUserType' => $isStaffPortal ? 'Staff' : 'Teacher'])
+
           @yield('content')
 
           <footer class="sx-sa-footer">

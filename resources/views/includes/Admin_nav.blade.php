@@ -2317,7 +2317,10 @@ html[data-sx-theme="dark"] .footer-area {
                 $navSchoolID = \Illuminate\Support\Facades\Session::get('schoolID');
                 if ($navSchoolID) {
                     $systemAlerts = \App\Models\SystemAlert::where('schoolID', $navSchoolID)
-                        ->where('target_user_type', 'Admin')
+                        ->where(function ($q) {
+                            $q->where('target_user_type', 'Admin')
+                              ->orWhere('target_user_type', 'All');
+                        })
                         ->where('is_active', 1)
                         ->orderBy('id', 'desc')
                         ->get();

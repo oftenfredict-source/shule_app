@@ -459,7 +459,10 @@
                 $navSchoolID = \Illuminate\Support\Facades\Session::get('schoolID');
                 if ($navSchoolID) {
                     $systemAlerts = \App\Models\SystemAlert::where('schoolID', $navSchoolID)
-                        ->where('target_user_type', 'parent')
+                        ->where(function ($q) {
+                            $q->where('target_user_type', 'parent')
+                              ->orWhere('target_user_type', 'All');
+                        })
                         ->where('is_active', 1)
                         ->orderBy('id', 'desc')
                         ->get();
