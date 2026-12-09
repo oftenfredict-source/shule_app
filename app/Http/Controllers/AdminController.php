@@ -5542,8 +5542,41 @@ class AdminController extends Controller
             "School";
         Session::put("visitors_last_seen", now()->toDateTimeString());
 
+        $visitOffices = app(\App\Services\SchoolVisitorOfficeService::class)
+            ->buildOffices($schoolID);
+
         return view("Admin.manage_school_visitors", [
             "schoolName" => $schoolName,
+            "visitOffices" => $visitOffices,
+        ]);
+    }
+
+    public function schoolVisitorHosts(Request $request)
+    {
+        $user = Session::get("user_type");
+        $schoolID = Session::get("schoolID");
+        if (
+            !$user ||
+            !in_array($user, ["Admin", "Staff", "Teacher"]) ||
+            !$schoolID
+        ) {
+            return response()->json(
+                ["success" => false, "message" => "Unauthorized access"],
+                403,
+            );
+        }
+
+        $svc = app(\App\Services\SchoolVisitorOfficeService::class);
+        $people = $svc->listHosts(
+            $schoolID,
+            (string) $request->query("type", ""),
+            (string) $request->query("office", ""),
+            (string) $request->query("q", ""),
+        );
+
+        return response()->json([
+            "success" => true,
+            "data" => $people,
         ]);
     }
 
@@ -5931,6 +5964,8 @@ class AdminController extends Controller
         $occupations = $request->input("occupation", []);
         $reasons = $request->input("reason", []);
         $offices = $request->input("office_visited", []);
+        $hostTypes = $request->input("host_type", []);
+        $hostIds = $request->input("host_id", []);
         $signatures = $request->input("signature", []);
 
         $today = Carbon::today()->toDateString();
@@ -5938,12 +5973,31 @@ class AdminController extends Controller
         $rows = [];
         $hasOffice = Schema::hasColumn("school_visitors", "office_visited");
         $hasSignedIn = Schema::hasColumn("school_visitors", "signed_in_at");
+        $hasHostType = Schema::hasColumn("school_visitors", "host_type");
+        $hasHostId = Schema::hasColumn("school_visitors", "host_id");
+        $hasHostName = Schema::hasColumn("school_visitors", "host_name");
+        $hasHostPhone = Schema::hasColumn("school_visitors", "host_phone");
+        $officeSvc = app(\App\Services\SchoolVisitorOfficeService::class);
 
         foreach ($names as $index => $name) {
             $trimmed = trim((string) $name);
             if ($trimmed === "") {
                 continue;
             }
+
+            $officeLabel = isset($offices[$index])
+                ? trim((string) $offices[$index])
+                : null;
+            $officeLabel = $officeSvc->officeLabelFromKey($schoolID, $officeLabel);
+            $hostType = isset($hostTypes[$index])
+                ? strtolower(trim((string) $hostTypes[$index]))
+                : "";
+            $hostId = isset($hostIds[$index]) ? (int) $hostIds[$index] : 0;
+            $host = $officeSvc->resolveHost($schoolID, $hostType, $hostId);
+            if (!$officeLabel && $host && !empty($host["office"])) {
+                $officeLabel = $host["office"];
+            }
+
             $row = [
                 "schoolID" => $schoolID,
                 "visit_date" => $today,
@@ -5964,9 +6018,19 @@ class AdminController extends Controller
                 "updated_at" => $now,
             ];
             if ($hasOffice) {
-                $row["office_visited"] = isset($offices[$index])
-                    ? trim((string) $offices[$index])
-                    : null;
+                $row["office_visited"] = $officeLabel ?: null;
+            }
+            if ($hasHostType) {
+                $row["host_type"] = $host["type"] ?? null;
+            }
+            if ($hasHostId) {
+                $row["host_id"] = $host["id"] ?? null;
+            }
+            if ($hasHostName) {
+                $row["host_name"] = $host["name"] ?? null;
+            }
+            if ($hasHostPhone) {
+                $row["host_phone"] = $host["phone"] ?? null;
             }
             if ($hasSignedIn) {
                 $row["signed_in_at"] = $now;
@@ -6256,6 +6320,10 @@ class AdminController extends Controller
             "occupation" => $visitor->occupation,
             "reason" => $visitor->reason,
             "officeVisited" => $visitor->office_visited ?? null,
+            "hostType" => $visitor->host_type ?? null,
+            "hostId" => $visitor->host_id ?? null,
+            "hostName" => $visitor->host_name ?? null,
+            "hostPhone" => $visitor->host_phone ?? null,
             "signedInAt" => $visitor->signed_in_at
                 ? $visitor->signed_in_at->format("Y-m-d H:i")
                 : null,

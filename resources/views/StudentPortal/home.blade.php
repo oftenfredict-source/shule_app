@@ -5,13 +5,40 @@ Welcome back, {{ $student->first_name ?? 'Student' }}
 @endsection
 @section('main_class', 'sp-main sp-main--home')
 @section('content')
+@php
+    $homeInitials = strtoupper(mb_substr($student->first_name ?? 'S', 0, 1) . mb_substr($student->last_name ?? 'P', 0, 1));
+    $homeDefaultImg = (($student->gender ?? '') === 'Female') ? asset('images/female.png') : asset('images/male.png');
+    $homePhoto = null;
+    if (!empty($student->photo)) {
+        $raw = ltrim(str_replace('\\', '/', (string) $student->photo), '/');
+        if (preg_match('#^https?://#i', $raw)) {
+            $homePhoto = $raw;
+        } elseif (str_starts_with($raw, 'userImages/')) {
+            $homePhoto = asset($raw);
+        } else {
+            $homePhoto = asset('userImages/' . $raw);
+        }
+    }
+    $homeName = trim(($student->first_name ?? '') . ' ' . ($student->last_name ?? '')) ?: 'Student';
+@endphp
 <section class="sp-home-welcome">
-    <span class="sp-kicker">Student Portal</span>
-    <h2>{{ $school->school_name }}</h2>
-    <p class="sp-lead">Your learning materials are ready — notes, books, quizzes, and a math calculation space for your class.</p>
-    <div class="sp-meta-row">
-        <span><strong>Admission</strong> {{ $student->admission_number }}</span>
-        <span><strong>Class</strong> {{ $classLabel }}</span>
+    <div class="sp-home-profile">
+        <div class="sp-home-avatar" aria-hidden="true">
+            @if($homePhoto)
+                <img src="{{ $homePhoto }}" alt="{{ $homeName }}" onerror="this.onerror=null;this.src='{{ $homeDefaultImg }}';">
+            @else
+                <span>{{ $homeInitials }}</span>
+            @endif
+        </div>
+        <div class="sp-home-profile-text">
+            <span class="sp-kicker">Student Portal</span>
+            <h2>{{ $homeName }}</h2>
+            <p class="sp-lead">{{ $school->school_name }} — notes, books, quizzes, and a math calculation space for your class.</p>
+            <div class="sp-meta-row">
+                <span><strong>Admission</strong> {{ $student->admission_number }}</span>
+                <span><strong>Class</strong> {{ $classLabel }}</span>
+            </div>
+        </div>
     </div>
 </section>
 

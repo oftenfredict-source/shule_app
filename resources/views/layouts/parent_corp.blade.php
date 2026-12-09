@@ -361,6 +361,13 @@
         background: #940000 !important;
       }
 
+      /* Remove excess white space under fixed header (gxon default padding-top: 30px) */
+      .app-wrapper {
+        padding-top: 0 !important;
+      }
+      .app-page-head {
+        margin-bottom: 10px !important;
+      }
       .sx-sa-content-wrap {
         padding-bottom: 24px;
       }

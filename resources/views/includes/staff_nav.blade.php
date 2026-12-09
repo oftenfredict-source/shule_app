@@ -363,6 +363,7 @@
 
                             @if(Session::get('user_type') === 'Staff' && app(\App\Services\HostelSupervisorService::class)->isSupervisor())
                             <li><a href="{{ route('hostel.dashboard') }}" class="nav-link"><i class="fa fa-bed"></i> My Hostel</a></li>
+                            <li><a href="{{ route('hostel.reports') }}" class="nav-link"><i class="fa fa-clipboard"></i> My Hostel Report</a></li>
                             @endif
 
                             <li><a href="{{ route('staff.store_requisitions') }}" class="nav-link"><i class="fa fa-clipboard"></i> Item Requisition</a></li>

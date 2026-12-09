@@ -150,6 +150,18 @@
         color: #dc3545 !important;
     }
     .sx-sv-page .form-control.is-invalid { border-color: #dc3545; }
+    .sx-sv-dest { display: flex; flex-direction: column; gap: 0.4rem; min-width: 160px; }
+    .sx-sv-type-pills { display: grid; grid-template-columns: 1fr 1fr; gap: 0.3rem; }
+    .sx-sv-type-pill {
+        border: 1px solid #e8d5d5; background: #fff; color: #444; font-size: 0.75rem; font-weight: 700;
+        padding: 0.35rem 0.3rem; cursor: pointer; line-height: 1.1;
+    }
+    .sx-sv-type-pill.is-active { background: #940000; border-color: #940000; color: #fff; }
+    .sx-sv-host-readonly { font-size: 0.84rem; line-height: 1.35; }
+    .sx-sv-host-chip {
+        display: inline-block; background: #fff5f5; border: 1px solid #f0d6d6; color: #940000;
+        font-size: 0.72rem; font-weight: 700; padding: 0.1rem 0.4rem; margin-bottom: 0.15rem;
+    }
 
     /* Buttons */
     .btn-primary-custom {
@@ -532,7 +544,8 @@
                                         <th class="sx-sv-col-contact">Phone / Email</th>
                                         <th class="sx-sv-col-wide">Occupation / Institution</th>
                                         <th class="sx-sv-col-wide">Reason for Visit</th>
-                                        <th class="sx-sv-col-wide">Office Visited</th>
+                                        <th class="sx-sv-col-wide">Office</th>
+                                        <th class="sx-sv-col-wide">Person Sought</th>
                                         <th>Signature</th>
                                         <th>Sign In / Out</th>
                                         <th>Action</th>
@@ -540,7 +553,7 @@
                                 </thead>
                                 <tbody id="visitorTableBody">
                                     <tr>
-                                        <td colspan="9" class="text-center text-muted">Loading...</td>
+                                        <td colspan="10" class="text-center text-muted">Loading...</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -608,6 +621,7 @@
                                     <th class="sx-sv-col-wide">Occupation</th>
                                     <th class="sx-sv-col-wide">Reason</th>
                                     <th>Office</th>
+                                    <th>Person Sought</th>
                                     <th>Sign In</th>
                                     <th>Sign Out</th>
                                     <th>Status</th>
@@ -617,7 +631,7 @@
                             </thead>
                             <tbody id="visitorListBody">
                                 <tr>
-                                    <td colspan="12" class="text-center text-muted">No data loaded.</td>
+                                    <td colspan="13" class="text-center text-muted">No data loaded.</td>
                                 </tr>
                             </tbody>
                         </table>
@@ -728,20 +742,27 @@
         signedOut: 'Signed out',
         signIn: 'Sign In',
         signOut: 'Sign Out',
-        officePrompt: 'Office being visited (optional)',
+        officePrompt: 'Select office…',
+        pickPerson: 'Select person…',
+        teacher: 'Teacher',
+        staff: 'Staff',
         noOffice: '-',
         searchHint: 'Type name or phone to search previous visitors',
         completed: 'Completed',
-        noMatch: 'No previous visitor found'
+        noMatch: 'No previous visitor found',
+        loadingPeople: 'Loading…',
+        noPeople: 'No people found'
     };
     var TODAY = @json(date('Y-m-d'));
     var SMS_PREFIX = @json(($schoolName ?? 'School') . ': ');
+    var visitOffices = @json($visitOffices ?? []);
     var ROUTES = {
         today: @json(route('admin.school_visitors.today')),
         store: @json(route('admin.school_visitors.store')),
         signIn: @json(route('admin.school_visitors.sign_in')),
         signOut: @json(route('admin.school_visitors.sign_out')),
         search: @json(route('admin.school_visitors.search')),
+        hosts: @json(route('admin.school_visitors.hosts')),
         list: @json(route('admin.school_visitors.list')),
         update: @json(route('admin.school_visitors.update')),
         remove: @json(route('admin.school_visitors.delete')),
@@ -1063,6 +1084,126 @@
     }
 
     // ===== Record (today) table =====
+    function officeOptionsHtml(selectedKey) {
+        var groups = {};
+        (visitOffices || []).forEach(function (item) {
+            var g = item.group || 'Office';
+            if (!groups[g]) groups[g] = [];
+            groups[g].push(item);
+        });
+        var html = '<option value="">' + escapeHtml(labels.officePrompt) + '</option>';
+        Object.keys(groups).forEach(function (group) {
+            html += '<optgroup label="' + escapeHtml(group) + '">';
+            groups[group].forEach(function (item) {
+                var sel = selectedKey && selectedKey === item.key ? ' selected' : '';
+                html += '<option value="' + escapeHtml(item.key) + '" data-label="' + escapeHtml(item.label) + '"' + sel + '>' + escapeHtml(item.label) + '</option>';
+            });
+            html += '</optgroup>';
+        });
+        return html;
+    }
+
+    function officeLabelFromKey(key) {
+        var found = (visitOffices || []).find(function (o) { return o.key === key; });
+        return found ? found.label : (key || '');
+    }
+
+    function getHostType(row) {
+        var hidden = row.querySelector('input[name="host_type[]"]');
+        return (hidden && hidden.value) ? hidden.value : 'teacher';
+    }
+
+    function setHostType(row, type) {
+        var hidden = row.querySelector('input[name="host_type[]"]');
+        if (hidden) hidden.value = type;
+        row.querySelectorAll('[data-type-pill]').forEach(function (btn) {
+            btn.classList.toggle('is-active', btn.getAttribute('data-type-pill') === type);
+        });
+    }
+
+    function loadHostsForRow(row) {
+        var officeSelect = row.querySelector('[data-office-key]');
+        var hostSelect = row.querySelector('[data-host-id]');
+        var officeVisited = row.querySelector('input[name="office_visited[]"]');
+        if (!hostSelect) return;
+
+        var officeKey = officeSelect ? officeSelect.value : '';
+        var hostType = getHostType(row);
+        if (officeVisited) officeVisited.value = officeLabelFromKey(officeKey);
+
+        hostSelect.innerHTML = '<option value="">' + escapeHtml(labels.loadingPeople) + '</option>';
+        var params = new URLSearchParams();
+        if (officeKey) params.set('office', officeKey);
+        if (hostType) params.set('type', hostType);
+
+        fetch(ROUTES.hosts + '?' + params.toString(), { headers: { 'X-Requested-With': 'XMLHttpRequest' } })
+            .then(function (res) { return res.json(); })
+            .then(function (data) {
+                var people = (data.success && data.data) ? data.data : [];
+                hostSelect.innerHTML = '<option value="">' + escapeHtml(labels.pickPerson) + '</option>';
+                if (!people.length) {
+                    hostSelect.innerHTML += '<option value="" disabled>' + escapeHtml(labels.noPeople) + '</option>';
+                    return;
+                }
+                people.forEach(function (person) {
+                    var opt = document.createElement('option');
+                    opt.value = String(person.id);
+                    opt.dataset.type = person.type;
+                    opt.dataset.phone = person.phone || '';
+                    opt.dataset.name = person.name || '';
+                    opt.dataset.office = person.office || '';
+                    opt.textContent = person.name || '';
+                    hostSelect.appendChild(opt);
+                });
+            })
+            .catch(function () {
+                hostSelect.innerHTML = '<option value="">' + escapeHtml(labels.noPeople) + '</option>';
+            });
+    }
+
+    function wireOfficeCell(row) {
+        var officeSelect = row.querySelector('[data-office-key]');
+        var hostSelect = row.querySelector('[data-host-id]');
+        var officeVisited = row.querySelector('input[name="office_visited[]"]');
+
+        row.querySelectorAll('[data-type-pill]').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                setHostType(row, btn.getAttribute('data-type-pill'));
+                loadHostsForRow(row);
+            });
+        });
+
+        if (officeSelect) {
+            officeSelect.addEventListener('change', function () {
+                if (officeVisited) officeVisited.value = officeLabelFromKey(officeSelect.value);
+                if (officeSelect.value.indexOf('role:') === 0) setHostType(row, 'teacher');
+                else if (officeSelect.value.indexOf('profession:') === 0) setHostType(row, 'staff');
+                loadHostsForRow(row);
+            });
+        }
+
+        if (hostSelect) {
+            hostSelect.addEventListener('change', function () {
+                var selected = hostSelect.options[hostSelect.selectedIndex];
+                if (selected && selected.dataset && selected.dataset.type) {
+                    setHostType(row, selected.dataset.type);
+                }
+                if (selected && selected.dataset && selected.dataset.office && officeVisited && !officeVisited.value) {
+                    officeVisited.value = selected.dataset.office;
+                }
+            });
+        }
+
+        setHostType(row, getHostType(row) || 'teacher');
+        loadHostsForRow(row);
+    }
+
+    function hostDisplay(item) {
+        if (!item.hostName) return '<span class="text-muted">' + escapeHtml(labels.noOffice) + '</span>';
+        var kind = item.hostType === 'staff' ? labels.staff : labels.teacher;
+        return '<div class="sx-sv-host-readonly"><span class="sx-sv-host-chip">' + escapeHtml(kind) + '</span><div>' + escapeHtml(item.hostName) + '</div></div>';
+    }
+
     function createEditableRow() {
         var row = document.createElement('tr');
         row.className = 'sx-sv-new-row';
@@ -1083,7 +1224,20 @@
             '</td>' +
             '<td><input type="text" class="form-control" name="occupation[]" data-fill="occupation"></td>' +
             '<td><input type="text" class="form-control" name="reason[]"></td>' +
-            '<td><input type="text" class="form-control" name="office_visited[]" data-fill="office" placeholder="' + escapeHtml(labels.officePrompt) + '"></td>' +
+            '<td>' +
+                '<select class="form-select" data-office-key>' + officeOptionsHtml('') + '</select>' +
+                '<input type="hidden" name="office_visited[]" value="" data-fill="office">' +
+            '</td>' +
+            '<td>' +
+                '<div class="sx-sv-dest">' +
+                    '<div class="sx-sv-type-pills">' +
+                        '<button type="button" class="sx-sv-type-pill is-active" data-type-pill="teacher">' + escapeHtml(labels.teacher) + '</button>' +
+                        '<button type="button" class="sx-sv-type-pill" data-type-pill="staff">' + escapeHtml(labels.staff) + '</button>' +
+                    '</div>' +
+                    '<select class="form-select" name="host_id[]" data-host-id><option value="">' + escapeHtml(labels.pickPerson) + '</option></select>' +
+                    '<input type="hidden" name="host_type[]" value="teacher">' +
+                '</div>' +
+            '</td>' +
             '<td>' +
                 '<canvas class="signature-box" data-signature></canvas>' +
                 '<input type="hidden" name="signature[]">' +
@@ -1095,6 +1249,7 @@
                 '</button>' +
             '</td>';
         wireVisitorSearch(row);
+        wireOfficeCell(row);
         return row;
     }
 
@@ -1150,7 +1305,8 @@
                     '<td>' + escapeHtml(item.contact || '') + '</td>' +
                     '<td>' + escapeHtml(item.occupation || '') + '</td>' +
                     '<td>' + escapeHtml(item.reason || '') + '</td>' +
-                    '<td>' + escapeHtml(item.officeVisited || '') + '</td>' +
+                    '<td>' + escapeHtml(item.officeVisited || labels.noOffice) + '</td>' +
+                    '<td>' + hostDisplay(item) + '</td>' +
                     '<td>' + (item.signature ? '<img src="' + escapeHtml(item.signature) + '" alt="Signature" style="max-height:50px;">' : 'N/A') + '</td>' +
                     '<td>' + visitorAttendanceCell(item) + '</td>' +
                     '<td><span class="badge sx-sv-badge sx-sv-badge-green">' + labels.saved + '</span></td>';
@@ -1254,7 +1410,7 @@
         if (selectAll) selectAll.checked = false;
         updateRecipientCounts();
         if (!items || items.length === 0) {
-            tbody.innerHTML = '<tr><td colspan="12" class="text-center">No visitors found.</td></tr>';
+            tbody.innerHTML = '<tr><td colspan="13" class="text-center">No visitors found.</td></tr>';
             return;
         }
         tbody.innerHTML = items.map(function (item) {
@@ -1283,7 +1439,7 @@
                     ' data-office="' + escapeHtml(item.officeVisited || '') + '"><i class="bi bi-pencil-square"></i> Edit</button>' +
                 '<button type="button" class="dropdown-item text-danger delete-visitor" role="menuitem" data-visitor-id="' + id + '" data-name="' + escapeHtml(item.name || '') + '"><i class="bi bi-trash"></i> Delete</button>';
 
-            var search = [item.name, item.contact, item.occupation, item.reason, item.officeVisited, item.visitDate].join(' ').toLowerCase();
+            var search = [item.name, item.contact, item.occupation, item.reason, item.officeVisited, item.hostName, item.visitDate].join(' ').toLowerCase();
 
             return '' +
             '<tr data-visitor-id="' + id + '" data-search="' + escapeHtml(search) + '"' +
@@ -1299,6 +1455,7 @@
                 '<td>' + escapeHtml(item.occupation || '') + '</td>' +
                 '<td>' + escapeHtml(item.reason || '') + '</td>' +
                 '<td>' + escapeHtml(item.officeVisited || labels.noOffice) + '</td>' +
+                '<td>' + hostDisplay(item) + '</td>' +
                 '<td>' + escapeHtml(item.signedInAt || labels.noOffice) + '</td>' +
                 '<td>' + escapeHtml(item.signedOutAt || labels.noOffice) + '</td>' +
                 '<td>' + statusBadge + '</td>' +

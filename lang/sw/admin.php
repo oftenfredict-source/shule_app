@@ -99,6 +99,7 @@ return [
         'tasks' => 'Kazi',
         'fingerprint' => 'Alama ya Kidole',
         'hostel' => 'Hosteli',
+        'hostel_report' => 'Ripoti ya Hosteli',
         'sms_information' => 'Taarifa za SMS',
         'learning_portal' => 'Portal ya Kujifunza',
         'printing_unit' => 'Kitengo cha Uchapishaji',

@@ -51,6 +51,10 @@ class Examination extends Model
         'except_class_ids' => 'array',
         'academic_year_ids' => 'array',
         'track_school_calendar' => 'boolean',
+        'enter_result' => 'boolean',
+        'publish_result' => 'boolean',
+        'allow_no_format' => 'boolean',
+        'allow_no_paper' => 'boolean',
     ];
 
     // Relationships

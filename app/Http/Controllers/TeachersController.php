@@ -3199,9 +3199,34 @@ class TeachersController extends Controller
                 [1, "1", true, "true"],
                 true,
             );
+            $yearService = app(\App\Services\SelectedAcademicYearService::class);
+            $headerYearIds = array_values(
+                array_filter(
+                    array_map(
+                        "intval",
+                        $yearService->selectedYearIds((int) $schoolID),
+                    ),
+                ),
+            );
+            $filterYearIds = $yearService->expandRelatedAcademicYearIds(
+                (int) $schoolID,
+                $headerYearIds,
+            );
+            $filterCalendarYears = $yearService->calendarYearsForAcademicYearIds(
+                (int) $schoolID,
+                $filterYearIds,
+            );
+
             $examQuery = Examination::where("schoolID", $schoolID);
             if (!$forView) {
                 $examQuery->where("enter_result", true);
+            }
+            if (!empty($filterYearIds) || !empty($filterCalendarYears)) {
+                $yearService->applyExaminationAcademicYearFilter(
+                    $examQuery,
+                    $filterYearIds,
+                    $filterCalendarYears,
+                );
             }
             $examinations = $examQuery
                 ->orderBy("created_at", "desc")
@@ -3249,7 +3274,7 @@ class TeachersController extends Controller
                         "end_date" => $exam->end_date
                             ? $exam->end_date->format("Y-m-d")
                             : null,
-                        "enter_result" => $exam->enter_result,
+                        "enter_result" => (bool) $exam->enter_result,
                         "exam_category" => $exam->exam_category,
                         "term" => $exam->term,
                         "is_term_closed" => $isTermClosed,
@@ -8241,38 +8266,47 @@ class TeachersController extends Controller
             // Get examinations scoped to header years.
             // Add/Edit: only exams with enter_result=true.
             // View: all exams in those years (so saved results remain visible after entry is closed).
+            // Use same related-year expansion as manageExamination (e.g. header "2026" ↔ exam "2025/2026").
             $schoolID = Session::get("schoolID");
             $yearService = app(\App\Services\SelectedAcademicYearService::class);
             $headerYearIds = array_values(
                 array_filter(array_map("intval", $yearService->selectedYearIds((int) $schoolID))),
             );
+            $filterYearIds = $yearService->expandRelatedAcademicYearIds(
+                (int) $schoolID,
+                $headerYearIds,
+            );
+            $filterCalendarYears = $yearService->calendarYearsForAcademicYearIds(
+                (int) $schoolID,
+                $filterYearIds,
+            );
 
             $examQuery = Examination::where(function ($outer) use (
                 $schoolID,
                 $forView,
-                $headerYearIds,
+                $filterYearIds,
+                $filterCalendarYears,
+                $yearService,
                 $classSubjectID,
                 $classSubject,
             ) {
                 $outer->where(function ($q) use (
                     $schoolID,
                     $forView,
-                    $headerYearIds,
+                    $filterYearIds,
+                    $filterCalendarYears,
+                    $yearService,
                 ) {
                     $q->where("schoolID", $schoolID);
                     if (!$forView) {
                         $q->where("enter_result", true);
                     }
-                    if (!empty($headerYearIds)) {
-                        $q->where(function ($yq) use ($headerYearIds) {
-                            $yq->whereIn("academic_yearID", $headerYearIds);
-                            foreach ($headerYearIds as $yearId) {
-                                $yq->orWhereJsonContains(
-                                    "academic_year_ids",
-                                    $yearId,
-                                );
-                            }
-                        });
+                    if (!empty($filterYearIds) || !empty($filterCalendarYears)) {
+                        $yearService->applyExaminationAcademicYearFilter(
+                            $q,
+                            $filterYearIds,
+                            $filterCalendarYears,
+                        );
                     }
                 });
 
@@ -8384,7 +8418,7 @@ class TeachersController extends Controller
                         "status" => $exam->status,
                         "start_date" => $exam->start_date,
                         "end_date" => $exam->end_date,
-                        "enter_result" => $exam->enter_result,
+                        "enter_result" => (bool) $exam->enter_result,
                         "exam_category" => $exam->exam_category,
                         "exam_type" => $exam->exam_type,
                         "test_type" => (function () use ($exam) {
@@ -8405,8 +8439,8 @@ class TeachersController extends Controller
                         })(),
                         "term" => $exam->term,
                         "is_term_closed" => $isTermClosed,
-                        "allow_no_format" => $exam->allow_no_format,
-                        "allow_no_paper" => $exam->allow_no_paper,
+                        "allow_no_format" => (bool) $exam->allow_no_format,
+                        "allow_no_paper" => (bool) $exam->allow_no_paper,
                     ];
                 });
 

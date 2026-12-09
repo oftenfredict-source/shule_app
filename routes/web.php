@@ -3176,6 +3176,7 @@ Route::prefix("board-portal")->name("board.portal.")->group(function () {
     Route::post("/committees/store", [BoardPortalController::class, "storeCommittee"])->name("committees.store");
     Route::get("/meetings", [BoardPortalController::class, "meetings"])->name("meetings");
     Route::post("/meetings/store", [BoardPortalController::class, "storeMeeting"])->name("meetings.store");
+    Route::post("/meetings/update-link", [BoardPortalController::class, "updateMeetingLink"])->name("meetings.update_link");
     Route::post("/meetings/comment", [BoardPortalController::class, "storeMeetingComment"])->name("meetings.comment");
     Route::get("/minutes", [BoardPortalController::class, "minutes"])->name("minutes");
     Route::post("/minutes/store", [BoardPortalController::class, "storeMinute"])->name("minutes.store");
@@ -3201,6 +3202,10 @@ Route::get("admin/school-visitors/search", [
     AdminController::class,
     "searchSchoolVisitors",
 ])->name("admin.school_visitors.search");
+Route::get("admin/school-visitors/hosts", [
+    AdminController::class,
+    "schoolVisitorHosts",
+])->name("admin.school_visitors.hosts");
 Route::post("admin/school-visitors/store", [
     AdminController::class,
     "storeSchoolVisitors",
@@ -4111,6 +4116,10 @@ Route::get("hostel-dashboard", [
     HostelDashboardController::class,
     "index",
 ])->name("hostel.dashboard");
+Route::get("hostel-dashboard/report", [
+    HostelDashboardController::class,
+    "reports",
+])->name("hostel.reports");
 Route::post("hostel-dashboard/sick", [
     HostelDashboardController::class,
     "sickStore",
@@ -4119,6 +4128,10 @@ Route::post("hostel-dashboard/sick/{sickReportID}", [
     HostelDashboardController::class,
     "sickUpdate",
 ])->whereNumber("sickReportID")->name("hostel.sick.update");
+Route::post("hostel-dashboard/rollcall", [
+    HostelDashboardController::class,
+    "rollcallStore",
+])->name("hostel.rollcall.store");
 
 // Home Package (teacher + shared view/download)
 Route::get("home-packages/holidays", [
@@ -4677,6 +4690,15 @@ Route::get("manage_accomodation", [
     AccomodationController::class,
     "manage_accomodation",
 ])->name("manage_accomodation");
+Route::get("hostel-reports", [
+    AccomodationController::class,
+    "hostelReports",
+])->name("admin.hostel.reports");
+// Legacy alias
+Route::get("hostel-sick-reports", [
+    AccomodationController::class,
+    "hostelReports",
+])->name("admin.hostel.sick_reports");
 
 // ZKTeco Push SDK Routes (No authentication required - called by device)
 // These routes must be accessible from the device network

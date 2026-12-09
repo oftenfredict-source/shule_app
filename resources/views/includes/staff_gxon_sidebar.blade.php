@@ -113,6 +113,13 @@
             <i class="fi fi-rr-apps"></i><span class="menu-label">{{ __('teacher.nav.dashboard') }}</span>
         </a>
     </li>
+    @if(!empty($isHostelStaff))
+    <li class="menu-item">
+        <a class="menu-link {{ request()->routeIs('hostel.reports') ? 'active' : '' }}" href="{{ route('hostel.reports') }}">
+            <i class="fi fi-rr-clipboard-list-check"></i><span class="menu-label">My Hostel Report</span>
+        </a>
+    </li>
+    @endif
     @if($isStudentRequester)
     <li class="menu-item">
         <a class="menu-link {{ request()->routeIs('staff.student_permission*') ? 'active' : '' }}" href="{{ route('staff.student_permission') }}">

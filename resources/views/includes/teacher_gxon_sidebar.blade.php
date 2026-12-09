@@ -302,6 +302,11 @@
             <i class="fi fi-rr-building"></i><span class="menu-label">{{ __('teacher.nav.hostel_dashboard') }}</span>
         </a>
     </li>
+    <li class="menu-item">
+        <a class="menu-link {{ request()->routeIs('hostel.reports') ? 'active' : '' }}" href="{{ route('hostel.reports') }}">
+            <i class="fi fi-rr-clipboard-list-check"></i><span class="menu-label">My Hostel Report</span>
+        </a>
+    </li>
     @endif
     @if($teacherCanReleaseHomePackage)
     <li class="menu-item">

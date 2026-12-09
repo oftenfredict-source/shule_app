@@ -30,9 +30,18 @@
         box-shadow: 0 2px 8px rgba(15, 23, 42, 0.05);
         background: #fff;
         border: 1px solid #e6e6e6;
+        /* Prevent Bootstrap card flex from stretching empty wizard shell */
+        height: auto !important;
+        min-height: 0 !important;
+        align-self: flex-start;
     }
     .sx-parent-results .panel-card .card-body {
         padding: 1.25rem 1.35rem;
+        flex: 0 0 auto !important;
+        flex-grow: 0 !important;
+    }
+    .sx-parent-results .row {
+        align-items: flex-start !important;
     }
     .sx-parent-results .btn-primary,
     .sx-parent-results a.btn-primary,
@@ -442,18 +451,8 @@
 <div class="sx-parent-results">
     <div class="row g-3 justify-content-center">
         <div class="col-xl-10">
-            <div class="card panel-card">
+            <div id="wizardPanel" class="card panel-card">
                 <div class="card-body">
-                    <div id="backBtnWrapper" class="mb-3" style="display:none;">
-                        <button type="button" class="btn btn-outline-light btn-shadow waves-effect btn-back-responsive" id="backToWizardBtn">
-                            <i class="fi fi-rr-arrow-left me-1"></i> {{ __('parent.back_wizard') }}
-                        </button>
-                    </div>
-
-                    <h4 class="mb-3 text-center page-heading font-weight-bold">
-                        <i class="fi fi-rr-trophy me-1"></i> {{ __('parent.student_results') }}
-                    </h4>
-
                     <div class="hint-strip">
                         <i class="fi fi-rr-info me-1" style="color:#940000;"></i>
                         {{ __('parent.start_choose_student') }}
@@ -549,9 +548,15 @@
                 </div>
             </div>
 
-            <div id="resultDisplay" class="result-section mt-3">
+            <div id="resultDisplay" class="result-section">
                 <div class="card panel-card mb-3">
                     <div class="card-body">
+                        <div id="backBtnWrapper" class="mb-3">
+                            <button type="button" class="btn btn-outline-light btn-shadow waves-effect btn-back-responsive" id="backToWizardBtn">
+                                <i class="fi fi-rr-arrow-left me-1"></i> {{ __('parent.back_wizard') }}
+                            </button>
+                        </div>
+
                         <div class="color-def-container">
                             <div class="color-def-title">{{ __('parent.color_meaning') }}</div>
                             <div class="color-blocks">
@@ -646,42 +651,21 @@ $(document).ready(function() {
         $('#yearGrid').html(html);
     };
 
-    const savedSession = sessionStorage.getItem('parent_results_selections');
-    if (savedSession) {
-        try {
-            selections = JSON.parse(savedSession);
-            $('.step-chain, .wizard-content, h4.text-center').hide();
-            $('.hint-strip').hide();
-            $('#backBtnWrapper').show();
-            $('#resultDisplay').show();
-            $('#overviewBody').html('<tr><td colspan="5" class="text-center py-5"><div class="spinner-border text-danger"></div><br>' + P.loading_results + '</td></tr>');
+    const showResultsPanel = function() {
+        $('#wizardPanel').hide();
+        $('#resultDisplay').show();
+        window.scrollTo(0, 0);
+    };
 
-            $.ajax({
-                url: '{{ route("fetch_student_results_ajax") }}',
-                data: selections,
-                success: function(response) {
-                    if (response.success) {
-                        renderResults(response.data);
-                    } else {
-                        sessionStorage.removeItem('parent_results_selections');
-                        $('.step-chain, .wizard-content, h4.text-center, .hint-strip').show();
-                        $('#backBtnWrapper').hide();
-                        $('#resultDisplay').hide();
-                        Swal.fire(P.error, response.message || P.could_not_get_results, 'error');
-                    }
-                },
-                error: function() {
-                    sessionStorage.removeItem('parent_results_selections');
-                    $('.step-chain, .wizard-content, h4.text-center, .hint-strip').show();
-                    $('#backBtnWrapper').hide();
-                    $('#resultDisplay').hide();
-                    Swal.fire(P.error, P.network_error, 'error');
-                }
-            });
-        } catch (e) {}
-    }
+    const showWizardPanel = function() {
+        $('#resultDisplay').hide();
+        $('#wizardPanel').show();
+        if (typeof updateWizard === 'function') {
+            updateWizard();
+        }
+    };
 
-    const updateWizard = () => {
+    let updateWizard = () => {
         $('.step-item').removeClass('active completed');
         for (let i = 1; i <= 4; i++) {
             if (i < currentStep) $('#step' + i + '-tab').addClass('completed');
@@ -812,11 +796,8 @@ $(document).ready(function() {
                 $('#viewBtn').html('<i class="fi fi-rr-eye"></i> ' + P.view_results);
                 if (response.success) {
                     sessionStorage.setItem('parent_results_selections', JSON.stringify(selections));
-                    $('.step-chain, .wizard-content, h4.text-center, .hint-strip').hide();
-                    $('#backBtnWrapper').show();
                     renderResults(response.data);
-                    $('#resultDisplay').fadeIn();
-                    window.scrollTo(0, 0);
+                    showResultsPanel();
                 } else {
                     Swal.fire(P.error, response.message || P.could_not_get_results, 'error');
                 }
@@ -831,10 +812,7 @@ $(document).ready(function() {
     $('#backToWizardBtn').click(function(e) {
         e.preventDefault();
         sessionStorage.removeItem('parent_results_selections');
-        $('#resultDisplay').hide();
-        $('.step-chain, .wizard-content, h4.text-center, .hint-strip').show();
-        $('#backBtnWrapper').hide();
-        updateWizard();
+        showWizardPanel();
     });
 
     const getParentSubjectRemark = (grade, isSecondary, isALevel) => {

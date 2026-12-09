@@ -22,6 +22,8 @@ class SchoolBoardMeeting extends Model
         'start_time',
         'end_time',
         'venue',
+        'meeting_link',
+        'meeting_platform',
         'agenda',
         'status',
         'chair_memberID',
@@ -103,6 +105,89 @@ class SchoolBoardMeeting extends Model
     public function allowsMinutes(): bool
     {
         return in_array($this->status, ['Ongoing', 'Completed'], true);
+    }
+
+    public function hasMeetingLink(): bool
+    {
+        return !empty($this->meeting_link);
+    }
+
+    public function joinUrl(): ?string
+    {
+        $url = trim((string) ($this->meeting_link ?? ''));
+        if ($url === '') {
+            return null;
+        }
+        if (!preg_match('#^https?://#i', $url)) {
+            $url = 'https://' . ltrim($url, '/');
+        }
+
+        return $url;
+    }
+
+    public function platformLabel(): string
+    {
+        $platform = strtolower(trim((string) ($this->meeting_platform ?? '')));
+        if ($platform !== '') {
+            return match ($platform) {
+                'zoom' => 'Zoom',
+                'google_meet', 'meet', 'google meet' => 'Google Meet',
+                'teams', 'microsoft_teams' => 'Microsoft Teams',
+                'webex' => 'Webex',
+                default => ucfirst(str_replace('_', ' ', $platform)),
+            };
+        }
+
+        $url = strtolower((string) $this->meeting_link);
+        if (str_contains($url, 'zoom.')) {
+            return 'Zoom';
+        }
+        if (str_contains($url, 'meet.google.') || str_contains($url, 'google.com/meet')) {
+            return 'Google Meet';
+        }
+        if (str_contains($url, 'teams.microsoft.') || str_contains($url, 'teams.live.')) {
+            return 'Microsoft Teams';
+        }
+        if (str_contains($url, 'webex.')) {
+            return 'Webex';
+        }
+
+        return 'Online meeting';
+    }
+
+    public static function detectPlatform(?string $link): ?string
+    {
+        $url = strtolower(trim((string) $link));
+        if ($url === '') {
+            return null;
+        }
+        if (str_contains($url, 'zoom.')) {
+            return 'zoom';
+        }
+        if (str_contains($url, 'meet.google.') || str_contains($url, 'google.com/meet')) {
+            return 'google_meet';
+        }
+        if (str_contains($url, 'teams.microsoft.') || str_contains($url, 'teams.live.')) {
+            return 'microsoft_teams';
+        }
+        if (str_contains($url, 'webex.')) {
+            return 'webex';
+        }
+
+        return 'other';
+    }
+
+    public static function normalizeMeetingLink(?string $link): ?string
+    {
+        $url = trim((string) $link);
+        if ($url === '') {
+            return null;
+        }
+        if (!preg_match('#^https?://#i', $url)) {
+            $url = 'https://' . ltrim($url, '/');
+        }
+
+        return $url;
     }
 
     /**

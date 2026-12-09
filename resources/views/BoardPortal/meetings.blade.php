@@ -72,6 +72,22 @@
                                 @endforeach
                             </select>
                         </div>
+                        <div>
+                            <label class="bp-label">{{ __('board_portal.meetings.platform') }}</label>
+                            <select class="bp-select" name="meeting_platform">
+                                <option value="">{{ __('board_portal.meetings.platform_auto') }}</option>
+                                <option value="google_meet">{{ __('board_portal.meetings.platform_google_meet') }}</option>
+                                <option value="zoom">{{ __('board_portal.meetings.platform_zoom') }}</option>
+                                <option value="microsoft_teams">{{ __('board_portal.meetings.platform_teams') }}</option>
+                                <option value="webex">{{ __('board_portal.meetings.platform_webex') }}</option>
+                                <option value="other">{{ __('board_portal.meetings.platform_other') }}</option>
+                            </select>
+                        </div>
+                        <div class="full">
+                            <label class="bp-label">{{ __('board_portal.meetings.meeting_link') }}</label>
+                            <input class="bp-input" type="url" name="meeting_link" placeholder="https://meet.google.com/...">
+                            <div class="bp-muted" style="font-size:0.8rem;margin-top:4px;">{{ __('board_portal.meetings.meeting_link_help') }}</div>
+                        </div>
                         <div class="full">
                             <label class="bp-label">{{ __('board_portal.meetings.agenda') }}</label>
                             <textarea class="bp-textarea" name="agenda"></textarea>
@@ -118,7 +134,58 @@
                             @endif
                         </div>
                     </div>
-                    <a class="bp-btn" href="{{ route('board.portal.meetings') }}">{{ __('board_portal.close') }}</a>
+                    <div style="display:flex;gap:0.5rem;flex-wrap:wrap;align-items:flex-start;">
+                        @if($openMeeting->hasMeetingLink())
+                            <a class="bp-btn" href="{{ $openMeeting->joinUrl() }}" target="_blank" rel="noopener noreferrer">
+                                <i class="fa fa-video-camera"></i> {{ __('board_portal.meetings.join') }} {{ $openMeeting->platformLabel() }}
+                            </a>
+                        @endif
+                        <a class="bp-btn" href="{{ route('board.portal.meetings') }}">{{ __('board_portal.close') }}</a>
+                    </div>
+                </div>
+
+                <div style="margin-top:0.85rem;padding:0.85rem;border:1px solid var(--bp-line);background:#fff;" id="meetingLinkBox">
+                    <div class="bp-label" style="margin-bottom:0.45rem;"><i class="fa fa-link"></i> {{ __('board_portal.meetings.meeting_link') }}</div>
+                    @if($openMeeting->hasMeetingLink())
+                        <div style="margin-bottom:0.55rem;">
+                            <a id="meetingJoinLink" href="{{ $openMeeting->joinUrl() }}" target="_blank" rel="noopener noreferrer" style="color:var(--bp-red);font-weight:700;word-break:break-all;">
+                                {{ $openMeeting->joinUrl() }}
+                            </a>
+                            <div class="bp-muted" style="font-size:0.8rem;margin-top:4px;" id="meetingPlatformLabel">{{ $openMeeting->platformLabel() }}</div>
+                        </div>
+                    @else
+                        <div class="bp-muted" style="font-size:0.85rem;margin-bottom:0.55rem;" id="meetingNoLink">{{ __('board_portal.meetings.no_link_yet') }}</div>
+                        <div style="margin-bottom:0.55rem;display:none;" id="meetingLinkPreview">
+                            <a id="meetingJoinLink" href="#" target="_blank" rel="noopener noreferrer" style="color:var(--bp-red);font-weight:700;word-break:break-all;"></a>
+                            <div class="bp-muted" style="font-size:0.8rem;margin-top:4px;" id="meetingPlatformLabel"></div>
+                        </div>
+                    @endif
+                    @if(!empty($caps['can_manage_meetings']))
+                        <form id="meetingLinkForm">
+                            <input type="hidden" name="meetingID" value="{{ $openMeeting->meetingID }}">
+                            <div class="bp-form-grid">
+                                <div>
+                                    <label class="bp-label">{{ __('board_portal.meetings.platform') }}</label>
+                                    <select class="bp-select" name="meeting_platform" id="editMeetingPlatform">
+                                        <option value="">{{ __('board_portal.meetings.platform_auto') }}</option>
+                                        <option value="google_meet" @selected($openMeeting->meeting_platform === 'google_meet')>{{ __('board_portal.meetings.platform_google_meet') }}</option>
+                                        <option value="zoom" @selected($openMeeting->meeting_platform === 'zoom')>{{ __('board_portal.meetings.platform_zoom') }}</option>
+                                        <option value="microsoft_teams" @selected($openMeeting->meeting_platform === 'microsoft_teams')>{{ __('board_portal.meetings.platform_teams') }}</option>
+                                        <option value="webex" @selected($openMeeting->meeting_platform === 'webex')>{{ __('board_portal.meetings.platform_webex') }}</option>
+                                        <option value="other" @selected($openMeeting->meeting_platform === 'other')>{{ __('board_portal.meetings.platform_other') }}</option>
+                                    </select>
+                                </div>
+                                <div class="full">
+                                    <label class="bp-label">{{ __('board_portal.meetings.set_link') }}</label>
+                                    <input class="bp-input" type="url" name="meeting_link" id="editMeetingLink" value="{{ $openMeeting->meeting_link }}" placeholder="https://meet.google.com/...">
+                                </div>
+                            </div>
+                            <div style="margin-top:0.65rem;display:flex;flex-wrap:wrap;gap:0.55rem;align-items:center;">
+                                <button type="submit" class="bp-btn" id="meetingLinkBtn"><i class="fa fa-save"></i> {{ __('board_portal.meetings.save_link') }}</button>
+                                <span class="bp-muted" style="font-size:0.82rem;" id="meetingLinkStatus"></span>
+                            </div>
+                        </form>
+                    @endif
                 </div>
 
                 @if($openMeeting->agenda)
@@ -213,6 +280,7 @@
                             <th>{{ __('board_portal.meetings.th_date') }}</th>
                             <th>{{ __('board_portal.meetings.th_type') }}</th>
                             <th>{{ __('board_portal.meetings.th_venue') }}</th>
+                            <th>{{ __('board_portal.meetings.th_link') }}</th>
                             <th>{{ __('board_portal.meetings.th_chair') }}</th>
                             <th>{{ __('board_portal.meetings.th_status') }}</th>
                             <th>{{ __('board_portal.meetings.th_comments') }}</th>
@@ -237,6 +305,15 @@
                                 </td>
                                 <td>{{ $meeting->meeting_type ? $bpType($meeting->meeting_type) : '—' }}</td>
                                 <td>{{ $meeting->venue ?: '—' }}</td>
+                                <td>
+                                    @if($meeting->hasMeetingLink())
+                                        <a class="bp-btn bp-btn-sm" href="{{ $meeting->joinUrl() }}" target="_blank" rel="noopener noreferrer" onclick="event.stopPropagation();">
+                                            <i class="fa fa-video-camera"></i> {{ __('board_portal.meetings.join') }} {{ $meeting->platformLabel() }}
+                                        </a>
+                                    @else
+                                        <span class="bp-muted">—</span>
+                                    @endif
+                                </td>
                                 <td>{{ $meeting->chair->full_name ?? '—' }}</td>
                                 <td><span class="bp-badge">{{ $bpSt($meeting->status) }}</span></td>
                                 <td>
@@ -272,7 +349,10 @@
         $bpJsL = [
             'failed' => __('board_portal.failed'),
             'failed_comment' => __('board_portal.meetings.failed_comment'),
+            'failed_link' => __('board_portal.meetings.failed_link'),
+            'link_saved' => __('board_portal.meetings.link_saved'),
             'posting' => __('board_portal.posting'),
+            'saving' => __('board_portal.sending'),
         ];
     @endphp
     const L = @json($bpJsL);
@@ -335,6 +415,43 @@
                 if (commentStatus) commentStatus.textContent = '';
                 if (commentBtn) commentBtn.disabled = false;
                 alert(err.message || L.failed_comment);
+            });
+        });
+    }
+
+    const linkForm = document.getElementById('meetingLinkForm');
+    const linkBtn = document.getElementById('meetingLinkBtn');
+    const linkStatus = document.getElementById('meetingLinkStatus');
+    if (linkForm) {
+        linkForm.addEventListener('submit', function (e) {
+            e.preventDefault();
+            if (linkBtn) linkBtn.disabled = true;
+            if (linkStatus) linkStatus.textContent = L.saving;
+            fetch(`{{ route('board.portal.meetings.update_link') }}`, {
+                method: 'POST',
+                headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(linkForm)
+            }).then(r => r.json()).then(data => {
+                if (!data.success) throw new Error(data.message || L.failed);
+                if (linkStatus) linkStatus.textContent = data.message || L.link_saved;
+                const join = document.getElementById('meetingJoinLink');
+                const noLink = document.getElementById('meetingNoLink');
+                const preview = document.getElementById('meetingLinkPreview');
+                const platformLabel = document.getElementById('meetingPlatformLabel');
+                if (data.meeting_link && join) {
+                    join.href = data.meeting_link;
+                    join.textContent = data.meeting_link;
+                    if (noLink) noLink.style.display = 'none';
+                    if (preview) preview.style.display = '';
+                    if (platformLabel) platformLabel.textContent = data.platform_label || '';
+                } else {
+                    location.reload();
+                }
+                if (linkBtn) linkBtn.disabled = false;
+            }).catch(err => {
+                if (linkStatus) linkStatus.textContent = '';
+                if (linkBtn) linkBtn.disabled = false;
+                alert(err.message || L.failed_link);
             });
         });
     }

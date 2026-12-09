@@ -99,6 +99,7 @@ return [
         'tasks' => 'Tasks',
         'fingerprint' => 'Fingerprint',
         'hostel' => 'Hostel',
+        'hostel_report' => 'Hostel Report',
         'sms_information' => 'SMS Information',
         'learning_portal' => 'Learning Portal',
         'printing_unit' => 'Printing Unit',

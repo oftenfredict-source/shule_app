@@ -90,6 +90,13 @@
                         · {{ $bpSt($meeting->status) }}
                         @if($meeting->venue) · {{ $meeting->venue }} @endif
                     </div>
+                    @if($meeting->hasMeetingLink())
+                        <div style="margin-top:0.45rem;">
+                            <a class="bp-btn bp-btn-sm" href="{{ $meeting->joinUrl() }}" target="_blank" rel="noopener noreferrer">
+                                <i class="fa fa-video-camera"></i> {{ __('board_portal.meetings.join') }} {{ $meeting->platformLabel() }}
+                            </a>
+                        </div>
+                    @endif
                 </div>
             @empty
                 <div class="bp-empty">{{ __('board_portal.dashboard.no_upcoming') }}</div>

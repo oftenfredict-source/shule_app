@@ -661,6 +661,8 @@ class BoardPortalController extends Controller
             'start_time' => 'nullable|date_format:H:i',
             'end_time' => 'nullable|date_format:H:i',
             'venue' => 'nullable|string|max:200',
+            'meeting_link' => 'nullable|string|max:500',
+            'meeting_platform' => 'nullable|string|max:40',
             'agenda' => 'nullable|string|max:5000',
             'chair_memberID' => 'nullable|integer',
             'attendee_ids' => 'nullable|array',
@@ -701,6 +703,15 @@ class BoardPortalController extends Controller
             $status = 'Ongoing';
         }
 
+        $meetingLink = SchoolBoardMeeting::normalizeMeetingLink($validated['meeting_link'] ?? null);
+        $meetingPlatform = $validated['meeting_platform'] ?? null;
+        if ($meetingLink && (!$meetingPlatform || $meetingPlatform === 'other')) {
+            $meetingPlatform = SchoolBoardMeeting::detectPlatform($meetingLink);
+        }
+        if (!$meetingLink) {
+            $meetingPlatform = null;
+        }
+
         $meeting = SchoolBoardMeeting::create([
             'schoolID' => $schoolID,
             'committeeID' => $validated['committeeID'] ?? null,
@@ -710,6 +721,8 @@ class BoardPortalController extends Controller
             'start_time' => $validated['start_time'] ?? null,
             'end_time' => $validated['end_time'] ?? null,
             'venue' => $validated['venue'] ?? null,
+            'meeting_link' => $meetingLink,
+            'meeting_platform' => $meetingPlatform,
             'agenda' => $validated['agenda'] ?? null,
             'status' => $status,
             'chair_memberID' => $chairId,
@@ -719,6 +732,52 @@ class BoardPortalController extends Controller
         $this->syncMeetingAttendees($schoolID, (int) $meeting->meetingID, $validated['attendee_ids'] ?? []);
 
         return response()->json(['success' => true, 'message' => __('board_portal.success.meeting_scheduled')]);
+    }
+
+    public function updateMeetingLink(Request $request)
+    {
+        if ($redirect = $this->authorizeMember($request)) {
+            return $redirect;
+        }
+
+        $member = $this->currentMember();
+        if (!$member) {
+            return response()->json(['success' => false, 'message' => __('board_portal.errors.unauthorized')], 403);
+        }
+        if ($deny = $this->requireCapability($member, 'can_manage_meetings', $request)) {
+            return $deny;
+        }
+
+        $validated = $request->validate([
+            'meetingID' => 'required|integer',
+            'meeting_link' => 'nullable|string|max:500',
+            'meeting_platform' => 'nullable|string|max:40',
+        ]);
+
+        $meeting = SchoolBoardMeeting::where('schoolID', $member->schoolID)
+            ->where('meetingID', $validated['meetingID'])
+            ->firstOrFail();
+
+        $meetingLink = SchoolBoardMeeting::normalizeMeetingLink($validated['meeting_link'] ?? null);
+        $meetingPlatform = $validated['meeting_platform'] ?? null;
+        if ($meetingLink && (!$meetingPlatform || $meetingPlatform === 'other')) {
+            $meetingPlatform = SchoolBoardMeeting::detectPlatform($meetingLink);
+        }
+        if (!$meetingLink) {
+            $meetingPlatform = null;
+        }
+
+        $meeting->update([
+            'meeting_link' => $meetingLink,
+            'meeting_platform' => $meetingPlatform,
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => __('board_portal.meetings.link_saved'),
+            'meeting_link' => $meeting->joinUrl(),
+            'platform_label' => $meeting->platformLabel(),
+        ]);
     }
 
     public function minutes()

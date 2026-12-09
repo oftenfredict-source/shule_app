@@ -71,9 +71,6 @@
                   <li class="menu-item {{ request()->routeIs('site.about') ? 'active' : '' }}">
                     <a href="{{ route('site.about') }}">{{ __('site.about') }}</a>
                   </li>
-                  <li class="menu-item {{ request()->routeIs('site.services') ? 'active' : '' }}">
-                    <a href="{{ route('site.services') }}">{{ __('site.services') }}</a>
-                  </li>
                   <li class="menu-item {{ request()->routeIs('site.modules*') ? 'active' : '' }}">
                     <a href="{{ route('site.modules') }}">{{ __('site.modules') }}</a>
                     <div class="megamenu megamenu-fullwidth megamenu-position-left">
@@ -110,7 +107,6 @@
                               <ul class="list-unstyled">
                                 <li><a href="{{ route('pricing') }}">{{ __('site.pricing') }}</a></li>
                                 <li><a href="{{ route('online_application') }}">{{ __('site.online_application') }}</a></li>
-                                <li><a href="{{ route('site.register_school') }}">{{ __('site.register_school') }}</a></li>
                               </ul>
                             </li>
                           </ul>
@@ -133,7 +129,10 @@
                     <a href="{{ route('pricing') }}">{{ __('site.pricing') }}</a>
                   </li>
                   <li class="menu-item {{ request()->routeIs('online_application') || request()->is('online-application*') ? 'active' : '' }}">
-                    <a href="{{ route('online_application') }}">{{ __('site.online_application') }}</a>
+                    <a href="{{ route('online_application') }}">{{ __('site.nav_online_application') }}</a>
+                  </li>
+                  <li class="menu-item {{ request()->routeIs('site.register_school') || request()->routeIs('site.register_school.*') ? 'active' : '' }}">
+                    <a href="{{ route('site.register_school') }}">{{ __('site.nav_register_school') }}</a>
                   </li>
                   <li class="menu-item {{ request()->routeIs('site.contact') ? 'active' : '' }}">
                     <a href="{{ route('site.contact') }}">{{ __('site.contact') }}</a>

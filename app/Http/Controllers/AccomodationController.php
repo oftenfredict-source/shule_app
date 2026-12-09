@@ -14,6 +14,8 @@ use App\Models\Block;
 use App\Models\Room;
 use App\Models\Bed;
 use App\Models\BedAssignment;
+use App\Models\HostelAttendance;
+use App\Models\HostelSickReport;
 use App\Models\OtherStaff;
 use App\Models\ParentModel;
 use Illuminate\Support\Facades\Session;
@@ -37,6 +39,207 @@ class AccomodationController extends Controller
         }
 
         return view('Admin.manage_accomodation');
+    }
+
+    /**
+     * Admin Hostel Report hub: all matron / patron reports (sick & future types).
+     */
+    public function hostelReports(Request $request)
+    {
+        $userType = Session::get('user_type');
+        $schoolID = Session::get('schoolID');
+
+        if (!$userType || !$schoolID) {
+            return redirect()->route('login')->with('error', 'Access denied');
+        }
+
+        if ($userType !== 'Admin') {
+            [$ok, $schoolOrResp] = $this->ensureAdminAccess();
+            if (!$ok) {
+                return redirect()->route('login')->with('error', 'Access denied');
+            }
+            $schoolID = $schoolOrResp;
+        }
+
+        $filter = $request->query('status', 'active'); // active | recovered | rollcall | all
+        $hasTable = Schema::hasTable('hostel_sick_reports');
+        $hasRollcallTable = Schema::hasTable('hostel_attendances');
+
+        $activeReports = collect();
+        $historyReports = collect();
+        $stats = [
+            'sick' => 0,
+            'hospital' => 0,
+            'severe' => 0,
+            'recovered_30' => 0,
+        ];
+        $rollcallDate = $request->query('date')
+            ? Carbon::parse($request->query('date'))->toDateString()
+            : Carbon::today()->toDateString();
+        $rollcallSession = in_array($request->query('session'), HostelAttendance::SESSIONS, true)
+            ? $request->query('session')
+            : ((int) now()->format('H') < 12 ? 'Morning' : 'Night');
+        $rollcallRows = collect();
+        $rollcallStats = [
+            'present' => 0,
+            'absent' => 0,
+            'permission' => 0,
+            'total' => 0,
+        ];
+
+        if ($hasTable) {
+            $activeReports = HostelSickReport::with(['student.subclass.class', 'student.oldSubclass.class', 'block', 'bed.room'])
+                ->where('schoolID', $schoolID)
+                ->active()
+                ->orderByDesc('reported_at')
+                ->get();
+
+            $historyReports = HostelSickReport::with(['student.subclass.class', 'student.oldSubclass.class', 'block'])
+                ->where('schoolID', $schoolID)
+                ->where('status', 'Recovered')
+                ->orderByDesc('resolved_at')
+                ->limit(40)
+                ->get();
+
+            $stats = [
+                'sick' => $activeReports->where('status', 'Sick')->count(),
+                'hospital' => $activeReports->where('status', 'Hospital')->count(),
+                'severe' => $activeReports->where('severity', 'severe')->count(),
+                'recovered_30' => HostelSickReport::where('schoolID', $schoolID)
+                    ->where('status', 'Recovered')
+                    ->where('resolved_at', '>=', Carbon::now()->subDays(30))
+                    ->count(),
+            ];
+        }
+
+        $mapRow = function (HostelSickReport $r) {
+            $s = $r->student;
+            $name = $s
+                ? trim(($s->first_name ?? '') . ' ' . ($s->middle_name ?? '') . ' ' . ($s->last_name ?? ''))
+                : 'Unknown student';
+            $name = preg_replace('/\s+/', ' ', $name) ?: 'Unknown student';
+
+            $classLabel = '';
+            if ($s) {
+                $sub = $s->subclass ?: $s->oldSubclass;
+                if ($sub && $sub->class) {
+                    $classLabel = trim(($sub->class->class_name ?? '') . ' ' . ($sub->subclass_name ?? ''));
+                }
+            }
+
+            $bedLabel = '—';
+            if ($r->bed) {
+                $room = $r->bed->room ?? null;
+                $roomName = $room ? ($room->room_name ?: ('Room ' . $room->room_number)) : null;
+                $bedLabel = trim(($roomName ? $roomName . ' · ' : '') . 'Bed ' . $r->bed->bed_number);
+            }
+
+            $photo = null;
+            if ($s && !empty($s->photo)) {
+                $raw = ltrim((string) $s->photo, '/');
+                $photo = str_starts_with($raw, 'userImages/')
+                    ? asset($raw)
+                    : asset('userImages/' . $raw);
+            }
+
+            return [
+                'id' => (int) $r->sickReportID,
+                'name' => $name,
+                'admission' => $s->admission_number ?? '',
+                'class' => $classLabel,
+                'block' => $r->block->block_name ?? '—',
+                'bed' => $bedLabel,
+                'symptoms' => $r->symptoms,
+                'details' => $r->details,
+                'severity' => $r->severity,
+                'action_taken' => $r->action_taken,
+                'status' => $r->status,
+                'reported_at' => $r->reported_at ? $r->reported_at->format('d M Y, H:i') : '',
+                'reported_ago' => $r->reported_at ? $r->reported_at->diffForHumans() : '',
+                'reported_by' => $r->reported_by_name ?: '—',
+                'resolved_at' => $r->resolved_at ? $r->resolved_at->format('d M Y, H:i') : '',
+                'resolved_by' => $r->resolved_by_name ?: '—',
+                'resolution_notes' => $r->resolution_notes,
+                'photo' => $photo,
+            ];
+        };
+
+        $activeRows = $activeReports->map($mapRow)->values();
+        $historyRows = $historyReports->map($mapRow)->values();
+
+        if ($hasRollcallTable) {
+            $rollRecords = HostelAttendance::with(['student.subclass.class', 'student.oldSubclass.class', 'block', 'bed.room'])
+                ->where('schoolID', $schoolID)
+                ->whereDate('attendance_date', $rollcallDate)
+                ->where('session', $rollcallSession)
+                ->orderBy('blockID')
+                ->orderBy('studentID')
+                ->get();
+
+            $rollcallRows = $rollRecords->map(function (HostelAttendance $r) {
+                $s = $r->student;
+                $name = $s
+                    ? trim(($s->first_name ?? '') . ' ' . ($s->middle_name ?? '') . ' ' . ($s->last_name ?? ''))
+                    : 'Unknown student';
+                $name = preg_replace('/\s+/', ' ', $name) ?: 'Unknown student';
+                $classLabel = '';
+                if ($s) {
+                    $sub = $s->subclass ?: $s->oldSubclass;
+                    if ($sub && $sub->class) {
+                        $classLabel = trim(($sub->class->class_name ?? '') . ' ' . ($sub->subclass_name ?? ''));
+                    }
+                }
+                $bedLabel = '—';
+                if ($r->bed) {
+                    $room = $r->bed->room ?? null;
+                    $roomName = $room ? ($room->room_name ?: ('Room ' . $room->room_number)) : null;
+                    $bedLabel = trim(($roomName ? $roomName . ' · ' : '') . 'Bed ' . $r->bed->bed_number);
+                }
+
+                return [
+                    'name' => $name,
+                    'admission' => $s->admission_number ?? '',
+                    'class' => $classLabel,
+                    'block' => $r->block->block_name ?? '—',
+                    'bed' => $bedLabel,
+                    'status' => $r->status,
+                    'notes' => $r->notes,
+                    'taken_by' => $r->taken_by_name ?: '—',
+                    'taken_at' => $r->taken_at ? $r->taken_at->format('d M Y, H:i') : '',
+                ];
+            })->values();
+
+            $rollcallStats = [
+                'present' => $rollcallRows->where('status', 'Present')->count(),
+                'absent' => $rollcallRows->where('status', 'Absent')->count(),
+                'permission' => $rollcallRows->where('status', 'Permission')->count(),
+                'total' => $rollcallRows->count(),
+            ];
+
+            // Admin list: only Absent + Permission (Present stays as count on cards).
+            $rollcallRows = $rollcallRows
+                ->whereIn('status', ['Absent', 'Permission'])
+                ->values();
+        }
+
+        $showActive = in_array($filter, ['active', 'all'], true);
+        $showHistory = in_array($filter, ['recovered', 'all'], true);
+        $showRollcall = in_array($filter, ['rollcall', 'all', 'active'], true);
+
+        return view('Admin.hostel_reports', [
+            'hasSickTable' => $hasTable,
+            'hasRollcallTable' => $hasRollcallTable,
+            'filter' => $filter,
+            'stats' => $stats,
+            'activeRows' => $showActive ? $activeRows : collect(),
+            'historyRows' => $showHistory ? $historyRows : collect(),
+            'activeCount' => $activeRows->count(),
+            'rollcallDate' => $rollcallDate,
+            'rollcallSession' => $rollcallSession,
+            'rollcallRows' => $showRollcall ? $rollcallRows : collect(),
+            'rollcallStats' => $rollcallStats,
+            'user_type' => $userType,
+        ]);
     }
 
     private function ensureAdminAccess()

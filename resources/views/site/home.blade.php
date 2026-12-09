@@ -76,7 +76,7 @@
               <p class="sx-hero-lead">{{ __('site.hero_lead_short') }}</p>
               <div class="sx-hero-actions sx-hero-actions--center">
                 <a href="{{ route('site.modules') }}" class="btn btn-theme-colored1 btn-circled btn-lg text-white">{{ __('site.explore_modules') }}</a>
-                <a href="{{ route('login') }}" class="btn btn-theme-colored2 btn-circled btn-lg text-white">{{ __('site.school_login') }}</a>
+                <a href="{{ route('site.register_school') }}" class="btn btn-theme-colored2 btn-circled btn-lg text-white">{{ __('site.get_started') }}</a>
               </div>
             </div>
           </div>
@@ -91,7 +91,7 @@
               <p class="sx-hero-lead">{{ __('site.hero_slide2_lead') }}</p>
               <div class="sx-hero-actions sx-hero-actions--center">
                 <a href="{{ route('site.about') }}" class="btn btn-theme-colored1 btn-circled btn-lg text-white">{{ __('site.about_shulexpert') }}</a>
-                <a href="{{ route('login') }}" class="btn btn-theme-colored2 btn-circled btn-lg text-white">{{ __('site.school_login') }}</a>
+                <a href="{{ route('site.register_school') }}" class="btn btn-theme-colored2 btn-circled btn-lg text-white">{{ __('site.get_started') }}</a>
               </div>
             </div>
           </div>

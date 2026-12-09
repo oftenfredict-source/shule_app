@@ -5,10 +5,13 @@ namespace App\Http\Controllers;
 use App\Models\Bed;
 use App\Models\BedAssignment;
 use App\Models\Block;
+use App\Models\HostelAttendance;
 use App\Models\HostelSickReport;
 use App\Models\Room;
 use App\Services\HostelSupervisorService;
+use Carbon\Carbon;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Session;
 
@@ -70,10 +73,58 @@ class HostelDashboardController extends Controller
             'block' => $block,
             'portalRole' => $who['type'],
             'hasSickTable' => Schema::hasTable('hostel_sick_reports'),
+            'hasRollcallTable' => Schema::hasTable('hostel_attendances'),
             'classicDashboardUrl' => $classicUrl,
         ]);
 
         return view('Hostel.dashboard', $viewData);
+    }
+
+    /**
+     * Matron / patron own hostel report (roll call + sick for their blocks).
+     */
+    public function reports(Request $request)
+    {
+        $who = $this->supervisors()->current();
+        if (!$who) {
+            return $this->denied($request, 'Please log in as a teacher or staff member.');
+        }
+
+        $classicUrl = $who['type'] === 'staff'
+            ? route('staffDashboard', ['classic' => 1])
+            : route('teachersDashboard', ['classic' => 1]);
+
+        $blocks = $this->supervisors()->blocksFor($who);
+        if ($blocks->isEmpty()) {
+            if ($this->supervisors()->hasHostelProfession($who)) {
+                return view('Hostel.not_assigned', [
+                    'who' => $who,
+                    'classicDashboardUrl' => $classicUrl,
+                ]);
+            }
+
+            return $this->denied($request);
+        }
+
+        $block = $blocks->firstWhere('blockID', (int) $request->query('block')) ?: $blocks->first();
+        $data = $this->buildBlockData($who, $block);
+
+        $absentRows = $data['students']->filter(fn ($s) => ($s['attendance']['status'] ?? null) === 'Absent')->values();
+        $permissionRows = $data['students']->filter(fn ($s) => ($s['attendance']['status'] ?? null) === 'Permission')->values();
+        $presentRows = $data['students']->filter(fn ($s) => ($s['attendance']['status'] ?? null) === 'Present')->values();
+
+        return view('Hostel.reports', array_merge($data, [
+            'who' => $who,
+            'blocks' => $blocks,
+            'block' => $block,
+            'portalRole' => $who['type'],
+            'hasSickTable' => Schema::hasTable('hostel_sick_reports'),
+            'hasRollcallTable' => Schema::hasTable('hostel_attendances'),
+            'classicDashboardUrl' => $classicUrl,
+            'absentRows' => $absentRows,
+            'permissionRows' => $permissionRows,
+            'presentRows' => $presentRows,
+        ]));
     }
 
     /**
@@ -123,6 +174,24 @@ class HostelDashboardController extends Controller
 
         $sickByStudent = $activeReports->keyBy('studentID');
 
+        $rollcallDate = request()->filled('date')
+            ? Carbon::parse(request()->query('date'))->toDateString()
+            : Carbon::today()->toDateString();
+        $requestedSession = request()->query('session');
+        $rollcallSession = in_array($requestedSession, HostelAttendance::SESSIONS, true)
+            ? $requestedSession
+            : ((int) now()->format('H') < 12 ? 'Morning' : 'Night');
+        $attendanceByStudent = collect();
+        $hasRollcallTable = Schema::hasTable('hostel_attendances');
+        if ($hasRollcallTable) {
+            $attendanceByStudent = HostelAttendance::where('schoolID', $schoolID)
+                ->where('blockID', $block->blockID)
+                ->whereDate('attendance_date', $rollcallDate)
+                ->where('session', $rollcallSession)
+                ->get()
+                ->keyBy('studentID');
+        }
+
         $bedLabel = function (?Bed $bed) use ($rooms) {
             if (!$bed) {
                 return '-';
@@ -135,9 +204,10 @@ class HostelDashboardController extends Controller
 
         $students = $assignments
             ->filter(fn ($a) => $a->student && ($a->student->status ?? 'Active') === 'Active')
-            ->map(function ($a) use ($bedsById, $bedLabel, $sickByStudent) {
+            ->map(function ($a) use ($bedsById, $bedLabel, $sickByStudent, $attendanceByStudent) {
                 $s = $a->student;
                 $report = $sickByStudent->get($s->studentID);
+                $att = $attendanceByStudent->get($s->studentID);
 
                 return [
                     'studentID' => (int) $s->studentID,
@@ -152,6 +222,10 @@ class HostelDashboardController extends Controller
                     'sick' => $report ? [
                         'status' => $report->status,
                         'severity' => $report->severity,
+                    ] : null,
+                    'attendance' => $att ? [
+                        'status' => $att->status,
+                        'notes' => $att->notes,
                     ] : null,
                 ];
             })
@@ -216,9 +290,93 @@ class HostelDashboardController extends Controller
                 'hospital' => $sickRows->where('status', 'Hospital')->count(),
                 'recovered_30' => $recoveredLast30,
                 'health_alerts' => $students->filter(fn ($s) => !empty($s['health']))->count(),
+                'present' => $students->filter(fn ($s) => ($s['attendance']['status'] ?? null) === 'Present')->count(),
+                'absent' => $students->filter(fn ($s) => ($s['attendance']['status'] ?? null) === 'Absent')->count(),
+                'permission' => $students->filter(fn ($s) => ($s['attendance']['status'] ?? null) === 'Permission')->count(),
+                'rollcall_marked' => $students->filter(fn ($s) => !empty($s['attendance']))->count(),
             ],
             'classBreakdown' => $classBreakdown,
+            'rollcallDate' => $rollcallDate,
+            'rollcallSession' => $rollcallSession,
+            'hasRollcallTable' => $hasRollcallTable,
         ];
+    }
+
+    /**
+     * Matron / patron saves hostel roll call (Present / Absent / Permission).
+     */
+    public function rollcallStore(Request $request)
+    {
+        $who = $this->supervisors()->current();
+        if (!$who) {
+            return $this->denied($request, 'Please log in as a teacher or staff member.');
+        }
+        if (!Schema::hasTable('hostel_attendances')) {
+            return response()->json(['success' => false, 'message' => 'Roll call is not set up yet. Run migrations.'], 500);
+        }
+
+        $data = $request->validate([
+            'blockID' => 'required|integer',
+            'attendance_date' => 'required|date',
+            'session' => 'required|in:Morning,Night',
+            'entries' => 'required|array|min:1',
+            'entries.*.studentID' => 'required|integer',
+            'entries.*.bedID' => 'nullable|integer',
+            'entries.*.status' => 'required|in:Present,Absent,Permission',
+            'entries.*.notes' => 'nullable|string|max:500',
+        ]);
+
+        $block = $this->supervisors()->blocksFor($who)->firstWhere('blockID', (int) $data['blockID']);
+        if (!$block) {
+            return $this->denied($request, 'You are not the matron or patron of this hostel.');
+        }
+
+        $bedIds = Bed::where('schoolID', $who['schoolID'])->where('blockID', $block->blockID)->pluck('bedID');
+        $allowedStudentIds = BedAssignment::where('schoolID', $who['schoolID'])
+            ->whereIn('bedID', $bedIds)
+            ->whereNull('released_at')
+            ->pluck('studentID')
+            ->map(fn ($id) => (int) $id)
+            ->all();
+
+        $date = Carbon::parse($data['attendance_date'])->toDateString();
+        $session = $data['session'];
+        $saved = 0;
+
+        DB::transaction(function () use ($data, $who, $block, $allowedStudentIds, $date, $session, &$saved) {
+            foreach ($data['entries'] as $entry) {
+                $studentID = (int) $entry['studentID'];
+                if (!in_array($studentID, $allowedStudentIds, true)) {
+                    continue;
+                }
+
+                HostelAttendance::updateOrCreate(
+                    [
+                        'schoolID' => $who['schoolID'],
+                        'blockID' => $block->blockID,
+                        'studentID' => $studentID,
+                        'attendance_date' => $date,
+                        'session' => $session,
+                    ],
+                    [
+                        'bedID' => $entry['bedID'] ?? null,
+                        'status' => $entry['status'],
+                        'notes' => $entry['notes'] ?? null,
+                        'taken_by_type' => $who['type'],
+                        'taken_by_id' => $who['id'],
+                        'taken_by_name' => $who['name'],
+                        'taken_at' => now(),
+                    ]
+                );
+                $saved++;
+            }
+        });
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Roll call saved ('.$saved.' student'.($saved === 1 ? '' : 's').').',
+            'saved' => $saved,
+        ]);
     }
 
     /**

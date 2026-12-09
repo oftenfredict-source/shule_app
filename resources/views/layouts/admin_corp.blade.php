@@ -48,10 +48,12 @@
   $pendingParentPermissionCount = 0;
   $newNotesCount = 0;
   $newPastPapersCount = 0;
+  $activeHostelSickCount = 0;
   $recentVisitors = collect();
   $recentOnlineAdmissions = collect();
   $pendingParentPermissions = collect();
   $recentSubjectMaterials = collect();
+  $recentHostelSickReports = collect();
 
   if ($admIsAdmin && $admBellSchoolID) {
       $visitorCountQuery = \Illuminate\Support\Facades\DB::table('school_visitors')
@@ -137,8 +139,23 @@
           $newPastPapersCount = 0;
           $recentSubjectMaterials = collect();
       }
+
+      try {
+          if (\Illuminate\Support\Facades\Schema::hasTable('hostel_sick_reports')) {
+              $activeHostelSickCount = \App\Models\HostelSickReport::where('schoolID', $admBellSchoolID)->active()->count();
+              $recentHostelSickReports = \App\Models\HostelSickReport::with(['student'])
+                  ->where('schoolID', $admBellSchoolID)
+                  ->active()
+                  ->orderByDesc('reported_at')
+                  ->limit(8)
+                  ->get();
+          }
+      } catch (\Throwable $e) {
+          $activeHostelSickCount = 0;
+          $recentHostelSickReports = collect();
+      }
   }
-  $headerNotificationCount = $newVisitorCount + $newOnlineAdmissionCount + $pendingParentPermissionCount + $newNotesCount + $newPastPapersCount;
+  $headerNotificationCount = $newVisitorCount + $newOnlineAdmissionCount + $pendingParentPermissionCount + $newNotesCount + $newPastPapersCount + $activeHostelSickCount;
 @endphp
 <html
   lang="{{ $adminLocale }}"
@@ -2211,6 +2228,9 @@
                       @if($newPastPapersCount > 0)
                         <small class="d-block text-muted">Past papers: {{ $newPastPapersCount }}</small>
                       @endif
+                      @if($activeHostelSickCount > 0)
+                        <small class="d-block text-muted">{{ __('admin.nav.hostel_report') }}: {{ $activeHostelSickCount }}</small>
+                      @endif
                     </div>
                     <button type="button" id="adminMarkAllRead" class="btn btn-sm btn-light border {{ $headerNotificationCount > 0 ? '' : 'd-none' }}">Mark all as read</button>
                   </div>
@@ -2219,13 +2239,40 @@
                       $admHasBellItems = $pendingParentPermissions->isNotEmpty()
                           || $recentOnlineAdmissions->isNotEmpty()
                           || $recentVisitors->isNotEmpty()
-                          || $recentSubjectMaterials->isNotEmpty();
+                          || $recentSubjectMaterials->isNotEmpty()
+                          || $recentHostelSickReports->isNotEmpty();
                     @endphp
                     @if(! $admHasBellItems)
                       <div class="p-4 text-muted small text-center">
                         <i class="fi fi-rr-bell-slash"></i> No notifications.
                       </div>
                     @else
+                      {{-- Hostel sick reports from matron / patron --}}
+                      @foreach($recentHostelSickReports as $sickNote)
+                        @php
+                          $sickCreated = $sickNote->reported_at ?: $sickNote->created_at;
+                          $sickCreated = $sickCreated ? \Carbon\Carbon::parse($sickCreated) : null;
+                          $sickTimeLabel = $sickCreated ? ($sickCreated->isToday() ? $sickCreated->diffForHumans() : $sickCreated->format('d M Y')) : '';
+                          $sickStudent = $sickNote->student
+                              ? trim(($sickNote->student->first_name ?? '') . ' ' . ($sickNote->student->last_name ?? ''))
+                              : 'Student';
+                          $sickStatusLabel = $sickNote->status === 'Hospital' ? 'At hospital' : 'Sick';
+                        @endphp
+                        <a class="sx-teacher-notif-item sx-admin-bell-item is-unread"
+                           href="{{ route('admin.hostel.reports') }}"
+                           data-note-type="hostel_report" data-note-id="{{ (int) $sickNote->sickReportID }}" data-unread="0">
+                          <i class="fi fi-rr-clipboard-list-check"></i>
+                          <div class="flex-grow-1">
+                            <div class="d-flex justify-content-between gap-2">
+                              <span class="fw-bold text-dark" style="font-size:0.9rem;">Hostel report · Sick</span>
+                              <small class="text-muted">{{ $sickTimeLabel }}</small>
+                            </div>
+                            <div class="small text-muted">{{ $sickStudent }} | {{ $sickStatusLabel }} | {{ ucfirst((string) $sickNote->severity) }} | {{ $sickNote->symptoms }}</div>
+                            <small class="text-danger fw-semibold">Reported by {{ $sickNote->reported_by_name ?: 'matron/patron' }}</small>
+                          </div>
+                        </a>
+                      @endforeach
+
                       {{-- Parent permission requests --}}
                       @foreach($pendingParentPermissions as $permNote)
                         @php

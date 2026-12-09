@@ -1530,6 +1530,7 @@ html[data-sx-theme="dark"] .footer-area {
                                 <li><a href="{{ route('taskManagement') }}" class="nav-link"><i class="fa fa-tasks"></i> Tasks</a></li>
                                 <li><a href="{{ route('fingerprint_device_settings') }}" class="nav-link"><i class="fa fa-id-card"></i> Fingerprint</a></li>
                                 <li><a href="{{ route('manage_accomodation') }}" class="nav-link"><i class="fa fa-bed"></i> Hostel</a></li>
+                                <li><a href="{{ route('admin.hostel.reports') }}" class="nav-link"><i class="fa fa-clipboard"></i> Hostel Report</a></li>
                                 <li><a href="{{ route('sms_notification') }}" class="nav-link"><i class="fa fa-bell"></i> SMS Information</a></li>
                                 @if(\App\Models\School::where('schoolID', Session::get('schoolID'))->value('student_portal_enabled'))
                                 <li><a href="{{ route('student_portal.materials') }}" class="nav-link"><i class="fa fa-graduation-cap"></i> Learning Portal</a></li>

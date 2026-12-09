@@ -5,6 +5,20 @@
         $studentName = 'Student';
     }
     $initials = strtoupper(mb_substr($student->first_name ?? 'S', 0, 1) . mb_substr($student->last_name ?? 'P', 0, 1));
+    $defaultStudentImg = (($student->gender ?? '') === 'Female')
+        ? asset('images/female.png')
+        : asset('images/male.png');
+    $studentPhoto = null;
+    if (!empty($student->photo)) {
+        $rawPhoto = ltrim(str_replace('\\', '/', (string) $student->photo), '/');
+        if (preg_match('#^https?://#i', $rawPhoto)) {
+            $studentPhoto = $rawPhoto;
+        } elseif (str_starts_with($rawPhoto, 'userImages/')) {
+            $studentPhoto = asset($rawPhoto);
+        } else {
+            $studentPhoto = asset('userImages/' . $rawPhoto);
+        }
+    }
     $spSchoolName = $school->school_name ?? 'School';
     $spClassLabel = $classLabel ?? '';
     $spPageTitle = trim($__env->yieldContent('title')) ?: 'Home';
@@ -233,6 +247,14 @@
             display: inline-flex;
             align-items: center;
             justify-content: center;
+            overflow: hidden;
+        }
+        .sx-sa-id-avatar img,
+        .app-header .avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
         }
         .sx-sa-id-text { min-width: 0; }
         .sx-sa-id-name {
@@ -427,6 +449,36 @@
             border: 1px solid #f0dada;
         }
         .sp-home-welcome .sp-meta-row strong { color: #940000; font-weight: 800; }
+        .sp-home-profile {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+        .sp-home-avatar {
+            width: 72px;
+            height: 72px;
+            flex-shrink: 0;
+            border-radius: 8px;
+            overflow: hidden;
+            background: #940000;
+            color: #fff;
+            font-weight: 800;
+            font-size: 1.35rem;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #f0dada;
+        }
+        .sp-home-avatar img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .sp-home-profile-text { min-width: 0; flex: 1; }
+        .sp-home-profile-text .sp-kicker { margin-bottom: 0.35rem; }
+        .sp-home-profile-text h2 { margin-bottom: 0.3rem; }
 
         .sp-stats {
             display: grid;
@@ -596,11 +648,23 @@
 
                 <div class="dropdown text-end ms-sm-3 ms-2 ms-lg-4">
                     <a href="#" class="d-flex align-items-center py-2 text-decoration-none" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false" title="{{ $studentName }}">
-                        <div class="avatar avatar-sm rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold overflow-hidden">{{ $initials }}</div>
+                        <div class="avatar avatar-sm rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold overflow-hidden">
+                            @if($studentPhoto)
+                                <img src="{{ $studentPhoto }}" alt="{{ $studentName }}" onerror="this.onerror=null;this.src='{{ $defaultStudentImg }}';">
+                            @else
+                                {{ $initials }}
+                            @endif
+                        </div>
                     </a>
                     <ul class="dropdown-menu dropdown-menu-end w-225px mt-1">
                         <li class="d-flex align-items-center p-2">
-                            <div class="avatar avatar-sm rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold overflow-hidden">{{ $initials }}</div>
+                            <div class="avatar avatar-sm rounded-circle bg-primary text-white d-flex align-items-center justify-content-center fw-bold overflow-hidden">
+                                @if($studentPhoto)
+                                    <img src="{{ $studentPhoto }}" alt="{{ $studentName }}" onerror="this.onerror=null;this.src='{{ $defaultStudentImg }}';">
+                                @else
+                                    {{ $initials }}
+                                @endif
+                            </div>
                             <div class="ms-2">
                                 <div class="fw-bold text-dark sx-parent-id-name">{{ strtoupper($studentName) }}</div>
                                 <small class="text-body d-block lh-sm sx-parent-id-role">{{ $spClassLabel !== '' ? $spClassLabel : 'Student' }}</small>
@@ -627,7 +691,13 @@
         </div>
 
         <div class="sx-sa-sidebar-identity" aria-label="Signed in as">
-            <div class="sx-sa-id-avatar" aria-hidden="true">{{ $initials }}</div>
+            <div class="sx-sa-id-avatar" aria-hidden="true">
+                @if($studentPhoto)
+                    <img src="{{ $studentPhoto }}" alt="{{ $studentName }}" onerror="this.onerror=null;this.src='{{ $defaultStudentImg }}';">
+                @else
+                    {{ $initials }}
+                @endif
+            </div>
             <div class="sx-sa-id-text">
                 <p class="sx-sa-id-name" title="{{ $studentName }}">{{ $studentName }}</p>
                 <p class="sx-sa-id-role">{{ $spClassLabel !== '' ? $spClassLabel : 'Student' }}</p>

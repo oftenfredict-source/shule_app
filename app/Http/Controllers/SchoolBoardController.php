@@ -1121,7 +1121,7 @@ class SchoolBoardController extends Controller
         $data = $request->all();
         foreach ([
             'meetingID', 'committeeID', 'chair_memberID', 'start_time', 'end_time',
-            'venue', 'agenda', 'notes', 'memberID', 'attendance_status',
+            'venue', 'meeting_link', 'meeting_platform', 'agenda', 'notes', 'memberID', 'attendance_status',
         ] as $key) {
             if (!array_key_exists($key, $data)) {
                 continue;
@@ -1161,6 +1161,8 @@ class SchoolBoardController extends Controller
                 'start_time' => 'nullable|date_format:H:i',
                 'end_time' => 'nullable|date_format:H:i',
                 'venue' => 'nullable|string|max:200',
+                'meeting_link' => 'nullable|string|max:500',
+                'meeting_platform' => 'nullable|string|max:40',
                 'agenda' => 'nullable|string|max:5000',
                 'status' => 'nullable|in:Scheduled,Ongoing,Completed,Cancelled,Postponed',
                 'chair_memberID' => 'nullable|integer',
@@ -1209,6 +1211,15 @@ class SchoolBoardController extends Controller
                 $status = 'Ongoing';
             }
 
+            $meetingLink = SchoolBoardMeeting::normalizeMeetingLink($validated['meeting_link'] ?? null);
+            $meetingPlatform = $validated['meeting_platform'] ?? null;
+            if ($meetingLink && (!$meetingPlatform || $meetingPlatform === 'other')) {
+                $meetingPlatform = SchoolBoardMeeting::detectPlatform($meetingLink);
+            }
+            if (!$meetingLink) {
+                $meetingPlatform = null;
+            }
+
             $meeting = SchoolBoardMeeting::create([
                 'schoolID' => $schoolID,
                 'committeeID' => $validated['committeeID'] ?? null,
@@ -1218,6 +1229,8 @@ class SchoolBoardController extends Controller
                 'start_time' => $validated['start_time'] ?? null,
                 'end_time' => $validated['end_time'] ?? null,
                 'venue' => $validated['venue'] ?? null,
+                'meeting_link' => $meetingLink,
+                'meeting_platform' => $meetingPlatform,
                 'agenda' => $validated['agenda'] ?? null,
                 'status' => $status,
                 'chair_memberID' => $validated['chair_memberID'] ?? null,
@@ -1269,6 +1282,8 @@ class SchoolBoardController extends Controller
                 'start_time' => 'nullable|date_format:H:i',
                 'end_time' => 'nullable|date_format:H:i',
                 'venue' => 'nullable|string|max:200',
+                'meeting_link' => 'nullable|string|max:500',
+                'meeting_platform' => 'nullable|string|max:40',
                 'agenda' => 'nullable|string|max:5000',
                 'status' => 'nullable|in:Scheduled,Ongoing,Completed,Cancelled,Postponed',
                 'chair_memberID' => 'nullable|integer',
@@ -1319,6 +1334,15 @@ class SchoolBoardController extends Controller
                 $status = 'Ongoing';
             }
 
+            $meetingLink = SchoolBoardMeeting::normalizeMeetingLink($validated['meeting_link'] ?? null);
+            $meetingPlatform = $validated['meeting_platform'] ?? null;
+            if ($meetingLink && (!$meetingPlatform || $meetingPlatform === 'other')) {
+                $meetingPlatform = SchoolBoardMeeting::detectPlatform($meetingLink);
+            }
+            if (!$meetingLink) {
+                $meetingPlatform = null;
+            }
+
             $meeting->update([
                 'committeeID' => $validated['committeeID'] ?? null,
                 'title' => trim($validated['title']),
@@ -1327,6 +1351,8 @@ class SchoolBoardController extends Controller
                 'start_time' => $validated['start_time'] ?? null,
                 'end_time' => $validated['end_time'] ?? null,
                 'venue' => $validated['venue'] ?? null,
+                'meeting_link' => $meetingLink,
+                'meeting_platform' => $meetingPlatform,
                 'agenda' => $validated['agenda'] ?? null,
                 'status' => $status,
                 'chair_memberID' => $validated['chair_memberID'] ?? null,

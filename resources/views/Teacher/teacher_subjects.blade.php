@@ -3202,16 +3202,20 @@ function getUniqueYears(exams) {
     return years.map(y => `<option value="${y}">${y}</option>`).join('');
 }
 
+function isEnterResultEnabled(value) {
+    return value === true || value === 1 || value === '1' || value === 'true';
+}
+
 // Helper: Generate Exam Options
 // forView=true -> show all exams (including entry closed); Add Results keeps enter_result only
 function generateExamOptions(exams, forView = false) {
     return (exams || [])
         .filter(function(e) {
             if (forView) return true;
-            return e.enter_result === true || e.enter_result === 1;
+            return isEnterResultEnabled(e.enter_result);
         })
         .map(function(e) {
-            const open = e.enter_result === true || e.enter_result === 1;
+            const open = isEnterResultEnabled(e.enter_result);
             const closedTag = forView && !open ? ' (entry closed)' : '';
             return `<option value="${e.examID}" data-year="${e.year}" data-term="${e.term}">${e.exam_name} (${e.year_label || e.year})${closedTag}</option>`;
         })
@@ -3802,25 +3806,31 @@ function loadAddResultsExamForm(classSubjectID, isEdit, componentID, paperName, 
                     `;
 
                     window.examDataCache = window.examDataCache || {};
+                    let enterResultExamCount = 0;
 
                     if (examsResponse.success && examsResponse.examinations) {
                         examsResponse.examinations.forEach(function(exam) {
-                            if (exam.enter_result === true || exam.enter_result === 1) {
+                            if (isEnterResultEnabled(exam.enter_result)) {
+                                enterResultExamCount++;
                                 window.examDataCache[exam.examID] = exam;
 
                                 const statusText = exam.status === 'awaiting_results' ? ' (Awaiting Results)' :
                                                   exam.status === 'ongoing' ? ' (Ongoing)' : ' (Results Available)';
                                 const termClosedText = exam.is_term_closed ? ' (Term Closed - Not Editable)' : '';
                                 const disabledAttr = exam.is_term_closed ? 'disabled style="background-color: #f0f0f0; color: #999;"' : '';
-                                html += `<option value="${exam.examID}" data-status="${exam.status}" data-term-closed="${exam.is_term_closed}" data-enter-result="${exam.enter_result}" ${disabledAttr}>${exam.exam_name} (${exam.year_label || exam.year})${statusText}${termClosedText}</option>`;
+                                html += `<option value="${exam.examID}" data-status="${exam.status}" data-term-closed="${exam.is_term_closed}" data-enter-result="1" ${disabledAttr}>${exam.exam_name} (${exam.year_label || exam.year})${statusText}${termClosedText}</option>`;
                             }
                         });
                     }
 
+                    const examHelpText = enterResultExamCount > 0
+                        ? 'Only examinations with "Enter Result" enabled can be used.'
+                        : `No examinations with Enter Result enabled were found for the selected academic year${examsResponse.header_academic_year_label ? ' (' + examsResponse.header_academic_year_label + ')' : ''}. Ask admin to Allow Enter Result, or switch the year in the header.`;
+
                     html += `
                                 </select>
-                                <small class="text-muted d-block mt-2">
-                                    <i class="bi bi-info-circle"></i> Only examinations with "Enter Result" enabled can be used.
+                                <small class="${enterResultExamCount > 0 ? 'text-muted' : 'text-danger'} d-block mt-2">
+                                    <i class="bi bi-info-circle"></i> ${examHelpText}
                                 </small>
                             </div>
                             <div id="test_week_display_group" style="display: none;" class="alert alert-info py-2 mb-3">
@@ -4423,7 +4433,7 @@ function handleExamSelection(classSubjectID, examID) {
     const exam = window.examDataCache[examID];
     if (exam) {
         // Check if teacher is allowed to enter results
-        const enterResult = exam.enter_result === true || exam.enter_result === 1;
+        const enterResult = isEnterResultEnabled(exam.enter_result);
 
         if (!enterResult) {
             disableResultsForm();
@@ -4440,7 +4450,7 @@ function handleExamSelection(classSubjectID, examID) {
 
 
         // Check allow_no_format to toggle alerts and excel buttons
-        if (exam.allow_no_format == 1) {
+        if (exam.allow_no_format == 1 || exam.allow_no_format === true) {
             jQuery('.secondary-only-alert').hide();
             jQuery('.questions-column-header, .questions-column-cell').hide();
             jQuery('.results-excel-alert').show();
@@ -4463,7 +4473,7 @@ function handleExamSelection(classSubjectID, examID) {
     } else {
         // Fallback: try to get exam data from option attributes
         const selectedOption = jQuery(`#exam_id option[value="${examID}"]`);
-        const enterResult = selectedOption.data('enter-result') === true || selectedOption.data('enter-result') === 1;
+        const enterResult = isEnterResultEnabled(selectedOption.data('enter-result'));
 
         if (!enterResult) {
             disableResultsForm();

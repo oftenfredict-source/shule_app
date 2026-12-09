@@ -448,7 +448,16 @@
                                         <br><span class="sx-board-chip">{{ $meeting->committee->committee_name }}</span>
                                     @endif
                                 </td>
-                                <td>{{ $meeting->venue ?: '-' }}</td>
+                                <td>
+                                    {{ $meeting->venue ?: '-' }}
+                                    @if($meeting->hasMeetingLink())
+                                        <div class="mt-1">
+                                            <a href="{{ $meeting->joinUrl() }}" target="_blank" rel="noopener noreferrer" class="btn btn-sm btn-primary-custom" style="padding:2px 8px;font-size:0.75rem;">
+                                                <i class="fa fa-video-camera"></i> Join {{ $meeting->platformLabel() }}
+                                            </a>
+                                        </div>
+                                    @endif
+                                </td>
                                 <td>{{ optional($meeting->chair)->full_name ?: '-' }}</td>
                                 <td class="attendee-list">
                                     @if($meeting->attendees->isEmpty())
@@ -548,6 +557,8 @@
                                         data-start="{{ $start }}"
                                         data-end="{{ $end }}"
                                         data-venue="{{ $meeting->venue }}"
+                                        data-meeting-link="{{ $meeting->meeting_link }}"
+                                        data-meeting-platform="{{ $meeting->meeting_platform }}"
                                         data-agenda="{{ $meeting->agenda }}"
                                         data-status="{{ $meeting->status }}"
                                         data-chair="{{ $meeting->chair_memberID }}"
@@ -671,6 +682,22 @@
                                     <option value="{{ $bm->memberID }}">{{ $bm->full_name }}</option>
                                 @endforeach
                             </select>
+                        </div>
+                        <div class="col-md-4 mb-3">
+                            <label class="form-label">Meeting platform</label>
+                            <select class="form-select" name="meeting_platform" id="meeting_platform">
+                                <option value="">- Auto-detect / Other -</option>
+                                <option value="google_meet">Google Meet</option>
+                                <option value="zoom">Zoom</option>
+                                <option value="microsoft_teams">Microsoft Teams</option>
+                                <option value="webex">Webex</option>
+                                <option value="other">Other</option>
+                            </select>
+                        </div>
+                        <div class="col-md-8 mb-3">
+                            <label class="form-label">Meeting link</label>
+                            <input type="url" class="form-control" name="meeting_link" id="meeting_link" placeholder="https://meet.google.com/... or Zoom / Teams link">
+                            <small class="text-muted">Members can click this to join Google Meet, Zoom, Teams, etc.</small>
                         </div>
                         <div class="col-12 mb-3">
                             <label class="form-label">Agenda</label>
@@ -902,6 +929,8 @@
             document.getElementById('start_time').value = btn.dataset.start || '';
             document.getElementById('end_time').value = btn.dataset.end || '';
             document.getElementById('venue').value = btn.dataset.venue || '';
+            document.getElementById('meeting_link').value = btn.dataset.meetingLink || '';
+            document.getElementById('meeting_platform').value = btn.dataset.meetingPlatform || '';
             document.getElementById('agenda').value = btn.dataset.agenda || '';
             document.getElementById('status').value = btn.dataset.status || 'Scheduled';
             document.getElementById('chair_memberID').value = btn.dataset.chair || '';
